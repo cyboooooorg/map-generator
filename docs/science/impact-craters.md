@@ -963,7 +963,9 @@ more are flooded flat at a date of that window and darkened.
   - **when**: `TIDAL_EPISODE_AGE_SHARE` = 0.44 of the moon's age, for
     every moon: a calibration on Ganymede, 2.0 Ga at 4.57 Ga, the age
     crater counts give its grooved terrain (Zahnle et al. 2003, model A;
-    that source could not be checked again). The rewrite has no capture
+    that source could not be checked again: a 2023 reading of it quotes
+    about 0.8 Ga for Gilgamesh, case A, so the 2.0 Ga could not be
+    confirmed). The rewrite has no capture
     model to date the episode by, so the share is the same for every
     moon, and the moons track (T4, #606) may replace it. The legacy
     dated each drawn moon by its capture, and scattered the age;
@@ -975,7 +977,8 @@ more are flooded flat at a date of that window and darkened.
     present orbit, `ICY_K2_OVER_Q`). Ganymede's episode heats it about
     0.3 W/m², so the share is 65 %; a small or distant moon, barely
     heated, keeps more of its surface, and a patch under 1 %
-    (`TIDAL_EPISODE_MIN_SHARE`) is no unit;
+    (`TIDAL_EPISODE_MIN_SHARE`, a calibration with no source found) is
+    no unit;
   - **who keeps it**: only an ice crust's lid; a moon whose lid is
     younger than the episode (Europa) keeps one unit, a rocky moon (Io)
     none; the innermost moon of a chain, a moon of a pair alone, and a
@@ -984,7 +987,8 @@ more are flooded flat at a date of that window and darkened.
   `ganymede-like` has the two units, the grooved terrain and its dark
   terrain on the ice lid's age; `europa-like` has one. In the free-seed
   census of the drawn moons (tier 3, `moons_census::asked_moon_terrain`,
-  seeds 1 to 32), 6 of 40 drawn icy moons carry an episode (15 %; the
+  seeds 1 to 32; it skips a `ganymede-like` whose air keeps a liquid
+  cycle, seed 8, #1361), 6 of 40 drawn icy moons carry an episode (15 %; the
   legacy's 58 of 449, 13 %).
 - **A liquid cycle renews a stagnant lid's surface (Titan).** A world in
   the stagnant regime with air of 0.01 bar or more over liquid water,
@@ -1342,6 +1346,18 @@ more are flooded flat at a date of that window and darkened.
     [Mercury MESSENGER Global DEM 665m v2](https://astrogeology.usgs.gov/search/map/mercury_messenger_global_dem_665m)
     (read, through Wiki study 71): 9.88 km on its 665 m grid, 9.45 km on
     15.3 km cells.
+59. Showman, A. P. & Malhotra, R. 1997, "Tidal evolution into the Laplace
+    resonance and the resurfacing of Ganymede", *Icarus* 127, 93–111,
+    [doi:10.1006/icar.1996.5669](https://doi.org/10.1006/icar.1996.5669).
+    The passage through resonances that pumped Ganymede's eccentricity to
+    about 0.07 and heated it enough to resurface its grooved terrain, the
+    tidal episode's source; as the legacy code cites it.
+60. Collins, G. C., Patterson, G. W., Head, J. W., Pappalardo, R. T.,
+    Prockter, L. M., Lucchitta, B. K. & Kay, J. P. 2013, "Global geologic
+    map of Ganymede", USGS Scientific Investigations Map 3237,
+    [doi:10.3133/sim3237](https://doi.org/10.3133/sim3237). Light terrain
+    over about 65 % of Ganymede, dark materials 35 %; as the legacy code
+    cites it.
 
 ## See also
 
