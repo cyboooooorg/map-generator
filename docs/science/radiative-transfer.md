@@ -870,7 +870,7 @@ not call it yet: the engines are unchanged.
   `HardAdjustment`, Kluft et al. 2019; the user's decision of
   2026-12-15, Wiki study 83 § 17). Its top is the higher of the fit's
   and $k_c$, the highest level where
-  $T_i \le A_i + \delta$ ($\delta$ `RADIATIVE_MARGIN_K`), konrad's
+  $T_i \le A(p_i) + \delta$ ($\delta$ `RADIATIVE_MARGIN_K`), konrad's
   `contop`, the highest level where the adiabat from the surface is
   warmer than the radiative temperature. Every level up to it is set on
   $A(T_s)$, a warmer radiative level under $k_c$ too, as konrad sets
@@ -952,51 +952,37 @@ not call it yet: the engines are unchanged.
   `NoSurfaceRoot`; following $T_s$, it balances at 290.81 K.
 - *Whether the ground convects*, a definition it returns
   (`ground_convective`): whether the ground's block holds a level of
-  air.
-- *Whether a convective region is cut off from the ground*, a
-  definition it returns (`detached`, #1333), on the equilibrium the
-  search ends on. With the ground's block reaching the highest floored
-  level, no region above it sits on its floor, so the flag is never set
-  (study 83 § 17); it is kept for the climate's loop, which reads it.
-  Manabe & Strickler (1964, § 2b) call a layer convective where its
-  lapse rate reaches the critical one; study 83
-  § 2 reads it on the column's levels: level $i + 1$ belongs to the
-  convective region of level $i$ when
+  air. Since the block reaches the highest level on the adiabat, a
+  stable layer on the ground under such a level counts too.
+- *No region is cut off from the ground* (`detached`, #1333, always
+  false). Until main b1fd6b97 a region over the ground's block was
+  flagged cut off when one of its levels sat on its floor, the ground's
+  adiabat, which then fed it (study 82's defect; the user's decisions
+  of 2026-12-14, study 83 § 13). The block now reaches the highest
+  level on the adiabat, so no level above it can sit there: the flag
+  stays in the result, false, and its detector is gone (study 83
+  § 17). Study 83's decision 3, which ended the climate's loop `Failed`
+  when the ground does not convect under a cut-off region (#850),
+  cannot fire under this rule and is superseded, the user's decision
+  of 2026-12-15; a boundary placed between levels (#1365) would bring
+  a detector back. The detector's criterion stays in `column`: Manabe
+  & Strickler (1964, § 2b) call a layer convective where its lapse rate
+  reaches the critical one, and study 83 § 2 reads it on the column's
+  levels, level $i + 1$ belonging to the convective region of level $i$
+  when
 
-  $$T_{i+1} \le A_i(p_{i+1}) + \delta,$$
+  $$T_{i+1} \le C_i(p_{i+1}) + \delta,$$
 
-  $A_i$ the column's adiabat continued from $(p_i, T_i)$ and $\delta$
-  `RADIATIVE_MARGIN_K`. A region is a run of two levels or more so
-  linked. The levels linked upward from the top of the ground's block
-  continue the ground's region. A region above them is cut off only
-  when one of its levels sits on its floor, the ground's adiabat within
-  $\delta$: the floor $\max(T_\text{radiative}, A)$ then feeds it with
-  heat that convection cannot carry across the stable layer under it,
-  study 82's defect. A region that balances radiatively over its floor
-  is not fed and does not count. Both rules are the user's decisions
-  of 2026-12-14 (study 83 § 13).
-  $A_i$ is the column's own step up its adiabat
+  $C_i$ the column's adiabat continued from $(p_i, T_i)$
   (`column::continued_adiabat`, the step `column_temperatures` takes):
   the air lifted is the column's at level $i$, its water, CO₂ and N₂
   shares. A level no warmer than the ground's adiabat condenses what
   that adiabat condenses there; a warmer one has its condensation
   decided afresh at $T_i$ by the step's own onsets, so it rises dry
-  until it saturates. From a level of the ground's adiabat, $A_i$ lands
+  until it saturates. From a level of the ground's adiabat, $C_i$ lands
   on its next level to the bit. Deciding afresh on the adiabat too
   would miss by up to 0.011 K on Titan's column, where N₂'s frost curve
-  sits 0.27 % over its liquid's at the triple point. Study 83's
-  decision 3 ends the loop `Failed` when the ground does not convect
-  and a cut-off region exists (#850); the climate's loop reads neither
-  flag yet. Study 83 § 9's virtual-temperature fit is not the
-  criterion: on Earth $T_v$ falls upward from 9.2e-4 bar (deviation 6
-  below), a block of that fit, but the mesosphere there is warmer than
-  the adiabat continued from each of its own levels, so it is stable.
-  Measured on main a10a9bdd, only Earth's top level, over the grid's
-  last, short step (1.027e-4 to 1e-4 bar), is 16.9 K colder than the
-  adiabat continued from the level under it (18.1 K once its water
-  follows the surface and each held solve starts from the search's
-  start); it balances
-  radiatively about 160 K over its floor, so it is not cut off.
+  sits 0.27 % over its liquid's at the triple point.
 - *Ported from the probe* of study 83 § 9 (`probe_s1`, `adjust`, `pav`,
   `probe_s1_secant`, never committed), with ten departures (Wiki
   study 83 §§ 12, 14 and 17):
@@ -1101,8 +1087,9 @@ ground's block to level 10. Then:
 - *A floored run over a stable layer.* A deep grey column ($n = 2$,
   collision-induced or pressure-broadened, Robinson & Catling 2012
   under eq. 6; $D\tau_0 = 10$), its light warming its lowest five
-  levels, is held at 365.586 K, 3 % under eq. 24's radiative
-  temperature at the top of that layer: the radiative equilibrium falls
+  levels, is held at 365.586 K, its adiabat 2.9 % under eq. 24's
+  radiative temperature at the top of that layer (that temperature 3 %
+  over it): the radiative equilibrium falls
   under the ground's adiabat over levels 10 to 33. The ground's block
   reaches level 28 and every level over it is radiative and balances
   alone, so $F_{abs} - OLR$ (−23.838 W/m²) is $N$ (−23.842 W/m²)
@@ -1120,7 +1107,7 @@ ground's block to level 10. Then:
   search ends `NoSurfaceRoot` on the jump at the water's dew point;
   with the water following $T_s$ it crosses that dew point and
   balances under it.
-- *Cut-off regions.* The column's adiabat continued from each level of
+- *The continued adiabat.* The column's adiabat continued from each level of
   its own adiabat lands on the next one to the bit, on Earth (water's
   onset and triple point, CO₂'s frost aloft; on the climate's grid and
   the plateau's), Mars, a CO₂-rich air
@@ -1129,15 +1116,14 @@ ground's block to level 10. Then:
   column held at 250 K, each level above 0.01 bar reaches the next on
   the dry adiabat within 0.01 K, and a tropospheric parcel warmed 5 K
   over the adiabat cools, never faster than a dry step. On the grey
-  column, a run of levels on the ground's dry adiabat (its floor) over
-  an isothermal layer over the ground joins the ground's block, which
-  reaches the run's top; `detached` would read it cut off only were the
-  block to stop under it. It is not cut off without the run, with the
-  run in the ground's block or starting at its top, or when the run
-  follows the adiabat continued from its own base over the floor. Earth's
-  equilibrium convects from its ground and has no cut-off region,
-  although $T_v$ falls upward through its mesosphere and its top level
-  is colder than the adiabat continued from the level under it.
+  column, a run of levels on the ground's dry adiabat over an
+  isothermal layer over the ground joins the ground's block, which
+  reaches the run's top; without the run, or with a run on the adiabat
+  continued from its own base, warmer than the ground's, no level is on
+  the adiabat. Earth's equilibrium convects from its ground and does
+  not pool its mesosphere, although $T_v$ falls upward there from
+  5.2e-4 bar. A start whose top level is on the adiabat over warmer
+  levels does not settle until the ground's block is on the adiabat.
 
 Limitations:
 
@@ -1308,7 +1294,11 @@ port takes.
   surface's fit (`rce_free`) takes `RADIATIVE_MARGIN_K` as its margin
   on the virtual surface temperatures too, a level no more than it over
   the block under it joining it (in the plan the user approved, Wiki
-  study 83 § 12; the probe's was 1e-9 K). No source gives such guards.
+  study 83 § 12; the probe's was 1e-9 K), as the margin by which a
+  level counts as on the adiabat when the ground's block reaches the
+  highest such level (`floored_top`, study 83 § 17), and as how close
+  to the adiabat that block must be before a held solve may stop. No
+  source gives such guards.
 - **`PLANCK_STEP_K` = 1** (`column_sweep`). The span of the central
   difference `B(T + ½) − B(T − ½)` that gives each band's `dB/dT` for
   the Λ diagonal. The probe's (study 46 § 2's numerical settings).
@@ -4010,7 +4000,8 @@ on system engine 65 (#1229) and 68 (#999).
      worlds", arXiv:2412.11987 (§ 2.3, the solver, as Wiki study 83
      reads it).
 148. konrad, the radiative-convective equilibrium model of Kluft et al.
-     2019 (source 55) and Dacie et al. 2019, `konrad/convection.py`,
+     2019 (source 55) and Dacie et al. 2019 (source 152),
+     `konrad/convection.py`,
      `HardAdjustment.convective_profile` (`contop`, the highest level
      where the adiabat from the surface is warmer than the radiative
      temperature) and its energy closure, read at
@@ -4028,6 +4019,8 @@ on system engine 65 (#1229) and 68 (#999).
      doi:10.1175/1520-0493(1991)119<2499:ADAFCA>2.0.CO;2 (not read;
      its algorithm read in climlab's
      `climlab/convection/akmaev_adjustment.py`).
+152. Dacie, S., et al. 2019, *J. Climate* 32, 6769,
+     doi:10.1175/JCLI-D-18-0778.1 (konrad's second paper; not reached).
 
 ## See also
 

@@ -29,7 +29,11 @@ mod tests;
 /// settings"; the equilibrium holds its convective levels on the adiabat
 /// exactly). The free surface's fit ([`super::rce_free`]) takes it as its
 /// margin on the virtual surface temperatures, a level no more than it
-/// over the block under it joining it (Wiki study 83 § 12).
+/// over the block under it joining it (Wiki study 83 § 12), as the
+/// margin by which a level counts as on the adiabat when the ground's
+/// block reaches the highest such level (`floored_top`, study 83 § 17),
+/// and as how close to the adiabat that block must be before a held
+/// solve may stop.
 ///
 /// Page: `docs/science/radiative-transfer.md`, "Calibrations of the equilibrium".
 pub(crate) const RADIATIVE_MARGIN_K: f64 = 1e-6;
