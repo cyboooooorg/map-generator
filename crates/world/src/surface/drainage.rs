@@ -6,8 +6,11 @@
 //! Reference: `docs/science/rivers-and-lakes.md`, "Routing: many
 //! directions, weighted by slope", "Pits and flats" and "In the app".
 
+use std::borrow::Cow;
 use std::cmp::Reverse;
 use std::collections::{BTreeMap, BinaryHeap, VecDeque};
+
+use rayon::prelude::*;
 
 use crate::grid::Grid;
 use crate::stats::{Key, cell_points};
@@ -31,9 +34,8 @@ const TOWARDS_LOWER_WEIGHT: f64 = 2.0;
 /// The drainage of a height map whose sea cells are the only outlets.
 #[derive(Clone, Debug)]
 pub struct Drainage<'a> {
-    grid: &'a Grid,
-    /// The centre of every cell ([`cell_points`]), mapped once.
-    points: Vec<[f64; 3]>,
+    /// Each cell's neighbours and the angles to them.
+    around: Cow<'a, Around>,
     sea: &'a [u8],
     /// The filled level of each cell.
     level: Vec<f32>,
@@ -46,11 +48,16 @@ pub struct Drainage<'a> {
     /// The depression each cell's floor belongs to, if any.
     depression: Vec<Option<u32>>,
     floors: Vec<Vec<usize>>,
-    /// Each cell's [`Drainage::shares`], computed once: cell `k`'s are
-    /// `routes[offsets[k]..offsets[k + 1]]` (the passes that carry water
-    /// down read them many times, #635).
+    /// Each cell's [`Drainage::shares`], computed once and laid out in
+    /// `order`: the cell at place `i` has `routes[offsets[i]..offsets[i +
+    /// 1]]` (the passes that carry water down read them many times, in
+    /// that order, #635, #1359).
     offsets: Vec<u32>,
     routes: Vec<(u32, f64)>,
+    /// The places in `order` where [`Drainage::accumulate`] has work: a
+    /// cell off the floors with a route, or a floor's last cell. The
+    /// others add nothing (#1359).
+    busy: Vec<u32>,
     /// Each cell's place in `order`.
     rank: Vec<u32>,
     /// The depression whose floor's last cell in `order` is at each
@@ -73,8 +80,8 @@ pub struct Drainage<'a> {
 /// `W = max(h, W of the cell it was reached from)`. No epsilon: the flats
 /// it leaves are resolved by the flat gradient. Infinite everywhere
 /// without sea.
-fn fill(grid: &Grid, height: &[f32], sea: &[u8]) -> Vec<f32> {
-    let n = grid.cell_count();
+fn fill(around: &Around, height: &[f32], sea: &[u8]) -> Vec<f32> {
+    let n = height.len();
     let mut level = vec![f32::INFINITY; n];
     let mut reached = vec![false; n];
     let mut queue = BinaryHeap::new();
@@ -100,7 +107,7 @@ fn fill(grid: &Grid, height: &[f32], sea: &[u8]) -> Vec<f32> {
                 None => break,
             },
         };
-        for j in grid.neighbours(k) {
+        for (j, _) in around.of(k) {
             if !reached[j] {
                 reached[j] = true;
                 if height[j] <= level[k] {
@@ -139,16 +146,63 @@ fn around(grid: &Grid, k: usize) -> impl Iterator<Item = usize> {
     seen.into_iter().take(count)
 }
 
+/// Each cell's distinct neighbours ([`around`], in its order) and the
+/// angle to each ([`angle`]), computed once for a grid: the drainage of
+/// each erosion step reads the same (#1359).
+#[derive(Clone, Debug)]
+pub struct Around(Vec<Neighbours>);
+
+/// A cell's first `count` neighbours and the angle to each.
+#[derive(Clone, Copy, Debug)]
+struct Neighbours {
+    count: u8,
+    cells: [u32; 8],
+    angles: [f64; 8],
+}
+
+impl Around {
+    /// The neighbours of every cell of `grid`.
+    pub fn new(grid: &Grid) -> Around {
+        let points = cell_points(grid);
+        let cells = (0..grid.cell_count())
+            .into_par_iter()
+            .map(|k| {
+                let mut out = Neighbours {
+                    count: 0,
+                    cells: [0; 8],
+                    angles: [0.0; 8],
+                };
+                for (slot, j) in around(grid, k).enumerate() {
+                    out.cells[slot] = j as u32;
+                    out.angles[slot] = angle(&points, k, j);
+                    out.count += 1;
+                }
+                out
+            })
+            .collect();
+        Around(cells)
+    }
+
+    /// The neighbours of cell `k` with the angle to each.
+    pub(super) fn of(&self, k: usize) -> impl Iterator<Item = (usize, f64)> + '_ {
+        let Neighbours {
+            count,
+            cells,
+            angles,
+        } = &self.0[k];
+        let count = usize::from(*count);
+        cells[..count]
+            .iter()
+            .zip(&angles[..count])
+            .map(|(&j, &a)| (j as usize, a))
+    }
+}
+
 /// The shortest distance (radians, along neighbour steps between centres)
 /// over the `flat` cells from the edge `start` gives each flat cell (its
 /// distance to the edge's nearest cell, infinite when it is not on the
 /// edge); infinite where not reached.
-fn distances(
-    grid: &Grid,
-    points: &[[f64; 3]],
-    flat: &[bool],
-    start: impl Fn(usize) -> f64,
-) -> Vec<f64> {
+fn distances(around: &Around, flat: &[bool], start: impl Fn(usize) -> f64) -> Vec<f64> {
     let mut distance = vec![f64::INFINITY; flat.len()];
     let mut queue = BinaryHeap::new();
     for k in (0..flat.len()).filter(|&k| flat[k]) {
@@ -161,8 +215,8 @@ fn distances(
         if d > distance[k] {
             continue;
         }
-        for j in around(grid, k).filter(|&j| flat[j]) {
-            let next = d + angle(points, k, j);
+        for (j, a) in around.of(k).filter(|&(j, _)| flat[j]) {
+            let next = d + a;
             if next < distance[j] {
                 distance[j] = next;
                 queue.push(Reverse((Key(next), j)));
@@ -208,15 +262,31 @@ impl<'a> Drainage<'a> {
     /// # Panics
     ///
     /// Panics when `height` or `sea` does not hold one value per cell.
-    pub fn new(grid: &'a Grid, height: &[f32], sea: &'a [u8]) -> Option<Drainage<'a>> {
-        let n = grid.cell_count();
+    pub fn new(grid: &Grid, height: &[f32], sea: &'a [u8]) -> Option<Drainage<'a>> {
+        if sea.iter().all(|&s| s == 0) {
+            return None;
+        }
+        Drainage::build(Cow::Owned(Around::new(grid)), height, sea)
+    }
+
+    /// [`Drainage::new`] on the neighbours `around` of its grid, computed
+    /// once for several drainages.
+    ///
+    /// # Panics
+    ///
+    /// As [`Drainage::new`].
+    pub(crate) fn with(around: &'a Around, height: &[f32], sea: &'a [u8]) -> Option<Drainage<'a>> {
+        Drainage::build(Cow::Borrowed(around), height, sea)
+    }
+
+    fn build(around: Cow<'a, Around>, height: &[f32], sea: &'a [u8]) -> Option<Drainage<'a>> {
+        let n = around.0.len();
         assert_eq!(height.len(), n, "one height per cell");
         assert_eq!(sea.len(), n, "one sea flag per cell");
         if sea.iter().all(|&s| s == 0) {
             return None;
         }
-        let level = fill(grid, height, sea);
-        let points = cell_points(grid);
+        let level = fill(&around, height, sea);
 
         // Depressions: connected land cells filled above their height.
         let low = |k: usize| sea[k] == 0 && level[k] > height[k];
@@ -232,7 +302,7 @@ impl<'a> Drainage<'a> {
             let mut floor = Vec::new();
             while let Some(k) = stack.pop() {
                 floor.push(k);
-                for j in grid.neighbours(k) {
+                for (j, _) in around.of(k) {
                     if low(j) && depression[j].is_none() {
                         depression[j] = Some(id);
                         stack.push(j);
@@ -246,22 +316,21 @@ impl<'a> Drainage<'a> {
         // Flats. Two neighbouring flat cells share their level, so the
         // searches stay on one flat by walking flat cells only.
         let flat: Vec<bool> = (0..n)
-            .map(|k| sea[k] == 0 && around(grid, k).all(|j| level[j] >= level[k]))
+            .map(|k| sea[k] == 0 && around.of(k).all(|(j, _)| level[j] >= level[k]))
             .collect();
         // A flat's lower edge: the cells off it at its level (its
         // outlets); its higher edge: the cells above it.
         let nearest = |k: usize, edge: &dyn Fn(usize) -> bool| {
-            around(grid, k)
-                .filter(|&j| edge(j))
-                .map(|j| angle(&points, k, j))
+            around
+                .of(k)
+                .filter(|&(j, _)| edge(j))
+                .map(|(_, a)| a)
                 .fold(f64::INFINITY, f64::min)
         };
-        let towards = distances(grid, &points, &flat, |k| {
+        let towards = distances(&around, &flat, |k| {
             nearest(k, &|j| !flat[j] && level[j] == level[k])
         });
-        let away = distances(grid, &points, &flat, |k| {
-            nearest(k, &|j| level[j] > level[k])
-        });
+        let away = distances(&around, &flat, |k| nearest(k, &|j| level[j] > level[k]));
         let mut mask = vec![0.0_f32; n];
         let mut seen = vec![false; n];
         for start in (0..n).filter(|&k| flat[k]) {
@@ -272,7 +341,7 @@ impl<'a> Drainage<'a> {
             let mut piece = vec![start];
             let mut i = 0;
             while i < piece.len() {
-                for j in around(grid, piece[i]) {
+                for (j, _) in around.of(piece[i]) {
                     if flat[j] && !seen[j] {
                         seen[j] = true;
                         piece.push(j);
@@ -295,17 +364,20 @@ impl<'a> Drainage<'a> {
             }
         }
 
-        let mut order: Vec<u32> = (0..n as u32).collect();
-        order.sort_unstable_by(|&a, &b| {
-            let (a, b) = (a as usize, b as usize);
-            level[b]
-                .total_cmp(&level[a])
-                .then(mask[b].total_cmp(&mask[a]))
-                .then(a.cmp(&b))
-        });
+        // One integer per cell, in the order's order: the filled level
+        // descending, the flat gradient descending, then the index (the
+        // keys are distinct, #1359).
+        let mut keys: Vec<u128> = (0..n)
+            .map(|k| {
+                u128::from(!total_order(level[k])) << 96
+                    | u128::from(!total_order(mask[k])) << 64
+                    | k as u128
+            })
+            .collect();
+        keys.sort_unstable();
+        let order: Vec<u32> = keys.into_iter().map(|key| key as u32).collect();
         let mut drainage = Drainage {
-            grid,
-            points,
+            around,
             sea,
             level,
             mask,
@@ -314,6 +386,7 @@ impl<'a> Drainage<'a> {
             floors,
             offsets: Vec::with_capacity(n + 1),
             routes: Vec::new(),
+            busy: Vec::new(),
             rank: Vec::new(),
             last: Vec::new(),
             by_rank: Vec::new(),
@@ -348,18 +421,25 @@ impl<'a> Drainage<'a> {
         (drainage.rank, drainage.last) = (rank, last);
         (drainage.by_rank, drainage.slot) = (by_rank, slot);
         let (mut offsets, mut routes, mut buffer) = (vec![0_u32], Vec::new(), Vec::new());
-        for k in 0..n {
+        let mut busy = Vec::new();
+        for (i, &k) in drainage.order.iter().enumerate() {
+            let k = k as usize;
             drainage.compute_shares(k, &mut buffer);
             routes.extend(buffer.iter().map(|&(j, s)| (j as u32, s)));
             offsets.push(routes.len() as u32);
+            let routed = drainage.depression[k].is_none() && !buffer.is_empty();
+            if routed || drainage.last[i] != u32::MAX {
+                busy.push(i as u32);
+            }
         }
-        (drainage.offsets, drainage.routes) = (offsets, routes);
+        (drainage.offsets, drainage.routes, drainage.busy) = (offsets, routes, busy);
         Some(drainage)
     }
 
-    /// Cell `k`'s [`Drainage::shares`], as computed once.
-    fn route(&self, k: usize) -> &[(u32, f64)] {
-        &self.routes[self.offsets[k] as usize..self.offsets[k + 1] as usize]
+    /// The [`Drainage::shares`] of the cell at place `i` in the order, as
+    /// computed once.
+    fn route(&self, i: usize) -> &[(u32, f64)] {
+        &self.routes[self.offsets[i] as usize..self.offsets[i + 1] as usize]
     }
 
     /// Every cell, upstream first: filled level descending, ties by the
@@ -371,12 +451,6 @@ impl<'a> Drainage<'a> {
     /// The filled level of each cell.
     pub(super) fn level(&self) -> &[f32] {
         &self.level
-    }
-
-    /// The great-circle angle between the centres of cells `a` and `b`,
-    /// radians.
-    pub(super) fn angle(&self, a: usize, b: usize) -> f64 {
-        angle(&self.points, a, b)
     }
 
     /// The depressions' floors, each lowest first, ties by index.
@@ -398,7 +472,8 @@ impl<'a> Drainage<'a> {
     /// angle. No contour-length factor.
     pub fn shares(&self, k: usize, out: &mut Vec<(usize, f64)>) {
         out.clear();
-        out.extend(self.route(k).iter().map(|&(j, s)| (j as usize, s)));
+        let i = self.rank[k] as usize;
+        out.extend(self.route(i).iter().map(|&(j, s)| (j as usize, s)));
     }
 
     fn compute_shares(&self, k: usize, out: &mut Vec<(usize, f64)>) {
@@ -407,7 +482,7 @@ impl<'a> Drainage<'a> {
             return;
         }
         let (level, mask) = (self.level[k], self.mask[k]);
-        for j in around(self.grid, k) {
+        for (j, a) in self.around.of(k) {
             let drop = if mask > 0.0 {
                 if self.level[j] == level && self.mask[j] < mask {
                     f64::from(mask) - f64::from(self.mask[j])
@@ -419,7 +494,7 @@ impl<'a> Drainage<'a> {
             } else {
                 continue;
             };
-            out.push((j, (drop / angle(&self.points, k, j)).powf(FREEMAN_EXPONENT)));
+            out.push((j, (drop / a).powf(FREEMAN_EXPONENT)));
         }
         let total: f64 = out.iter().map(|s| s.1).sum();
         for s in out.iter_mut() {
@@ -449,11 +524,12 @@ impl<'a> Drainage<'a> {
         // Each depression's choice: undecided, holds, overflows.
         let mut kept: Vec<Option<bool>> = vec![None; self.floors.len()];
         let mut through = source.to_vec();
-        for (i, &k) in self.order.iter().enumerate() {
-            let k = k as usize;
+        for &i in &self.busy {
+            let i = i as usize;
+            let k = self.order[i] as usize;
             if self.depression[k].is_none() {
                 let v = through[k];
-                for &(j, s) in self.route(k) {
+                for &(j, s) in self.route(i) {
                     let j = j as usize;
                     for d in 0..D {
                         through[j][d] += v[d] * s;
@@ -507,7 +583,7 @@ impl<'a> Drainage<'a> {
                 } else {
                     extra.pop_first().expect("a cell to carry")
                 };
-                for &(j, s) in self.route(self.order[r as usize] as usize) {
+                for &(j, s) in self.route(r as usize) {
                     let j = j as usize;
                     let add = v.map(|x| x * s);
                     for x in 0..D {
@@ -538,12 +614,12 @@ impl<'a> Drainage<'a> {
     /// [`Drainage::shares`]. The sea ends everything at 0.
     pub fn ending(&self, end: impl Fn(usize) -> Option<f64>) -> Vec<f64> {
         let mut share = vec![0.0; self.order.len()];
-        for &k in self.order.iter().rev() {
+        for (i, &k) in self.order.iter().enumerate().rev() {
             let k = k as usize;
             share[k] = match end(k) {
                 Some(v) => v,
                 None => self
-                    .route(k)
+                    .route(i)
                     .iter()
                     .map(|&(j, s)| s * share[j as usize])
                     .sum(),

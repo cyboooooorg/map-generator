@@ -9,6 +9,7 @@ use science::surface::{
     DISCHARGE_EXPONENT, EARTH_RATE, RESPONSE_YEARS, SLOPE_EXPONENT, deposition, runoff_mm,
 };
 
+use super::drainage::Around;
 use super::{Drainage, lakes};
 use crate::grid::Grid;
 
@@ -80,57 +81,93 @@ pub(crate) struct Water {
 }
 
 /// One step's routing: the drainage, which of its depressions hold their
-/// water (a lake), each cell's discharge (m³ s⁻¹), and each land cell's
-/// lower neighbours with their coefficient `(Q w_k)^m / L_k` (m^(3m - 1)
-/// s^-m), empty on the sea, on a depression's floor and under ice.
+/// water (a lake), each cell's discharge (m³ s⁻¹), the land cells,
+/// receivers first, and each one's lower neighbours with their coefficient
+/// `(Q w_k)^m / L_k` (m^(3m - 1) s^-m), none on a depression's floor and
+/// under ice: the land cell at place `i` has `links[offsets[i]..offsets[i
+/// + 1]]`, laid out in the order the implicit step reads them (#1359).
 struct Routing<'g> {
     drainage: Drainage<'g>,
     sea: &'g [u8],
     holds: Vec<bool>,
     discharge: Vec<f64>,
-    links: Vec<Vec<(usize, f64)>>,
+    land: Vec<u32>,
+    offsets: Vec<u32>,
+    links: Vec<(u32, f64)>,
 }
 
 impl<'g> Routing<'g> {
     /// The routing of `height` (m above the sea level) on `grid`, `None`
     /// without sea.
     fn new(
-        grid: &'g Grid,
+        grid: &Grid,
+        around: &'g Around,
         radius: f64,
         height: &[f64],
         sea: &'g [u8],
         water: &Water,
     ) -> Option<Routing<'g>> {
         let height: Vec<f32> = height.iter().map(|&h| h as f32).collect();
-        let drainage = Drainage::new(grid, &height, sea)?;
+        let drainage = Drainage::with(around, &height, sea)?;
         let (lakes, through) = lakes(grid, &drainage, &water.precipitation_mm, &water.pet_mm);
         // mm times the unit sphere's area per year to m³ s⁻¹, as the
         // `hydrology.discharge` field.
         let scale = radius * radius / MILLIMETRES_PER_METRE / water.year_seconds;
         let discharge: Vec<f64> = through.iter().map(|q| (q * scale).max(0.0)).collect();
-        let links = (0..grid.cell_count())
-            .into_par_iter()
-            .map_init(Vec::new, |shares, k| {
-                if sea[k] != 0 || water.ice[k] || drainage.depression(k).is_some() {
+        let land: Vec<u32> = drainage
+            .order()
+            .iter()
+            .rev()
+            .copied()
+            .filter(|&k| sea[k as usize] == 0)
+            .collect();
+        let per_cell: Vec<Vec<(u32, f64)>> = land
+            .par_iter()
+            .map_init(Vec::new, |shares, &k| {
+                let k = k as usize;
+                if water.ice[k] || drainage.depression(k).is_some() {
                     return Vec::new();
                 }
                 drainage.shares(k, shares);
+                // The shares come in the neighbours' order: one walk finds
+                // each receiver's angle.
+                let mut near = around.of(k);
                 shares
                     .iter()
                     .map(|&(j, w)| {
-                        let length = radius * drainage.angle(k, j);
-                        (j, (discharge[k] * w).powf(DISCHARGE_EXPONENT) / length)
+                        let angle = near
+                            .find(|&(i, _)| i == j)
+                            .expect("a receiver is a neighbour");
+                        let length = radius * angle.1;
+                        (
+                            j as u32,
+                            (discharge[k] * w).powf(DISCHARGE_EXPONENT) / length,
+                        )
                     })
                     .collect()
             })
             .collect();
+        let mut offsets = Vec::with_capacity(land.len() + 1);
+        offsets.push(0);
+        let mut links = Vec::new();
+        for cell in per_cell {
+            links.extend(cell);
+            offsets.push(links.len() as u32);
+        }
         Some(Routing {
             holds: lakes.iter().map(Option::is_some).collect(),
             drainage,
             sea,
             discharge,
+            land,
+            offsets,
             links,
         })
+    }
+
+    /// The links of the land cell at place `i` of `land`.
+    fn links(&self, i: usize) -> &[(u32, f64)] {
+        &self.links[self.offsets[i] as usize..self.offsets[i + 1] as usize]
     }
 }
 
@@ -169,16 +206,25 @@ pub(crate) fn fit(
     sea: &[u8],
     water: &Water,
 ) -> Option<f64> {
+    if sea.iter().all(|&s| s == 0) {
+        return None;
+    }
     let height: Vec<f64> = height.iter().map(|&h| f64::from(h)).collect();
-    let routing = Routing::new(grid, radius, &height, sea, water)?;
+    let around = Around::new(grid);
+    let routing = Routing::new(grid, &around, radius, &height, sea, water)?;
+    let mut place = vec![usize::MAX; grid.cell_count()];
+    for (i, &k) in routing.land.iter().enumerate() {
+        place[k as usize] = i;
+    }
     let land = (0..grid.cell_count()).filter(|&k| sea[k] == 0);
     let (mut sum, mut area) = (0.0, 0.0);
     // Only the cells that erode: ice and depression floors have no links, and
     // the rate it anchors on is measured on eroding basins.
-    for k in land.filter(|&k| !routing.links[k].is_empty()) {
-        let slope: f64 = routing.links[k]
+    for k in land.filter(|&k| !routing.links(place[k]).is_empty()) {
+        let slope: f64 = routing
+            .links(place[k])
             .iter()
-            .map(|&(j, c)| c * (height[k] - base(&height, sea, j)).max(0.0))
+            .map(|&(j, c)| c * (height[k] - base(&height, sea, j as usize)).max(0.0))
             .sum();
         sum += grid.area(k) * slope;
         area += grid.area(k);
@@ -219,8 +265,12 @@ pub(crate) fn erode(
     let dt = RESPONSE_YEARS / STEPS as f64;
     let mut h: Vec<f64> = height.iter().map(|&x| f64::from(x)).collect();
     let mut raised = vec![0.0; n];
+    if sea.iter().all(|&s| s == 0) {
+        return None;
+    }
+    let around = Around::new(grid);
     for _ in 0..STEPS {
-        let routing = Routing::new(grid, radius, &h, sea, water)?;
+        let routing = Routing::new(grid, &around, radius, &h, sea, water)?;
         h = step(
             &routing,
             &area,
@@ -250,23 +300,20 @@ fn step(
 ) -> Vec<f64> {
     let (n, sea) = (start.len(), routing.sea);
     let drainage = &routing.drainage;
-    let order: Vec<usize> = drainage.order().iter().rev().map(|&k| k as usize).collect();
     let mut held = vec![0.0; drainage.floors().len()];
     let (mut next, mut previous) = (start.to_vec(), start.to_vec());
     let mut sent = vec![[0.0]; n];
     for iteration in 0..MAX_ITERATIONS {
         previous.copy_from_slice(&next);
         next.copy_from_slice(start);
-        for &k in &order {
-            if sea[k] != 0 {
-                continue;
-            }
+        for (i, &k) in routing.land.iter().enumerate() {
+            let k = k as usize;
             let lifted = start[k] + raised[k];
             let (mut sum_f, mut sum_fh) = (0.0, 0.0);
-            for &(j, c) in &routing.links[k] {
+            for &(j, c) in routing.links(i) {
                 let f = k_dt * c;
                 sum_f += f;
-                sum_fh += f * base(&next, sea, j);
+                sum_fh += f * base(&next, sea, j as usize);
             }
             next[k] = (lifted + sum_fh) / (1.0 + sum_f);
         }

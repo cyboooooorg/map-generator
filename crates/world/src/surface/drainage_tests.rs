@@ -269,3 +269,16 @@ fn no_sea_no_drainage() {
     let sea = vec![0; grid.cell_count()];
     assert!(Drainage::new(&grid, &height, &sea).is_none());
 }
+
+#[test]
+fn the_neighbour_table_holds_each_cells_neighbours_and_angles() {
+    // Corners included: the cube's corners repeat a neighbour (#1359).
+    let grid = Grid::new(8);
+    let (table, points) = (Around::new(&grid), cell_points(&grid));
+    for k in 0..grid.cell_count() {
+        let expected: Vec<(usize, f64)> = around(&grid, k)
+            .map(|j| (j, angle(&points, k, j)))
+            .collect();
+        assert_eq!(table.of(k).collect::<Vec<_>>(), expected, "cell {k}");
+    }
+}
