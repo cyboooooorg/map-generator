@@ -1,0 +1,427 @@
+//! The ice shell of a frozen body over its water layer, and the ocean
+//! left beneath it ([`ice_shell`]), ported from
+//! `legacy-final:crates/mapgen/src/planet/ice_shell.rs` (its solver): the
+//! shell conducts the internal heat out, thinner where the tides heat it
+//! most; a shell thick enough convects under a stagnant lid, and when
+//! convection carries out more heat than comes in, the ocean freezes until
+//! the ammonia it concentrates stops it, or entirely. The shell's base
+//! melts colder under its pressure and the ammonia of the ocean; the water
+//! below it stays liquid down to where the pressure turns it to
+//! high-pressure ice. The laws are `science::ice`'s; the values that tune
+//! the solver are here (#914).
+
+// Task 4 of #537 calls `ice_shell` from the chain's `state_of`; until then
+// only the tests reach the solver.
+#![cfg_attr(
+    not(test),
+    expect(dead_code, reason = "called from state_of in the next step of #537")
+)]
+
+use std::f64::consts::PI;
+
+use super::interior::{Interior, Water};
+use science::constants::GRAVITATIONAL_CONSTANT;
+use science::ice::{
+    NH3_EUTECTIC, base_temperature, conductive_shell, convective_flux, convects, ice_density,
+    lid_base_temperature, tidal_pattern,
+};
+use science::units::{Fraction, Kelvin, KilogramPerCubicMetre, Metre, Pascal, WattPerSquareMetre};
+use science::water::III_V_LIQUID_PRESSURE;
+use timeline::{Heat, IceShell, Material};
+
+/// Calibration: the central pressure under which a body keeps an
+/// unconsolidated, porous core, 300 MPa. It separates Enceladus (centre
+/// 35 to 108 MPa) from Europa, Ganymede, Titan and Callisto (6 to
+/// 13 GPa); no published pore-closure pressure was found (Choblet et al.
+/// 2017; Roberts 2015; Rovira-Navarro et al. 2022; Kisvárdai et al. 2023,
+/// arXiv:2308.06006, uses 40 MPa and 16 % porosity at Enceladus's
+/// centre).
+pub(super) const UNCONSOLIDATED_CORE_PA: Pascal = Pascal(300e6);
+
+/// Calibration: the share of the tidal heat of an unconsolidated core
+/// that its hydrothermal plumes carry to the polar caps
+/// ([`PLUME_CAP_DEG`]), the rest reaching the shell evenly (Choblet et
+/// al. 2017, doi:10.1038/s41550-017-0289-8: hot spots of 1 to 5 GW,
+/// chiefly at the poles), 0.14. Calibrated on Enceladus, Čadek et al.
+/// 2016, doi:10.1002/2016GL068634, 18 to 22 km mean, under 5 km at the
+/// south pole (abstract).
+const PLUME_SHARE: f64 = 0.14;
+
+/// Calibration: the angular radius of the polar caps over which the
+/// plumes of an unconsolidated core rise, 16°: about the size of
+/// Enceladus's tiger-stripe region (Porco et al. 2006,
+/// doi:10.1126/science.1123013). Calibrated on Enceladus, Čadek et al.
+/// 2016, doi:10.1002/2016GL068634, 18 to 22 km mean, under 5 km at the
+/// south pole (abstract).
+const PLUME_CAP_DEG: f64 = 16.0;
+
+/// Source: the density of the ocean, liquid water near 0 °C, IAPWS-95
+/// (999.84 kg/m³ at 273.15 K and 0.1 MPa, rounded). Compression and
+/// dissolved salts would raise it by a few percent (Čadek et al. 2016
+/// take at least 1030 kg/m³ for Enceladus).
+pub(super) const OCEAN_DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(1000.0);
+
+/// Calibration: the grain size of the shell's ice, 30 mm, within the 30
+/// to 80 mm to which dynamic recrystallisation brings the grains of a
+/// convecting ice shell (Barr & McKinnon 2007, doi:10.1029/2006JE002781,
+/// abstract). The viscosity goes as its square: at 1 mm a Ganymede's and
+/// a Europa's shells would convect from about 30 km and, without ammonia,
+/// freeze their oceans, which both moons keep.
+pub(super) const GRAIN_SIZE_M: Metre = Metre(0.03);
+
+/// Calibration: the latitude bands, from the equator to a pole at equal
+/// area, over which the mean shell is averaged, 32 (legacy's): fine
+/// enough for the smooth tidal pattern.
+const BANDS: usize = 32;
+
+/// Calibration: the depth step of the hydrostatic integrations of the
+/// water layer, 100 m (legacy's): small against any shell or ocean.
+const DEPTH_STEP_M: f64 = 100.0;
+
+/// How the tidal heat reaches an ice shell over an ocean, by latitude.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) enum TidalHeating {
+    /// Dissipated in the shell, in the thin-shell pattern of
+    /// [`tidal_pattern`].
+    Shell,
+    /// Dissipated in an unconsolidated core and carried up by its
+    /// hydrothermal plumes ([`core_plume_pattern`]).
+    CorePlumes,
+}
+
+impl TidalHeating {
+    /// The tidal heating of a body of `interior`: [`Self::CorePlumes`]
+    /// when its centre is under [`UNCONSOLIDATED_CORE_PA`].
+    pub(super) fn of(interior: &Interior) -> Self {
+        if *interior.central_pressure.value() < UNCONSOLIDATED_CORE_PA {
+            Self::CorePlumes
+        } else {
+            Self::Shell
+        }
+    }
+
+    /// The tidal heat, relative to its mean, as `(area share, factor)`
+    /// pairs over the surface (shares summing to 1, factors averaging to
+    /// 1), and its factor at the poles.
+    pub(super) fn pattern(self) -> (Vec<(f64, f64)>, f64) {
+        match self {
+            Self::Shell => {
+                let bands = (0..BANDS)
+                    .map(|i| {
+                        let mu = (i as f64 + 0.5) / BANDS as f64;
+                        (1.0 / BANDS as f64, tidal_pattern(mu))
+                    })
+                    .collect();
+                (bands, tidal_pattern(1.0))
+            }
+            Self::CorePlumes => {
+                let (cap, inside, outside) = core_plume_pattern();
+                (vec![(cap, inside), (1.0 - cap, outside)], inside)
+            }
+        }
+    }
+}
+
+/// The tidal heat of an unconsolidated core reaching the base of the ice
+/// shell: Choblet et al. 2017 (doi:10.1038/s41550-017-0289-8) find that
+/// the tides of Enceladus's porous core heat the water flowing through it
+/// most at the poles, where it rises in hot plumes and thins the ice
+/// above. [`PLUME_SHARE`] of it goes into polar caps of
+/// [`PLUME_CAP_DEG`], the rest evenly. Returns the caps' share of the
+/// surface and the heat factor inside and outside them (averaging to 1).
+fn core_plume_pattern() -> (f64, f64, f64) {
+    let cap = 1.0 - PLUME_CAP_DEG.to_radians().cos();
+    let outside = 1.0 - PLUME_SHARE;
+    (cap, outside + PLUME_SHARE / cap, outside)
+}
+
+/// The water layer of a body, seen as one (the equation of state's
+/// several water shells merged), and what its shell is solved from. SI
+/// units throughout.
+#[derive(Clone, Copy, Debug)]
+pub(super) struct WaterLayer {
+    /// Its outer radius, the body's surface, m.
+    pub radius: f64,
+    /// Its inner radius, the top of the rock, m.
+    pub inner: f64,
+    /// Its mass, kg.
+    mass: f64,
+    /// The mass under it, kg.
+    below: f64,
+    /// Ammonia per kilogram of its ice.
+    nh3: f64,
+}
+
+/// The condensed water layer of `interior` (its water and ice shells,
+/// outermost), its ice carrying `nh3` of ammonia; `None` for a body whose
+/// water is not a layer (kept in the mantle, beyond the water laws, or
+/// steam).
+pub(super) fn water_layer(interior: &Interior, nh3: Fraction) -> Option<WaterLayer> {
+    if !matches!(interior.water, Water::Layer { .. }) {
+        return None;
+    }
+    let is_water = |material: &Material| matches!(material, Material::Water | Material::Ice);
+    let index = interior
+        .shells
+        .iter()
+        .position(|s| is_water(s.material.value()))?;
+    let mass_of = |shells: &[super::interior::ShellRecord]| -> f64 {
+        shells.iter().map(|s| s.mass.value().0).sum()
+    };
+    Some(WaterLayer {
+        radius: interior.shells.last()?.outer_radius.value().0,
+        inner: index
+            .checked_sub(1)
+            .map_or(0.0, |i| interior.shells[i].outer_radius.value().0),
+        mass: mass_of(&interior.shells[index..]),
+        below: mass_of(&interior.shells[..index]),
+        nh3: nh3.get(),
+    })
+}
+
+impl WaterLayer {
+    /// Its thickness, m.
+    fn thickness(&self) -> f64 {
+        self.radius - self.inner
+    }
+
+    /// Gravity at radius `r` in the layer, m/s²: `G M(<r) / r²`, the
+    /// layer's mass spread evenly through its volume.
+    fn gravity(&self, r: f64) -> f64 {
+        let share = (r.powi(3) - self.inner.powi(3)) / (self.radius.powi(3) - self.inner.powi(3));
+        GRAVITATIONAL_CONSTANT * (self.below + self.mass * share) / (r * r)
+    }
+
+    /// Depth, m, under the surface at which the hydrostatic pressure
+    /// reaches [`III_V_LIQUID_PRESSURE`], with the shell's ice
+    /// ([`ice_density`]) down to `shell` and [`OCEAN_DENSITY`] below;
+    /// `None` when it is not reached above the layer's floor.
+    pub(super) fn ocean_floor(&self, shell: f64) -> Option<f64> {
+        let base = self.thickness();
+        let mut pressure = 0.0;
+        let mut depth = 0.0;
+        while depth < base {
+            let step = DEPTH_STEP_M.min(base - depth);
+            let mid = depth + step / 2.0;
+            let density = if mid < shell {
+                ice_density().0
+            } else {
+                OCEAN_DENSITY.0
+            };
+            let next = pressure + density * self.gravity(self.radius - mid) * step;
+            if next >= III_V_LIQUID_PRESSURE.0 {
+                return Some(
+                    depth + step * (III_V_LIQUID_PRESSURE.0 - pressure) / (next - pressure),
+                );
+            }
+            pressure = next;
+            depth += step;
+        }
+        None
+    }
+
+    /// Depth, m, of the ocean's floor under a shell `shell` thick.
+    fn floor(&self, shell: f64) -> f64 {
+        self.ocean_floor(shell).unwrap_or(self.thickness())
+    }
+
+    /// Thickness, m, of the ocean under a shell `shell` thick, never
+    /// negative.
+    fn ocean(&self, shell: f64) -> f64 {
+        (self.floor(shell) - shell).max(0.0)
+    }
+
+    /// Ammonia mass fraction of the ocean under a shell `shell` thick:
+    /// the ice excludes ammonia as it freezes, so all of the layer's
+    /// ammonia is in the liquid left (Grasset & Sotin 1996,
+    /// doi:10.1006/icar.1996.0144, for Titan's ocean, not checked), up to
+    /// the eutectic; the eutectic when no ocean is left, 0 without
+    /// ammonia.
+    fn ocean_nh3(&self, shell: f64) -> Fraction {
+        if self.nh3 <= 0.0 {
+            return Fraction::new(0.0).unwrap_or(NH3_EUTECTIC);
+        }
+        let top = self.radius - shell;
+        let bottom = self.radius - self.floor(shell);
+        if top <= bottom {
+            return NH3_EUTECTIC;
+        }
+        let ocean = OCEAN_DENSITY.0 * 4.0 / 3.0 * PI * (top.powi(3) - bottom.powi(3));
+        Fraction::new((self.nh3 * self.mass / ocean).min(NH3_EUTECTIC.get()))
+            .unwrap_or(NH3_EUTECTIC)
+    }
+
+    /// Pressure at the base of a shell `shell` thick: the weight of its
+    /// ice under the gravity of the layers below and of the water.
+    fn base_pressure(&self, shell: f64) -> Pascal {
+        let depth = shell.clamp(0.0, self.thickness());
+        let steps = (depth / DEPTH_STEP_M).ceil().max(1.0);
+        let dz = depth / steps;
+        Pascal(
+            (0..steps as usize)
+                .map(|i| {
+                    let r = self.radius - (i as f64 + 0.5) * dz;
+                    ice_density().0 * self.gravity(r) * dz
+                })
+                .sum(),
+        )
+    }
+
+    /// Temperature at the base of a shell `shell` thick: the melting
+    /// point of ice at its pressure lowered by the ammonia of the ocean
+    /// beneath ([`base_temperature`]).
+    fn base(&self, shell: f64) -> Kelvin {
+        base_temperature(self.base_pressure(shell), self.ocean_nh3(shell))
+    }
+}
+
+/// The ice shell of a body of `interior`, making `heat`, under a frozen
+/// surface at `surface`, its ice carrying `nh3_per_ice` kg of ammonia
+/// per kg; `None` without a condensed water layer. The caller decides
+/// whether the surface is frozen.
+///
+/// - **Conduction.** The shell is in equilibrium with all of the
+///   internal heat, from below and from the tides alike: latitude by
+///   latitude, a conductive shell in a sphere ([`conductive_shell`])
+///   carries out the radiogenic and secular flux, spread evenly, plus the
+///   tidal flux in the pattern of where it is made ([`TidalHeating`]).
+///   The pattern matters only as far as the tides make the heat; without
+///   an ocean the heat is spread evenly. `thickness` is the mean over the
+///   surface, `polar_thickness` the shell at the poles.
+/// - **Melting point.** The shell's base is at the melting point of ice
+///   at its pressure, lowered by the ammonia of the ocean, which
+///   concentrates as it freezes: a thicker shell has a deeper base and
+///   leaves a smaller, richer ocean, both colder, which thins it, so
+///   shell and ocean are solved together by bisection.
+/// - **Convection.** A shell that reaches the onset of stagnant-lid
+///   convection ([`convects`]) carries [`convective_flux`] up into its
+///   lid whatever its thickness. If that is more than the internal heat
+///   supplies, the ocean freezes: down to where its deeper base and its
+///   concentrated ammonia make the base cold enough that convection
+///   carries just the heat supplied, or entirely, the shell then reaching
+///   the ocean's floor. The lid conducts the heat from the surface down
+///   to [`lid_base_temperature`]. A convecting shell is not thinned at
+///   the poles.
+///
+/// The ocean reaches down to the floor of the water layer or to the
+/// depth at which the pressure reaches [`III_V_LIQUID_PRESSURE`]
+/// ([`WaterLayer::ocean_floor`]), whichever is shallower; a shell whose
+/// base lies at or beyond it leaves no ocean.
+///
+/// Left out: salts in the liquidus; the surface temperature's fall
+/// towards the poles; the lateral flow of the ice that evens out the
+/// shell, and the concentration of a shell's dissipation where it is
+/// thinner (Beuthe 2019), which work against each other.
+pub(crate) fn ice_shell(
+    interior: &Interior,
+    heat: &Heat,
+    surface: Kelvin,
+    nh3_per_ice: Fraction,
+) -> Option<IceShell> {
+    frozen_shell(interior, heat, surface, nh3_per_ice, GRAIN_SIZE_M)
+}
+
+/// [`ice_shell`] with ice of grains of size `grain`.
+pub(super) fn frozen_shell(
+    interior: &Interior,
+    heat: &Heat,
+    surface: Kelvin,
+    nh3_per_ice: Fraction,
+    grain: Metre,
+) -> Option<IceShell> {
+    let water = water_layer(interior, nh3_per_ice)?;
+    let layer = water.thickness();
+    let radius = Metre(water.radius);
+    let gravity = *interior.bulk.surface_gravity.value();
+    let total = heat.total().0;
+    let flux = total / (4.0 * PI * radius.0 * radius.0);
+    let tidal = flux * heat.tidal.value().0 / total.max(f64::MIN_POSITIVE);
+    let even = flux - tidal;
+    let (pattern, polar_factor) = TidalHeating::of(interior).pattern();
+    let column = |base: Kelvin, factor: f64| {
+        conductive_shell(
+            radius,
+            base,
+            surface,
+            WattPerSquareMetre(even + tidal * factor),
+        )
+        .0
+    };
+    // The mean shell over the surface for a base at `base`: thinned at
+    // the poles over an ocean, even without.
+    let mean_shell = |base: Kelvin, ocean: bool| {
+        let shell = if ocean {
+            pattern
+                .iter()
+                .map(|&(share, factor)| share * column(base, factor))
+                .sum::<f64>()
+        } else {
+            conductive_shell(radius, base, surface, WattPerSquareMetre(flux)).0
+        };
+        shell.min(layer)
+    };
+    // The shell its own base sustains: the excess falls as the shell
+    // thickens, so its root is found by bisection, from the side where it
+    // is not positive (a shell that would fill the layer fills it, with
+    // no sliver of ocean left).
+    let excess = |shell: f64| mean_shell(water.base(shell), water.ocean(shell) > 0.0) - shell;
+    let (mut lo, mut hi) = (0.0, layer);
+    for _ in 0..50 {
+        let mid = 0.5 * (lo + hi);
+        if excess(mid) > 0.0 {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    let mut shell = hi;
+    let convecting = convects(Metre(shell), water.base(shell), surface, gravity, grain);
+    let sheds = |shell: f64| convective_flux(water.base(shell), gravity, grain).0 > flux;
+    if convecting && sheds(shell) {
+        // Convection carries out more than comes in: the ocean freezes
+        // until its base, deeper and richer in ammonia, is cold enough
+        // that convection carries just the supply, or entirely.
+        let floor = water.floor(layer);
+        if sheds(floor) {
+            shell = floor;
+        } else {
+            let (mut thin, mut thick) = (shell, floor);
+            for _ in 0..50 {
+                let mid = 0.5 * (thin + thick);
+                if sheds(mid) {
+                    thin = mid;
+                } else {
+                    thick = mid;
+                }
+            }
+            shell = thick;
+        }
+    }
+    let base = water.base(shell);
+    let ocean = water.ocean(shell);
+    let lid = if convecting {
+        conductive_shell(
+            radius,
+            lid_base_temperature(base),
+            surface,
+            WattPerSquareMetre(flux),
+        )
+        .0
+        .min(shell)
+    } else {
+        shell
+    };
+    let polar = if !convecting && ocean > 0.0 {
+        column(base, polar_factor).min(shell)
+    } else {
+        shell
+    };
+    Some(IceShell {
+        thickness: Metre(shell),
+        polar_thickness: Metre(polar),
+        lid: Metre(lid),
+        ocean: Metre(ocean),
+        convecting,
+        base_temperature: base,
+    })
+}
