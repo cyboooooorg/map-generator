@@ -69,8 +69,11 @@ use timeline::WorldEngine;
 /// with the `lake` biome (#1298); 23 sizes a closed lake on its own
 /// cells as it floods them, its inflow without the runoff of the cells it
 /// covers and its precipitation and evaporation those of its cells
-/// (#1302).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(23);
+/// (#1302); 24 erodes the relief by its rivers before the climate
+/// (stream power with deposition, FastScape's implicit step over
+/// 2.5 Myr), places the sea level back at the ocean share and runs the
+/// climate on the eroded relief (#635).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(24);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it
@@ -102,7 +105,7 @@ pub const FIELDS: &[&str] = &[
     surface::DISCHARGE,
 ];
 
-pub use build::{BuildError, Note, build};
+pub use build::{BuildError, Note, build, eroded_relief, erodibility_fit};
 pub use error::WorldError;
 pub use fields::{Field, FieldId, Storage, Values, World};
 pub use grid::{DEFAULT_CELL, Grid, MAX_CELLS, MAX_N};

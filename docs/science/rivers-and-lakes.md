@@ -291,10 +291,12 @@ cell to the sea, each through at least two neighbours.
 - The sea level is still the height that leaves the system's ocean
   share under it. The detached sets' water now follows their balance,
   so the connected sea covers a little less than that share (#773).
-- The relief is not eroded yet (#635): it keeps pits that erosion would
-  fill or breach, so the map holds more lakes than an eroded relief
-  would. HydroLAKES' 1.8 % of the land is a yardstick for the oracle's
-  report, not a target.
+- The relief is eroded by its rivers before the lakes are found
+  ([how rivers wear the land down](erosion.md#in-the-app), #635), but
+  over 2.5 million years only: the pass fills or breaches some pits, and
+  an `earth-like` keeps lakes on about 7.5 % of its land at 15 km (9.4 %
+  before the pass). HydroLAKES' 1.8 % of the land is a yardstick for
+  the oracle's report, not a target.
 
 ## Sources
 

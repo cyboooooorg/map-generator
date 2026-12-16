@@ -18,14 +18,14 @@ lowering rate is a power of the discharge times a power of the slope
 again further down, more of it where the river is small for the load it
 carries (Davy & Lague 2009; Hergarten 2020b).
 
-The map will run that law on its own rivers (#635), for 2.5 million
+The map runs that law on its own rivers (#635), for 2.5 million
 years: the time real rivers take to readjust to a change of their
 relief (Whipple 2001), not the much longer time they take to wear a
-range flat. Over that time an Earth-like world loses some 70 m of its
+range flat. Over that time an Earth-like world loses some 50 m of its
 land on average.
-Pits are cut open or filled, so the map holds fewer lakes and closed
-basins, but its land stays much higher than Earth's: rivers alone, over
-a sourced time, do not make Earth's lowlands (#1340).
+Pits are cut open or filled, so the map holds fewer lakes, but its land
+stays much higher than Earth's: rivers alone, over a sourced time, do
+not make Earth's lowlands (#1340).
 
 ## The science
 
@@ -135,7 +135,11 @@ scale it does nothing (study 84, § 9).
 
 **Erodibility $K$.** Fitted so that the Earth reference world's land
 erodes at a mean of 54 m per million years at the start of the pass:
-the area mean of $K\,Q^{m}S^{n}$ over its land. The rate is measured,
+the area mean of $K\sum_k (Q\,w_k)^{m}S_k$, the solver's own sum over a
+cell's lower neighbours, over the land that erodes. Perennial ice and
+the floors of depressions (a lake's, or an overflowing one's) are left
+out: they do not erode, and the rate is measured on eroding basins (the
+user's decision, 2026-12-14). The rate is measured,
 the median of ¹⁰Be basin rates (Portenga & Bierman 2011) and the
 large-river rate (Wittmann et al. 2020); $K$ is a calibration against
 it. Searched and not found (study 84, § 4): an erodibility measured on
@@ -149,55 +153,101 @@ them (the user's decision, 2026-12-14, #635). Each world's own rain and
 relief then set its rate. Other planets scale it by $\rho_{\ell}\,g$
 ([Gravity and the liquid](#gravity-and-the-liquid)).
 
+The fit, on reference request 7's `earth-like` at its present keyframe
+(`world::erodibility_fit`; the tier-3 test
+`the_erodibility_table_erodes_the_reference_at_the_earth_rate` in
+`crates/regression/tests/erosion_census.rs` refits it and fails beyond
+1 %), in m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid
+water at Earth's gravity (the reference world's own factor
+$\rho_{\ell}\,g$ divided out):
+
+| Cell | $K$ |
+| --- | --- |
+| 15 km | $7.750 \times 10^{-4}$ |
+| 60 km | $7.075 \times 10^{-4}$ |
+| 240 km | $6.243 \times 10^{-4}$ |
+
+Between the sizes $\ln K$ is linear in the logarithm of the cell size;
+outside them the nearest end holds. This form is a calibration too: no
+source gives $K$ against the cell size (the user's decision,
+2026-12-15). The cell size is the
+grid's, $\pi r / 2n$ for $n$ cells per face side.
+
+**Time steps.** The 2.5 million years are cut into 10 steps of
+250,000 years. The implicit step is stable at any length for $n = 1$
+(Braun & Willett 2013), but the routing, the lakes and the deposition
+are redrawn only between steps. On the probe of #635 (`earth-like`,
+oracle seeds 1 to 16, 60 km), 10 steps lowered the land by 63.7 m
+against 68.8 m at 20, and left lakes on 2.4 % of the land against
+2.3 %: 10 was kept (the user's decision, 2026-12-14). No source gives a
+step for a pass without uplift on cells of 15 to 240 km.
+
 The duration, $G$ and the exponents are not calibrated: they come from
 their sources (above).
 
 ## In the app
 
-Not in the maps yet: the world pass arrives with the second part
-of #635. The rules #635 decided on 2026-12-14 (track T1, #603), for the
-world pass that will run after the climate on a world with a liquid at its
-surface and land:
+The world pass of #635 (track T1, #603), world engine 24. It runs on a
+world with a zonal climate, a sea, land, a water cycle and a liquid
+that can stand at its surface (`can_be_liquid`); elsewhere the relief stays as drawn.
+`world::build` runs, in order: the relief, a first climate on it (the
+precipitation and the potential evaporation of each cell, and its
+perennial ice), the erosion, the sea level placed back at the ocean
+share and the sea mask redrawn, then the climate again on the eroded
+relief and the surface (drainage, lakes, layers) on it
+(`crates/world/src/build.rs`, `eroded_relief`;
+`crates/world/src/surface/erosion.rs`).
 
 - **law**: $E = K\,Q^{0.5}S$, with $Q$ the discharge of the routing
   (`hydrology.discharge`, Freeman's partition with $p = 1.1$, Fu's
   runoff: [rivers and lakes](rivers-and-lakes.md#in-the-app)) and $S$
   the drop to each lower neighbour over the great-circle distance;
 - **values**: $\tau = 2.5$ Myr (the upper end of Whipple 2001's
-  response time), $G = 1.6$ (Hergarten 2020b's median), $K$ from the
-  calibration above, scaled by $\rho_{\ell}\,g$; no hillslope
-  diffusion;
+  response time) in 10 steps, $G = 1.6$ (Hergarten 2020b's median), $K$
+  from the [calibration](#calibrations) at the grid's cell size, scaled
+  by $\rho_{\ell}\,g$ (liquid water's density: the only liquid that
+  runs, #1343); no hillslope diffusion;
 - **solver**: FastScape's implicit step (Braun & Willett 2013; Yuan et
   al. 2019). In the drainage order, receivers first, each cell's new
   height is $h = (h^{*} + \sum_k F_k h_k)/(1 + \sum_k F_k)$, with
-  $F_k = K\,\Delta t\,(Q\,w_k)^{m}/L_k$ over its lower neighbours $k$,
-  $w_k$ their shares of its water and $L_k$ their distance, and $h^{*}$
-  its height raised by the deposition $G\,Q_s\,\bar p\,\Delta t/Q$. The
-  sediment flux comes from upstream, so the step repeats, Gauss–Seidel,
-  until the RMS change of the heights is less than $10^{-4}$ of the
-  highest plus $10^{-4}$ m, at most 100 times (FastScape's defaults);
-- **lakes**: a cell under its lake's level receives deposition and is
-  not eroded; the sediment reaching a closed lake fills it in proportion
-  to its depth, up to its volume, and the rest passes on (FastScape);
-- **after**: the sea level is placed back at the ocean share and the
-  sea mask redrawn, the climate runs again on the eroded relief, then
-  the surface (drainage, lakes, layers).
+  $F_k = K\,\Delta t\,(Q\,w_k)^{m}/L_k$ over its lower neighbours $k$
+  (`StreamPowerLaw.f90`), $w_k$ their shares of its water, $L_k$ their
+  distance and $h_k$ their height (0, the sea's surface, for a sea
+  cell), and $h^{*}$ its height raised by the deposition
+  $G\,Q_s\,\bar p\,\Delta t/Q$, at most the volume $Q_s\,\Delta t$
+  reaching it over its area. The sediment flux comes from upstream, so
+  the step repeats, Gauss–Seidel, until the RMS change of the heights is
+  less than $10^{-4}$ of the largest absolute height (ocean depths
+  included) plus $10^{-4}$ m, at most 100
+  times (FastScape's defaults), each step starting from the deposition
+  the previous one converged on;
+- **ice and lakes**: a cell under perennial ice receives deposition and
+  is not eroded (glacial erosion is #1340); a depression's floor is
+  neither eroded nor raised by the deposition; the sediment reaching a
+  closed lake fills it in proportion to its depth, up to its spill
+  level, as FastScape fills its lakes, and the rest is lost; a
+  depression that overflows passes its sediment on (both departures,
+  below).
 
-What it does, on a throwaway probe over the oracle's seeds 1 to 16
-(#635), medians, shares of the land:
+What it does, on the oracle's seeds 1 to 16 at 15 km
+(`the_erosion_census`, tier 3), medians, shares of the land:
 
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
-| 60 km, relief alone | 26.9 % | 24.4 % | 7.6 % | 3.4 % | 40.4 % |
-| 60 km, eroded | 29.7 % | 22.8 % | 6.5 % | 2.6 % | 38.2 % |
-| 15 km, relief alone | 27.7 % | 22.6 % | 7.4 % | 9.2 % | 43.5 % |
-| 15 km, eroded | 29.6 % | 20.9 % | 6.5 % | 6.5 % | 41.4 % |
+| Relief alone | 31.1 % | 21.5 % | 7.1 % | 9.4 % | 43.0 % |
+| Eroded | 32.7 % | 20.2 % | 6.2 % | 7.5 % | 42.1 % |
 | Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | about 20 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
 study 84 on a 0.25° grid), its lakes HydroLAKES (Messager et al. 2016)
-and its closed basins Wang et al. (2018). At 60 km the land loses 68 m
-on average. The pass about doubles a world's build time at 15 km.
+and its closed basins Wang et al. (2018). The land of an `earth-like`
+loses 54 m on average (median; 30 to 80 m: the drop of its mean height
+above the sea, the sea level placed back included). `super-earth` erodes
+on 10 of its 16 seeds, by 11 m (median; 2 to 33 m): its rivers end mostly in
+closed basins, whose floors the pass does not erode. `mars-like`,
+`venus-like`, `mercury-like` and `lava-world` have no sea or no liquid
+water at the surface, and `ocean-world` no land: the pass does not run
+on them.
 
 ### Where it departs from the science
 
@@ -213,16 +263,36 @@ on average. The pass about doubles a world's build time at 15 km.
 - **Lakes and closed basins.** Fewer than before, still more than on
   Earth; their water balance, not the erosion, decides the rest
   ([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)).
-- **The probe's Mars-like line.** The probe's `mars-like` world held
-  lakes on 40 % of its land, from a world with no connected sea; it is
-  probably an artifact of the probe, which the world pass checks.
+- **The deposition's cap.** A cell keeps at most the sediment that
+  reaches it. FastScape has no such cap; without it the deposition
+  $G\,Q_s\,\bar p/Q$ grows without bound where the runoff, so $Q$,
+  nears 0 under a world's mean runoff $\bar p$, and the iteration
+  diverged on desert cells ($Q$ down to $10^{-21}$ m³ s⁻¹, heights past
+  $10^{38}$ m on `earth-like` seed 1 at 15 km, #635).
+- **The lakes' sediment.** FastScape's lakes all spill: each fills
+  with the sediment reaching it, the rest going on downstream
+  (`StreamPowerLaw.f90`). The map's closed lakes have no outlet, so
+  what exceeds a full lake within a step is lost, and its overflowing
+  lakes pass all their sediment on without filling. The first loses
+  mass in the steps where a closed lake fills up; the second keeps
+  overflowing lakes deeper than FastScape would.
+- **Ice.** A cell under perennial ice receives deposition but is not
+  eroded: the stream-power law is for rivers, and glacial erosion
+  (Egholm et al. 2009) is not modelled (#1340).
+- **Lakes that fill up close their basins.** A lake raised by its
+  sediment holds less water, so a depression that used to overflow can
+  end its water instead: on some `super-earth` seeds the closed basins
+  grow (32 % to 54 % of the land on seed 7) while the lakes shrink.
 - **The grid.** $K$ carries no correction for 15 to 60 km cells, which
   flatten slopes; none was found. Large rivers' profiles are the part
   least sensitive to resolution (Hergarten 2020a), and an MFD routing
   reduces the dependence (Armitage 2019).
 - **$G$ past the proof.** The iteration is proven to converge for
   $G \le 1$ only (Yuan et al. 2019, quoted in Hergarten 2020b's
-  review); at 1.6 it converged in 2 to 6 iterations on the probe.
+  review); at 1.6 the pass converges, in some 25 iterations from a
+  cold start and 2 on most steps from the last deposition, but only
+  with the deposition's cap (above), which bounds it in the driest
+  cells.
 - **The anchor.** 54 m per million years is a net denudation rate,
   used for the erosion term alone, before deposition.
 - **Another planet.** The gravity and liquid factor holds only if the

@@ -29,17 +29,17 @@ object.
   `relief.height` of one body, in metres **above sea level**, and its sea
   mask `relief.sea` (see below), and the metres of its volcanoes pass per
   cell (`cones`, in memory only, never stored in the world).
-- `build(state, seed, grid, body, keyframe, engine)`: the whole flow of
-  one planet keyframe to its `World` (the relief, the climate fields, the
-  surface layers) and its notes, typed `world::Note` values (`NoZonalProfile`,
-  `TemperatureOutOfRange`, `NoWaterCycle`, `PrecipitationClamped`, then
-  `NoPlants`, `NoOutlet`) in that order, rendered as `world.*` codes by
-  `adapters::render_note`. `FIELDS` lists every code it can store, for a
-  caller to refuse others early. A caller adds only the cache, the store
-  and the export, and stores the notes with the world (the `MGWORLD`
-  codec of `adapters`): nothing recomputes them on a cache hit. Surface
-  layers, relief searches and precipitation run on rayon, same at any
-  thread count.
+- `build(state, seed, grid, body, keyframe, engine)`: the whole flow of one
+  planet keyframe to its `World` (the relief, a first climate, the erosion of
+  `eroded_relief`, the climate again, the surface layers) and its notes, typed
+  `world::Note` values (`NoZonalProfile`, `TemperatureOutOfRange`,
+  `NoWaterCycle`, `PrecipitationClamped`, then `NoPlants`, `NoOutlet`) in that
+  order, rendered as `world.*` codes by `adapters::render_note`. `FIELDS`
+  lists every code it can store, for a caller to refuse others early. A caller
+  adds only the cache, the store and the export, and stores the notes with the
+  world (the `MGWORLD` codec of `adapters`): nothing recomputes them on a
+  cache hit. Surface layers, relief searches, precipitation and the erosion's
+  cells run on rayon, same at any thread count.
 
 ## Fixtures
 
@@ -90,7 +90,7 @@ the body seed (no shared stream):
    (`crates/regression/tests/craters_census.rs`).
 6. Sea level: the area quantile that leaves `ocean_share` of the sphere
    below it (the area mean on a world without liquid) is subtracted, so
-   0 m is the sea.
+   0 m is the sea; placed back after the erosion (`eroded_relief`).
 
 The height is stored as `relief.height`, `u16` over plus or minus 25 km
 (`HEIGHT_RANGE`), a step under a metre. The sea mask `relief.sea`
