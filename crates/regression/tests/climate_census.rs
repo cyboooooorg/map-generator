@@ -18,7 +18,7 @@ use world::climate::{
     BAND_WIDTH, Forcing, band_of, band_value, coast_factors, halves, koppen, precipitation,
     precipitation_fields, sea_distance, seasons, steps, wetness,
 };
-use world::relief::generate;
+use world::eroded_relief;
 use world::surface::{self, LIQUID, MATERIAL, VEGETATION};
 
 /// Definition: the census grid's cell size, 15 km, the heavy tier's
@@ -39,7 +39,7 @@ fn the_coast_factor_census() {
             }
             let radius = Metre::from(*state.bulk.radius.value());
             let grid = Grid::for_radius(radius, CELL);
-            let relief = generate(state, timeline.seed, &grid).unwrap();
+            let relief = eroded_relief(state, timeline.seed, &grid).unwrap();
             let Values::U8(sea) = &relief.sea.values else {
                 panic!("the sea mask is u8")
             };
@@ -150,7 +150,7 @@ fn the_precipitation_census() {
             }
             let radius = Metre::from(*state.bulk.radius.value());
             let grid = Grid::for_radius(radius, CELL);
-            let relief = generate(state, timeline.seed, &grid).unwrap();
+            let relief = eroded_relief(state, timeline.seed, &grid).unwrap();
             let (Values::F32(height), Values::U8(sea)) =
                 (&relief.height.values, &relief.sea.values)
             else {
@@ -382,7 +382,7 @@ fn the_koppen_census() {
             };
             let radius = Metre::from(*state.bulk.radius.value());
             let grid = Grid::for_radius(radius, CELL);
-            let relief = generate(state, timeline.seed, &grid).unwrap();
+            let relief = eroded_relief(state, timeline.seed, &grid).unwrap();
             let (Values::F32(height), Values::U8(sea)) =
                 (&relief.height.values, &relief.sea.values)
             else {
@@ -511,7 +511,7 @@ fn the_surface_census() {
             forcing.plants = true;
             let radius = Metre::from(*state.bulk.radius.value());
             let grid = Grid::for_radius(radius, CELL);
-            let relief = generate(state, timeline.seed, &grid).unwrap();
+            let relief = eroded_relief(state, timeline.seed, &grid).unwrap();
             let (Values::F32(height), Values::U8(sea)) =
                 (&relief.height.values, &relief.sea.values)
             else {
@@ -782,7 +782,7 @@ fn the_mars_like_material_census() {
         };
         let radius = Metre::from(*state.bulk.radius.value());
         let grid = Grid::for_radius(radius, CELL);
-        let relief = generate(state, timeline.seed, &grid).unwrap();
+        let relief = eroded_relief(state, timeline.seed, &grid).unwrap();
         let (Values::F32(height), Values::U8(sea)) = (&relief.height.values, &relief.sea.values)
         else {
             panic!("the height is f32 and the sea mask u8")

@@ -545,7 +545,9 @@ target first.
   sedimentation fills the low ground; the same erosion wears the high
   land down. The relief has neither: its land is the upper part of a
   continental noise cut by the sea, with the orogens lifted on top. The
-  follow-up is a neighbourhood erosion pass after W2.
+  table measures W2's relief alone; the map erodes it afterwards by its
+  rivers ([how rivers wear the land down](erosion.md#in-the-app),
+  #635), which moves it only a little towards Earth's (#1340).
 - **Deep sea floor.** Oceanic crust deepens with its age (Parsons &
   Sclater 1977: 2.5 km at the ridge to 5.43 km at 70 Ma, flattening
   beyond). W2 has the age only near ridges; elsewhere the floor is noise
