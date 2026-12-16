@@ -530,6 +530,7 @@ pub(super) fn state_of(
             impacts: impacts(&trial.sources, trial.star_orbit(), &bulk, trace)?,
             life: living.life.expect("a climate has a life node"),
             zonal,
+            ice_shell: None,
         }),
         _ => None,
     };
