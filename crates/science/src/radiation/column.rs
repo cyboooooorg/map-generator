@@ -1437,6 +1437,57 @@ pub(crate) fn column_temperatures(
     })
 }
 
+/// The CO₂ partial pressure a surface at `surface` keeps in an air of
+/// `gases` on `gravity`, its column built as `profile` says (Wiki study
+/// 85):
+///
+/// - under CO₂'s critical temperature, its saturation there
+///   ([`co2_saturation_bar`]), the excess condensing on the ground (von
+///   Paris et al. 2013, A&A 549, A94, doi:10.1051/0004-6361/201219684,
+///   §2.2 eq. 5, `p_CO2(T_surf) = min(p_vap(T_surf), p_CO2)`);
+/// - from it up, the surface CO₂ whose partial pressure would be CO₂'s
+///   critical pressure where the column's adiabat (no skin) cools through
+///   the critical temperature: the surface's CO₂ scaled by the critical
+///   pressure over the CO₂ the column holds there, `ln p_CO₂` taken
+///   linear in `T` between the two levels around it. A column that cools
+///   through the critical temperature above the critical pressure would
+///   meet CO₂'s coexistence curve inside a dense fluid, which no source
+///   read models as an atmosphere: von Paris et al. (§2.2) do not model
+///   it. This bound is the model's domain, not a law (study 85, § 4); it
+///   leaves Venus's 92 bar at 737 K in the air, whose adiabat reaches the
+///   critical temperature far under the critical pressure. Infinite where
+///   the surface's CO₂ is at most the critical pressure (the CO₂ only
+///   thins upward) or where the adiabat never cools through it.
+///
+/// `None` without air.
+pub fn co2_kept(
+    gases: &PartialPressures,
+    surface: Kelvin,
+    gravity: MetrePerSecondSquared,
+    profile: Profile,
+) -> Option<Bar> {
+    if surface.0 < CO2_CRITICAL_TEMPERATURE {
+        return Some(Bar(co2_saturation_bar(surface.0)));
+    }
+    let critical = CO2_CRITICAL_PRESSURE_PA / PASCALS_PER_BAR;
+    if gases.co2 <= critical {
+        return Some(Bar(f64::INFINITY));
+    }
+    with_column(gases, surface.0, 0.0, gravity.0, profile, None, |c| {
+        let t = c.temperature;
+        let co2 = |i: usize| c.levels[i].co2;
+        let kept = (1..t.len())
+            .find(|&i| t[i] < CO2_CRITICAL_TEMPERATURE && co2(i - 1) > 0.0 && co2(i) > 0.0)
+            .map_or(f64::INFINITY, |i| {
+                let share = (t[i - 1] - CO2_CRITICAL_TEMPERATURE) / (t[i - 1] - t[i]);
+                let (below, above) = (co2(i - 1).ln(), co2(i).ln());
+                let there = (below + share * (above - below)).exp();
+                co2(0) * critical / there
+            });
+        Bar(kept)
+    })
+}
+
 /// The adiabat of [`column_temperatures`] (no skin) continued from each
 /// level of its column held at `temperature_k`, from the ground up: the
 /// temperature, K, at which the air of level `i`, lifted from
