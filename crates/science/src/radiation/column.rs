@@ -1450,9 +1450,15 @@ pub(crate) fn column_temperatures(
 /// of the adiabat itself it gives the adiabat's next level. The
 /// criterion of Manabe & Strickler's (1964, § 2b) convective layers,
 /// read in Wiki study 83 § 2: level `i + 1` belongs to level `i`'s
-/// region when it is not warmer than this.
+/// region when it is not warmer than this. No solver reads it since the
+/// free surface's ground block reaches the highest level on the adiabat
+/// (Wiki study 83 § 17); a boundary placed between levels (#1365) would.
 /// `None` without air, or unless `temperature_k` holds one temperature
 /// per level of the column.
+#[cfg_attr(
+    not(test),
+    expect(dead_code, reason = "its tests read it; #1365's detector would")
+)]
 pub(crate) fn continued_adiabat(
     gases: &PartialPressures,
     surface_k: f64,
