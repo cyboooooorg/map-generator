@@ -77,7 +77,8 @@ fn the_fit_erodes_the_land_at_the_earth_rate_at_the_start() {
     };
     let k = fit(&grid, RADIUS, &height, &sea, &water).unwrap();
     let start: Vec<f64> = height.iter().map(|&h| f64::from(h)).collect();
-    let routing = Routing::new(&grid, RADIUS, &start, &sea, &water).unwrap();
+    let around = Around::new(&grid);
+    let routing = Routing::new(&grid, &around, RADIUS, &start, &sea, &water).unwrap();
     let area: Vec<f64> = (0..n).map(|k| grid.area(k) * RADIUS * RADIUS).collect();
     // One year without deposition (a reference runoff of 0): the
     // detachment alone, which the calibration anchors on EARTH_RATE (its
@@ -85,7 +86,8 @@ fn the_fit_erodes_the_land_at_the_earth_rate_at_the_start() {
     let next = step(&routing, &area, &start, k, 0.0, 1.0, &mut vec![0.0; n]);
     // Over the land that erodes: lake floors and ice are left out.
     let (mut lowered, mut land) = (0.0, 0.0);
-    for j in (0..n).filter(|&j| !routing.links[j].is_empty()) {
+    let eroding = routing.land.iter().enumerate();
+    for j in eroding.filter_map(|(i, &j)| (!routing.links(i).is_empty()).then_some(j as usize)) {
         lowered += (start[j] - next[j]) * area[j];
         land += area[j];
     }
