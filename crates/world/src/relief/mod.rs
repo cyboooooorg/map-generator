@@ -21,7 +21,9 @@ use std::error::Error;
 use std::fmt;
 use timeline::{PlanetState, Seed};
 
-pub(crate) use passes::{Forcing, continents, highlands, mountains, raise_orogens, volcanoes};
+pub(crate) use passes::{
+    Forcing, cell_length, continents, highlands, mountains, raise_orogens, volcanoes,
+};
 pub(crate) use plates::PlateMap;
 
 /// Why a body's relief cannot be built.

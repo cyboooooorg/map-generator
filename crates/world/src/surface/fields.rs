@@ -209,6 +209,98 @@ pub fn detached(height: &[f32], sea: &[u8]) -> Vec<bool> {
         .collect()
 }
 
+/// The year of each land cell under `rain` ([`year`]), `None` on the sea
+/// and everywhere without rain.
+///
+/// # Errors
+///
+/// As [`layers`]: [`SurfaceError::Climate`] for `rain` on a climate that
+/// publishes no water cycle, [`SurfaceError::NotFinite`] for a land
+/// cell's step temperature that is not finite.
+fn years(
+    forcing: &Forcing,
+    climate: &climate::Forcing,
+    grid: &Grid,
+    steps: &Steps,
+    rain: Option<&Rain>,
+    sea: &[u8],
+) -> Result<Vec<Option<Year>>, SurfaceError> {
+    let evaporation = match rain {
+        Some(_) => {
+            let water = climate.water.as_ref().ok_or(ClimateError::NoWaterCycle)?;
+            let pressure = Pascal::from(climate.pressure);
+            let air = climate.air.partial_pressures();
+            // A water cycle runs only under air, `p_s > 0` (the system's
+            // `water_runs`), so the edge always exists under one.
+            let edge = Edge::at(pressure, &air)
+                .expect("a published water cycle runs under a finite pressure above 0");
+            Some(Evaporation {
+                pressure,
+                sublimation: Sublimation::new(pressure, &air, climate.gravity),
+                air,
+                edge,
+                available: (0..SEASON_STEPS)
+                    .map(|s| std::array::from_fn(|b| water.available(b, s).0))
+                    .collect(),
+            })
+        }
+        None => None,
+    };
+    // Cells run in parallel, each reading only its own values; the results are
+    // collected in index order, and the first error in index order is the one
+    // returned, whatever the thread count.
+    let years: Vec<Result<Option<Year>, SurfaceError>> = (0..grid.cell_count())
+        .into_par_iter()
+        .map(|k| {
+            let (Some(rain), Some(evaporation)) = (rain, &evaporation) else {
+                return Ok(None);
+            };
+            if sea[k] != 0 {
+                return Ok(None);
+            }
+            let kelvin: Vec<f64> = (0..SEASON_STEPS)
+                .map(|s| f64::from(steps.at(s, k)))
+                .collect();
+            year(forcing, evaporation, rain, k, grid.point(k)[2], &kelvin).map(Some)
+        })
+        .collect();
+    years.into_iter().collect()
+}
+
+/// The precipitation, the potential evaporation and the perennial ice of
+/// [`water`].
+type WaterYear = (Vec<f32>, Vec<f32>, Vec<bool>);
+
+/// What the erosion reads of a climate ([`super::Water`]'s slices): each
+/// cell's annual precipitation and potential evaporation (mm per year of
+/// the body, 0 on the sea) and whether it lies under perennial snow, by
+/// the same [`year`] as [`layers`].
+///
+/// # Errors
+///
+/// As [`layers`] under `rain`.
+pub(crate) fn water(
+    forcing: &Forcing,
+    climate: &climate::Forcing,
+    grid: &Grid,
+    steps: &Steps,
+    rain: &Rain,
+    sea: &[u8],
+) -> Result<WaterYear, SurfaceError> {
+    let years = years(forcing, climate, grid, steps, Some(rain), sea)?;
+    let per = |f: fn(&Year) -> f64| -> Vec<f32> {
+        years
+            .iter()
+            .map(|y| y.as_ref().map_or(0.0, |y| f(y) as f32))
+            .collect()
+    };
+    let ice = years
+        .iter()
+        .map(|y| y.as_ref().is_some_and(|y| y.perennial))
+        .collect();
+    Ok((per(|y| y.precipitation), per(|y| y.pet), ice))
+}
+
 /// The four surface fields of a body: the liquid of the sea and the
 /// lakes, the snow season,
 /// the material and the vegetation, and the notes of what is missing.
@@ -250,46 +342,7 @@ pub fn layers(
     cones: &[f32],
 ) -> Result<Layers, SurfaceError> {
     let n = grid.cell_count();
-    let evaporation = match rain {
-        Some(_) => {
-            let water = climate.water.as_ref().ok_or(ClimateError::NoWaterCycle)?;
-            let pressure = Pascal::from(climate.pressure);
-            let air = climate.air.partial_pressures();
-            // A water cycle runs only under air, `p_s > 0` (the system's
-            // `water_runs`), so the edge always exists under one.
-            let edge = Edge::at(pressure, &air)
-                .expect("a published water cycle runs under a finite pressure above 0");
-            Some(Evaporation {
-                pressure,
-                sublimation: Sublimation::new(pressure, &air, climate.gravity),
-                air,
-                edge,
-                available: (0..SEASON_STEPS)
-                    .map(|s| std::array::from_fn(|b| water.available(b, s).0))
-                    .collect(),
-            })
-        }
-        None => None,
-    };
-    // Cells run in parallel, each reading only its own values; the results are
-    // collected in index order, and the first error in index order is the one
-    // returned, whatever the thread count.
-    let years: Vec<Result<Option<Year>, SurfaceError>> = (0..n)
-        .into_par_iter()
-        .map(|k| {
-            let (Some(rain), Some(evaporation)) = (rain, &evaporation) else {
-                return Ok(None);
-            };
-            if sea[k] != 0 {
-                return Ok(None);
-            }
-            let kelvin: Vec<f64> = (0..SEASON_STEPS)
-                .map(|s| f64::from(steps.at(s, k)))
-                .collect();
-            year(forcing, evaporation, rain, k, grid.point(k)[2], &kelvin).map(Some)
-        })
-        .collect();
-    let years: Vec<Option<Year>> = years.into_iter().collect::<Result<_, _>>()?;
+    let years = years(forcing, climate, grid, steps, rain, sea)?;
     let per = |f: fn(&Year) -> f64| -> Vec<f32> {
         years
             .iter()

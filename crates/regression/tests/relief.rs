@@ -192,8 +192,9 @@ fn wet_plate_worlds_have_earths_hypsometry(planets: &[Laid]) {
     // lacks the process that sets them (docs/science/mountains-and-gravity.md,
     // "Where it departs"):
     // - land under 500 m (45-75 %), above 2 km (4-15 %) and above 4 km
-    //   (0.5-4 %): no erosion and sedimentation, which pile the lowlands up
-    //   near sea level and wear the high land down (#635);
+    //   (0.5-4 %): this is W2's relief alone, before the erosion pass of
+    //   world::build, which moves them only part of the way
+    //   (docs/science/erosion.md, "In the app", #635);
     // - sea floor deeper than 6 km (under 3 %): no sea-floor age-depth law
     //   for the deep floor (#317).
     let mut failures = Vec::new();

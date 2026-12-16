@@ -5,6 +5,7 @@
 mod basins;
 mod biomes;
 mod drainage;
+mod erosion;
 mod fields;
 mod forcing;
 mod rock;
@@ -17,11 +18,13 @@ use crate::climate::ClimateError;
 pub(crate) use basins::{lake_cells, lakes};
 pub use biomes::{BIOME, BIOMES, biome_code, biome_from_code, biomes};
 pub use drainage::{Drainage, FREEMAN_EXPONENT};
+pub use erosion::erodibility;
+pub(crate) use erosion::{Water, erode, fit};
 pub use fields::{
     DISCHARGE, LIQUID, LIQUIDS, Layers, MATERIAL, SNOW_SEASON, VEGETATION, layers, liquid_code,
     material_code,
 };
-pub(crate) use fields::{detached, liquid};
+pub(crate) use fields::{detached, liquid, water};
 pub use forcing::Forcing;
 pub(crate) use forcing::notes;
 pub(crate) use rock::rock;
