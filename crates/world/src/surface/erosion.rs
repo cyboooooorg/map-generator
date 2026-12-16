@@ -200,6 +200,9 @@ pub(crate) fn fit(
     sea: &[u8],
     water: &Water,
 ) -> Option<f64> {
+    if sea.iter().all(|&s| s == 0) {
+        return None;
+    }
     let height: Vec<f64> = height.iter().map(|&h| f64::from(h)).collect();
     let around = Around::new(grid);
     let routing = Routing::new(grid, &around, radius, &height, sea, water)?;
@@ -256,6 +259,9 @@ pub(crate) fn erode(
     let dt = RESPONSE_YEARS / STEPS as f64;
     let mut h: Vec<f64> = height.iter().map(|&x| f64::from(x)).collect();
     let mut raised = vec![0.0; n];
+    if sea.iter().all(|&s| s == 0) {
+        return None;
+    }
     let around = Around::new(grid);
     for _ in 0..STEPS {
         let routing = Routing::new(grid, &around, radius, &h, sea, water)?;

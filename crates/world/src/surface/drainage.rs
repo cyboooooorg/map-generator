@@ -264,6 +264,9 @@ impl<'a> Drainage<'a> {
     /// Panics when `height` or `sea` does not hold one value per cell.
     pub fn new(grid: &Grid, height: &[f32], sea: &'a [u8]) -> Option<Drainage<'a>> {
         assert_eq!(height.len(), grid.cell_count(), "one height per cell");
+        if sea.iter().all(|&s| s == 0) {
+            return None;
+        }
         Drainage::build(Cow::Owned(Around::new(grid)), height, sea)
     }
 
@@ -453,6 +456,10 @@ impl<'a> Drainage<'a> {
 
     /// The great-circle angle between the centres of cells `a` and `b`,
     /// radians.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `b` is not a neighbour of `a`.
     pub(super) fn angle(&self, a: usize, b: usize) -> f64 {
         self.around
             .of(a)
