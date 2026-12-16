@@ -1209,3 +1209,37 @@ fn a_pass_under_a_hotter_stratosphere_than_its_ground_is_not_converged() {
         assert!(again.converged && !body.unbalanced, "{name}: {again:?}");
     }
 }
+
+/// Definition: a test input, 0.01 bar of CO₂ in a Titan's air, far above
+/// CO₂'s frost pressure at Titan's surface (some 94 K).
+const TITAN_CO2_BAR: f64 = 0.01;
+
+/// Definition: a test input, the light a black body at 94 K emits, about
+/// Titan's surface temperature, so that the balance is a cold one.
+const TITAN_LIGHT_K: f64 = 94.0;
+
+/// A dry body whose inventory CO₂ its surface cannot keep frosts the
+/// excess out to its saturation (von Paris et al. 2013, A&A 549, A94,
+/// §2.2 eq. 5; Wiki study 85, #1368). One balance under a fixed light,
+/// no fixed point of the albedo, to keep the test cheap.
+#[test]
+fn a_dry_body_frosts_out_the_co2_its_surface_cannot_keep() {
+    let mut inputs = titan();
+    inputs.air = super::wet_tests::with_partial(
+        inputs.air,
+        |w, v| w.co2 = v,
+        science::radiation::gases::CO2_MOLAR_MASS,
+        TITAN_CO2_BAR,
+    );
+    let light = WattPerSquareMetre(STEFAN_BOLTZMANN * TITAN_LIGHT_K.powi(4));
+    let black = Fraction::new(1.0).expect("one is a fraction");
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let (air, t, _) = climate_of(&mut body, light, &inputs.air, black);
+    let held = air.partial_pressures().co2;
+    let saturation =
+        science::volatiles::co2_saturation_pressure(t).0 / science::constants::PASCALS_PER_BAR;
+    assert!(
+        held < TITAN_CO2_BAR && held <= saturation * (1.0 + super::COLLAPSE_TOLERANCE),
+        "{held} bar against {saturation} bar at {t:?}"
+    );
+}

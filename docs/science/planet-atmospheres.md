@@ -4120,8 +4120,8 @@ leaves raises the others' shares, the three are capped in turn, in
 rounds until no weight moves by more than `CONDENSE_SETTLED` (1e-12 of
 it), at most `CONDENSE_ROUNDS` (50, a guard). A `Definition:` (phase
 equilibrium and Raoult's law, on partial pressures); its one number is
-`SEA_METHANE_SHARE`. CO₂ is lowered to its saturation by the
-collapse, and NH₃ is frozen by the cold trap at the equilibrium
+`SEA_METHANE_SHARE`. CO₂ is lowered to what its surface keeps by the
+collapse (*The CO₂ a surface keeps*, below), and NH₃ is frozen by the cold trap at the equilibrium
 temperature only, as in legacy (kept by the user's decision of
 2026-11-24: no NH₃ liquid curve is in `science`). Titan's methane, a
 partial pressure of 0.0829 ± 0.0026 bar, sits 0.6 σ under the cap at
@@ -4131,6 +4131,51 @@ methane's partial pressure, inside the measurement, which is about
 0.050 bar of methane by weight over its 1.418 bar of N₂ (0.0496,
 `weight_at`, derived); the tests give Titan an inventory, not its
 air, and the surface liquid reads the condensate `condense` returns.
+
+#### The CO₂ a surface keeps (#1368)
+
+A surface keeps in its air at most the CO₂ whose partial pressure is
+CO₂'s saturation at its temperature, the excess condensing on the ground
+(von Paris et al. 2013, A&A 549, A94, §2.2 eq. 5:
+`p_CO2(T_surf) = min(p_vap(T_surf), p_CO2)`, the inventory the second
+argument; Graham et al. 2022, JGR Planets 127, e2022JE007456, §3.2, the
+same in words; Wiki study 85). The rule is
+`science::radiation::column::co2_kept`, read by `system`'s `kept_co2`
+over the air's other gases (`Weights::weight_at`):
+
+- *Under CO₂'s critical temperature* (304.1282 K, Span & Wagner 1996)
+  it is the saturation of `science::volatiles` (frost under the triple
+  point, liquid over it).
+- *From the critical temperature up* nothing condenses at the surface,
+  and a surface keeps the CO₂ whose column cools through the critical
+  temperature at the critical pressure (73.773 bar): the surface's CO₂
+  scaled by the critical pressure over the CO₂ the adiabat holds where
+  it crosses 304.1282 K. A column that cools through it above the
+  critical pressure would meet CO₂'s coexistence curve inside a dense
+  fluid, which no source read models as an atmosphere (von Paris et al.
+  2013, §2.2, stop there). This bound is the model's domain, not a law;
+  Venus's 92 bar at 737 K keep their air, whose adiabat reaches the
+  critical temperature far under the critical pressure.
+
+The collapse (`collapsed_climate`) steps the CO₂ down to it. A dry body,
+or a wet one without plates, balances its inventory air
+(`inventory_climate`) and, when that climate's surface keeps less CO₂
+than the air holds past `COLLAPSE_TOLERANCE`, collapses it the same way.
+Before #1368 the inventory path kept whatever CO₂ the chain's cold trap
+left at the equilibrium temperature (only under CO₂'s triple point), and
+the collapse read an infinite saturation above the critical point: 94
+loops of study 83's census started from an air whose CO₂ was 1.04 to
+1.4e10 times over its saturation at the surface, and one super-Earth
+kept 385 bar at 305.76 K, cooling through the critical point at once
+(study 85, § 2). Each pass's climate is checked where it is produced
+(`checked_climate_of`): an air that still holds more, its collapse not
+capped, fails `system.climate.out-of-range` with `co2-saturation`.
+
+The column's pseudo-adiabat is not changed: its non-condensing part,
+`p − e_s(T)`, is Kasting 1988's (App. A) and the CLIMA code's, which
+assume an air saturated at most; the surface's rule is what keeps them
+true. The condensed CO₂ is not added to the ground's frost (`frost`
+reads the CO₂ the chain's cold trap froze), as for the collapse before.
 
 #### Calibration of `FROST_ALBEDO` and the N₂ ice emissivity (issue #673)
 
@@ -6440,6 +6485,10 @@ another paper, from memory) is said where it is used.
   doi:10.1038/ngeo2296 (read: 286 W/m² absorbed, not 294).
 - Gosman, McCarty et al. 1969, argon's triple point, 83.8 K and 0.689
   bar, through the NIST Chemistry WebBook (read).
+- Graham, Lichtenberg and Pierrehumbert 2022, "CO2 ocean bistability on
+  terrestrial exoplanets", *JGR Planets* 127, e2022JE007456,
+  doi:10.1029/2022JE007456: CO₂ added past its saturation condenses on
+  the surface (§3.2); Wiki study 85.
 - Gray and Nagel 1989, the limit of the convective envelope.
 - Guillot 2010, *A&A* 520, A27, doi:10.1051/0004-6361/200913396,
   arXiv:1006.4702, the grey irradiated atmosphere and its deep
@@ -6884,6 +6933,9 @@ another paper, from memory) is said where it is used.
 - Sohl et al. 2003, *J. Geophys. Res.*
   108, doi:10.1029/2003JE002044, Titan's rock and iron, 50 to 60 wt %
   (as Mosqueira 2026, arXiv:2610.34081, Table A1, tabulates it).
+- Span and Wagner 1996, *J. Phys. Chem. Ref. Data* 25, 1509,
+  doi:10.1063/1.555991: CO₂'s critical point, 304.1282 K and
+  73.773 bar, the bound of the surface's CO₂ (*The CO₂ a surface keeps*).
 - Span, Lemmon, Jacobsen, Wagner and Yokozeki 2000, "A reference
   equation of state for the thermodynamic properties of nitrogen for
   temperatures from 63.151 to 1000 K and pressures to 2200 MPa", *J.
@@ -6968,6 +7020,10 @@ another paper, from memory) is said where it is used.
 - Veverka et al. 1991, albedos of the Uranian moons.
 - Vogt and Pitzer 1976, methane's enthalpy of fusion (0.9392 kJ/mol),
   through the NIST Chemistry WebBook.
+- von Paris et al. 2013, "Atmospheric constraints for the CO2 partial
+  pressure on terrestrial planets near the outer edge of the habitable
+  zone", *A&A* 549, A94, doi:10.1051/0004-6361/201219684: a surface
+  keeps at most CO₂'s saturation (§2.2 eq. 5); Wiki study 85.
 - Wagman et al. 1979, NBS Chemical Thermodynamics Data Center, as
   quoted by Giles et al. 2024.
 - Wagner and Pruss 1993, IAPWS SR1-86(1992), the vapour pressure over

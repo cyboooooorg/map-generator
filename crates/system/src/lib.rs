@@ -287,4 +287,10 @@ use timeline::EngineVersion;
 /// 77: 2c (#1316): Triton-like captures of ice giants; Roche check of
 /// giant moons. (76 is another change's.)
 /// 79: #965/#566: a tidal-episode terrain unit on icy moons of a Laplace chain (asked europa-like and ganymede-like included). (78 is another change's.)
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(79);
+/// 80: a dry or plate-less body whose surface cannot keep its air's CO₂
+/// frosts the excess out (`collapsed_climate`), and a surface above CO₂'s
+/// critical point keeps no more than the CO₂ whose column cools through
+/// it at the critical pressure (von Paris et al. 2013's rule; Wiki study
+/// 85, #1368); a climate whose air holds more fails
+/// `system.climate.out-of-range` with `co2-saturation`.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(80);

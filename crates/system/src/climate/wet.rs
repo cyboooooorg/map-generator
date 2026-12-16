@@ -11,12 +11,11 @@ use science::balance::{
     LEAST_EMISSIVITY, LEAST_STEP, OLR_FLOOR, OVERSHOOT, Point, absorbed, regula_falsi, skin,
 };
 use science::constants::STEFAN_BOLTZMANN;
-use science::radiation::column::{Profile, outgoing_longwave};
+use science::radiation::column::{Profile, co2_kept, outgoing_longwave};
 use science::radiation::gases::{CO2_MOLAR_MASS, Weights};
 use science::radiation::upper::UpperProfile;
 use science::surface::surface_vapour;
 use science::units::{Bar, Fraction, Kelvin, WattPerSquareMetre};
-use science::volatiles::co2_saturation_pressure;
 use science::water::CRITICAL_POINT_TEMPERATURE;
 
 /// `air` with the vapour a surface at `t` holds of `water`
@@ -315,7 +314,7 @@ pub(crate) struct Collapsed {
 }
 
 /// What the surface of a climate solved with some CO₂ keeps, bar: `kept`,
-/// `φ(c)` ([`co2_saturation_pressure`] of its temperature), and `noise`,
+/// `φ(c)` ([`kept_co2`] at its temperature), and `noise`,
 /// by how much `φ` moves within the temperature tolerance of the solve,
 /// with the climate solved (`state`).
 #[derive(Clone, Copy, Debug)]
@@ -610,10 +609,49 @@ fn pocket_above<S>(
     (gu < -there.noise).then_some((u, gu))
 }
 
-/// [`wet_climate`] of a body whose CO₂ has built up with no thermostat to
-/// hold it (a snowball's, or one past its maximum greenhouse): where its
+/// The CO₂ weight `air`'s surface at `t` keeps over its other gases:
+/// the weight whose partial pressure is [`co2_kept`] on `body`'s gravity
+/// and grid (its saturation under CO₂'s critical point; Wiki study 85).
+pub(crate) fn kept_co2(body: &ClimateBody, air: &Weights, t: Kelvin) -> f64 {
+    let others = Weights { co2: 0.0, ..*air };
+    let kept = co2_kept(
+        &air.partial_pressures(),
+        t,
+        body.inputs.gravity,
+        body.profile,
+    )
+    .map_or(f64::INFINITY, |b| b.0);
+    Weights::weight_at(&others, CO2_MOLAR_MASS, Bar(kept)).0
+}
+
+/// The climate of `body`'s inventory `air` (`climate_of`'s inventory
+/// path): a dry body's column balance, a wet one's [`wet_climate`].
+pub(crate) fn inventory_climate(
+    body: &mut ClimateBody,
+    starlight: WattPerSquareMetre,
+    air: &Weights,
+    emissivity: Fraction,
+) -> (Weights, Kelvin) {
+    if body.wet() {
+        wet_climate(body, starlight, air, emissivity)
+    } else {
+        let t = column_balance(
+            body,
+            starlight,
+            &air.partial_pressures(),
+            emissivity,
+            body.profile,
+        );
+        (*air, t)
+    }
+}
+
+/// [`inventory_climate`] of a body whose CO₂ has built up with no
+/// thermostat to hold it (a snowball's, one past its maximum greenhouse,
+/// or a dry or plate-less body whose inventory its surface cannot keep,
+/// Wiki study 85): where its
 /// surface is colder than the point at which the air's CO₂ condenses
-/// ([`co2_saturation_pressure`]), the CO₂ frosts out until the air keeps
+/// ([`kept_co2`]), the CO₂ frosts out until the air keeps
 /// what its surface allows, the surface cooling with it. Steps from the
 /// CO₂ of `air` down to that of its surface ([`collapse_search`], steps of
 /// at most the numerics' `collapse_step` of the CO₂), until the air's CO₂
@@ -653,23 +691,9 @@ pub(crate) fn collapsed_climate(
             // Each CO₂ tried keeps its own verdict: the search returns one
             // of them, not always the last (#850).
             body.unbalanced = false;
-            let (kept_air, t) = wet_climate(body, starlight, &next, emissivity);
-            // The CO₂ weight whose partial pressure is the saturation,
-            // over the air's other gases.
-            let others = Weights {
-                co2: 0.0,
-                ..kept_air
-            };
-            let holds = |t: Kelvin| {
-                Weights::weight_at(
-                    &others,
-                    CO2_MOLAR_MASS,
-                    Bar::from(co2_saturation_pressure(t)),
-                )
-                .0
-            };
-            let kept = holds(t);
-            let warmer = holds(Kelvin(t.0 + within.0));
+            let (kept_air, t) = inventory_climate(body, starlight, &next, emissivity);
+            let kept = kept_co2(body, &kept_air, t);
+            let warmer = kept_co2(body, &kept_air, Kelvin(t.0 + within.0));
             Kept {
                 kept,
                 noise: (warmer - kept).abs(),
