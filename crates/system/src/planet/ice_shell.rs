@@ -10,24 +10,23 @@
 //! high-pressure ice. The laws are `science::ice`'s; the values that tune
 //! the solver are here (#914).
 
-// Task 4 of #537 calls `ice_shell` from the chain's `state_of`; until then
-// only the tests reach the solver.
-#![cfg_attr(
-    not(test),
-    expect(dead_code, reason = "called from state_of in the next step of #537")
-)]
-
 use std::f64::consts::PI;
 
+use super::codes;
 use super::interior::{Interior, Water};
-use science::constants::GRAVITATIONAL_CONSTANT;
+use science::constants::{GRAVITATIONAL_CONSTANT, ZERO_CELSIUS};
 use science::ice::{
     NH3_EUTECTIC, base_temperature, conductive_shell, convective_flux, convects, ice_density,
     lid_base_temperature, tidal_pattern,
 };
-use science::units::{Fraction, Kelvin, KilogramPerCubicMetre, Metre, Pascal, WattPerSquareMetre};
-use science::water::III_V_LIQUID_PRESSURE;
-use timeline::{Heat, IceShell, Material};
+use science::units::{
+    Fraction, Kelvin, Kilogram, KilogramPerCubicMetre, Metre, Pascal, WattPerSquareMetre,
+};
+use science::water::{IH_III_LIQUID_PRESSURE, III_V_LIQUID_PRESSURE};
+use timeline::{
+    Code, ContractError, Heat, IceShell, Layer, LayerPhase, LiquidKind, Material, MatterState,
+    Trace, Traced,
+};
 
 /// Calibration: the central pressure under which a body keeps an
 /// unconsolidated, porous core, 300 MPa. It separates Enceladus (centre
@@ -197,6 +196,14 @@ impl WaterLayer {
     /// ([`ice_density`]) down to `shell` and [`OCEAN_DENSITY`] below;
     /// `None` when it is not reached above the layer's floor.
     pub(super) fn ocean_floor(&self, shell: f64) -> Option<f64> {
+        self.depth_at(III_V_LIQUID_PRESSURE, shell)
+    }
+
+    /// Depth, m, under the surface at which the hydrostatic pressure
+    /// reaches `target`, with the shell's ice down to `shell` and
+    /// [`OCEAN_DENSITY`] below; `None` when it is not reached above the
+    /// layer's floor.
+    fn depth_at(&self, target: Pascal, shell: f64) -> Option<f64> {
         let base = self.thickness();
         let mut pressure = 0.0;
         let mut depth = 0.0;
@@ -209,10 +216,8 @@ impl WaterLayer {
                 OCEAN_DENSITY.0
             };
             let next = pressure + density * self.gravity(self.radius - mid) * step;
-            if next >= III_V_LIQUID_PRESSURE.0 {
-                return Some(
-                    depth + step * (III_V_LIQUID_PRESSURE.0 - pressure) / (next - pressure),
-                );
+            if next >= target.0 {
+                return Some(depth + step * (target.0 - pressure) / (next - pressure));
             }
             pressure = next;
             depth += step;
@@ -273,6 +278,13 @@ impl WaterLayer {
     fn base(&self, shell: f64) -> Kelvin {
         base_temperature(self.base_pressure(shell), self.ocean_nh3(shell))
     }
+}
+
+/// Whether a surface at `surface`, under the climate's `liquid`, is
+/// frozen water: below 0 °C, and no liquid water on it, as
+/// `classify::ice_crust` reads them.
+pub(crate) fn frozen(surface: Kelvin, liquid: Option<LiquidKind>) -> bool {
+    surface.0 < ZERO_CELSIUS && liquid != Some(LiquidKind::Water)
 }
 
 /// The ice shell of a body of `interior`, making `heat`, under a frozen
@@ -424,4 +436,123 @@ pub(super) fn frozen_shell(
         convecting,
         base_temperature: base,
     })
+}
+
+/// A region of the cut water layer: its outer and inner radii, m, and
+/// what it is.
+type Region = (f64, f64, Material, MatterState, LayerPhase);
+
+/// The published `layers` of `interior` with its water cut under
+/// `shell` (C-IS2 of #537): from the surface to the shell's base, ice Ih,
+/// then ice III below the depth where the shell's own weight reaches
+/// [`IH_III_LIQUID_PRESSURE`]; the ocean, liquid water, from the base to
+/// its floor; below it, the equation of state's shells unchanged (cut at
+/// the floor). Each piece of a shell keeps its density, its mass the
+/// share of its volume: the structure stays integrated as the equation
+/// of state built it, the ocean labelled, not integrated again with
+/// liquid water's density (#534, #772). The cut never goes under the
+/// water layer's floor; `layers` come back as they are without a water
+/// layer. Every new node derives from the shell and the layers it cuts.
+///
+/// # Errors
+///
+/// The errors of the trace.
+pub(super) fn cut_water(
+    layers: Vec<Layer>,
+    shell: &Traced<IceShell>,
+    interior: &Interior,
+    trace: &mut Trace,
+) -> Result<Vec<Layer>, ContractError> {
+    let is_water = |l: &Layer| matches!(l.material.value(), Material::Water | Material::Ice);
+    let (Some(water), Some(index)) = (
+        water_layer(interior, Fraction::new(0.0).unwrap_or(NH3_EUTECTIC)),
+        layers.iter().position(is_water),
+    ) else {
+        return Ok(layers);
+    };
+    let radius = |l: &Layer| l.outer_radius.value().0;
+    let inner = index.checked_sub(1).map_or(0.0, |i| radius(&layers[i]));
+    let top = layers.last().map_or(inner, radius);
+    let IceShell {
+        thickness, ocean, ..
+    } = *shell.value();
+    let base = (top - thickness.0).max(inner);
+    let floor = (base - ocean.0).max(inner);
+    let ice_iii = water
+        .depth_at(IH_III_LIQUID_PRESSURE, thickness.0)
+        .map(|depth| top - depth)
+        .filter(|&r| r > base);
+    let ice = (Material::Ice, MatterState::Solid);
+    let mut regions: Vec<Region> = Vec::new();
+    if let Some(r) = ice_iii {
+        regions.push((top, r, ice.0, ice.1, LayerPhase::IceIh));
+        regions.push((r, base, ice.0, ice.1, LayerPhase::IceIii));
+    } else {
+        regions.push((top, base, ice.0, ice.1, LayerPhase::IceIh));
+    }
+    regions.push((
+        base,
+        floor,
+        Material::Water,
+        MatterState::Liquid,
+        LayerPhase::LiquidWater,
+    ));
+    regions.retain(|&(outer, inner, ..)| outer > inner);
+
+    // The water shells with their inner radii, innermost first.
+    let shells: Vec<(f64, &Layer)> = layers[index..]
+        .iter()
+        .scan(inner, |below, l| {
+            Some((std::mem::replace(below, radius(l)), l))
+        })
+        .collect();
+    let volume = |outer: f64, inner: f64| outer.powi(3) - inner.powi(3);
+    // The mass of the shells between `outer` and `inner`, and the
+    // nodes of the shells it is cut from.
+    let mass_in = |outer: f64, inner: f64| {
+        let mut from = vec![shell.node()];
+        let mut mass = 0.0;
+        for &(r0, l) in &shells {
+            let r1 = radius(l);
+            let (hi, lo) = (r1.min(outer), r0.max(inner));
+            if hi > lo {
+                mass += l.mass.value().0 * volume(hi, lo) / volume(r1, r0);
+                from.extend([l.outer_radius.node(), l.mass.node()]);
+            }
+        }
+        (mass, from)
+    };
+
+    let mut out = layers[..index].to_vec();
+    for &(r0, l) in &shells {
+        let r1 = radius(l);
+        if r1 <= floor {
+            out.push(l.clone());
+        } else if r0 < floor {
+            // The shell the ocean's floor cuts: its lower piece.
+            let (mass, from) = mass_in(floor, r0);
+            out.push(Layer {
+                outer_radius: trace.record(
+                    Code::of(codes::LAYER_OUTER_RADIUS),
+                    Metre(floor),
+                    &from,
+                )?,
+                mass: trace.record(Code::of(codes::LAYER_MASS), Kilogram(mass), &from)?,
+                ..l.clone()
+            });
+        }
+    }
+    for &(outer, inner, material, state, phase) in regions.iter().rev() {
+        let (mass, from) = mass_in(outer, inner);
+        let at = [shell.node()];
+        out.push(Layer {
+            outer_radius: trace.record(Code::of(codes::LAYER_OUTER_RADIUS), Metre(outer), &from)?,
+            mass: trace.record(Code::of(codes::LAYER_MASS), Kilogram(mass), &from)?,
+            material: trace.record(Code::of(codes::LAYER_MATERIAL), material, &at)?,
+            state: trace.record(Code::of(codes::LAYER_STATE_BY_ICE_SHELL), state, &at)?,
+            transport: None,
+            phase: Some(trace.record(Code::of(codes::LAYER_PHASE_BY_ICE_SHELL), phase, &at)?),
+        });
+    }
+    Ok(out)
 }

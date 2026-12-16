@@ -287,4 +287,9 @@ use timeline::EngineVersion;
 /// 77: 2c (#1316): Triton-like captures of ice giants; Roche check of
 /// giant moons. (76 is another change's.)
 /// 79: #965/#566: a tidal-episode terrain unit on icy moons of a Laplace chain (asked europa-like and ganymede-like included). (78 is another change's.)
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(79);
+/// 82: #537: a body with a frozen surface over a condensed water layer
+/// publishes its ice shell (`Surface.ice_shell`: mean and polar
+/// thickness, stagnant lid, ocean, convection, base temperature), and
+/// its published water layers are cut into ice Ih, ice III and a liquid
+/// ocean under the shell. (80 and 81 are other changes'.)
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(82);

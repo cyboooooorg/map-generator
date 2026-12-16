@@ -181,6 +181,15 @@ pub(crate) const LAYER_STATE_BY_PRESSURE: &str = "planet.layer.state-by-pressure
 /// inner alloy, the upper (olivine, pyroxene) and lower (bridgmanite,
 /// periclase) mantle, the water's liquid and ices.
 pub(crate) const LAYER_PHASE: &str = "planet.layer.phase";
+/// State of the matter of a water shell the ice shell cuts (C-IS2 of
+/// #537): solid ice from the surface to the shell's base, liquid water
+/// from there to the ocean's floor. Derived from the ice shell.
+pub(crate) const LAYER_STATE_BY_ICE_SHELL: &str = "planet.layer.state-by-ice-shell";
+/// Phase of a water shell the ice shell cuts: ice Ih down to the depth
+/// where the shell's weight reaches the Ih-III-liquid triple point's
+/// pressure, ice III below it to the shell's base, liquid water in the
+/// ocean. Derived from the ice shell.
+pub(crate) const LAYER_PHASE_BY_ICE_SHELL: &str = "planet.layer.phase-by-ice-shell";
 /// Mass of a steam world with its steam envelope: the whole mass of the
 /// body it was made from (the bulk's plus a water beyond the laws), which
 /// the steam, the water the planet kept, makes up with its rock.
@@ -272,6 +281,11 @@ pub(crate) const REGIME: &str = "planet.regime";
 /// `LID_SHARE / MOBILE_SHARE` under a stagnant lid. Derived from the
 /// three heat sources, the radius and the regime.
 pub(crate) const SURFACE_VOLCANISM: &str = "planet.surface.volcanism";
+/// The ice shell of a frozen water body and the ocean under it
+/// (`system::planet::ice_shell`): derived from the surface temperature,
+/// the three heat sources, the interior (its central pressure, surface
+/// gravity and water layer) and the ammonia scatter.
+pub(crate) const SURFACE_ICE_SHELL: &str = "planet.surface.ice-shell";
 /// Cooling time of the iron core through the mantle, `ρ c r_c d / (3 k
 /// Nu)`, from the core's mass and outer radius, the planet's radius and
 /// the regime's Nusselt number (`science::dynamo::cooling_time`).

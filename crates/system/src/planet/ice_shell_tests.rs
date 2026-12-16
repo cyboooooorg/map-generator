@@ -8,7 +8,7 @@
 use std::f64::consts::PI;
 
 use super::ice_shell::{
-    GRAIN_SIZE_M, OCEAN_DENSITY, TidalHeating, frozen_shell, ice_shell, water_layer,
+    GRAIN_SIZE_M, OCEAN_DENSITY, TidalHeating, cut_water, frozen_shell, ice_shell, water_layer,
 };
 use super::interior::{Interior, rocky};
 use super::tests::{EARTH, leaf, reference_trial, water_world_trial};
@@ -16,7 +16,7 @@ use science::eos::water;
 use science::ice::{NH3_EUTECTIC, convective_flux, liquidus};
 use science::units::{Fraction, Kelvin, Metre, Pascal, Watt};
 use science::water::V_VI_LIQUID_TEMPERATURE;
-use timeline::{Heat, IceShell, Trace};
+use timeline::{Heat, IceShell, Layer, LayerPhase, Material, MatterState, Trace};
 
 /// Definition: the core's share of the refractory mass of the moons, a
 /// test choice (legacy's hand-built moons had none apart from their rock).
@@ -274,4 +274,213 @@ fn the_ocean_is_liquid_water_near_freezing() {
     let eos = water(V_VI_LIQUID_TEMPERATURE).unwrap();
     let rho = eos.density(Pascal(1e5)).unwrap().0;
     assert!((rho / OCEAN_DENSITY.0 - 1.0).abs() < 1e-3, "{rho}");
+}
+
+/// The published layers of `interior`, as `state_of` maps its shells.
+fn layers(interior: &Interior) -> Vec<Layer> {
+    interior.shells.iter().map(Layer::from).collect()
+}
+
+/// Whether `layer` is water or ice.
+fn is_water(layer: &Layer) -> bool {
+    matches!(layer.material.value(), Material::Water | Material::Ice)
+}
+
+/// The mass of the water and ice layers of `layers`, kg.
+fn water_mass(layers: &[Layer]) -> f64 {
+    layers
+        .iter()
+        .filter(|l| is_water(l))
+        .map(|l| l.mass.value().0)
+        .sum()
+}
+
+/// The outer radius of the last layer under the water, m.
+fn water_floor(layers: &[Layer]) -> f64 {
+    layers
+        .iter()
+        .take_while(|l| !is_water(l))
+        .last()
+        .map_or(0.0, |l| l.outer_radius.value().0)
+}
+
+/// `layers` cut under `shell`, recorded as a test leaf.
+fn cut(trace: &mut Trace, interior: &Interior, shell: IceShell) -> Vec<Layer> {
+    let shell = leaf(trace, "test.ice-shell", shell);
+    cut_water(layers(interior), &shell, interior, trace).unwrap()
+}
+
+/// Every layer of `layers` is thicker than none, innermost first.
+fn ordered(layers: &[Layer]) -> bool {
+    layers
+        .windows(2)
+        .all(|w| w[0].outer_radius.value().0 < w[1].outer_radius.value().0)
+        && layers[0].outer_radius.value().0 > 0.0
+}
+
+/// A shell of `thickness` m over the ocean the water layer of `interior`
+/// leaves under it, conducting.
+fn hand_made(interior: &Interior, thickness: f64) -> IceShell {
+    let layer = water_layer(interior, NONE).unwrap();
+    let floor = layer
+        .ocean_floor(thickness)
+        .unwrap_or(layer.radius - layer.inner);
+    IceShell {
+        thickness: Metre(thickness),
+        polar_thickness: Metre(thickness),
+        lid: Metre(thickness),
+        ocean: Metre((floor - thickness).max(0.0)),
+        convecting: false,
+        base_temperature: Kelvin(250.0),
+    }
+}
+
+/// The phases of the layers of `layers` from the top down, with their
+/// material.
+fn phases(layers: &[Layer]) -> Vec<(Material, Option<LayerPhase>)> {
+    layers
+        .iter()
+        .rev()
+        .map(|l| (*l.material.value(), l.phase.map(|p| *p.value())))
+        .collect()
+}
+
+/// C-IS2 (Review Focus 5): cutting the water layers keeps their mass and
+/// the outer radius to round-off, and leaves the rock under them as it
+/// was.
+#[test]
+fn the_cut_keeps_mass_and_radius() {
+    let mut trace = Trace::new();
+    let europa = moon(&mut trace, EUROPA, JUPITER_AU);
+    let ganymede = moon(&mut trace, GANYMEDE, JUPITER_AU);
+    let none = heat(&mut trace, 0.0, 0.0);
+    let warm = heat(&mut trace, 0.045 * area(&europa), 0.9);
+    let cases = [
+        (
+            &europa,
+            ice_shell(&europa, &warm, Kelvin(100.0), NONE).unwrap(),
+        ),
+        (
+            &europa,
+            ice_shell(&europa, &none, Kelvin(100.0), NONE).unwrap(),
+        ),
+        (&ganymede, hand_made(&ganymede, 200e3)),
+        (
+            &ganymede,
+            ice_shell(&ganymede, &none, Kelvin(85.0), NONE).unwrap(),
+        ),
+    ];
+    for (interior, shell) in cases {
+        let before = layers(interior);
+        let after = cut(&mut trace, interior, shell.clone());
+        let (m0, m1) = (water_mass(&before), water_mass(&after));
+        assert!((m1 / m0 - 1.0).abs() < 1e-12, "{m0} {m1} {shell:?}");
+        let top = |l: &[Layer]| l.last().unwrap().outer_radius.value().0;
+        assert_eq!(top(&after), top(&before), "{shell:?}");
+        let rock = before.iter().take_while(|l| !is_water(l)).count();
+        assert_eq!(after[..rock], before[..rock], "{shell:?}");
+        assert!(ordered(&after), "{shell:?}");
+    }
+}
+
+/// Review Focus 2: a shell thicker than the water layer stops at its
+/// floor; the cut never reaches into the rock.
+#[test]
+fn the_cut_stays_inside_the_water() {
+    let mut trace = Trace::new();
+    let europa = moon(&mut trace, EUROPA, JUPITER_AU);
+    let before = layers(&europa);
+    let shell = IceShell {
+        ocean: Metre(0.0),
+        ..hand_made(&europa, 2.0 * layer_m(&europa))
+    };
+    let after = cut(&mut trace, &europa, shell);
+    let floor = water_floor(&before);
+    assert_eq!(water_floor(&after), floor);
+    let rock = before.iter().take_while(|l| !is_water(l)).count();
+    assert_eq!(after[..rock], before[..rock]);
+    assert!(after[rock..].iter().all(is_water));
+    assert!(ordered(&after));
+    assert!((water_mass(&after) / water_mass(&before) - 1.0).abs() < 1e-12);
+}
+
+/// Review Focus 1: a water layer frozen through publishes no liquid
+/// water and no layer of zero or negative thickness.
+#[test]
+fn a_frozen_ocean_cuts_no_liquid_layer() {
+    let mut trace = Trace::new();
+    let none = heat(&mut trace, 0.0, 0.0);
+    for (body, surface) in [(EUROPA, 100.0), (GANYMEDE, 85.0)] {
+        let interior = moon(&mut trace, body, JUPITER_AU);
+        let shell = ice_shell(&interior, &none, Kelvin(surface), NONE).unwrap();
+        assert_eq!(shell.ocean.0, 0.0);
+        let after = cut(&mut trace, &interior, shell);
+        assert!(ordered(&after));
+        assert!(
+            after
+                .iter()
+                .filter(|l| is_water(l))
+                .all(|l| *l.state.value() != MatterState::Liquid
+                    && l.phase.map(|p| *p.value()) != Some(LayerPhase::LiquidWater)),
+            "{:?}",
+            phases(&after)
+        );
+    }
+}
+
+/// C-IS2: an ocean is one liquid water layer, between the shell's ice
+/// (Ih, then III where its pressure passes 208.566 MPa) and the
+/// equation of state's ices.
+#[test]
+fn an_ocean_is_one_liquid_layer() {
+    let mut trace = Trace::new();
+    let europa = moon(&mut trace, EUROPA, JUPITER_AU);
+    let warm = heat(&mut trace, 0.045 * area(&europa), 0.9);
+    let shell = ice_shell(&europa, &warm, Kelvin(100.0), NONE).unwrap();
+    assert!(shell.ocean.0 > 0.0, "{shell:?}");
+    let after = cut(&mut trace, &europa, shell.clone());
+    let top = after.last().unwrap().outer_radius.value().0;
+    let water: Vec<_> = after.iter().rev().take_while(|l| is_water(l)).collect();
+    // A thin shell, all of it ice Ih, over the ocean to the rock.
+    assert_eq!(
+        phases(&after)[..2],
+        [
+            (Material::Ice, Some(LayerPhase::IceIh)),
+            (Material::Water, Some(LayerPhase::LiquidWater)),
+        ]
+    );
+    assert_eq!(water.len(), 2, "{:?}", phases(&after));
+    assert_eq!(*water[1].state.value(), MatterState::Liquid);
+    let base = water[1].outer_radius.value().0;
+    assert!((top - base - shell.thickness.0).abs() < 1e-6, "{shell:?}");
+    let ocean = base - water_floor(&after);
+    assert!((ocean - shell.ocean.0).abs() < 1e-6, "{ocean} {shell:?}");
+
+    // A Ganymede under 200 km: ice Ih, ice III, the ocean, then the
+    // high-pressure ices of the equation of state.
+    let ganymede = moon(&mut trace, GANYMEDE, JUPITER_AU);
+    let shell = hand_made(&ganymede, 200e3);
+    assert!(shell.ocean.0 > 0.0, "{shell:?}");
+    let after = cut(&mut trace, &ganymede, shell);
+    let phases = phases(&after);
+    assert_eq!(
+        phases[..3],
+        [
+            (Material::Ice, Some(LayerPhase::IceIh)),
+            (Material::Ice, Some(LayerPhase::IceIii)),
+            (Material::Water, Some(LayerPhase::LiquidWater)),
+        ]
+    );
+    let liquid = phases
+        .iter()
+        .filter(|(_, p)| *p == Some(LayerPhase::LiquidWater))
+        .count();
+    assert_eq!(liquid, 1, "{phases:?}");
+    assert!(
+        matches!(
+            phases[3],
+            (Material::Ice, Some(LayerPhase::IceV | LayerPhase::IceVi))
+        ),
+        "{phases:?}"
+    );
 }
