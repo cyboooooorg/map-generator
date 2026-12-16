@@ -967,3 +967,40 @@ fn an_asked_moon_inside_the_roche_limit_is_lost_a_drawn_one_removed() {
     );
     assert_eq!(roche_keeps(giant, density, outside, 0.0, None), Ok(true));
 }
+
+#[test]
+fn laplace_members_of_a_three_chain() {
+    // Io-Europa-Ganymede, then Callisto out of resonance.
+    assert_eq!(
+        laplace_members(&[false, true, true, false]),
+        [false, true, true, false]
+    );
+}
+
+#[test]
+fn a_pair_alone_has_no_laplace_member() {
+    assert_eq!(laplace_members(&[false, true, false, true]), [false; 4]);
+}
+
+#[test]
+fn a_replaced_neighbour_breaks_the_link() {
+    let layout = jupiter_layout(0.128);
+    let resonant = Placed {
+        resonant: true,
+        ..placed_at(&layout, 10.0)
+    };
+    // Drawn 0-1-2 all `resonant`; an asked moon took drawn 1's slot.
+    let slots = [
+        (resonant, Source::Drawn(0)),
+        (resonant, Source::Asked(0)),
+        (resonant, Source::Drawn(2)),
+    ];
+    assert_eq!(slot_links(&slots), [false, false, false]);
+    // Without the replacement the chain links up.
+    let slots = [
+        (resonant, Source::Drawn(0)),
+        (resonant, Source::Drawn(1)),
+        (resonant, Source::Drawn(2)),
+    ];
+    assert_eq!(slot_links(&slots), [false, true, true]);
+}

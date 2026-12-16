@@ -20,9 +20,11 @@ use super::tests::{
 use crate::Trial;
 use crate::climate::fixture::{EARTH_OBLIQUITY, rotation};
 use science::classes::{HOT_GIANT_MAX_PERIOD, SUPER_EARTH_MIN_RADIUS};
-use science::constants::ZERO_CELSIUS;
+use science::constants::{ASTRONOMICAL_UNIT, ZERO_CELSIUS};
 use science::habitable::{LIQUID_WATER_DENSITY, OCEAN_MASS, global_equivalent_layer};
-use science::units::{Bar, Day, Degree, EarthMass, EarthRadius, Kelvin, Kilogram, Metre};
+use science::units::{
+    AstronomicalUnit, Bar, Day, Degree, EarthMass, EarthRadius, Kelvin, Kilogram, Metre, SolarMass,
+};
 use science::volatiles::methane_triple_pressure;
 use timeline::{Code, LiquidKind, NodeValue, PlanetClass, Provenance, Seed, TectonicRegime, Trace};
 
@@ -346,6 +348,55 @@ fn reference_class(body: &ReferenceBody, obliquity: Degree) -> (PlanetClass, Set
 /// read, 0 degrees.
 const NO_OBLIQUITY: Degree = Degree(0.0);
 
+/// Callisto's reference body, moved to Ganymede's orbit round Jupiter
+/// (published: 1.0704e9 m, 9.5479e-4 solar masses), in no chain yet.
+fn ganymede_like() -> (Settled, Trace) {
+    let (_, mut settled, mut trace) = reference_class(&CALLISTO, EARTH_OBLIQUITY);
+    let trial = &mut settled.bare.trial;
+    trial.host_mass = trace
+        .leaf(
+            Code::of("test.host"),
+            SolarMass(9.5479e-4),
+            Provenance::Input,
+        )
+        .unwrap();
+    trial.orbit.semi_major_axis = trace
+        .leaf(
+            Code::of("test.a"),
+            AstronomicalUnit(1.0704e9 / ASTRONOMICAL_UNIT.0),
+            Provenance::Input,
+        )
+        .unwrap();
+    (settled, trace)
+}
+
+#[test]
+fn an_icy_moon_of_a_chain_has_two_units() {
+    let (mut settled, mut trace) = ganymede_like();
+    settled.bare.trial.laplace = Some(laplace_leaf(&mut trace));
+    let climate = settled.climate.as_ref().unwrap();
+    let terrain = crate::terrain::terrain(&settled.bare, climate, &mut trace).unwrap();
+    let [episode, lid] = &terrain.units[..] else {
+        panic!("{terrain:?}");
+    };
+    assert_eq!(*episode.renewal.value(), timeline::Renewal::TidalEpisode);
+    assert_eq!(*lid.renewal.value(), timeline::Renewal::IceLid);
+    assert!(episode.share.value().get() > 0.5);
+    assert_eq!(episode.share.value().get() + lid.share.value().get(), 1.0);
+    assert!(episode.age.value().0 < lid.age.value().0);
+    // Out of a chain, the same moon keeps one unit.
+    settled.bare.trial.laplace = None;
+    let climate = settled.climate.as_ref().unwrap();
+    let terrain = crate::terrain::terrain(&settled.bare, climate, &mut trace).unwrap();
+    assert_eq!(terrain.units.len(), 1);
+}
+
+fn laplace_leaf(trace: &mut Trace) -> timeline::Traced<bool> {
+    trace
+        .leaf(Code::of("test.laplace"), true, Provenance::Input)
+        .unwrap()
+}
+
 #[test]
 fn the_solar_system_classifies_as_itself() {
     use PlanetClass::*;
@@ -418,6 +469,11 @@ fn the_solar_system_classifies_as_itself() {
     let terrain =
         crate::terrain::terrain(&warm.bare, warm.climate.as_ref().unwrap(), &mut trace).unwrap();
     assert_eq!(*terrain.units[0].renewal.value(), timeline::Renewal::Plates);
+    // A rocky moon of a Laplace chain keeps one unit: no ice lid to share.
+    warm.bare.trial.laplace = Some(laplace_leaf(&mut trace));
+    let terrain =
+        crate::terrain::terrain(&warm.bare, warm.climate.as_ref().unwrap(), &mut trace).unwrap();
+    assert_eq!(terrain.units.len(), 1);
     // The giants, on their trial.
     let mut trace = Trace::new();
     let (t, d) = jupiter_at(&mut trace, 5.2);

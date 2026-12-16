@@ -11,8 +11,11 @@
 use std::collections::BTreeMap;
 
 use system::planet::Chain;
-use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest, generate_with};
-use timeline::{BodyPath, BodyState, Code, PlanetClass, Seed, SpinState};
+use system::{
+    ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest, TIDAL_EPISODE_AGE_SHARE,
+    generate_with,
+};
+use timeline::{BodyPath, BodyState, Code, PlanetClass, Renewal, Seed, SpinState};
 
 /// Definition: the free seeds of the census, 1 to 32.
 const FREE_SEEDS: std::ops::RangeInclusive<u64> = 1..=32;
@@ -539,6 +542,117 @@ fn asked_moon_archetypes() {
             &["io-like", "europa-like", "ganymede-like"],
         ));
     }
+    for failure in &failures {
+        println!("{failure}");
+    }
+    assert!(failures.is_empty(), "{} failures", failures.len());
+}
+
+/// The terrain units of the asked moon `id` at `seed`, with its age in Gyr.
+fn moon_terrain(seed: u64, id: &'static str) -> (Vec<(Renewal, f64, f64)>, f64) {
+    let generated = generate_with(&asked(seed, &[id]), Chain).unwrap();
+    let k = generated
+        .drawn
+        .moons
+        .iter()
+        .position(|m| {
+            m.trial
+                .archetype
+                .as_ref()
+                .is_some_and(|a| a.0.as_str() == id)
+        })
+        .unwrap();
+    let timeline = &generated.timelines[1 + generated.drawn.placements.len() + k];
+    let BodyState::Planet(state) = timeline.keyframes[0].state() else {
+        panic!("seed {seed} {id}: no planet state");
+    };
+    let surface = state.surface.as_ref().expect("a surface");
+    let units = surface
+        .terrain
+        .units
+        .iter()
+        .map(|u| (*u.renewal.value(), u.share.value().get(), u.age.value().0))
+        .collect();
+    (units, state.age.value().0)
+}
+
+/// The legacy surface-age checks of the Galilean moons (`ganymede_has_grooved_terrain`,
+/// `callisto_has_one_old_unit`, `europa_and_io_stay_young`), with the
+/// tidal episode of a Laplace chain (#965): Ganymede two units, Callisto
+/// one old, Europa young, Io not an episode; a Ganymede with a liquid
+/// cycle is skipped and printed (#1361). Also prints how many drawn
+/// icy moons carry an episode (legacy: 58 of 449, 13 %).
+#[test]
+#[ignore = "heavy: draws 4 moon archetypes over 8 seeds"]
+fn asked_moon_terrain() {
+    let mut failures = Vec::new();
+    for seed in MOON_SEEDS {
+        let (units, age) = moon_terrain(seed, "ganymede-like");
+        match units.as_slice() {
+            // An asked Ganymede can keep air and a liquid cycle, which renews
+            // its surface before any ice lid (#1361): skipped, printed.
+            [(Renewal::LiquidCycle, ..)] => {
+                println!("seed {seed} ganymede-like: a liquid cycle, skipped (#1361)");
+            }
+            // A weak tide leaves the lid the larger unit, so either order.
+            [
+                (Renewal::TidalEpisode, share, episode),
+                (Renewal::IceLid, _, other),
+            ]
+            | [
+                (Renewal::IceLid, _, other),
+                (Renewal::TidalEpisode, share, episode),
+            ] => {
+                if !(0.4..=0.8).contains(share)
+                    || (episode - TIDAL_EPISODE_AGE_SHARE * age).abs() > 1e-9 * age
+                    || *other < 0.65 * age
+                {
+                    failures.push(format!("seed {seed} ganymede-like: {units:?} of {age}"));
+                }
+            }
+            _ => failures.push(format!("seed {seed} ganymede-like: {units:?}")),
+        }
+        let (units, age) = moon_terrain(seed, "callisto-like");
+        match units.as_slice() {
+            [(_, _, old)] if *old >= 0.65 * age => {}
+            _ => failures.push(format!("seed {seed} callisto-like: {units:?} of {age}")),
+        }
+        let (units, _) = moon_terrain(seed, "europa-like");
+        match units.as_slice() {
+            [(Renewal::IceLid, _, young)] if *young < 0.3 => {}
+            _ => failures.push(format!("seed {seed} europa-like: {units:?}")),
+        }
+        let (units, _) = moon_terrain(seed, "io-like");
+        if units.len() != 1 || units[0].0 == Renewal::TidalEpisode {
+            failures.push(format!("seed {seed} io-like: {units:?}"));
+        }
+    }
+    let (mut icy, mut episodes) = (0, 0);
+    for seed in FREE_SEEDS {
+        let generated = generate_with(&inputs(seed, None), Chain).unwrap();
+        for t in &generated.timelines {
+            let BodyState::Planet(state) = t.keyframes[0].state() else {
+                continue;
+            };
+            if !matches!(t.body.body, BodyPath::Moon { .. }) {
+                continue;
+            }
+            let Some(surface) = &state.surface else {
+                continue;
+            };
+            let kinds: Vec<_> = surface
+                .terrain
+                .units
+                .iter()
+                .map(|u| *u.renewal.value())
+                .collect();
+            if kinds.contains(&Renewal::IceLid) {
+                icy += 1;
+                episodes += kinds.contains(&Renewal::TidalEpisode) as u32;
+            }
+        }
+    }
+    println!("{episodes} of {icy} drawn icy moons carry a tidal episode");
     for failure in &failures {
         println!("{failure}");
     }

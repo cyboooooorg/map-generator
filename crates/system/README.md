@@ -179,8 +179,9 @@ The flux equator's node holds the
 annual mean latitude, the trace having no list value.
 
 Since engine 21 `state_of` publishes the surface's terrain
-(`terrain`, `Surface::terrain`): one unit over the whole surface,
-what last renewed it and its age, recorded as
+(`terrain`, `Surface::terrain`): one unit over the whole surface (two
+on an icy moon of a Laplace chain, a tidal episode and an ice lid, the
+larger share first, #965), what last renewed each and its age, recorded as
 `planet.terrain.{renewal,age,share}`. A liquid cycle under a stagnant lid
 (air of 0.01 bar or more over water, hydrocarbons or nitrogen) ages it by
 Titan's law; then an ice crust, whatever the silicate regime (since
@@ -203,9 +204,8 @@ plates' is drawn within its range from the body's `planet/terrain` sub-seed
 (`planet.terrain.draw`, #982); a liquid cycle's share slides from the
 stagnant lid's range at 0.01 bar to Titan's 0.2 to 1 at 0.1 bar
 (`science::surface_age`, [impact craters](../../docs/science/impact-craters.md#where-it-departs-from-the-science)).
-The volatile ice and the tidal episode of legacy's units are not ported
-yet: the first needs the climate's frost cover published, the second a
-moon (T2).
+The volatile ice of legacy's units is not ported yet: it needs the
+climate's frost cover published.
 
 Since engine 24 `state_of` publishes the surface's impacts (`impacts`,
 `Surface::impacts`): the impact flux per unit area and the crater size of the

@@ -889,9 +889,8 @@ more are flooded flat at a date of that window and darkened.
   0.01 bar along the same log-pressure ramp as its age, so that the
   drawn age is continuous in pressure too (a calibration, no source for
   the slide; the legacy's jumped from 0.7 to 0.2). The
-  volatile ice and the tidal episode below are the legacy's: the rewrite
-  has neither yet (#964 needs the climate's frost cover published, #965
-  a moon, T2).
+  volatile ice below is the legacy's: the rewrite has none yet (#964
+  needs the climate's frost cover published).
 - **The rewrite's impacts: the Solar System's impactors, a belt at the
   ice line (#958).** The system engine publishes each surface's impact
   flux and crater size against the Moon's (`Surface::impacts`,
@@ -946,7 +945,6 @@ more are flooded flat at a date of that window and darkened.
   heat it radiates) is not told apart, Enceladus taking its old plains'
   age (Triton's young surface is the volatile-ice unit below).
 - **A past tidal episode renews part of a resonant moon (Ganymede).**
-  *Legacy only: the rewrite has no tidal episode yet (#965).*
   A moon of a resonant chain of three or more, not its innermost, was
   captured into it after its inner moons had locked, through Laplace-like
   three-body resonances that pumped its eccentricity for a while:
@@ -957,49 +955,41 @@ more are flooded flat at a date of that window and darkened.
   locked in a 2:1 pair alone gets no episode (an outer moon's forced
   eccentricity in a pair is small, Dione's about 0.002). Over an ice
   crust the episode leaves a `TidalEpisode` terrain unit
-  (`legacy-final` `planet::surface_age::tidal_episode`, the same in `icy_estimate`
-  before the climate and in `terrain` after it):
-  - **when**: a drawn moon at its capture. `resonance::capture` closes
-    its pair's period ratio at a constant rate over the age, so a pair
-    formed `ln(ratio/2)` wide of the 2:1 is captured after the share
-    `ln(ratio/2) / closing` of the age, `closing` the fall of `ln(ratio)`
-    over the whole age; the rest of the age is the episode's age
-    (`Captures::age_share`, stored on the moon as `capture_age_share`).
-    A placed moon (asked by archetype, or its partner), whose formation
-    orbit the draw does not know, takes `TIDAL_EPISODE_AGE_SHARE` = 0.44
-    of the age: a calibration on Ganymede, 2.0 Ga at 4.57 Ga, the age
-    crater counts give its grooved terrain (Zahnle et al. 2003, model A,
-    not checked again);
+  (`system::terrain::tidal_episode`):
+  - **who**: a moon of a 2:1 chain of three or more, not its innermost
+    (`system::moons::laplace_members`, for the drawn chains). The asked
+    `europa-like` and `ganymede-like` carry the flag as an input (#566):
+    their resonant partners are not drawn;
+  - **when**: `TIDAL_EPISODE_AGE_SHARE` = 0.44 of the moon's age, for
+    every moon: a calibration on Ganymede, 2.0 Ga at 4.57 Ga, the age
+    crater counts give its grooved terrain (Zahnle et al. 2003, model A;
+    that source could not be checked again: a 2023 reading of it quotes
+    about 0.8 Ga for Gilgamesh, case A, so the 2.0 Ga could not be
+    confirmed). The rewrite has no capture
+    model to date the episode by, so the share is the same for every
+    moon, and the moons track (T4, #606) may replace it. The legacy
+    dated each drawn moon by its capture, and scattered the age;
   - **how much**: `TIDAL_EPISODE_SHARE` = 65 % (Ganymede's light
-    terrain, its dark terrain about 35 %, Patterson et al. 2010, Icarus
-    207, 845, doi:10.1016/j.icarus.2009.11.035; a calibration, no law
-    says why the episode stopped short) times the share an ice lid would
-    renew at the episode's flux (`1 − 1 / (1 + (F / 10 mW/m²)⁴)`, the
-    tide at e = 0.07 on the moon's present orbit, `ICY_K2_OVER_Q`).
-    Ganymede's episode heats it about 0.3 W/m², so the share is 65 %;
-    a small or distant moon, barely heated, keeps more of its surface,
-    and a patch under 1 % (`TIDAL_EPISODE_MIN_SHARE`) is no unit;
-  - **who keeps it**: a moon whose surface renews faster than the
-    episode is old keeps one unit (Io's heat pipe, Europa's young lid);
-    the innermost moon of a chain, a moon of a pair alone, and a moon in
-    no chain (Callisto) have no episode.
-  `ganymede-like` names Europa inside it and Io inside Europa
-  (`[moon.resonance]`), so it is the outermost moon of a three-moon
-  chain. The map shows the main unit: Ganymede's grooved terrain, 2.0 Ga
-  scattered once by `TIDAL_EPISODE_AGE_SPREAD` (0.9 to 1.1, a stated
-  spread of about 10 % on a calibrated age, not a calibration; the
-  legacy stagnant lid's 0.7 to 0.95 does not apply a second time, issue #566),
-  about 1.8 to 2.2 Ga over seeds 1 to 40 (median 2.0), where it showed
-  2 to 4.4 Ga before the episode and 1.4 to 1.9 Ga when the scatter was
-  applied twice; the explain tree's root holds the unit's model age,
-  not the drawn map age, which agree within that spread; its dark terrain keeps its ice
-  lid's 4.4 to 4.5 Ga as the second unit. In the archetype census
-  (seeds 1 to 40) every Ganymede has the two units, every Callisto one,
-  and Europa and Io are unchanged. Over 300 drawn systems
-  (`ocean_census 20 300`), 58 of the 449 drawn icy moons carry an
-  episode (13 %), renewing 1 to 65 % of their surface (median 64 %),
-  1.1 to 9.3 Ga ago (median 4.1 Ga): most drawn chains close early, a
-  few percent wide of their 2:1.
+    terrain, its dark materials covering 35 %, Collins et al. 2013, USGS
+    SIM 3237; a calibration, no law says why the episode stopped short)
+    times the share an ice lid would renew at the episode's flux
+    (`1 − 1 / (1 + (F / 10 mW/m²)⁴)`, the tide at e = 0.07 on the moon's
+    present orbit, `ICY_K2_OVER_Q`). Ganymede's episode heats it about
+    0.3 W/m², so the share is 65 %; a small or distant moon, barely
+    heated, keeps more of its surface, and a patch under 1 %
+    (`TIDAL_EPISODE_MIN_SHARE`, a calibration with no source found) is
+    no unit;
+  - **who keeps it**: only an ice crust's lid; a moon whose lid is
+    younger than the episode (Europa) keeps one unit, a rocky moon (Io)
+    none; the innermost moon of a chain, a moon of a pair alone, and a
+    moon in no chain (Callisto) have no episode.
+
+  `ganymede-like` has the two units, the grooved terrain and its dark
+  terrain on the ice lid's age; `europa-like` has one. In the free-seed
+  census of the drawn moons (tier 3, `moons_census::asked_moon_terrain`,
+  seeds 1 to 32; it skips a `ganymede-like` whose air keeps a liquid
+  cycle, seed 8, #1361), 6 of 40 drawn icy moons carry an episode (15 %; the
+  legacy's 58 of 449, 13 %).
 - **A liquid cycle renews a stagnant lid's surface (Titan).** A world in
   the stagnant regime with air of 0.01 bar or more over liquid water,
   hydrocarbons or nitrogen gets one `LiquidCycle` terrain unit
@@ -1356,6 +1346,17 @@ more are flooded flat at a date of that window and darkened.
     [Mercury MESSENGER Global DEM 665m v2](https://astrogeology.usgs.gov/search/map/mercury_messenger_global_dem_665m)
     (read, through Wiki study 71): 9.88 km on its 665 m grid, 9.45 km on
     15.3 km cells.
+59. Showman, A. P. & Malhotra, R. 1997, "Tidal evolution into the Laplace
+    resonance and the resurfacing of Ganymede", *Icarus* 127, 93–111,
+    [doi:10.1006/icar.1996.5669](https://doi.org/10.1006/icar.1996.5669).
+    The passage through resonances that pumped Ganymede's eccentricity to
+    about 0.07 and heated it enough to resurface its grooved terrain, the
+    tidal episode's source; the 0.07 checked against its abstract.
+60. Collins, G. C. et al. 2013, "Global geologic map of Ganymede", USGS
+    Scientific Investigations Map 3237,
+    [doi:10.3133/sim3237](https://doi.org/10.3133/sim3237). Dark materials
+    cover 35 % of Ganymede, nearly all the rest is light terrain; read on
+    the USGS publication page, the map itself not read.
 
 ## See also
 

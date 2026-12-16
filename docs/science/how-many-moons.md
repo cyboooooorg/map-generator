@@ -662,7 +662,8 @@ files, each with its source in
   `[moon.resonance]` named the moons that hold an asked moon in a Laplace
   or 2:1 resonance. The rewrite draws its chains from the disc, so an asked
   Io has no pinned partner, and its pinned eccentricity stands where the
-  resonance forced it (#1095).
+  resonance forced it (#1095). `europa-like` and `ganymede-like` carry the
+  Laplace-chain flag as an input (#566), their partners still undrawn.
 - **Titan's air is not pinned.** Legacy's `titan-like` also set Titan's
   methane and nitrogen factors. The rewrite derives its air, and holds
   Titan's nitrogen within 10 % without them (#692, #1095). The moon's age

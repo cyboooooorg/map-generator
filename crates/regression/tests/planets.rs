@@ -122,7 +122,7 @@ fn the_reference_planets() {
     boiled_off_placements_end_bare();
     every_unlocked_surface_has_a_zonal_climate();
     every_held_spin_has_the_period_of_its_state();
-    every_surface_has_one_terrain_unit();
+    every_surface_has_its_terrain_units();
     every_surface_has_its_orbits_impacts();
     land_and_sea_annual_means_are_equal();
     the_map_mean_matches_the_global_mean();
@@ -1755,26 +1755,47 @@ fn every_held_spin_has_the_period_of_its_state() {
     assert!(held > 0, "no reference planet is held by its star's tides");
 }
 
-/// Every surface is one terrain unit over the whole of it (#957), renewed
+/// Every surface is one terrain unit over the whole of it (#957), or two
+/// when an icy moon of a Laplace chain also carries a tidal episode
+/// (#965), the larger share first. Each is renewed
 /// the way its regime allows and no older than its planet: plates at
 /// their sourced age, an episodic or a heat-pipe regime drawn within
 /// their sourced ranges (`science::surface_age`, #982), a stagnant lid by
 /// its formation or a liquid cycle, the formation at a drawn share of the
 /// planet's age; an ice crust by its ice lid whatever the regime (#560).
-fn every_surface_has_one_terrain_unit() {
+fn every_surface_has_its_terrain_units() {
     let mut renewals = BTreeSet::new();
     for (_, r, placement, state, _) in planets() {
         let Some(surface) = &state.surface else {
             continue;
         };
         let who = name(r, placement);
-        let [unit] = surface.terrain.units.as_slice() else {
-            panic!("{who}: {:?}", surface.terrain);
-        };
-        assert_eq!(unit.share.value().get(), 1.0, "{who}");
-        let age = unit.age.value().0;
+        let units = surface.terrain.units.as_slice();
         let planet = state.age.value().0;
-        assert!(age <= planet, "{who}: {age}");
+        let kinds: Vec<Renewal> = units.iter().map(|u| *u.renewal.value()).collect();
+        let unit = match (units, kinds.as_slice()) {
+            ([unit], _) => unit,
+            // The unit is found by its renewal: a weak tide leaves the lid first.
+            ([_, _], [Renewal::TidalEpisode, Renewal::IceLid])
+            | ([_, _], [Renewal::IceLid, Renewal::TidalEpisode]) => {
+                let at = kinds.iter().position(|k| *k == Renewal::IceLid).unwrap();
+                &units[at]
+            }
+            _ => panic!("{who}: {:?}", surface.terrain),
+        };
+        let total: f64 = units.iter().map(|u| u.share.value().get()).sum();
+        assert!((total - 1.0).abs() < 1e-12, "{who}: shares sum to {total}");
+        assert!(
+            units
+                .windows(2)
+                .all(|w| w[0].share.value().get() >= w[1].share.value().get()),
+            "{who}: not ordered by share"
+        );
+        assert!(
+            units.iter().all(|u| u.age.value().0 <= planet),
+            "{who}: a unit older than its planet"
+        );
+        let age = unit.age.value().0;
         let renewal = *unit.renewal.value();
         match *surface.regime.value() {
             // An ice crust renews itself whatever the silicates do (#560).
