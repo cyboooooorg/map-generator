@@ -10,7 +10,7 @@
 use super::Numerics;
 use super::body::{ClimateBody, Path, Turning, ZonalInputs};
 use super::branches::frozen_over;
-use super::carbon::thermostat;
+use super::carbon::{THERMOSTAT_K, thermostat};
 use super::wet::{collapsed_climate, inventory_climate, kept_co2};
 use crate::planet::InteriorError;
 use science::balance::{LEAST_EMISSIVITY, Point, Root, regula_falsi, surface_temperature};
@@ -625,8 +625,10 @@ pub(crate) fn under_light(
 /// is not finite or not above 0 K, its vapour not finite, or its air
 /// holding more CO₂ than its surface keeps past the numerics'
 /// `collapse_tolerance` ([`kept_co2`]; von Paris et al. 2013's rule, Wiki
-/// study 85) unless its collapse ran out of steps (`collapse_capped`,
-/// reported as not converged): the one check of each pass's climate where
+/// study 85), judged at [`THERMOSTAT_K`] where the thermostat regulates
+/// it, unless its collapse ran out of steps (`collapse_capped`) or its
+/// balance found none (`unbalanced`), both reported as not converged: the
+/// one check of each pass's climate where
 /// it is produced (#1247). The probes of a bracket's search inside a pass
 /// are not checked: the temperature it settles on is
 /// ([`checked_temperature`]).
@@ -645,8 +647,14 @@ fn checked_climate_of(
     let climate = climate_of(body, starlight, air, emissivity);
     checked_temperature(climate.1)?;
     finite("vapour", climate.0.h2o)?;
-    let kept = kept_co2(body, &climate.0, climate.1);
-    if !body.collapse_capped && climate.0.co2 > kept * (1.0 + body.numerics.collapse_tolerance) {
+    // A regulated climate's air is the thermostat's at `THERMOSTAT_K`; its
+    // balance lands within the solver's tolerance of it.
+    let at = if climate.2 { THERMOSTAT_K } else { climate.1 };
+    let kept = kept_co2(body, &climate.0, at);
+    if !body.collapse_capped
+        && !body.unbalanced
+        && climate.0.co2 > kept * (1.0 + body.numerics.collapse_tolerance)
+    {
         return Err(InteriorError::ClimateOutOfRange {
             quantity: "co2-saturation",
             value: climate.0.co2 / kept,

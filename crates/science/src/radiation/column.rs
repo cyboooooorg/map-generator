@@ -1459,7 +1459,7 @@ pub(crate) fn column_temperatures(
 ///   the surface's CO₂ is at most the critical pressure (the CO₂ only
 ///   thins upward) or where the adiabat never cools through it.
 ///
-/// `None` without air.
+/// `None` where its column cannot be built ([`with_column`]).
 pub fn co2_kept(
     gases: &PartialPressures,
     surface: Kelvin,
