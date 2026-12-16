@@ -184,7 +184,7 @@ impl Around {
     }
 
     /// The neighbours of cell `k` with the angle to each.
-    fn of(&self, k: usize) -> impl Iterator<Item = (usize, f64)> + '_ {
+    pub(super) fn of(&self, k: usize) -> impl Iterator<Item = (usize, f64)> + '_ {
         let Neighbours {
             count,
             cells,
@@ -263,7 +263,6 @@ impl<'a> Drainage<'a> {
     ///
     /// Panics when `height` or `sea` does not hold one value per cell.
     pub fn new(grid: &Grid, height: &[f32], sea: &'a [u8]) -> Option<Drainage<'a>> {
-        assert_eq!(height.len(), grid.cell_count(), "one height per cell");
         if sea.iter().all(|&s| s == 0) {
             return None;
         }
@@ -452,20 +451,6 @@ impl<'a> Drainage<'a> {
     /// The filled level of each cell.
     pub(super) fn level(&self) -> &[f32] {
         &self.level
-    }
-
-    /// The great-circle angle between the centres of cells `a` and `b`,
-    /// radians.
-    ///
-    /// # Panics
-    ///
-    /// Panics when `b` is not a neighbour of `a`.
-    pub(super) fn angle(&self, a: usize, b: usize) -> f64 {
-        self.around
-            .of(a)
-            .find(|&(j, _)| j == b)
-            .expect("b is a neighbour of a")
-            .1
     }
 
     /// The depressions' floors, each lowest first, ties by index.

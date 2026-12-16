@@ -129,10 +129,16 @@ impl<'g> Routing<'g> {
                     return Vec::new();
                 }
                 drainage.shares(k, shares);
+                // The shares come in the neighbours' order: one walk finds
+                // each receiver's angle.
+                let mut near = around.of(k);
                 shares
                     .iter()
                     .map(|&(j, w)| {
-                        let length = radius * drainage.angle(k, j);
+                        let angle = near
+                            .find(|&(i, _)| i == j)
+                            .expect("a receiver is a neighbour");
+                        let length = radius * angle.1;
                         (
                             j as u32,
                             (discharge[k] * w).powf(DISCHARGE_EXPONENT) / length,
