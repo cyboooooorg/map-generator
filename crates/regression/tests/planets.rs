@@ -1796,7 +1796,6 @@ fn every_surface_has_its_terrain_units() {
             "{who}: a unit older than its planet"
         );
         let age = unit.age.value().0;
-        assert!(age <= planet, "{who}: {age}");
         let renewal = *unit.renewal.value();
         match *surface.regime.value() {
             // An ice crust renews itself whatever the silicates do (#560).

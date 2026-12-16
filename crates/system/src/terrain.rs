@@ -123,7 +123,8 @@ pub const STAGNANT_AGE_SHARE: [f64; 2] = [0.80, 0.95];
 pub const LIQUID_CYCLE_AGE_SHARE: [f64; 2] = [0.2, 1.0];
 
 /// The terrain of the bare planet `bare` under the climate `climate`, one
-/// unit over the whole surface, by the first rule that holds:
+/// unit over the whole surface, by the first rule that holds (an icy moon
+/// of a Laplace chain adds a tidal-episode unit, below):
 ///
 /// - a liquid cycle under a stagnant lid: air of
 ///   `science::surface_age::ERODING_PRESSURE` or more over water,
@@ -159,6 +160,11 @@ pub const LIQUID_CYCLE_AGE_SHARE: [f64; 2] = [0.2, 1.0];
 /// The renewal derives from the nodes its rule read; the age from the
 /// renewal, the planet's age, the draw and the nodes its law read; the
 /// share, the whole surface, is imposed.
+///
+/// An ice lid on a moon whose trial has `laplace` gains a second unit
+/// when [`tidal_episode`] finds one: its share derives from the chain
+/// flag, the host, the orbit and the radius, the lid keeps the rest, and
+/// the larger share comes first.
 ///
 /// # Errors
 ///
