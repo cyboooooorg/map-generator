@@ -4157,7 +4157,10 @@ over the air's other gases (`Weights::weight_at`):
   Venus's 92 bar at 737 K keep their air, whose adiabat reaches the
   critical temperature far under the critical pressure.
 
-The collapse (`collapsed_climate`) steps the CO₂ down to it. A dry body,
+Every path applies it. The carbonate thermostat searches its CO₂ up to
+the maximum greenhouse and never past what a surface at 288 K keeps,
+CO₂'s saturation there, the rest a liquid; a planet that this cap leaves colder than the thermostat
+collapses. The collapse (`collapsed_climate`) steps the CO₂ down to it. A dry body,
 or a wet one without plates, balances its inventory air
 (`inventory_climate`) and, when that climate's surface keeps less CO₂
 than the air holds past `COLLAPSE_TOLERANCE`, collapses it the same way.
@@ -4167,7 +4170,10 @@ the collapse read an infinite saturation above the critical point: 94
 loops of study 83's census started from an air whose CO₂ was 1.04 to
 1.4e10 times over its saturation at the surface, and one super-Earth
 kept 385 bar at 305.76 K, cooling through the critical point at once
-(study 85, § 2). Each pass's climate is checked where it is produced
+(study 85, § 2); the same planet's thermostat asked 67.4 bar (by
+weight) at 288 K where its surface keeps 52.7 bar, so the cap moved where its oscillating
+climate stops, from 177.9 K under 0.22 bar to 235.1 K under 12.3 bar
+(measured on study 83's census, a probe of the collapse). Each pass's climate is checked where it is produced
 (`checked_climate_of`): an air that still holds more, its collapse not
 capped, fails `system.climate.out-of-range` with `co2-saturation`.
 

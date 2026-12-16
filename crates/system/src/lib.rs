@@ -291,6 +291,7 @@ use timeline::EngineVersion;
 /// frosts the excess out (`collapsed_climate`), and a surface above CO₂'s
 /// critical point keeps no more than the CO₂ whose column cools through
 /// it at the critical pressure (von Paris et al. 2013's rule; Wiki study
-/// 85, #1368); a climate whose air holds more fails
+/// 85, #1368), the thermostat's CO₂ stops at what 288 K keeps; a
+/// climate whose air holds more fails
 /// `system.climate.out-of-range` with `co2-saturation`.
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(80);
