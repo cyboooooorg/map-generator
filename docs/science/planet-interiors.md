@@ -3,7 +3,7 @@
 Seen from: the planet model of the generator. Its interior and heat are
 computed by the system engine (`crates/system/src/planet/`) with the laws
 of `crates/science/` (equations of state, hydrostatic structure, heat);
-it shows them nowhere yet. The moons, ice shell and
+it shows them nowhere yet. The moons and
 map of the earlier crate (`crates/mapgen/src/planet/`, tag
 `legacy-final`) are described where they have not been rewritten.
 
@@ -1362,8 +1362,17 @@ own tide (an asked Europa: 27 to 52 mW/m²).
 
 ### The ice shell and the ocean beneath
 
-Legacy's model (`legacy-final:crates/mapgen/src/planet/ice_shell.rs`), not
-ported yet: the rewrite brings the ice shell with track T3 (#605).
+Ported from the earlier crate's model
+(`legacy-final:crates/mapgen/src/planet/ice_shell.rs`),
+issue #537: the laws are in `crates/science/src/ice.rs` and the solver in
+`crates/system/src/planet/ice_shell.rs`. The shell is computed from the
+settled climate only, and only when the body's water is a layer (not kept
+in the mantle, not steam) and its surface is below 0 °C with no liquid
+water on it. Any other body has no shell. What is not ported yet is
+named where it comes: the geysers (PR 2 of #537), convection's
+calibration (#535), Enceladus's thickness (#536) and Titan's interior
+(#534). The figures below are the earlier model's, except where the
+rewrite's are said (see "In the rewrite" at the end of this section).
 
 A body with a water layer whose surface is frozen (no liquid water on it,
 a mean surface temperature under 273 K) carries its internal heat out
@@ -1371,7 +1380,7 @@ through an ice shell. The conductivity of ice rises as it gets colder,
 $k = 651/T$ W m⁻¹ K⁻¹ (Petrenko & Whitworth 1999; Klinger 1980 gives
 $567/T$), so Fourier's law integrates to a shell of plane thickness
 $d_0$, which the sphere thins to $d$ (its base is smaller than its
-surface; Turcotte & Schubert 2014):
+surface; a derivation from Fourier's law in a sphere):
 
 $$
 d_0 = \frac{651\,\ln(T_b / T_s)}{q}, \qquad d = \frac{R\,d_0}{R + d_0}
@@ -1481,9 +1490,11 @@ with $D_0$ = 9.1 × 10⁻⁴ m²/s, $Q$ = 59.4 kJ/mol, $V_m$ = 1.97 × 10⁻⁵
 m³/mol and a grain size $d$ of 30 mm, the low end of the 30 to 80 mm
 that dynamic recrystallisation brings a convecting shell's grains to
 (Barr & McKinnon 2007): about 3 × 10¹⁷ Pa s at 273 K (the factor 84
-takes the viscosity as $\sigma / 2\dot\varepsilon$, a calibration). The
+takes the viscosity as $\sigma / 2\dot\varepsilon$, a calibration pending
+a source check, #537; Shibley & Goodman 2023, eq. 3, would give 42). The
 shell convects when its Rayleigh number with the viscosity at its base
-reaches the stagnant-lid onset (Solomatov 1995):
+reaches the stagnant-lid onset (Solomatov 1995, as Hammond, Barr &
+Parmentier 2016 print it):
 
 $$
 Ra = \frac{\rho\,g\,\alpha\,\Delta T\,D^3}{\kappa\,\eta(T_b)} \ge 20.9\,\theta^4,
@@ -1510,6 +1521,23 @@ pressure, no asked moon's shell convects; with 1 mm grains (about
 10¹⁴ Pa s, the value of many Europa models), a Ganymede's would convect
 from some 30 km and freeze its ocean.
 
+**In the rewrite.** The shell publishes its mean and polar thickness, its
+lid, its ocean, whether it convects and its base temperature
+(`Surface.ice_shell`), and the published water layers are cut at its
+base and at the ocean's floor: ice Ih from the surface, ice III below the
+pressure of the ice Ih, ice III and liquid triple point (208.566 MPa),
+then the liquid ocean. The masses follow the volumes, they are not
+integrated again with liquid water's density, so the profile is not
+self-consistent (a departure, #534). A shell that fills its water layer
+publishes no ocean and no liquid layer. Measured on the asked moons at
+system engine 82, one seed: Europa 22.2 km of shell over 137 km of
+ocean, Titan 246 km, Ganymede 236 km, Callisto 281 km, and Enceladus
+freezes through (83 km of ice, no ocean). Gaps: the rewrite lacks the
+tidal heat that the resonance equilibrium gives (#1371), so Enceladus has
+no ocean and Europa's shell, with about 28 mW/m², is thicker than the 10
+to 20 km that 45 mW/m² gives; Enceladus's thickness is #536,
+convection #535 and Titan's interior #534.
+
 **In words.** The more heat comes up from inside, the thinner the ice and
 the deeper the ocean; a colder surface thickens the ice, but only through
 the logarithm. Where the tides make the heat, the poles get more of it
@@ -1535,11 +1563,12 @@ every body's, stays at Earth's (study 76). What a chondritic rock holds,
 which legacy's 0.9 to 1.1 times the Earth's meant, is left to a study
 (#1354).
 
-**Geysers.** A shell over an ocean cracks through where it is thin
-enough: Rudolph & Manga (2009) model cracks opened by 1 to 3 MPa of
-tension against the weight of the ice that closes them, and find that
-they cross Europa's shell only when it is under about 2.5 km, and
-Enceladus's under about 25 km. The weight at the base of both limits,
+**Geysers.** Not ported yet (PR 2 of #537). The earlier model: a shell
+over an ocean cracks through where it is thin enough: Rudolph & Manga
+(2009) model cracks opened by 1 to 3 MPa of tension against the weight
+of the ice that closes them, and find that they cross Europa's shell only
+when it is under about 2.5 km, and Enceladus's under about 25 km. The
+weight at the base of both limits,
 $\rho\,g\,h$, is about the same, 3.0 and 2.6 MPa: a body vents when the
 shell at a pole is under 2.6 MPa of ice (a calibration on the lower of
 the two). The tension itself, from the ocean pressurised as it freezes
@@ -1946,9 +1975,10 @@ four are explained in "From layers to radius".
   mantle are taken as mass shares (the sources do not say). The iron mole
   fraction 0.12 becomes a mass share through molar masses computed from
   the table's $\rho_0$ and molar volumes, about 0.1 % off.
-- **Not modelled.** No partial differentiation, no dynamo, no ice shell
-  over an ocean in the new interior; the earlier model's versions of
-  these are described above and below.
+- **Not modelled.** No partial differentiation, no dynamo in the new
+  interior; the earlier model's versions of these are described above
+  and below. The ice shell is ported (see "The ice shell and the ocean
+  beneath").
 
 The envelopes, the giants and the draws of the planet model's second
 pull request add these:
@@ -2122,6 +2152,27 @@ measurement; this is what was searched and not found.
   8 % for the upper mantle and 4 % for the lower one: the measured gaps
   of the recipe, not fits.
 
+**Calibrations of the ice shell.** Each is a choice, not a measurement
+(#537).
+
+- **300 MPa for an unconsolidated core.** It separates Enceladus (centre
+  35 to 108 MPa) from Europa, Ganymede, Titan and Callisto (6 to 13 GPa).
+  No published pore-closure pressure was found: Choblet et al. 2017,
+  Roberts 2015 and Rovira-Navarro et al. 2022 give none, and Kisvárdai et
+  al. 2023 (entry 173) use 40 MPa and 16 % porosity at Enceladus's centre.
+- **Plume share 0.14 and cap 16°.** Calibrated on Enceladus, on Čadek et
+  al. 2016: 18 to 22 km mean, under 5 km at the south pole (abstract).
+- **Grain size 30 mm.** Within Barr & McKinnon 2007's 30 to 80 mm; #535
+  chooses it again.
+- **Ocean density 1000 kg/m³.** Liquid water near 0 °C (999.84 kg/m³,
+  IAPWS-95), rounded; a test checks it against the repository's own law
+  within 0.1 %.
+- **Pending a source check (#537).** The ammonia liquidus coefficients
+  and their constant term (Leliwa-Kopystyński et al. 2002), the
+  convective coefficient 0.53 (Solomatov & Moresi 2000) and the
+  viscosity factor 84 (42 by Shibley & Goodman 2023, eq. 3, or 126) are
+  kept at the earlier model's values until read again.
+
 **Calibrations of the draws, envelopes and giants.** Each is a choice, not
 a measurement. What was searched and not found is in the section of each:
 
@@ -2176,6 +2227,11 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
   `docs/system-spec.md`, "Moons"); a moon too small to be round has no
   model. Their craters keep the lunar law and the Moon's rate (see
   [impact-craters.md](impact-craters.md)).
+- **The ice shell's ocean is lighter than Čadek's.** Its density is
+  1000 kg/m³, liquid water near 0 °C, where Čadek et al. 2016 take at
+  least 1030 kg/m³ for Enceladus's ocean. The published water layers are
+  cut into ice Ih, ice III and an ocean by volume: their masses are not
+  integrated again (#534).
 - **The ice shell** leaves out salts in the melting point (only
   ammonia and pressure lower it, their lowerings added). Its surface
   temperature is the body's mean, without the colder poles that would
@@ -2500,22 +2556,20 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
 67. Thorngren, D. & Fortney, J. J. 2018, "Bayesian analysis of hot-Jupiter
     radius anomalies", *The Astronomical Journal* 155, 214,
     [doi:10.3847/1538-3881/aaba13](https://doi.org/10.3847/1538-3881/aaba13).
-68. Turcotte, D. L. & Schubert, G. 2014, *Geodynamics*, 3rd ed., Cambridge
-    University Press (table 4.2).
-69. Wagner, W., Riethmann, T., Feistel, R. & Harvey, A. H. 2011, "New
+68. Wagner, W., Riethmann, T., Feistel, R. & Harvey, A. H. 2011, "New
     equations for the sublimation pressure and melting pressure of H₂O ice
     Ih", *Journal of Physical and Chemical Reference Data* 40, 043103,
     [doi:10.1063/1.3657937](https://doi.org/10.1063/1.3657937).
-70. Wahr, J. M., Zuber, M. T., Smith, D. E. & Lunine, J. I. 2006, "Tides on
+69. Wahr, J. M., Zuber, M. T., Smith, D. E. & Lunine, J. I. 2006, "Tides on
     Europa, and the thickness of Europa's icy shell", *Journal of
     Geophysical Research* 111, E12005,
     [doi:10.1029/2006JE002729](https://doi.org/10.1029/2006JE002729).
-71. Wright, J. T. et al. 2012, *The Astrophysical Journal* 753, 160,
+70. Wright, J. T. et al. 2012, *The Astrophysical Journal* 753, 160,
     [doi:10.1088/0004-637X/753/2/160](https://doi.org/10.1088/0004-637X/753/2/160).
-72. Zahnle, K., Schenk, P., Levison, H. & Dones, L. 2003, "Cratering rates
+71. Zahnle, K., Schenk, P., Levison, H. & Dones, L. 2003, "Cratering rates
     in the outer Solar System", *Icarus* 163, 263–289,
     [doi:10.1016/S0019-1035(03)00048-4](https://doi.org/10.1016/S0019-1035(03)00048-4).
-73. Zeng, L. et al. 2019, "Growth model interpretation of planet size
+72. Zeng, L. et al. 2019, "Growth model interpretation of planet size
     distribution", *Proceedings of the National Academy of Sciences* 116,
     9723–9728,
     [doi:10.1073/pnas.1812905116](https://doi.org/10.1073/pnas.1812905116).
@@ -2547,313 +2601,313 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
     and 2001 (Io) and Iess et al. 2014 were checked against their
     Crossref records; their figures (Io's 20 % core of 5.15 g/cm³,
     Enceladus's 2.4 g/cm³ core) are quoted as the literature cites them.
-74. Zeng, L., Sasselov, D. D. & Jacobsen, S. B. 2016, "Mass-radius
+73. Zeng, L., Sasselov, D. D. & Jacobsen, S. B. 2016, "Mass-radius
     relation for rocky planets based on PREM", *The Astrophysical Journal*
     819, 127,
     [doi:10.3847/0004-637X/819/2/127](https://doi.org/10.3847/0004-637X/819/2/127).
 
-75. Acuña, L. et al. 2021, ice phases for interior models,
+74. Acuña, L. et al. 2021, ice phases for interior models,
     [arXiv:2101.08172](https://arxiv.org/abs/2101.08172) (cross-check only).
-76. Connelly, J. N. et al. 2012, *Science* 338, 651,
+75. Connelly, J. N. et al. 2012, *Science* 338, 651,
     [doi:10.1126/science.1226919](https://doi.org/10.1126/science.1226919)
     (abstract only).
-77. Dye, S. T. 2012, "Geo-neutrinos and the radioactive power of the
+76. Dye, S. T. 2012, "Geo-neutrinos and the radioactive power of the
     Earth", *Reviews of Geophysics* 50, RG3007,
     [arXiv:1111.6099](https://arxiv.org/abs/1111.6099).
-78. Gao, P. & Stevenson, D. J. 2013, *Icarus* 226, 1185,
+77. Gao, P. & Stevenson, D. J. 2013, *Icarus* 226, 1185,
     [doi:10.1016/j.icarus.2013.07.034](https://doi.org/10.1016/j.icarus.2013.07.034).
-79. Grasset, O., Schneider, J. & Sotin, C. 2009, *The Astrophysical
+78. Grasset, O., Schneider, J. & Sotin, C. 2009, *The Astrophysical
     Journal* 693, 722.
-80. Haldemann, J. et al. 2020, "AQUA", water equation of state for
+79. Haldemann, J. et al. 2020, "AQUA", water equation of state for
     planetary interiors, [arXiv:2009.10098](https://arxiv.org/abs/2009.10098).
-81. Hakim, K. et al. 2018, *Icarus* 313, 61,
+80. Hakim, K. et al. 2018, *Icarus* 313, 61,
     [doi:10.1016/j.icarus.2018.05.005](https://doi.org/10.1016/j.icarus.2018.05.005).
-82. Henning, W. G., O'Connell, R. J. & Sasselov, D. D. 2009, *The
+81. Henning, W. G., O'Connell, R. J. & Sasselov, D. D. 2009, *The
     Astrophysical Journal* 707, 1000.
-83. IAPWS R6-95(2018), R10-06(2009) and R14-08(2011): the IAPWS-95
+82. IAPWS R6-95(2018), R10-06(2009) and R14-08(2011): the IAPWS-95
     formulation for ordinary water, the Gibbs energy of ice Ih (Feistel &
     Wagner 2006) and the melting pressure curves (Wagner et al. 2011).
-84. Journaux, B. et al. 2020, *Journal of Geophysical Research: Planets*
+83. Journaux, B. et al. 2020, *Journal of Geophysical Research: Planets*
     125, e2019JE006176,
     [doi:10.1029/2019JE006176](https://doi.org/10.1029/2019JE006176).
-85. Luque, R. & Pallé, E. 2022, *Science* 377, 1211,
+84. Luque, R. & Pallé, E. 2022, *Science* 377, 1211,
     [doi:10.1126/science.abl7164](https://doi.org/10.1126/science.abl7164).
-86. Margot, J.-L. et al. 2018, "Mercury's Internal Structure", in
+85. Margot, J.-L. et al. 2018, "Mercury's Internal Structure", in
     *Mercury: The View after MESSENGER*, Cambridge University Press,
     [arXiv:1806.02024](https://arxiv.org/abs/1806.02024) (eq. 19, the
     moment of inertia; section 5.3, the two-layer model); Margot, J.-L. et
     al. 2021, Venus's moment of inertia, *Nature Astronomy* 5, 676.
-87. Moritz, H. 2000, "Geodetic Reference System 1980", *Journal of
+86. Moritz, H. 2000, "Geodetic Reference System 1980", *Journal of
     Geodesy* 74, 128 (read at second hand, see "Secondary and partial
     reads").
-88. Nimmo, F., Primack, J., Faber, S. M., Ramirez-Ruiz, E. & Rieke, G.
+87. Nimmo, F., Primack, J., Faber, S. M., Ramirez-Ruiz, E. & Rieke, G.
     2020, radiogenic heating and planetary habitability,
     [arXiv:2011.04791](https://arxiv.org/abs/2011.04791).
-89. Plotnykov, M. & Valencia, D. 2020, *Monthly Notices of the Royal
+88. Plotnykov, M. & Valencia, D. 2020, *Monthly Notices of the Royal
     Astronomical Society* 499, 932,
     [doi:10.1093/mnras/staa2615](https://doi.org/10.1093/mnras/staa2615).
-90. Rodriguez-Mozos, J. M. & Moya, A. 2022, interior models of the
+89. Rodriguez-Mozos, J. M. & Moya, A. 2022, interior models of the
     Solar System bodies (PREM tables, Ganymede),
     [arXiv:2203.01065](https://arxiv.org/abs/2203.01065).
-91. Seager, S., Kuchner, M., Hier-Majumder, C. A. & Militzer, B. 2007,
+90. Seager, S., Kuchner, M., Hier-Majumder, C. A. & Militzer, B. 2007,
     *The Astrophysical Journal* 669, 1279.
-92. Skinner, Pudritz & Cloutier 2026, core mass fractions of the
+91. Skinner, Pudritz & Cloutier 2026, core mass fractions of the
     terrestrial planets,
     [arXiv:2604.15304](https://arxiv.org/abs/2604.15304).
-93. Unterborn, C. T. et al. 2016, *The Astrophysical Journal* 819, 32.
-94. Valencia, D., O'Connell, R. J. & Sasselov, D. D. 2006, "Internal
+92. Unterborn, C. T. et al. 2016, *The Astrophysical Journal* 819, 32.
+93. Valencia, D., O'Connell, R. J. & Sasselov, D. D. 2006, "Internal
     structure of massive terrestrial planets", *Icarus* 181, 545,
     [doi:10.1016/j.icarus.2005.11.021](https://doi.org/10.1016/j.icarus.2005.11.021).
-95. Veeder, G. J. et al. 2004, *Icarus* 169, 264 (abstract only, via a
+94. Veeder, G. J. et al. 2004, *Icarus* 169, 264 (abstract only, via a
     search result).
-96. Zeng, L. & Sasselov, D. 2013, "A detailed model grid for solid planets
+95. Zeng, L. & Sasselov, D. 2013, "A detailed model grid for solid planets
     from 0.1 through 100 Earth masses",
     [arXiv:1301.0818](https://arxiv.org/abs/1301.0818).
-97. Stixrude, L. & Lithgow-Bertelloni, C. 2005, thermodynamics of mantle
+96. Stixrude, L. & Lithgow-Bertelloni, C. 2005, thermodynamics of mantle
     minerals, as tabulated by Unterborn et al. (2016), Table 1.
-98. Also, as named in the text and listed in the studies: Dziewonski &
+97. Also, as named in the text and listed in the studies: Dziewonski &
     Anderson 1981 (PREM, through Rodriguez-Mozos & Moya 2022, Table 1),
     Williams 1994 and Williams et al. 2014, Konopliv et al. 2016
     (through Dehant et al. 2020, arXiv:1910.03899), Genova et al. 2019,
     Khan et al. 2023, Viswanathan et al. 2019, Shah et al. 2022, Lopes
     et al. 2023, and the NASA NSSDC and JPL fact sheets.
 
-99. Brinkman, C. et al. 2024, re-fit of the core mass fractions of rocky
+98. Brinkman, C. et al. 2024, re-fit of the core mass fractions of rocky
     planets, [arXiv:2409.08361](https://arxiv.org/abs/2409.08361), Tables 2
     and 3.
-100. Celliers, P. M. et al. 2018, deuterium to 600 GPa, *Science* 361, 677,
+99. Celliers, P. M. et al. 2018, deuterium to 600 GPa, *Science* 361, 677,
      [doi:10.1126/science.aat0970](https://doi.org/10.1126/science.aat0970)
      (abstract).
-101. Debras, F. & Chabrier, G. 2019, models of Jupiter's interior, *The
+100. Debras, F. & Chabrier, G. 2019, models of Jupiter's interior, *The
      Astrophysical Journal* 872,
      [arXiv:1901.05697](https://arxiv.org/abs/1901.05697).
-102. Elkins-Tanton, L. T. & Seager, S. 2008, "Coreless terrestrial
+101. Elkins-Tanton, L. T. & Seager, S. 2008, "Coreless terrestrial
      exoplanets", [arXiv:0808.1908](https://arxiv.org/abs/0808.1908).
-103. Fortney, J. J., Marley, M. S. & Barnes, J. W. 2007, "Planetary radii
+102. Fortney, J. J., Marley, M. S. & Barnes, J. W. 2007, "Planetary radii
      across five orders of magnitude in mass and stellar insolation:
      application to transits", *The Astrophysical Journal* 659, 1661,
      [doi:10.1086/512120](https://doi.org/10.1086/512120)
      ([arXiv:astro-ph/0612671](https://arxiv.org/abs/astro-ph/0612671),
      v4), and the 25 tables of the author's page, as kept in
      [GIANTS.md](https://github.com/cyboooooorg/map-generator/blob/main/crates/science/data/GIANTS.md).
-104. Hubbard, W. B. 2013, index-one polytrope of Jupiter, *The
+103. Hubbard, W. B. 2013, index-one polytrope of Jupiter, *The
      Astrophysical Journal* 768, 43,
      [doi:10.1088/0004-637X/768/1/43](https://doi.org/10.1088/0004-637X/768/1/43),
      Sect. III.3, Eqs. 61 and 62.
-105. Izidoro, A. & Piani, L. 2022, "Origin of water in the terrestrial
+104. Izidoro, A. & Piani, L. 2022, "Origin of water in the terrestrial
      planets", [arXiv:2302.02674](https://arxiv.org/abs/2302.02674).
-106. Lammer, H. et al. 2014, "Origin and loss of nebula-captured hydrogen
+105. Lammer, H. et al. 2014, "Origin and loss of nebula-captured hydrogen
      envelopes from sub- to super-Earths in the habitable zone of Sun-like
      stars", *Monthly Notices of the Royal Astronomical Society*,
      [arXiv:1401.2765](https://arxiv.org/abs/1401.2765), Tables 1 to 3.
-107. Marboeuf, U. et al. 2014, "From stellar nebula to planetesimals",
+106. Marboeuf, U. et al. 2014, "From stellar nebula to planetesimals",
      *Astronomy & Astrophysics* 570, A35,
      [arXiv:1407.7271](https://arxiv.org/abs/1407.7271).
-108. Morales, M. A. et al. 2010, liquid-liquid transition in hydrogen,
+107. Morales, M. A. et al. 2010, liquid-liquid transition in hydrogen,
      *Proceedings of the National Academy of Sciences* 107, 12799,
      [doi:10.1073/pnas.1007309107](https://doi.org/10.1073/pnas.1007309107)
      (abstract).
-109. Raymond, S. N., Quinn, T. & Lunine, J. I. 2007, *Astrobiology* 7,
+108. Raymond, S. N., Quinn, T. & Lunine, J. I. 2007, *Astrobiology* 7,
      [arXiv:astro-ph/0510285](https://arxiv.org/abs/astro-ph/0510285),
      Table 1.
-110. Rogers, J. G., Dorn, C., Raj, A., Schlichting, H. E. & Young, E. D.
+109. Rogers, J. G., Dorn, C., Raj, A., Schlichting, H. E. & Young, E. D.
      2024, "Most super-Earths have less than 3 % water",
      [arXiv:2409.17394](https://arxiv.org/abs/2409.17394) (abstract).
-111. Stoekl, A. et al. 2015, atmospheres of Mars-mass planets,
+110. Stoekl, A. et al. 2015, atmospheres of Mars-mass planets,
      [arXiv:1505.06859](https://arxiv.org/abs/1505.06859) (abstract).
-112. Thorngren, D. P., Fortney, J. J., Murray-Clay, R. A. & Lopez, E. D.
+111. Thorngren, D. P., Fortney, J. J., Murray-Clay, R. A. & Lopez, E. D.
      2016, "The mass-metallicity relation for giant planets", *The
      Astrophysical Journal* 831, 64,
      [arXiv:1511.07854](https://arxiv.org/abs/1511.07854), Sect. V.1.
-113. Wahl, S. M. et al. 2017, Jupiter's interior models, *Geophysical
+112. Wahl, S. M. et al. 2017, Jupiter's interior models, *Geophysical
      Research Letters* 44, 4649,
      [arXiv:1707.01997](https://arxiv.org/abs/1707.01997).
-114. Wolfgang, A. & Lopez, E. 2015, envelope fractions of sub-Neptunes,
+113. Wolfgang, A. & Lopez, E. 2015, envelope fractions of sub-Neptunes,
      [arXiv:1409.2982](https://arxiv.org/abs/1409.2982) (abstract).
-115. Also, as named in the text and listed in the studies: Chen & Rogers
+114. Also, as named in the text and listed in the studies: Chen & Rogers
      2016 (arXiv:1603.06596), Helled et al. 2011 (arXiv:1010.5546), Lopez &
      Fortney 2014 (arXiv:1311.0329), Mankovich & Fuller 2021
      (arXiv:2104.13385), Turbet et al. 2020 and Aguichine et al. 2021 (steam
      worlds; entries 118 and 119), Guillot 1999, Unterborn et al. 2015
      (arXiv:1505.00280).
-116. NASA Space Science Data Coordinated Archive, Jupiter Fact Sheet: mass
+115. NASA Space Science Data Coordinated Archive, Jupiter Fact Sheet: mass
      1,898.13 x 10^24 kg and equatorial radius at 1 bar 71,492 km,
      <https://nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html>,
      read 2026-11-23.
-117. NASA Space Science Data Coordinated Archive, Saturn Fact Sheet: mass
+116. NASA Space Science Data Coordinated Archive, Saturn Fact Sheet: mass
      568.32 x 10^24 kg and equatorial radius at 1 bar 60,268 km,
      <https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturnfact.html>,
      read 2026-11-23.
-118. Turbet, M., Bolmont, E., Ehrenreich, D. et al. 2020, "Revised
+117. Turbet, M., Bolmont, E., Ehrenreich, D. et al. 2020, "Revised
      mass-radius relationships for water-rich rocky planets more
      irradiated than the runaway greenhouse limit", *A&A* 638, A41,
      [doi:10.1051/0004-6361/201937151](https://doi.org/10.1051/0004-6361/201937151),
      [arXiv:1911.08878](https://arxiv.org/abs/1911.08878) (v3 read in
      full, study 26).
-119. Aguichine, A., Mousis, O., Deleuil, M. & Marcq, E. 2021,
+118. Aguichine, A., Mousis, O., Deleuil, M. & Marcq, E. 2021,
      "Mass-radius relationships for irradiated ocean planets", *ApJ*
      914, 84,
      [doi:10.3847/1538-4357/abfa99](https://doi.org/10.3847/1538-4357/abfa99),
      [arXiv:2105.01102](https://arxiv.org/abs/2105.01102) (read, study
      26).
-120. Mougeot, X. 2025, "Decay data evaluation of ⁴⁰K", DDEP, poster at
+119. Mougeot, X. 2025, "Decay data evaluation of ⁴⁰K", DDEP, poster at
      ICRM 2025, HAL cea-05087440 (read): the half-life of potassium-40,
      1.2522(27) Gyr, and its branches (study 29 of the Wiki, issue #694).
-121. Mougeot, X. et al. 2026, *Metrologia* 63, 019001,
+120. Mougeot, X. et al. 2026, *Metrologia* 63, 019001,
      [doi:10.1088/1681-7575/ae3733](https://dx.doi.org/10.1088/1681-7575/ae3733),
      the DDEP evaluation of ⁴⁰K as the LNE-LNHB table publishes it
      (*Table de Radionucléides*, ⁴⁰K, 2025, read on lnhb.fr, which asks
      to be cited so; the paper itself was not read): the branches, the
      mean β⁻ and β⁺ energies, the 1460.851 keV transition and the decay
      constant 17.541e-18 /s, for potassium's heat per kilogram.
-122. CIAAW, standard atomic weight of potassium, 39.0983(1) (ciaaw.org,
+121. CIAAW, standard atomic weight of potassium, 39.0983(1) (ciaaw.org,
      read for study 29).
-123. Tiesinga et al. 2021, "CODATA recommended values of the
+122. Tiesinga et al. 2021, "CODATA recommended values of the
      fundamental physical constants: 2018", *Rev. Mod. Phys.* 93,
      025010: the elementary charge and the electron's mass energy.
-124. Naumenko et al. 2013, *Geochim. Cosmochim. Acta* 122, 353:
+123. Naumenko et al. 2013, *Geochim. Cosmochim. Acta* 122, 353:
      ⁴⁰K, 0.011668 % of potassium's atoms (as the DDEP evaluation of
      2025 takes it).
-125. Haisch, K. E., Lada, E. A. & Lada, C. J. 2001, "Disk frequencies and
+124. Haisch, K. E., Lada, E. A. & Lada, C. J. 2001, "Disk frequencies and
      lifetimes in young clusters", *ApJ* 553, L153,
      [doi:10.1086/320685](https://doi.org/10.1086/320685),
      [arXiv:astro-ph/0104347](https://arxiv.org/abs/astro-ph/0104347) (read,
      study 31).
-126. Mamajek, E. E. 2009, "Initial conditions of planet formation: lifetimes
+125. Mamajek, E. E. 2009, "Initial conditions of planet formation: lifetimes
      of primordial disks", *AIP Conference Proceedings* 1158,
      [doi:10.1063/1.3215910](https://doi.org/10.1063/1.3215910),
      [arXiv:0906.5011](https://arxiv.org/abs/0906.5011) (read, study 31).
-127. Fedele, D., van den Ancker, M. E., Henning, Th., Jayawardhana, R. &
+126. Fedele, D., van den Ancker, M. E., Henning, Th., Jayawardhana, R. &
      Oliveira, J. M. 2010, "Timescale of mass accretion in pre-main-sequence
      stars", *A&A* 510, A72,
      [doi:10.1051/0004-6361/200912810](https://doi.org/10.1051/0004-6361/200912810),
      [arXiv:0911.3320](https://arxiv.org/abs/0911.3320) (abstract, study
      31).
-128. Ribas, Á., Bouy, H. & Merín, B. 2015, "Protoplanetary disk lifetimes vs
+127. Ribas, Á., Bouy, H. & Merín, B. 2015, "Protoplanetary disk lifetimes vs
      stellar mass and possible implications for giant planet populations",
      *A&A* 576, A52,
      [doi:10.1051/0004-6361/201424846](https://doi.org/10.1051/0004-6361/201424846),
      [arXiv:1502.00631](https://arxiv.org/abs/1502.00631) (read, study 31).
-129. Pfalzner, S., Dincer, F., van der Marel, N. & Wagner, F. W. 2026, "Disc
+128. Pfalzner, S., Dincer, F., van der Marel, N. & Wagner, F. W. 2026, "Disc
      lifetime distribution as a function of the mass of host star", *ApJ*
      (accepted), Table 2,
      [arXiv:2604.25277](https://arxiv.org/abs/2604.25277) (read, study 31).
-130. Kenyon, S. J. & Bromley, B. C. 2006, "Terrestrial planet formation. I.
+129. Kenyon, S. J. & Bromley, B. C. 2006, "Terrestrial planet formation. I.
      The transition from oligarchic growth to chaotic growth", *AJ* 131,
      1837, [doi:10.1086/499807](https://doi.org/10.1086/499807),
      [arXiv:astro-ph/0503568](https://arxiv.org/abs/astro-ph/0503568) (read,
      study 31).
-131. Kokubo, E. & Genda, H. 2010, "Formation of terrestrial planets from
+130. Kokubo, E. & Genda, H. 2010, "Formation of terrestrial planets from
      protoplanets under a realistic accretion condition", *ApJL* 714, L21,
      Table 1,
      [doi:10.1088/2041-8205/714/1/L21](https://doi.org/10.1088/2041-8205/714/1/L21),
      [arXiv:1003.4384](https://arxiv.org/abs/1003.4384) (read, study 31).
-132. Raymond, S. N., Scalo, J. & Meadows, V. S. 2007, "A decreased
+131. Raymond, S. N., Scalo, J. & Meadows, V. S. 2007, "A decreased
      probability of habitable planet formation around low-mass stars",
      *ApJ* 669, 606, § 3.2 and Fig. 5,
      [doi:10.1086/521587](https://doi.org/10.1086/521587),
      [arXiv:0707.1711](https://arxiv.org/abs/0707.1711) (read, study 31).
-133. Raymond, S. N., Kokubo, E., Morbidelli, A., Morishima, R. & Walsh, K.
+132. Raymond, S. N., Kokubo, E., Morbidelli, A., Morishima, R. & Walsh, K.
      J. 2014, "Terrestrial planet formation at home and abroad", *Protostars
      and Planets VI*,
      [doi:10.2458/azu_uapress_9780816531240-ch026](https://doi.org/10.2458/azu_uapress_9780816531240-ch026),
      [arXiv:1312.1689](https://arxiv.org/abs/1312.1689) (read, study 31;
      Kleine et al. 2009 and Dauphas & Pourmand 2011 as quoted there).
-134. Jacobson, S. A. et al. 2014, "Highly siderophile elements in Earth's
+133. Jacobson, S. A. et al. 2014, "Highly siderophile elements in Earth's
      mantle as a clock for the Moon-forming impact", *Nature* 508, 84,
      [doi:10.1038/nature13172](https://doi.org/10.1038/nature13172),
      [arXiv:1504.01421](https://arxiv.org/abs/1504.01421) (read, study 31).
-135. Lammer, H. et al. 2020, "Loss and fractionation of noble gas isotopes
+134. Lammer, H. et al. 2020, "Loss and fractionation of noble gas isotopes
      and moderately volatile elements from planetary embryos and early
      Venus, Earth and Mars", *Space Science Reviews* 216, 74,
      [doi:10.1007/s11214-020-00701-x](https://doi.org/10.1007/s11214-020-00701-x),
      [arXiv:2011.01064](https://arxiv.org/abs/2011.01064) (read, study 31).
-136. Lammer, H., Brasser, R., Johansen, A., Scherf, M. & Leitzinger, M.
+135. Lammer, H., Brasser, R., Johansen, A., Scherf, M. & Leitzinger, M.
      2021, "Formation of Venus, Earth and Mars: constrained by isotopes",
      *Space Science Reviews* 217, 7,
      [doi:10.1007/s11214-020-00778-4](https://doi.org/10.1007/s11214-020-00778-4),
      [arXiv:2102.06173](https://arxiv.org/abs/2102.06173) (read, study 31).
-137. Lee, E. J. & Connors, N. J. 2021, "Primordial radius gap and
+136. Lee, E. J. & Connors, N. J. 2021, "Primordial radius gap and
      potentially broad core mass distributions of super-Earths and
      sub-Neptunes", *ApJ* 908, 32,
      [doi:10.3847/1538-4357/abd6c7](https://doi.org/10.3847/1538-4357/abd6c7),
      [arXiv:2008.01105](https://arxiv.org/abs/2008.01105) (read, study 31).
-138. Owen, J. E. & Wu, Y. 2017, "The evaporation valley in the Kepler
+137. Owen, J. E. & Wu, Y. 2017, "The evaporation valley in the Kepler
      planets", *ApJ* 847, 29, § 3.3, § 4.7,
      [doi:10.3847/1538-4357/aa890a](https://doi.org/10.3847/1538-4357/aa890a),
      [arXiv:1705.10810](https://arxiv.org/abs/1705.10810) (read, study 31).
-139. Neil, A. R. & Rogers, L. A. 2020, "A joint mass-radius-period
+138. Neil, A. R. & Rogers, L. A. 2020, "A joint mass-radius-period
      distribution of exoplanets", *ApJ* 891, 12, Table 1,
      [doi:10.3847/1538-4357/ab6a92](https://doi.org/10.3847/1538-4357/ab6a92),
      [arXiv:1911.03582](https://arxiv.org/abs/1911.03582) (read, study 31).
-140. Izidoro, A., Schlichting, H. E., Isella, A. et al. 2022, "The exoplanet
+139. Izidoro, A., Schlichting, H. E., Isella, A. et al. 2022, "The exoplanet
      radius valley from gas-driven planet migration and breaking of resonant
      chains", *ApJL* 939, L19,
      [doi:10.3847/2041-8213/ac990d](https://doi.org/10.3847/2041-8213/ac990d),
      [arXiv:2210.05595](https://arxiv.org/abs/2210.05595) (read, study 31).
-141. Cloutier, R. & Menou, K. 2020, "Evolution of the radius valley around
+140. Cloutier, R. & Menou, K. 2020, "Evolution of the radius valley around
      low mass stars from Kepler and K2", *AJ* 159, 211, Table 6,
      [doi:10.3847/1538-3881/ab8237](https://doi.org/10.3847/1538-3881/ab8237),
      [arXiv:1912.02170](https://arxiv.org/abs/1912.02170) (abstract and §
      6.2 and Table 6, study 31).
-142. Lammer, H., Leitzinger, M., Scherf, M. et al. 2020b, "Constraining the
+141. Lammer, H., Leitzinger, M., Scherf, M. et al. 2020b, "Constraining the
      early evolution of Venus and Earth through atmospheric Ar, Ne isotope
      and bulk K/U ratios", *Icarus* 339, 113551,
      [doi:10.1016/j.icarus.2019.113551](https://doi.org/10.1016/j.icarus.2019.113551)
      (record only, as Lammer et al. 2021 quote it, study 31).
-143. Carr, M. H. & Head, J. W. 2015, "Martian surface/near-surface water
+142. Carr, M. H. & Head, J. W. 2015, "Martian surface/near-surface water
      inventory: sources, sinks, and changes with time", *Geophysical
      Research Letters* 42, 726–732,
      [doi:10.1002/2014GL062464](https://doi.org/10.1002/2014GL062464)
      (abstract, as study 22 reads it; not reached by study 27).
-144. Mazeh, T., Holczer, T. & Faigler, S. 2016, "Dearth of short-period
+143. Mazeh, T., Holczer, T. & Faigler, S. 2016, "Dearth of short-period
      Neptunian exoplanets", *Astronomy & Astrophysics* 589, A75,
      [doi:10.1051/0004-6361/201528065](https://doi.org/10.1051/0004-6361/201528065),
      [arXiv:1602.07843](https://arxiv.org/abs/1602.07843).
-145. Helled, R., Nettelmann, N. & Guillot, T. 2020, "Uranus and Neptune:
+144. Helled, R., Nettelmann, N. & Guillot, T. 2020, "Uranus and Neptune:
      origin, evolution and internal structure", *Space Science Reviews*
      216, 38,
      [doi:10.1007/s11214-020-00660-3](https://doi.org/10.1007/s11214-020-00660-3),
      [arXiv:1909.04891](https://arxiv.org/abs/1909.04891).
-146. Kuskov, O. L. & Kronrod, V. A. 2005, Europa's share of ice and water,
+145. Kuskov, O. L. & Kronrod, V. A. 2005, Europa's share of ice and water,
      as quoted in "Icy worlds: moons and dwarf planets",
      [arXiv:2511.18776](https://arxiv.org/abs/2511.18776) (search summary,
      study 27).
-147. Dawson, R. I. & Johnson, J. A. 2018, "Origins of hot Jupiters",
+146. Dawson, R. I. & Johnson, J. A. 2018, "Origins of hot Jupiters",
      *Annual Review of Astronomy and Astrophysics* 56, 175–221,
      [doi:10.1146/annurev-astro-081817-051853](https://doi.org/10.1146/annurev-astro-081817-051853),
      preprint [arXiv:1801.06117](https://arxiv.org/abs/1801.06117).
-148. Wang, H. S., Lineweaver, C. H. & Ireland, T. R. 2018, *Icarus* 299,
+147. Wang, H. S., Lineweaver, C. H. & Ireland, T. R. 2018, *Icarus* 299,
      460,
      [doi:10.1016/j.icarus.2017.08.024](https://doi.org/10.1016/j.icarus.2017.08.024):
      Earth's core mass fraction, 0.325, as Plotnykov & Valencia 2020 quote
      it ("the Earth (cmf = 0.325 Wang et al. (2018))", with their
      Figure 4; read in arXiv:2010.06480).
-149. Stähler, S. C. et al. 2021, "Seismic detection of the martian core",
+148. Stähler, S. C. et al. 2021, "Seismic detection of the martian core",
      *Science* 373, 443,
      [doi:10.1126/science.abi7730](https://doi.org/10.1126/science.abi7730):
      a core of radius 1830 ± 40 km and mean density 5.7 to 6.3 g/cm³
      (abstract read).
-150. McCubbin, F. M. et al. 2016, "Heterogeneous distribution of H2O in
+149. McCubbin, F. M. et al. 2016, "Heterogeneous distribution of H2O in
      the Martian interior", *Meteoritics & Planetary Science* 51, 2036,
      [doi:10.1111/maps.12639](https://doi.org/10.1111/maps.12639):
      mantle sources of 14 to 73 ppm H₂O and a crust of about 1400 ppm, a
      229 m global layer, from the samples without crustal contamination
      (read in its GSA 2016 abstract,
      [NTRS 20160011250](https://ntrs.nasa.gov/citations/20160011250)).
-151. Khan, A. et al. 2023, "Evidence for a liquid silicate layer atop
+150. Khan, A. et al. 2023, "Evidence for a liquid silicate layer atop
      the Martian core", *Nature* 622, 718,
      [doi:10.1038/s41586-023-06586-4](https://doi.org/10.1038/s41586-023-06586-4):
      a core of radius 1675 ± 30 km and density 6.65 ± 0.1 g/cm³ under a
      molten silicate layer 150 ± 15 km thick, 0.204 (0.19 to 0.22) of
      Mars's mass (derived; abstract read). `MARS_CORE_MASS_FRACTION`
      takes the 0.21 that Skinner et al. 2026 (entry 92) quote from it.
-152. Samuel, H. et al. 2023, "Geophysical evidence for an enriched molten
+151. Samuel, H. et al. 2023, "Geophysical evidence for an enriched molten
      silicate layer above Mars's core", *Nature* 622, 712,
      [doi:10.1038/s41586-023-06601-8](https://doi.org/10.1038/s41586-023-06601-8):
      a core of radius 1650 ± 20 km and density 6.5 g/cm³, 0.19 of Mars's
      mass (abstract read).
-153. Silber, E. A. & Johnson, B. C. 2017, "Impact crater morphology and
+152. Silber, E. A. & Johnson, B. C. 2017, "Impact crater morphology and
      the structure of Europa's ice shell", *Journal of Geophysical
      Research: Planets* 122, 2685–2701,
      [doi:10.1002/2017JE005456](https://doi.org/10.1002/2017JE005456)
@@ -2862,55 +2916,55 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      depth-diameter trend and gives craters of 17 km; Turtle & Pierazzo
      2001 (*Science* 294, 1326), read only through it: a shell under 3
      to 4 km keeps no central peaks.
-154. Schenk, P. M. 2002, "Thickness constraints on the icy shells of the
+153. Schenk, P. M. 2002, "Thickness constraints on the icy shells of the
      Galilean satellites from a comparison of crater shapes", *Nature*
      417, 419–421, [doi:10.1038/417419a](https://doi.org/10.1038/417419a)
      (abstract read): Europa's transitions at about 4 and 8 km, warm ice
      at 7 to 8 km.
-155. Bland, M. T. et al. 2016, "Composition and structure of the shallow
+154. Bland, M. T. et al. 2016, "Composition and structure of the shallow
      subsurface of Ceres revealed by crater morphology", *Nature
      Geoscience* 9, 538–542,
      [doi:10.1038/ngeo2743](https://doi.org/10.1038/ngeo2743) (abstract,
      rheology paragraph and Methods read): at most 30 to 40 % ice by
      volume in Ceres's shallow crust, whose craters stay several km deep.
-156. Durham, W. B., Kirby, S. H. & Stern, L. A. 1992, "Effects of
+155. Durham, W. B., Kirby, S. H. & Stern, L. A. 1992, "Effects of
      dispersed particulates on the rheology of water ice at planetary
      conditions", *Journal of Geophysical Research* 97, 20883–20897,
      [doi:10.1029/92JE02326](https://doi.org/10.1029/92JE02326) (abstract
      read): particles stiffen ice from a tenth of the volume.
-157. Robbins, S. J. & Hynek, B. M. 2012, "A new global database of Mars
+156. Robbins, S. J. & Hynek, B. M. 2012, "A new global database of Mars
      impact craters ≥1 km: 2. Global crater properties and regional
      variations of the simple-to-complex transition diameter", *Journal
      of Geophysical Research* 117, E06001,
      [doi:10.1029/2011JE003967](https://doi.org/10.1029/2011JE003967)
      (abstract read): Mars's transition depends on the terrain and is
      attributed to ground ice.
-158. Léger, A. et al. 2004, "A new family of planets? 'Ocean-Planets'",
+157. Léger, A. et al. 2004, "A new family of planets? 'Ocean-Planets'",
      *Icarus* 169, 499–504
      ([arXiv:astro-ph/0308324](https://arxiv.org/abs/astro-ph/0308324),
      abstract read): ocean planets defined without a water fraction.
-159. Hauck, S. A. et al. 2013, "The curious case of Mercury's internal
+158. Hauck, S. A. et al. 2013, "The curious case of Mercury's internal
      structure", *Journal of Geophysical Research: Planets* 118, 1204,
      [doi:10.1002/jgre.20091](https://doi.org/10.1002/jgre.20091) (its
      abstract's core radius and density).
-160. Lee, E. J. 2019, "The Boundary between Gas-rich and Gas-poor
+159. Lee, E. J. 2019, "The Boundary between Gas-rich and Gas-poor
      Planets", *The Astrophysical Journal* 878, 36,
      [arXiv:1904.10470](https://arxiv.org/abs/1904.10470) (abstract,
      § 5 and § 6).
-161. Petigura, E. A. et al. 2017, "Four Sub-Saturns with Dissimilar
+160. Petigura, E. A. et al. 2017, "Four Sub-Saturns with Dissimilar
      Densities: Windows into Planetary Cores and Envelopes", *The
      Astronomical Journal* 153, 142,
      [arXiv:1702.00013](https://arxiv.org/abs/1702.00013) (Table 7,
      § 5.2 and § 5.3).
-162. Nettelmann, N., Kramm, U., Redmer, R. & Neuhäuser, R. 2010,
+161. Nettelmann, N., Kramm, U., Redmer, R. & Neuhäuser, R. 2010,
      "Interior structure models of GJ 436b", *Astronomy & Astrophysics*
      523, A26, [arXiv:1002.4447](https://arxiv.org/abs/1002.4447) (§ 3.1).
-163. Rosenthal, L. J. et al. 2023, California Legacy Survey IV,
+162. Rosenthal, L. J. et al. 2023, California Legacy Survey IV,
      [arXiv:2310.08707](https://arxiv.org/abs/2310.08707) (p. 2, the
      lower mass of a giant).
-164. Wiki study 64, [Neptunes above 20 Earth
+163. Wiki study 64, [Neptunes above 20 Earth
      masses](https://github.com/cyboooooorg/map-generator/wiki/64-neptunes-above-twenty-earth-masses).
-165. Baraffe, I., Chabrier, G. & Barman, T. 2008, "Structure and
+164. Baraffe, I., Chabrier, G. & Barman, T. 2008, "Structure and
      evolution of super-Earth to super-Jupiter exoplanets. I. Heavy
      element enrichment in the interior", *Astronomy & Astrophysics* 482,
      315–332,
@@ -2920,29 +2974,39 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      [PLANET08 page](https://perso.ens-lyon.fr/isabelle.baraffe/PLANET08/),
      as kept in
      [GIANTS.md](https://github.com/cyboooooorg/map-generator/blob/main/crates/science/data/GIANTS.md).
-166. Müller, S. & Helled, R. 2021, "Synthetic evolution tracks of giant
+165. Müller, S. & Helled, R. 2021, "Synthetic evolution tracks of giant
      planets", *Monthly Notices of the Royal Astronomical Society* 507,
      2094, [arXiv:2108.00949](https://arxiv.org/abs/2108.00949) (the
      bounds of planetsynth, read in its code).
-167. Wiki study 73, [Metal-rich giants after the
+166. Wiki study 73, [Metal-rich giants after the
      escape](https://github.com/cyboooooorg/map-generator/wiki/73-metal-rich-giants-after-escape):
      the grids searched, the overlap with Fortney et al. 2007 and the
      join.
-168. Unterborn, C. T., Foley, B. J., Desch, S. J. et al. 2022, "Mantle
+167. Unterborn, C. T., Foley, B. J., Desch, S. J. et al. 2022, "Mantle
      degassing lifetimes through galactic time and the maximum age
      stagnant-lid rocky exoplanets can support temperate climates",
      arXiv:2204.04243 (read): potassium held at Earth's, its planetary
      share not constrained by the star.
-169. Wiki study 76, [Potassium in the radiogenic
+168. Wiki study 76, [Potassium in the radiogenic
      draw](https://github.com/cyboooooorg/map-generator/wiki/76-potassium-in-the-radiogenic-draw):
      the sources on potassium's spread, the heat at the draw's ends with
      and without it, and the options weighed (#1092).
-170. Vinet, P., Ferrante, J., Rose, J. H. & Smith, J. R. 1987,
+169. Vinet, P., Ferrante, J., Rose, J. H. & Smith, J. R. 1987,
      "Compressibility of solids", *Journal of Geophysical Research* 92,
      9319,
      [doi:10.1029/JB092iB09p09319](https://doi.org/10.1029/JB092iB09p09319):
      the universal equation of state, as Seager et al. 2007 (entry 91)
      write it, eq. 4.
+170. Shibley, N. C. & Goodman, J. C. 2023,
+     [arXiv:2309.16821](https://arxiv.org/abs/2309.16821) (eq. 3 read):
+     the viscosity as stress over strain rate, for the viscosity factor
+     (#537).
+171. Hammond, N. P., Barr, A. C. & Parmentier, E. M. 2016,
+     [arXiv:1606.04840](https://arxiv.org/abs/1606.04840) (section 2.3,
+     eq. 3 read): the stagnant-lid onset 20.9 as Solomatov 1995 gives it.
+172. Kisvárdai, R. et al. 2023,
+     [arXiv:2308.06006](https://arxiv.org/abs/2308.06006) (read for its
+     40 MPa and 16 % porosity at Enceladus's centre).
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in
