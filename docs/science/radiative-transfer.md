@@ -138,11 +138,12 @@ saturation, `p − e_s(T)`, as Kasting 1988 (App. A) and the Kasting
 group's CLIMA code do: it holds for an air saturated at most. An air
 whose CO₂ is over its saturation at the ground, or that cools through
 CO₂'s critical temperature above its critical pressure, keeps the
-excess as a gas near a dry adiabat (Wiki study 85, § 2), so the climate
-hands the column no such air: a surface keeps at most the CO₂
+excess as a gas near a dry adiabat (Wiki study 85, § 2), so no climate
+settles on such an air: a surface keeps at most the CO₂
 `column::co2_kept` gives (von Paris et al. 2013, §2.2 eq. 5; planetary
-atmospheres page, *The CO₂ a surface keeps*, #1368).
-Nitrogen does the same in a cold N₂ air (issue #741): where it reaches
+atmospheres page, *The CO₂ a surface keeps*, #1368), though the
+collapse's searches weigh supersaturated airs on their way to it.
+Nitrogen condenses as CO₂ does in a cold N₂ air (issue #741): where it reaches
 its saturation (its frost below 63.14 K, its liquid above), the air
 follows N₂'s pseudo-adiabat, as Charnay et al. 2014 condense nitrogen
 wherever their air falls under its saturation temperature. A pure N₂ air
@@ -4035,6 +4036,9 @@ on system engine 65 (#1229) and 68 (#999).
 154. von Paris, P. et al. 2013, *A&A* 549, A94,
      doi:10.1051/0004-6361/201219684 (§2.2 eq. 5: a surface keeps at most
      CO₂'s saturation; Wiki study 85).
+155. Kasting group, CLIMA, public as `VirtualPlanetaryLaboratory/atmos` on
+     GitHub (`CLIMA/CONVEC/convec.f`): code, not a reviewed text (Wiki
+     study 85).
 
 ## See also
 

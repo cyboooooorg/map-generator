@@ -4154,8 +4154,10 @@ over the air's other gases (`Weights::weight_at`):
   critical pressure would meet CO₂'s coexistence curve inside a dense
   fluid, which no source read models as an atmosphere (von Paris et al.
   2013, §2.2, stop there). This bound is the model's domain, not a law;
-  Venus's 92 bar at 737 K keep their air, whose adiabat reaches the
-  critical temperature far under the critical pressure.
+  Venus's 92 bar at 737 K (NASA Venus Fact Sheet) keep their air, whose
+  adiabat reaches the critical temperature far under the critical
+  pressure (Lebonnois & Schubert 2017, a Venus profile from its surface
+  up).
 
 Every path applies it. The carbonate thermostat searches its CO₂ up to
 the maximum greenhouse and never past what a surface at 288 K keeps,
@@ -4168,17 +4170,20 @@ Before #1368 the inventory path kept whatever CO₂ the chain's cold trap
 left at the equilibrium temperature (only under CO₂'s triple point), and
 the collapse read an infinite saturation above the critical point: 94
 loops of study 83's census started from an air whose CO₂ was 1.04 to
-1.4e10 times over its saturation at the surface, and one super-Earth
-kept 385 bar at 305.76 K, cooling through the critical point at once
-(study 85, § 2); the same planet's thermostat asked 67.4 bar (by
-weight) at 288 K where its surface keeps 52.7 bar, so the cap moved where its oscillating
-climate stops, from 177.9 K under 0.22 bar to 235.1 K under 12.3 bar
-(measured on study 83's census, a probe of the collapse). Each pass's climate is checked where it is produced
-(`checked_climate_of`): an air that still holds more, its collapse not
-capped, fails `system.climate.out-of-range` with `co2-saturation`.
+1.4e10 times over its saturation at the surface, and under study 83's
+upper loop (its PR 2b, not merged) one super-Earth kept 385 bar at
+305.76 K, cooling through the critical point at once (study 85, § 2);
+the same planet's thermostat asked 67.4 bar of CO₂ at 288 K where its
+surface keeps 52.7 bar, so the cap moved where its oscillating climate
+stops, from 177.9 K under 0.22 bar to 235.1 K under 12.3 bar (all
+weights, `Weights`; measured on study 83's census, a probe of the
+collapse). Each pass's climate is checked where it is produced
+(`checked_climate_of`, a regulated one at 288 K): an air that still holds
+more, its collapse not capped and its balance found, fails
+`system.climate.out-of-range` with `co2-saturation`.
 
 The column's pseudo-adiabat is not changed: its non-condensing part,
-`p − e_s(T)`, is Kasting 1988's (App. A) and the CLIMA code's, which
+`p − e_s(T)`, is Kasting 1988's (App. A) and the CLIMA code's (study 85), which
 assume an air saturated at most; the surface's rule is what keeps them
 true. The condensed CO₂ is not added to the ground's frost (`frost`
 reads the CO₂ the chain's cold trap froze), as for the collapse before.
@@ -6582,6 +6587,9 @@ another paper, from memory) is said where it is used.
 - Karkoschka 2001, albedos of the Uranian moons.
 - Karwat 1924, NH₃'s sublimation pressure at 162.39 K, through Fray
   and Schmitt 2009 as Blakley et al. 2024 quote it.
+- Kasting group, CLIMA, public as `VirtualPlanetaryLaboratory/atmos` on
+  GitHub (`CLIMA/CONVEC/convec.f`): code, not a reviewed text; its
+  pseudo-adiabat over an air saturated at most (Wiki study 85).
 - Kasting 1988, *Icarus* 74, 472, doi:10.1016/0019-1035(88)90116-9,
   runaway and moist greenhouses, § 3a, 3d and 4, Figs. 4, 7 and 13
   (read, Zenodo record 1253896).
@@ -6634,6 +6642,10 @@ another paper, from memory) is said where it is used.
   Table 5 (read).
 - Lay, Hernlund and Buffett 2008, doi:10.1038/ngeo.2007.44,
   the core's heat flow.
+- Lebonnois and Schubert 2017, "The deep atmosphere of Venus and the
+  possible role of density-driven separation of CO2 and N2", *Nature
+  Geoscience* 10, 473, doi:10.1038/ngeo2971: Venus's supercritical air
+  (*The CO₂ a surface keeps*; Wiki study 85).
 - Lecavelier des Etangs 2007, *A&A* 461, 1185, doi:10.1051/0004-6361:20065014,
   arXiv:astro-ph/0609744, energy-limited escape and evaporation remnants.
 - Leconte, Forget, Charnay, Wordsworth, Selsis, Millour and Spiga 2013,
