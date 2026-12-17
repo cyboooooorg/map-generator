@@ -417,24 +417,35 @@ pub(super) fn climate_of(
     air: &Weights,
     emissivity: Fraction,
 ) -> (Weights, Kelvin, bool) {
+    climate_and_kept(body, starlight, air, emissivity).0
+}
+
+/// [`climate_of`], and the CO₂ its surface keeps ([`kept_co2`] at its
+/// temperature) where its inventory path has read it to keep the climate,
+/// so that [`checked_climate_of`] does not build that column again.
+fn climate_and_kept(
+    body: &mut ClimateBody,
+    starlight: WattPerSquareMetre,
+    air: &Weights,
+    emissivity: Fraction,
+) -> ((Weights, Kelvin, bool), Option<f64>) {
     let path = body.path();
     body.profile = body.grid(path);
     body.unbalanced = false;
     match path {
-        Path::Thermostat => thermostat(body, starlight, air, emissivity),
+        Path::Thermostat => (thermostat(body, starlight, air, emissivity), None),
         Path::Collapse { .. } => {
             let c = collapsed_climate(body, starlight, air, emissivity);
-            (c.air, c.temperature, false)
+            ((c.air, c.temperature, false), None)
         }
         Path::Inventory => {
             let (kept_air, t) = inventory_climate(body, starlight, air, emissivity);
-            if kept_air.co2
-                > kept_co2(body, &kept_air, t) * (1.0 + body.numerics.collapse_tolerance)
-            {
+            let kept = kept_co2(body, &kept_air, t);
+            if kept_air.co2 > kept * (1.0 + body.numerics.collapse_tolerance) {
                 let c = collapsed_climate(body, starlight, air, emissivity);
-                (c.air, c.temperature, false)
+                ((c.air, c.temperature, false), None)
             } else {
-                (kept_air, t, false)
+                ((kept_air, t, false), Some(kept))
             }
         }
     }
@@ -644,23 +655,42 @@ fn checked_climate_of(
     air: &Weights,
     emissivity: Fraction,
 ) -> Result<(Weights, Kelvin, bool), InteriorError> {
-    let climate = climate_of(body, starlight, air, emissivity);
+    let (climate, kept) = climate_and_kept(body, starlight, air, emissivity);
     checked_temperature(climate.1)?;
     finite("vapour", climate.0.h2o)?;
-    // A regulated climate's air is the thermostat's at `THERMOSTAT_K`; its
-    // balance lands within the solver's tolerance of it.
+    co2_kept_by(body, &climate, kept)?;
+    Ok(climate)
+}
+
+/// `climate`'s CO₂ checked against what its surface keeps (`kept`, or
+/// [`kept_co2`] at its temperature), at [`THERMOSTAT_K`] where the
+/// thermostat regulates it: a regulated climate's air is the
+/// thermostat's at `THERMOSTAT_K`, its balance within the solver's
+/// tolerance of it. Not checked where the collapse ran out of steps
+/// (`collapse_capped`) or the balance found none (`unbalanced`).
+///
+/// # Errors
+///
+/// [`InteriorError::ClimateOutOfRange`] with `quantity` `co2-saturation`
+/// (its value the air's CO₂ over what its surface keeps) where the air
+/// holds more than that past the numerics' `collapse_tolerance`.
+pub(super) fn co2_kept_by(
+    body: &ClimateBody,
+    climate: &(Weights, Kelvin, bool),
+    kept: Option<f64>,
+) -> Result<(), InteriorError> {
+    if body.collapse_capped || body.unbalanced {
+        return Ok(());
+    }
     let at = if climate.2 { THERMOSTAT_K } else { climate.1 };
-    let kept = kept_co2(body, &climate.0, at);
-    if !body.collapse_capped
-        && !body.unbalanced
-        && climate.0.co2 > kept * (1.0 + body.numerics.collapse_tolerance)
-    {
+    let kept = kept.unwrap_or_else(|| kept_co2(body, &climate.0, at));
+    if climate.0.co2 > kept * (1.0 + body.numerics.collapse_tolerance) {
         return Err(InteriorError::ClimateOutOfRange {
             quantity: "co2-saturation",
             value: climate.0.co2 / kept,
         });
     }
-    Ok(climate)
+    Ok(())
 }
 
 /// `t` when it is a surface temperature the climate's laws can read:
