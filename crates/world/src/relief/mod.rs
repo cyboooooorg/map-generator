@@ -8,6 +8,8 @@
 pub mod craters;
 #[cfg(not(any(test, feature = "testing")))]
 mod craters;
+#[allow(dead_code)] // wired into relief::generate by the next commit
+mod geysers;
 mod noise;
 mod passes;
 mod plates;

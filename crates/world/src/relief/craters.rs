@@ -181,10 +181,10 @@ fn mix(mut z: u64) -> u64 {
 }
 
 /// A small deterministic generator for the draws of one lattice cell.
-struct Rng(u64);
+pub(super) struct Rng(u64);
 
 impl Rng {
-    fn cell(seed: Seed, keys: [u64; 5]) -> Self {
+    pub(super) fn cell(seed: Seed, keys: [u64; 5]) -> Self {
         let mut z = seed.get();
         for v in keys {
             z = mix(z ^ v.wrapping_add(0x9E37_79B9_7F4A_7C15));
@@ -198,7 +198,7 @@ impl Rng {
     }
 
     /// Uniform in `[0, 1)`.
-    fn unit(&mut self) -> f64 {
+    pub(super) fn unit(&mut self) -> f64 {
         (self.next() >> 11) as f64 / (1u64 << 53) as f64
     }
 
