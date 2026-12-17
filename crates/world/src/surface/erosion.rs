@@ -46,11 +46,11 @@ const MAX_ITERATIONS: usize = 100;
 /// (2019), the sweeps oscillate with a period of 2 (#1351); relaxing by
 /// `ω` maps an eigenvalue `μ` of the iteration to `1 - ω (1 - μ)`, so
 /// `ω = 1/2` cancels a period-2 mode and `2/3` is the best if the fast
-/// modes count too (Saad 2003, Example 4.1). The spectrum is not known:
-/// measured on the oracle's worlds against a reference solved to 1/100
-/// of the tolerance, 0.4 to 0.6 take the same sweeps, 4 to 6 times
-/// fewer than undamped, and 1/2 is never the furthest off; 0.7 did
-/// worse (#1351, #1380). See `docs/science/erosion.md#calibrations`.
+/// modes count too, without slow positive ones (Saad 2003, Example 4.1).
+/// The spectrum is not known: measured on three oracle worlds against a
+/// reference solved to 1/100 of the tolerance, 0.4 to 0.6 take about the
+/// same sweeps, 4 to 6 times fewer than undamped, and 1/2 is never the
+/// furthest off in RMS; 0.7 did worse (#1351, #1380). See `docs/science/erosion.md#calibrations`.
 const UNDER_RELAXATION: f64 = 0.5;
 
 /// Calibration: the erodibility `K` (m^(1 - 3m) s^m per year, with `Q`
@@ -300,8 +300,9 @@ pub(crate) fn erode(
 /// One implicit step of `dt` years from `start`, `k_dt` the erodibility
 /// times `dt`. The iteration starts from `raised`, the deposition the
 /// previous step converged on (0 at the first), and leaves this step's
-/// in it: a start for the fixed point, not a change of it, which cuts
-/// the iterations of most steps from some 25 to 2 (#635).
+/// in it: a start for the fixed point, not a change of it. Under-relaxed,
+/// the first step takes 4 to 6 sweeps and the others 2 or 3 on the
+/// oracle's worlds (#635, #1380).
 fn step(
     routing: &Routing,
     area: &[f64],

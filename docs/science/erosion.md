@@ -191,8 +191,9 @@ stopped either at the second pass or about 20 passes later, on one side
 of the oscillation, with a few thousand cells tens to hundreds of metres
 from the fixed point. From the second pass on, the deposition is
 therefore $\omega$ times the new one plus $1 - \omega$ times the last,
-with $\omega = 1/2$. The value is a calibration within what the
-sources allow:
+with $\omega = 1/2$. The value is a calibration: searched and not
+found, a published $\omega$ for this iteration (FastScape,
+fastscapelib, Yuan et al. 2019, Hergarten 2020b). What the sources give:
 
 - Relaxing an iteration by $\omega$ maps an eigenvalue $\mu$ of the
   iteration to $1 - \omega(1 - \mu)$; the best $\omega$ for eigenvalues
@@ -200,11 +201,14 @@ sources allow:
   \mu_{\max})$ (Saad 2003, Example 4.1, written for Richardson's
   iteration). A mode of period 2 ($\mu = -1$) vanishes at $\omega =
   1/2$; if the fast modes ($\mu \approx 0$) count too, the best is
-  $2/3$. The spectrum of this nonlinear, capped iteration is not known,
-  so the sources bound $\omega$ between $1/2$ and $2/3$.
-- The averaged iteration $x \leftarrow (x + T x)/2$ converges where the
-  plain one oscillates, for any nonexpansive $T$ (Krasnosel'skii 1955;
-  Mann 1953 for any weight).
+  $2/3$. Both assume no slow mode with $\mu > 0$, which would push the
+  best towards 1; the spectrum of this nonlinear, capped iteration is
+  not known, so the measurements below choose.
+- Averaging, $x \leftarrow (x + T x)/2$, is the classic remedy where
+  the plain iteration oscillates: Krasnosel'skii (1955) proved it
+  converges for nonexpansive maps under compactness conditions, and
+  Mann (1953) wrote the weighted form. Nothing shows this iteration
+  nonexpansive: the result backs the method, not the value.
 - FastScape has no such damping: it relaxes only its Newton solve of
   one cell for $n \ne 1$ (`omega = 0.875/n`, `StreamPowerLaw.f90`), and
   Yuan et al. (2019) show the plain iteration converging up to $G = 10$
@@ -214,8 +218,9 @@ sources allow:
   ([Where it departs](#where-it-departs-from-the-science)): neither
   holds here.
 
-Measured on the oracle's worlds at 15 km (world engine 24, #1351
-and #1380), each step against a reference solved to 1/100 of the tolerance,
+Measured on the oracle's worlds at 15 km (world engine 24, main
+061fda71, #1380; the planets have moved since the first measure
+of #1351, at c3428f0c), each step against a reference solved to 1/100 of the tolerance,
 over the land: the passes of the ten steps, then the error of steps 2
 to 10 and the RMS error of step 1, which starts without a deposition to
 start from:
@@ -235,11 +240,12 @@ start from:
 | | 1/2 | 22 | 0.20–0.27 m | 52–131 m | 450–630 | 0.66 m |
 | | 0.6 | 22 | 0.22–0.30 m | 59–112 m | 520–740 | 0.40 m |
 
-Between 0.4 and 0.6 the passes do not change; a smaller $\omega$ lands
-closer on the later steps, a larger one on the first. $1/2$ is never the
-worst of the three, and the end of the sources' range; 0.7 did worse
-than $1/2$ everywhere (#1351). On the seven oracle worlds, $1/2$ cut
-the passes from 38–211 to 22–33.
+Between 0.4 and 0.6 the passes barely change (32 or 33 on
+`super-earth` 6). On the RMS error and the cells off, $1/2$ is never
+the worst of the three; on the largest error it is, on `super-earth` 7.
+On the first step, 0.4 is the furthest off on all three worlds. 0.7 did
+worse than $1/2$ everywhere (#1351). On the seven oracle worlds, $1/2$
+cut the passes from 38–211 to 22–33, 1.7 to 6.4 times fewer.
 
 The stopping rule stays FastScape's: a rule on the land alone, or on
 each cell (Yuan et al. 2019 stop on the largest change, below $10^{-3}$
@@ -253,7 +259,8 @@ their sources (above).
 
 ## In the app
 
-The world pass of #635 (track T1, #603), world engine 24. It runs on a
+The world pass of #635 (track T1, #603), world engine 24, its
+deposition under-relaxed since engine 25 (#1380). It runs on a
 world with a zonal climate, a sea, land, a water cycle and a liquid
 that can stand at its surface (`can_be_liquid`); elsewhere the relief stays as drawn.
 `world::build` runs, in order: the relief, a first climate on it (the
