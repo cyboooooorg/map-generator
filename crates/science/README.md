@@ -203,8 +203,7 @@ the shortwave column since #851), `rayleigh`, `veils`,
 "The upper atmosphere's equilibrium"): `radiation::rce::solve_rce` turns a `Heating`
 into a `radiation::upper::UpperProfile`, the steps it took and the temperature it
 resolves at each level (or an `RceFailure`) from `column::skin_profile`; `rce_free::solve_rce_free`
-frees the surface (`FreeEquilibrium`, `RceFailure::NoSurfaceRoot`) over a grey ground of the
-emissivity it is given (Wiki study 86); `UpperProfile::relaxed`
+frees the surface over a grey ground (`FreeEquilibrium`, `RceFailure::NoSurfaceRoot`); `UpperProfile::relaxed`
 pulls a profile toward the previous one at the same σ = p / p_s, and `UpperProfile::moves`
 says how far each level moved; `albedo::upper_shortwave` gives the heating at every
 level (`UpperLight`, the haze's slab apart until #750); `outgoing_longwave` and
