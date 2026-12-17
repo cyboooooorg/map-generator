@@ -32,7 +32,7 @@ const MIDPOINTS: u32 = 10_000;
 const GRAIN: Metre = Metre(0.03);
 
 /// The H₂O–NH₃ liquidus at low pressure runs from pure water's 273 K
-/// down to the eutectic, about 176 K at a third of ammonia
+/// down to the eutectic, 176.2 K at 32.6 % of ammonia
 /// (Leliwa-Kopystyński et al. 2002).
 #[test]
 fn liquidus_runs_from_pure_water_to_the_eutectic() {
@@ -42,13 +42,47 @@ fn liquidus_runs_from_pure_water_to_the_eutectic() {
     let tenth = liquidus(nh3(0.10)).0;
     assert!((250.0..265.0).contains(&tenth), "{tenth}");
     let mut last = liquidus(nh3(0.0)).0;
-    for i in 1..=330 {
+    for i in 1..=326 {
         let t = liquidus(nh3(f64::from(i) / 1000.0)).0;
         assert!(t < last, "{i}: {t} after {last}");
         last = t;
     }
     // Richer than the eutectic, the liquid freezes no colder.
     assert_eq!(liquidus(nh3(0.5)), liquidus(NH3_EUTECTIC));
+}
+
+/// Source: liquidus points of the H₂O–NH₃ system measured by calorimetry
+/// at 1 bar, ammonia mass fraction and temperature in K (Chua et al. 2023,
+/// ACS Earth Space Chem. 7, 1971, doi:10.1021/acsearthspacechem.3c00091,
+/// table 1). Their mass fractions are read off Croft, Lunine & Kargel
+/// 1988's liquidus, so the check is not independent of that curve.
+const CHUA_LIQUIDUS: [(f64, f64); 7] = [
+    (0.052, 267.7),
+    (0.082, 262.8),
+    (0.084, 262.5),
+    (0.100, 259.6),
+    (0.143, 250.7),
+    (0.2007, 235.2),
+    (0.269, 207.4),
+];
+
+/// The liquidus stays within 1 K of Chua et al. 2023's measured points.
+#[test]
+fn the_liquidus_matches_chua_s_points() {
+    for (x, measured) in CHUA_LIQUIDUS {
+        let t = liquidus(nh3(x)).0;
+        assert!((t - measured).abs() <= 1.0, "{x}: {t} against {measured}");
+    }
+}
+
+/// The eutectic lies at 32.6 % of ammonia and 176.2 K (Leliwa-Kopystyński
+/// et al. 2002, as Tjoa et al. 2020 print it): the liquidus is within
+/// 0.5 K of it there.
+#[test]
+fn the_liquidus_reaches_the_eutectic_at_its_fraction() {
+    assert_eq!(NH3_EUTECTIC.get(), 0.326);
+    let t = liquidus(NH3_EUTECTIC).0;
+    assert!((t - 176.2).abs() <= 0.5, "{t}");
 }
 
 /// A Ganymede's base under some 200 MPa at the eutectic would be about
@@ -139,7 +173,7 @@ fn a_europa_conductive_shell_is_ten_to_twenty_kilometres() {
 }
 
 /// Europa's gravity, its surface and a base at the melting point: the
-/// onset lies some 280 km down with 30 mm grains.
+/// onset lies some 330 km down with 30 mm grains.
 #[test]
 fn a_five_kilometre_shell_does_not_convect() {
     let g = EUROPA_GRAVITY;

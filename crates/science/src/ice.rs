@@ -27,26 +27,32 @@ use crate::water::{
 /// doi:10.1016/j.icarus.2006.06.005).
 pub const ICE_CONDUCTIVITY_W_M: f64 = 651.0;
 
-/// Source: the constant term of the liquidus of [`liquidus`], 273 K, pure
-/// water's melting point at low pressure as the fit of Leliwa-Kopystyński,
-/// Maruyama & Nakajima 2002 (doi:10.1006/icar.2002.6932) is quoted by
-/// later thermal models of icy satellites (pending check, #537: 273 rather
-/// than the triple point's 273.16 K). Salts, which would lower it, are
-/// left out.
+/// Calibration: the constant term of the liquidus of [`liquidus`], 273 K,
+/// pure water's melting point at low pressure in legacy's quintic, which
+/// it attributes to Leliwa-Kopystyński, Maruyama & Nakajima 2002
+/// (doi:10.1006/icar.2002.6932) but was not checked against the paper
+/// (273 rather than the triple point's 273.16 K). Checked with
+/// [`LIQUIDUS_NH3`] against measured points (see there). Salts, which
+/// would lower it, are left out.
 const LIQUIDUS_PURE_WATER: Kelvin = Kelvin(273.0);
 
-/// Source: ammonia mass fraction of the H₂O–NH₃ eutectic, about a third
+/// Source: ammonia mass fraction of the H₂O–NH₃ eutectic: "the liquidus
+/// temperature reaches a minimum at 176.2 K for 32.6% NH3"
 /// (Leliwa-Kopystyński, Maruyama & Nakajima 2002,
-/// doi:10.1006/icar.2002.6932, about 0.32 to 0.33): a liquid richer in
-/// ammonia than this freezes no colder, so [`liquidus`] holds there.
-pub const NH3_EUTECTIC: Fraction = Fraction::new(0.33).unwrap();
+/// doi:10.1006/icar.2002.6932, as printed by Tjoa et al. 2020, A&A,
+/// arXiv:2003.09231): a liquid richer in ammonia than this freezes no
+/// colder, so [`liquidus`] holds there.
+pub const NH3_EUTECTIC: Fraction = Fraction::new(0.326).unwrap();
 
-/// Source: coefficients of the liquidus of [`liquidus`], K per power of
-/// the ammonia mass fraction, from the first: the fit of
-/// Leliwa-Kopystyński, Maruyama & Nakajima 2002 (doi:10.1006/icar.2002.6932)
-/// to the measured phase diagram, as later thermal models of icy
-/// satellites quote it (pending check, #537: not checked against the
-/// paper's table).
+/// Calibration: coefficients of the liquidus of [`liquidus`], K per power
+/// of the ammonia mass fraction, from the first: legacy's quintic, which
+/// it attributes to Leliwa-Kopystyński, Maruyama & Nakajima 2002
+/// (doi:10.1006/icar.2002.6932) but was not checked against the paper.
+/// It lies within 0.7 K of the liquidus measured by Chua et al. 2023
+/// (ACS Earth Space Chem. 7, 1971, doi:10.1021/acsearthspacechem.3c00091,
+/// table 1), always slightly low; Chua's mass fractions are read off
+/// Croft, Lunine & Kargel 1988's liquidus, so the check is not
+/// independent. See `docs/science/planet-interiors.md`.
 const LIQUIDUS_NH3: [f64; 5] = [-53.07, -1651.4, 11842.0, -46269.0, 56695.0];
 
 /// Source: thermal expansivity of ice Ih near its melting point, 1/K
@@ -72,12 +78,15 @@ const ICE_DIFFUSION_M2_S: f64 = 9.10e-4;
 /// doi:10.1029/2000JB900336, table 3).
 const ICE_MOLAR_VOLUME_M3: f64 = 1.97e-5;
 
-/// Source: the factor of the viscosity of [`viscosity`], 84 = 2 × 42:
-/// Goldsby & Kohlstedt 2001 (doi:10.1029/2000JB900336) give the strain
-/// rate `ε̇ = 42 V_m σ D_v / (R T d²)`, and legacy took `η = σ / (2 ε̇)`
-/// (pending check, #537). The alternatives: 42, `η = σ / ε̇` (Shibley &
-/// Goodman 2023, arXiv:2309.16821, eq. 3), or 126, `η = σ / (3 ε̇)`.
-const VISCOSITY_FACTOR: f64 = 84.0;
+/// Source: the factor of the viscosity of [`viscosity`], 42:
+/// `η = R T d² / (42 V_m D₀,V) exp(Q_V / R T)`, "from eq. (4) of Goldsby &
+/// Kohlstedt (2001), neglecting the boundary-diffusion term", with `σ`
+/// and `ε̇` scalar invariants and `σ = η ε̇` (Shibley & Goodman 2023,
+/// arXiv:2309.16821, eq. 3). Bland, Showman & Tobie 2008
+/// (doi:10.1016/j.icarus.2008.07.011, table 3) agree: their
+/// `A = 1.2e-10` times `3^((n+1)/2) = 3` is `42 V_m D_v / (R T)` at
+/// 250 K. Legacy took 84, `η = σ / (2 ε̇)`.
+const VISCOSITY_FACTOR: f64 = 42.0;
 
 /// Source: coefficient of the onset of stagnant-lid convection: a layer
 /// whose basal Rayleigh number exceeds `20.9 θ⁴` convects, `θ` its
@@ -87,8 +96,10 @@ const VISCOSITY_FACTOR: f64 = 84.0;
 const ONSET_COEFFICIENT: f64 = 20.9;
 
 /// Source: coefficient of the heat flux of stagnant-lid convection in a
-/// Newtonian fluid, about 0.53 (Solomatov & Moresi 2000,
-/// doi:10.1029/2000JB900197; pending check, #537), in [`convective_flux`].
+/// Newtonian fluid, 0.53 (Solomatov & Moresi 2000,
+/// doi:10.1029/2000JB900197, as printed by Bland, Showman & Tobie 2008,
+/// doi:10.1016/j.icarus.2008.07.011, table 3, n = 1: a = 0.53,
+/// β = 1/3, γ = 4/3, eqs. 9-11), in [`convective_flux`].
 const CONVECTIVE_COEFFICIENT: f64 = 0.53;
 
 /// Source: temperature drop across the rheological sublayer at the base
@@ -124,8 +135,8 @@ pub fn ice_density() -> KilogramPerCubicMetre {
 /// with the coefficients [`LIQUIDUS_NH3`] (Leliwa-Kopystyński, Maruyama &
 /// Nakajima 2002, doi:10.1006/icar.2002.6932; the pressure's own lowering
 /// of the melting point is left out). It falls from 273 K for pure water
-/// through about 259 K at 10 % to about 175 K at the eutectic
-/// ([`NH3_EUTECTIC`], 176 K measured), where the fraction is held.
+/// through about 259 K at 10 % to about 176.6 K at the eutectic
+/// ([`NH3_EUTECTIC`], 176.2 K measured), where the fraction is held.
 pub fn liquidus(nh3: Fraction) -> Kelvin {
     let x = nh3.get().min(NH3_EUTECTIC.get());
     let depression = LIQUIDUS_NH3.iter().rev().fold(0.0, |acc, a| (acc + a) * x);
@@ -203,8 +214,8 @@ pub fn tidal_pattern(mu: f64) -> f64 {
 /// give the strain rate `ε̇ = 42 V_m σ D_v / (R T d²)`, with the volume
 /// diffusion `D_v = D₀ exp(−Q / R T)` ([`ICE_DIFFUSION_M2_S`],
 /// [`ICE_ACTIVATION_J_MOL`], [`ICE_MOLAR_VOLUME_M3`]); the viscosity is
-/// `σ / (2 ε̇)` ([`VISCOSITY_FACTOR`]). Grain-boundary diffusion, which
-/// matters only under a millimetre, is left out. About 3·10¹⁷ Pa s at
+/// `σ / ε̇` ([`VISCOSITY_FACTOR`]). Grain-boundary diffusion, which
+/// matters only under a millimetre, is left out. About 6·10¹⁷ Pa s at
 /// 273 K with 30 mm grains; it goes as the grain size squared.
 pub fn viscosity(t: Kelvin, grain: Metre) -> PascalSecond {
     let diffusion = ICE_DIFFUSION_M2_S * (-ICE_ACTIVATION_J_MOL / (MOLAR_GAS_CONSTANT * t.0)).exp();
@@ -241,7 +252,7 @@ pub fn lid_base_temperature(base: Kelvin) -> Kelvin {
 /// Frank-Kamenetskii parameter of the viscosity's activation energy
 /// (Solomatov 1995, doi:10.1063/1.868624; Barr & McKinnon 2007,
 /// doi:10.1029/2006JE002781). With 30 mm grains a Ganymede's shell
-/// convects from about 280 km, an Enceladus's never.
+/// convects from about 320 km, an Enceladus's never.
 pub fn convects(
     shell: Metre,
     base: Kelvin,

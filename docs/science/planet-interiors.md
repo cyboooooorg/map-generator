@@ -1458,16 +1458,18 @@ ocean too.
 
 **Ammonia.** Ammonia dissolved in the ocean lowers the temperature at
 which it freezes, along the liquidus of the water–ammonia phase diagram
-at low pressure (Leliwa-Kopystyński et al. 2002), a fit in the ammonia
-mass fraction $X$ of the liquid:
+at low pressure, a fit in the ammonia mass fraction $X$ of the liquid
+that the earlier model attributes to Leliwa-Kopystyński et al. 2002 (a
+calibration, see "Calibrations of the ice shell"):
 
 $$
 T_\mathrm{liq} = 273 - 53.07\,X - 1651.4\,X^2 + 11842\,X^3 - 46269\,X^4 + 56695\,X^5
 $$
 
-from 273 K for pure water through about 259 K at 10 % to about 175 K at
-the eutectic, a third of ammonia (176 K measured), below which no liquid
-is left. The ice carries the ammonia of the body's drawn volatiles:
+from 273 K for pure water through about 259 K at 10 % to about 176.6 K
+at the eutectic, 32.6 % of ammonia ("a minimum at 176.2 K for 32.6%
+NH3", Leliwa-Kopystyński et al. 2002 as Tjoa et al. 2020 print it),
+below which no liquid is left. The ice carries the ammonia of the body's drawn volatiles:
 0.7 % of its mass (`ICE_NH3`) times $10^s$, $s$ the body's ammonia
 scatter in dex; no disk strips it. Ice excludes the
 ammonia as it freezes, so all the water layer's ammonia is in the ocean
@@ -1481,18 +1483,22 @@ shell would fill its water layer without ammonia keeps a thin, cold
 ocean with it.
 
 **Convection.** A thick shell convects under a stagnant lid. The ice
-creeps by diffusion, a Newtonian viscosity (Goldsby & Kohlstedt 2001):
+creeps by diffusion, a Newtonian viscosity (Goldsby & Kohlstedt 2001,
+eq. 4, as Shibley & Goodman 2023 write it in their eq. 3, with stress and
+strain rate as scalar invariants, $\sigma = \eta\,\dot\varepsilon$):
 
 $$
-\eta = \frac{R\,T\,d^2}{84\,V_m\,D_0\,e^{-Q/RT}}
+\eta = \frac{R\,T\,d^2}{42\,V_m\,D_0\,e^{-Q/RT}}
 $$
 
 with $D_0$ = 9.1 × 10⁻⁴ m²/s, $Q$ = 59.4 kJ/mol, $V_m$ = 1.97 × 10⁻⁵
 m³/mol and a grain size $d$ of 30 mm, the low end of the 30 to 80 mm
 that dynamic recrystallisation brings a convecting shell's grains to
-(Barr & McKinnon 2007): about 3 × 10¹⁷ Pa s at 273 K (the factor 84
-takes the viscosity as $\sigma / 2\dot\varepsilon$, a calibration pending
-a source check, #537; Shibley & Goodman 2023, eq. 3, would give 42). The
+(Barr & McKinnon 2007): about 6 × 10¹⁷ Pa s at 273 K. Bland, Showman &
+Tobie 2008 (table 3) agree: their $A$ = 1.2 × 10⁻¹⁰, times the
+$3^{(n+1)/2} = 3$ they apply, is $42\,V_m D_v / R T$ at 250 K. The
+earlier model took 84, the viscosity as $\sigma / 2\dot\varepsilon$,
+half the rewrite's (a departure from it, #537). The
 shell convects when its Rayleigh number with the viscosity at its base
 reaches the stagnant-lid onset (Solomatov 1995, as Hammond, Barr &
 Parmentier 2016 print it):
@@ -1504,7 +1510,9 @@ $$
 
 with $\alpha$ = 1.6 × 10⁻⁴ K⁻¹ and $\kappa = k / \rho c_p$, $c_p$ =
 2097 J kg⁻¹ K⁻¹ (Feistel & Wagner 2006). It then carries up into its lid
-a flux that does not depend on its thickness (Solomatov & Moresi 2000):
+a flux that does not depend on its thickness (Solomatov & Moresi 2000,
+whose Newtonian coefficient 0.53, with exponents 1/3 and 4/3, Bland,
+Showman & Tobie 2008 print in their table 3):
 
 $$
 q_c = 0.53\,k\left(\frac{R\,T_b^2}{Q}\right)^{4/3}\left(\frac{\rho\,g\,\alpha}{\kappa\,\eta(T_b)}\right)^{1/3}
@@ -1519,8 +1527,8 @@ to $T_b - 2\,R T_b^2 / Q$ ("estimates typically give" 2, Foley &
 Bercovici 2014 after Solomatov & Moresi 2000). A convecting shell is
 not thinned at the poles. With 30 mm grains and its base colder under
 pressure, no asked moon's shell convects; with 1 mm grains (about
-10¹⁴ Pa s, the value of many Europa models), a Ganymede's would convect
-from some 30 km and freeze its ocean.
+7 × 10¹⁴ Pa s, near the value of many Europa models), a Ganymede's would
+convect from some 40 km and freeze its ocean.
 
 **In the rewrite.** The shell publishes its mean and polar thickness, its
 lid, its ocean, whether it convects and its base temperature
@@ -1535,7 +1543,9 @@ the melting curve at its pressure. A shell that fills its water layer
 publishes no ocean and no liquid layer. Measured on the asked moons at
 system engine 82, one seed: Europa 22.2 km of shell over 137 km of
 ocean, Titan 246 km, Ganymede 236 km, Callisto 281 km, and Enceladus
-freezes through (83 km of ice, no ocean). Gaps: the rewrite lacks the
+freezes through (83 km of ice, no ocean, its base at the eutectic's
+176.6 K). No asked moon's shell convects, so the viscosity factor of 42
+rather than 84 leaves these thicknesses as they were. Gaps: the rewrite lacks the
 tidal heat that the resonance equilibrium gives (#1371), so Enceladus has
 no ocean and Europa's shell, with about 28 mW/m², is thicker than the 10
 to 20 km that 45 mW/m² gives; Enceladus's thickness is #536,
@@ -2167,11 +2177,13 @@ measurement; this is what was searched and not found.
   al. 2016: 18 to 22 km mean, under 5 km at the south pole (abstract).
 - **Grain size 30 mm.** Within Barr & McKinnon 2007's 30 to 80 mm; #535
   chooses it again.
-- **Pending a source check (#537).** The ammonia liquidus coefficients
-  and their constant term (Leliwa-Kopystyński et al. 2002), the
-  convective coefficient 0.53 (Solomatov & Moresi 2000) and the
-  viscosity factor 84 (42 by Shibley & Goodman 2023, eq. 3, or 126) are
-  kept at the earlier model's values until read again.
+- **The ammonia liquidus.** The earlier model's quintic and its 273 K
+  constant term, attributed to Leliwa-Kopystyński et al. 2002, whose
+  fit was not found in any open text (#537). Checked instead against the
+  liquidus measured by Chua et al. 2023 (table 1, 5.2 to 26.9 % of
+  ammonia): within 0.7 K, always slightly low, and a test holds it within
+  1 K. Chua et al.'s mass fractions are read off Croft, Lunine & Kargel
+  1988's liquidus, so the check is not independent of that curve.
 
 **Calibrations of the draws, envelopes and giants.** Each is a choice, not
 a measurement. What was searched and not found is in the section of each:
@@ -3014,6 +3026,23 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
 172. Kisvárdai, R. et al. 2023,
      [arXiv:2308.06006](https://arxiv.org/abs/2308.06006) (read for its
      40 MPa and 16 % porosity at Enceladus's centre).
+173. Bland, M. T., Showman, A. P. & Tobie, G. 2008, "The production of
+     Ganymede's magnetic field", *Icarus* 198, 384–399,
+     [doi:10.1016/j.icarus.2008.07.011](https://doi.org/10.1016/j.icarus.2008.07.011)
+     (table 3 and eqs. 9-11 read): the stagnant-lid coefficient 0.53 of
+     Solomatov & Moresi 2000 and the diffusion-creep constant of ice
+     (#537).
+174. Chua, B. H. et al. 2023, "Low-temperature specific heat capacity of
+     water–ammonia mixtures down to the eutectic", *ACS Earth and Space
+     Chemistry* 7, 1971–1979,
+     [doi:10.1021/acsearthspacechem.3c00091](https://doi.org/10.1021/acsearthspacechem.3c00091)
+     (table 1 read): measured liquidus points of the water–ammonia
+     system at 1 bar, the check of the liquidus (#537).
+175. Tjoa, J., Mueller, M. & van der Tak, F. F. S. 2020,
+     "The subsurface habitability of small, icy exomoons", *Astronomy &
+     Astrophysics*, [arXiv:2003.09231](https://arxiv.org/abs/2003.09231):
+     the eutectic of Leliwa-Kopystyński et al. 2002, 176.2 K at 32.6 % of
+     ammonia (#537).
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in
