@@ -6,7 +6,7 @@
 
 use super::body::{ClimateBody, Path};
 use super::settle::column_balance;
-use super::wet::{collapsed_climate, wet_climate};
+use super::wet::{collapsed_climate, kept_co2, wet_climate};
 use science::balance::{LEAST_EMISSIVITY, Point, absorbed, regula_falsi, skin};
 use science::radiation::column::outgoing_longwave;
 use science::radiation::gases::Weights;
@@ -41,7 +41,9 @@ const TRACE_CO2_SHARE: f64 = 1.0 / (1u64 << 60) as f64;
 /// ([`ClimateBody::greenhouse_co2`] of `air`: the one searched on the
 /// inventory air whatever `air`, #593 lever 2, unless the numerics say
 /// `greenhouse_once` is off, when it is searched again on `air` as
-/// legacy did):
+/// legacy did), and never past what a surface at [`THERMOSTAT_K`] keeps
+/// ([`kept_co2`]: CO₂'s saturation there, the rest a liquid; von Paris
+/// et al. 2013, A&A 549, A94, §2.2 eq. 5; Wiki study 85, #1368):
 ///
 /// - if even that leaves the surface colder than the thermostat, the
 ///   planet takes it, and on a surface too cold to keep it the CO₂ frosts
@@ -68,7 +70,6 @@ pub(crate) fn thermostat(
     air: &Weights,
     emissivity: Fraction,
 ) -> (Weights, Kelvin, bool) {
-    let most = body.greenhouse_co2(air).0;
     body.thermostat_path = Path::Thermostat;
     let water = body.water_column();
     let i = body.inputs;
@@ -78,6 +79,11 @@ pub(crate) fn thermostat(
         h2o: surface_vapour(THERMOSTAT_K, water).0,
         ..air
     };
+    // No more than a surface at the thermostat keeps (#1368).
+    let most = body
+        .greenhouse_co2(&air)
+        .0
+        .min(kept_co2(body, &at_target, THERMOSTAT_K));
     let skin = skin(starlight);
     let e = emissivity.get().clamp(LEAST_EMISSIVITY, 1.0);
     let ozone = i.longwave_ozone();

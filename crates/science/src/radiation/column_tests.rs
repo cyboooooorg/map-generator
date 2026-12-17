@@ -2749,3 +2749,62 @@ fn a_parcel_warmer_than_the_adiabat_rises_dry() {
         );
     }
 }
+
+/// Source: Venus's mean surface temperature, 737 K, surface gravity,
+/// 8.87 m/s², and air, 96.5 % CO₂ and 3.5 % N₂ by volume (NASA Venus
+/// Fact Sheet, nssdc.gsfc.nasa.gov/planetary/factsheet/venusfact.html).
+const VENUS_FACT_SHEET: (Kelvin, MetrePerSecondSquared, f64) =
+    (Kelvin(737.0), MetrePerSecondSquared(8.87), 0.965);
+
+/// Under CO₂'s critical point a surface keeps its saturation (von Paris
+/// et al. 2013, eq. 5; Wiki study 85).
+#[test]
+fn a_surface_under_the_critical_point_keeps_the_co2_saturation() {
+    let gases = PartialPressures {
+        co2: 10.0,
+        n2: 1.0,
+        ..PartialPressures::default()
+    };
+    for t in [150.0, CO2_TRIPLE_TEMPERATURE, 290.0] {
+        let kept = co2_kept(&gases, Kelvin(t), STANDARD_GRAVITY, Profile::CLIMATE);
+        assert_eq!(kept.map(|b| b.0), Some(co2_saturation_bar(t)), "{t} K");
+    }
+}
+
+/// Venus keeps its 92 bar of CO₂ at 737 K (NASA Venus Fact Sheet): its
+/// adiabat reaches CO₂'s critical temperature far under the critical
+/// pressure (Lebonnois & Schubert 2017; Wiki study 85).
+#[test]
+fn venus_keeps_its_supercritical_co2() {
+    let (surface, gravity, co2_share) = VENUS_FACT_SHEET;
+    let total = crate::constants::VENUS_SURFACE_PRESSURE.0;
+    let gases = PartialPressures {
+        co2: co2_share * total,
+        n2: (1.0 - co2_share) * total,
+        ..PartialPressures::default()
+    };
+    let kept = co2_kept(&gases, surface, gravity, Profile::CLIMATE)
+        .expect("an air")
+        .0;
+    assert!(kept > gases.co2, "{kept} bar");
+}
+
+/// An air of 385 bar of CO₂ over a surface just above CO₂'s critical point
+/// cools through it above the critical pressure: out of the model's
+/// domain, it keeps less than it holds but more than the critical pressure
+/// (the CO₂ thins upward). The air is study 85's super-Earth's, a test
+/// input.
+#[test]
+fn a_column_cooling_through_the_critical_point_above_its_pressure_keeps_less() {
+    let gases = PartialPressures {
+        co2: 384.72,
+        n2: 6.0361,
+        h2o: 0.037924,
+        ..PartialPressures::default()
+    };
+    let kept = co2_kept(&gases, Kelvin(305.76), STANDARD_GRAVITY, Profile::CLIMATE)
+        .expect("an air")
+        .0;
+    let critical = CO2_CRITICAL_PRESSURE_PA / PASCALS_PER_BAR;
+    assert!(kept < gases.co2 && kept > critical, "{kept} bar");
+}
