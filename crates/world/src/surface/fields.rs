@@ -9,9 +9,7 @@ use science::surface::{
 use science::units::{Day, Kelvin, Metre, Pascal, Second, WattPerSquareMetre};
 use timeline::{Code, LiquidKind, SEASON_STEPS, ZONAL_BANDS};
 
-use super::{
-    Drainage, Forcing, SurfaceError, discharge_scale, lake_cells, lakes, notes, rock,
-};
+use super::{Drainage, Forcing, SurfaceError, discharge_scale, lake_cells, lakes, notes, rock};
 use crate::Note;
 use crate::climate::{self, ClimateError, Rain, Steps, band_value};
 use crate::fields::{Field, FieldId, Storage, Values};
