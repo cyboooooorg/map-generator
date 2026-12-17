@@ -1371,8 +1371,9 @@ in the mantle, not steam) and its surface is below 0 °C with no liquid
 water on it. Any other body has no shell. What is not ported yet is
 named where it comes: the geysers' fallout, ring and jets
 (#560, #609, #610), convection's calibration (#535), Enceladus's
-thickness (#536) and Titan's interior (#534). The figures below are the earlier model's, except where the
-rewrite's are said (see "In the rewrite" at the end of this section).
+thickness (#536) and Titan's interior (#534). The figures below are the
+earlier model's, except where the rewrite's are said (see "In the
+rewrite" at the end of this section).
 
 A body with a water layer whose surface is frozen (no liquid water on it,
 a mean surface temperature under 0 °C) carries its internal heat out

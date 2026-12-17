@@ -1,5 +1,5 @@
 # engine,version,os,digests (#1177), a regression net, not a source: see golden_digests in tests/planets.rs
 system,83,macos,b00b8b0d3d05bad5 67fe00d86df0703e 338cf20ba8574757 ac79a3d3ed23d812 5858b8d1cfd7f0e3 4e252e73bd7edb24 f73350c156ea92ee 5efb9c45673ed36b
 world,26,macos,3854ce3a9392d6a7
-system,82,linux,0d59171c2fe6be47 571eecf1963a72fb ca68d5642ec31eab ac79a3d3ed23d812 bd2c4e4a2900fe4d 7880243eada5e2f4 2ae53d099237129d 71fedae4d4b38514
-world,25,linux,a63cec32d1b65ec4
+system,83,linux,0d59171c2fe6be47 571eecf1963a72fb 294c29bca8dd48b0 ac79a3d3ed23d812 bd2c4e4a2900fe4d 7880243eada5e2f4 2ae53d099237129d 71fedae4d4b38514
+world,26,linux,a63cec32d1b65ec4
