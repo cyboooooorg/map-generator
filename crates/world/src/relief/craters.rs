@@ -8,6 +8,7 @@
 //! and diffusion (#962), rays and maria (#959), craters at another date
 //! (#960), a locked planet's leading hemisphere (#961).
 
+use super::geysers::YoungTerrain;
 use crate::grid::Grid;
 use science::constants::METRES_PER_KILOMETRE;
 use science::craters::{
@@ -622,12 +623,13 @@ impl Profile {
 /// above 0), those whose site lies under the sea's height before the
 /// craters leave nothing. On an impact-shaped body, the whole relief is
 /// first capped to [`noise_cap_km`].
-pub fn craters(
+pub(super) fn craters(
     grid: &Grid,
     seed: Seed,
     state: &PlanetState,
     height: &mut [f32],
     ocean_share: Option<Fraction>,
+    young: Option<&YoungTerrain>,
 ) -> usize {
     let Some(impacts) = Impacts::read(state) else {
         return 0;
@@ -636,7 +638,7 @@ pub fn craters(
     if impacts.impact_shaped {
         cap_relief(height, noise_cap_km(&impacts, min_km));
     }
-    let field = field(&impacts, seed, min_km);
+    let field = outside_young(field(&impacts, seed, min_km), young);
     if field.is_empty() {
         return 0;
     }
@@ -645,6 +647,19 @@ pub fn craters(
     let wet = ocean_share.is_some_and(|s| s.get() > 0.0);
     let sea = wet.then(|| super::sea_level(grid, height, ocean_share));
     draw(grid, &impacts, &field, height, sea)
+}
+
+/// The craters of `craters` whose centre lies outside the `young` terrain
+/// (all of them without): the geysers' fractures resurface their polar
+/// cap, as Enceladus's south polar terrain, where craters are few.
+pub(super) fn outside_young(craters: Vec<Crater>, young: Option<&YoungTerrain>) -> Vec<Crater> {
+    match young {
+        Some(y) => craters
+            .into_iter()
+            .filter(|c| !y.covers(c.centre))
+            .collect(),
+        None => craters,
+    }
 }
 
 /// The span of the relief an impact-shaped body keeps before its

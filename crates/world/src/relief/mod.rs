@@ -8,17 +8,17 @@
 pub mod craters;
 #[cfg(not(any(test, feature = "testing")))]
 mod craters;
-#[allow(dead_code)] // wired into relief::generate by the next commit
 mod geysers;
 mod noise;
 mod passes;
 mod plates;
+mod stripes;
 
 use crate::fields::{Field, Storage, Values};
 use crate::grid::Grid;
 use crate::stats::{area_mean, area_quantile};
 use science::relief::spectrum::HEIGHT_RANGE;
-use science::units::Fraction;
+use science::units::{Fraction, Kilometre};
 use std::error::Error;
 use std::fmt;
 use timeline::{PlanetState, Seed};
@@ -165,12 +165,21 @@ pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, 
     for ((h, m), c) in height.iter_mut().zip(&ranges).zip(&cones) {
         *h += m + c;
     }
+    let geysers = geysers::geysers(state, seed.derive("relief.geysers"));
+    let radius_km = Kilometre::from(forcing.radius).0;
+    if let Some(geysers) = &geysers {
+        stripes::cut_stripes(grid, geysers, radius_km, &mut height);
+    }
+    let young = geysers
+        .as_ref()
+        .map(|g| geysers::YoungTerrain::of(g, radius_km));
     craters::craters(
         grid,
         seed.derive("relief.craters"),
         state,
         &mut height,
         forcing.ocean_share,
+        young.as_ref(),
     );
     let level = sea_level(grid, &height, forcing.ocean_share);
     for h in &mut height {

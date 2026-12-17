@@ -18,6 +18,7 @@ use timeline::{PlanetState, Seed};
 /// about 35 km apart (Porco et al. 2006, doi:10.1126/science.1123013).
 /// Each body's mean is drawn from [`MIN_GAP_KM`] to [`MAX_GAP_KM`]
 /// around it.
+#[cfg(test)]
 pub(super) const FRACTURE_SPACING_KM: f64 = 35.0;
 
 /// Most fractures stored, a branch included: a region that would hold
@@ -133,6 +134,7 @@ impl Fracture {
     /// ends, positive towards the strike). `None` when the projection falls
     /// beyond the ends, when `|across_km|` is over [`FRACTURE_SPACING_KM`]
     /// or when the fracture has no length.
+    #[cfg(test)]
     pub(super) fn offset_km(&self, p: [f64; 3], radius_km: f64) -> Option<(f64, f64)> {
         self.frame(radius_km)?.offset_km(p)
     }
@@ -170,6 +172,7 @@ pub(super) struct FractureFrame {
 
 impl FractureFrame {
     /// Same as [`Fracture::offset_km`].
+    #[cfg(test)]
     pub(super) fn offset_km(&self, p: [f64; 3]) -> Option<(f64, f64)> {
         self.offset_within_km(p, FRACTURE_SPACING_KM)
     }

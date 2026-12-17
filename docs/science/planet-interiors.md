@@ -1594,7 +1594,10 @@ every body's, stays at Earth's (study 76). What a chondritic rock holds,
 which legacy's 0.9 to 1.1 times the Earth's meant, is left to a study
 (#1354).
 
-**Geysers.** Not ported yet (PR 2 of #537). The earlier model: a shell
+**Geysers.** The system crate decides whether a body vents and over
+what cap (`IceShell::vent_cap`); the world engine lays the fractures
+out and cuts them (world engine 26, #537; the albedo shift, the detail
+tiles and the epochs of the paragraphs below are not ported). A shell
 over an ocean cracks through where it is thin enough: Rudolph & Manga
 (2009) model cracks opened by 1 to 3 MPa of tension against the weight
 of the ice that closes them, and find that they cross Europa's shell only
@@ -1971,6 +1974,14 @@ archetypes):
   (5 %) and the water at its surface that does (0.01 oceans), the
   hydrocarbon world's land share (Titan's 99 %), the erosion of methane
   (half of water's).
+
+The rewrite's world engine reads the vent cap of the ice shell
+(`IceShell::vent_cap`) and, in the relief, cuts the geysers' fractures as
+stripes into the height (metres) before the craters, drawn at the
+legacy profile (500 m deep, 2 km wide, 100 m ridges, floored at 1.5 grid
+cells with the cross-section area kept), and keeps no crater centred in
+the young cap round their pole. The stripes' albedo shift is not ported
+(the world has no albedo field, #560).
 
 ### Where it departs from the science
 

@@ -374,3 +374,19 @@ fn the_cap_shrinks_only_a_wider_relief() {
     cap_relief(&mut height, 4.0);
     assert_eq!(height, vec![-1500.0, 0.0, 2500.0]);
 }
+
+#[test]
+fn no_crater_centred_in_the_young_cap() {
+    use super::super::geysers::unit_at;
+    let young = YoungTerrain {
+        pole: unit_at(-90.0, 0.0),
+        cap_rad: 35.0_f64.to_radians(),
+    };
+    let all = field(&moon(4.0), Seed::new(7), 20.0);
+    let inside = all.iter().filter(|c| young.covers(c.centre)).count();
+    assert!(inside > 0, "the cap holds no crater to remove");
+    let kept = outside_young(field(&moon(4.0), Seed::new(7), 20.0), Some(&young));
+    assert!(kept.iter().all(|c| !young.covers(c.centre)));
+    assert_eq!(kept.len(), all.len() - inside);
+    assert_eq!(outside_young(all.clone(), None).len(), all.len());
+}
