@@ -4,19 +4,17 @@
 //! every planet of every system, deduplicated (one seed draws the same
 //! planets round several asked archetypes).
 //!
-//! Tier 3: about 2 400 systems, some 2 h of CPU in a release build, on
-//! three threads.
+//! Tier 3: about 2 400 systems, each drawn with its planets modelled but
+//! not its moons nor its timelines (#1387): about 2 920 s on an Apple M1
+//! Pro in a release build, against 5 274 s through the whole engine.
 
 use std::collections::BTreeSet;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
-use system::planet::Chain;
-use system::{
-    ArchetypeId, Generated, INPUTS_SCHEMA, Inputs, Request, SystemError, SystemRequest,
-    generate_with,
-};
-use timeline::{BodyState, Code, Seed};
+use system::planet::{Chain, model};
+use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemError, SystemRequest, draw_with};
+use timeline::{Code, Seed, Trace};
 
 /// Definition: the archetypes the census of study 75 asks for, one per
 /// system.
@@ -66,7 +64,9 @@ const VALLEY_SLOPE: (f64, f64) = (-0.25, -0.03);
 const VALLEY_CENTRE: (f64, f64) = (1.60, 1.95);
 
 /// Definition: the census's worker threads, few enough to leave the
-/// shared machine and the oracle's timed draws their cores.
+/// shared machine and the oracle's timed draws some of their cores. Each
+/// draw's radiation still runs on rayon's global pool (`science`), so the
+/// census uses more than [`WORKERS`] cores at times (#1387).
 const WORKERS: usize = 3;
 
 /// One planet of the census.
@@ -79,7 +79,9 @@ struct Row {
 }
 
 /// The planets of one system, or `None` when the draw finds no room for
-/// the asked archetype (super-earth 26, for one).
+/// the asked archetype (super-earth 26, for one). Draws the system and
+/// models its planets only, as [`system::generate_with`] does before the moons:
+/// the census reads no moon and no timeline (#1387).
 fn census_of(archetype: &'static str, seed: u64) -> Option<Vec<Row>> {
     let inputs = Inputs {
         schema: INPUTS_SCHEMA,
@@ -91,10 +93,9 @@ fn census_of(archetype: &'static str, seed: u64) -> Option<Vec<Row>> {
             archetypes: [(ArchetypeId(Code::of(archetype)), 1)].into(),
         }),
     };
-    let Generated {
-        drawn, timelines, ..
-    } = match generate_with(&inputs, Chain) {
-        Ok(generated) => generated,
+    let mut trace = Trace::new();
+    let drawn = match draw_with(&inputs, &mut trace, Chain) {
+        Ok(drawn) => drawn,
         Err(SystemError::NoRoom { .. }) => return None,
         Err(error) => panic!("{archetype} {seed}: {error:?}"),
     };
@@ -103,24 +104,22 @@ fn census_of(archetype: &'static str, seed: u64) -> Option<Vec<Row>> {
     let rows = drawn
         .placements
         .iter()
-        .zip(&timelines[1..])
-        .filter_map(
-            |(placement, timeline)| match timeline.keyframes[0].state() {
-                BodyState::Planet(state) => Some(Row {
-                    key: (
-                        seed,
-                        state.orbit.semi_major_axis.value().0.to_bits(),
-                        placement.trial.mass.value().0.to_bits(),
-                        teff.to_bits(),
-                    ),
-                    asked: placement.trial.archetype.is_some(),
-                    host_mass,
-                    period: state.orbit.period.value().0,
-                    radius: state.bulk.radius.value().0,
-                }),
-                _ => None,
-            },
-        )
+        .map(|placement| {
+            let state = model(placement, &mut trace)
+                .unwrap_or_else(|error| panic!("{archetype} {seed}: {error:?}"));
+            Row {
+                key: (
+                    seed,
+                    state.orbit.semi_major_axis.value().0.to_bits(),
+                    placement.trial.mass.value().0.to_bits(),
+                    teff.to_bits(),
+                ),
+                asked: placement.trial.archetype.is_some(),
+                host_mass,
+                period: state.orbit.period.value().0,
+                radius: state.bulk.radius.value().0,
+            }
+        })
         .collect();
     Some(rows)
 }
