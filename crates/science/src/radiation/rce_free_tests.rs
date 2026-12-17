@@ -612,12 +612,23 @@ fn earths_free_surface(
     held: Option<PartialPressures>,
     previous: Option<&UpperProfile>,
 ) -> Result<Root, RceFailure> {
+    earths_grey_surface(first_guess, held, previous, 1.0)
+}
+
+/// [`earths_free_surface`] over a grey ground of `emissivity`.
+fn earths_grey_surface(
+    first_guess: f64,
+    held: Option<PartialPressures>,
+    previous: Option<&UpperProfile>,
+    emissivity: f64,
+) -> Result<Root, RceFailure> {
     let skin = skin_temperature(EARTH_EQUILIBRIUM);
     let heating = earth_heating(&earth_upper_air(EARTH_SURFACE_K), skin);
     solve_rce_free_with(
         |t: Kelvin| held.unwrap_or_else(|| earth_upper_air(t.0)),
         EARTH_OZONE_COLUMN,
         earths_absorbed(),
+        Fraction::new(emissivity).expect("an emissivity"),
         Kelvin(first_guess),
         skin,
         STANDARD_GRAVITY,
@@ -727,5 +738,35 @@ fn a_search_whose_water_follows_the_surface_crosses_its_dew_point() {
     assert!(
         vapour_saturation_bar(surface) < held.h2o,
         "{surface} K, over the dew point"
+    );
+}
+
+#[test]
+fn a_grey_ground_warms_the_surface_less_than_a_bare_grey_body() {
+    // Definitions: a grey ground emits less, so the surface that balances
+    // is warmer; without air it would sit at `(absorbed / ε σ)^¼`, warmer
+    // than a black one by `ε^(−¼)`, and the air's light sent back down,
+    // which the grey ground reflects, makes up part of what it does not
+    // emit, so the surface warms less (Kirchhoff's law, Wiki study 86).
+    let e = crate::surface::N2_ICE_EMISSIVITY;
+    let black = earths_free_surface(EARTH_SURFACE_K, None, None)
+        .expect("Earth's surface balances")
+        .equilibrium
+        .surface
+        .0;
+    let grey = earths_grey_surface(EARTH_SURFACE_K, None, None, e)
+        .expect("Earth's grey surface balances")
+        .equilibrium
+        .surface
+        .0;
+    let bare = black * e.powf(-0.25);
+    println!("Earth: black {black:.3} K, grey (ε {e}) {grey:.3} K, bare grey body {bare:.3} K");
+    assert!(
+        grey > black,
+        "a grey ground warms: {grey} against {black} K"
+    );
+    assert!(
+        grey < bare,
+        "less than a bare grey body: {grey} against {bare} K"
     );
 }
