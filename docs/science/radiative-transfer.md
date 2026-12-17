@@ -960,6 +960,25 @@ not call it yet: the engines are unchanged.
   with that surface's water held, $N$ jumps by 17.5 W/m² (−1.7 to
   +15.8 W/m²) at its dew point, 291.75 K, and the search ends
   `NoSurfaceRoot`; following $T_s$, it balances at 290.81 K.
+- *A grey ground* (#1369, Wiki study 86, the user's decisions of
+  2026-12-17). `solve_rce_free` takes the ground's infrared emissivity
+  $\varepsilon$, held within `LEAST_EMISSIVITY` to 1 as the skin balance
+  holds it, and the sweep sends up from the ground, per stream,
+
+  $$F_\uparrow(0) = \varepsilon B(T_s) + (1 - \varepsilon) F_\downarrow(0),$$
+
+  what it emits and what it reflects of the light the air sends down to
+  it (Kirchhoff's law for an opaque grey surface): RTE+RRTMGP's
+  `lw_solver_noscat_oneangle` (Pincus et al. 2019) and RRTMG_LW's
+  `rtrnmc` (Mlawer et al. 1997; Iacono et al. 2008) write it per g-point,
+  CLM5 for its ground (Lawrence et al. 2018, eq. 2.4.12). The sweep
+  therefore runs down first, then up. The ground's block budget $N$
+  takes it through $n_0 = \varepsilon (B(T_s) - F_\downarrow(0))$. At
+  $\varepsilon = 1$ the fluxes are a black ground's to the bit, so the
+  held equilibrium and the engines do not move. Before it, the column's
+  ground was black: in study 83 PR 2b's census, the 14 settled loops on
+  N₂ frost ($\varepsilon$ 0.80 to 0.90) sat 0 to 3.3 K under the skin
+  climate's, within 0.13 K of the skin climate at $\varepsilon = 1$.
 - *Whether the ground convects*, a definition it returns
   (`ground_convective`): whether the ground's block holds a level of
   air. Since the block reaches the highest level on the adiabat, a
@@ -1169,8 +1188,22 @@ Limitations:
   where temperature and upwelling flux are continuous (Robinson &
   Catling 2012, p. 4 and eqs. 27, 28), would keep the stable layer:
   #1365.
-- The column's ground is black, as `solve_rce`'s: an emissivity under
-  one is not taken (study 83 decision list, left to PR 2).
+- *The ground is grey in every band.* The body's emissivity is a
+  bolometric value (`N2_ICE_EMISSIVITY`, `frost_emissivity`), and the
+  column takes it in every band, as RRTMG and RTE take one value per
+  band when given no more; N₂ ice's emissivity depends on its grain
+  size (Stansberry et al. 1996, source 160: pure β-N₂ 0.85 at 1 cm,
+  0.40 at 1 mm), and no per-band value of the model's frosts is
+  sourced. The Λ diagonal
+  does not count a level's own light reflected by the ground and taken
+  back by the level: it is an approximate operator, the fluxes are
+  exact. In the bins left out the column is clear and nothing comes
+  down to reflect; the tail's scattering part holds no downward flux, so
+  neither the light the air scatters back down nor the cloud's is
+  reflected there, a part only a column that sums every bin reaches
+  (hot ones, not the cold frosts this is for). `solve_rce`, the held
+  surface of the upper profile, keeps a black ground (the user's
+  decision of 2026-12-17, Wiki study 86).
 - *Only the infrared follows the surface.* Within one search the light
   absorbed and the air's heating stay the caller's, set once per pass
   with the albedo, while the skin balance (`system`'s
@@ -4039,6 +4072,24 @@ on system engine 65 (#1229) and 68 (#999).
 155. Kasting group, CLIMA, public as `VirtualPlanetaryLaboratory/atmos` on
      GitHub (`CLIMA/CONVEC/convec.f`): code, not a reviewed text (Wiki
      study 85).
+156. Mlawer, E. J., Taubman, S. J., Brown, P. D., Iacono, M. J., Clough,
+     S. A. 1997, *J. Geophys. Res.* 102, 16663, doi:10.1029/97JD00237.
+157. Iacono, M. J., Delamere, J. S., Mlawer, E. J., Shephard, M. W.,
+     Clough, S. A., Collins, W. D. 2008, *J. Geophys. Res.* 113, D13103,
+     doi:10.1029/2008JD009944. Code: RRTMG_LW,
+     <https://github.com/AER-RC/RRTMG_LW>, `src/rrtmg_lw_rtrnmc.f90`
+     (`rtrnmc`, read 2026-12-17; Wiki study 86).
+158. RTE+RRTMGP (Pincus et al. 2019, source 82),
+     <https://github.com/earth-system-radiation/rte-rrtmgp>,
+     `rte/kernels/mo_rte_solver_kernels.F90` (`lw_solver_noscat_oneangle`,
+     read 2026-12-17; Wiki study 86): code, not a reviewed text.
+159. Lawrence, D. et al. 2018, *Technical Description of version 5.0 of
+     the Community Land Model (CLM)*, NCAR, § 2.4.2, eq. (2.4.12)
+     (read 2026-12-17 on
+     <https://escomp.github.io/CTSM/release-clm5.0/tech_note/Radiative_Fluxes/CLM50_Tech_Note_Radiative_Fluxes.html>;
+     Wiki study 86).
+160. Stansberry, J. A., Pisano, D. J., Yelle, R. V. 1996, *Planet. Space
+     Sci.* 44, 945 (abstract; as `nitrogen-phases.md` reads it).
 
 ## See also
 

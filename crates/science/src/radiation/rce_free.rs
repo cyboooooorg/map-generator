@@ -105,7 +105,8 @@ use super::rce::{
     RceFailure, STEP_CAP_K, TOLERANCE_FLOOR_W_M2, TOLERANCE_SHARE, gains, mix, resolved,
 };
 use super::upper::{RADIATIVE_MARGIN_K, UpperProfile};
-use crate::units::{DobsonUnit, Kelvin, MetrePerSecondSquared, WattPerSquareMetre};
+use crate::balance::LEAST_EMISSIVITY;
+use crate::units::{DobsonUnit, Fraction, Kelvin, MetrePerSecondSquared, WattPerSquareMetre};
 
 #[cfg(test)]
 #[path = "rce_free_tests.rs"]
@@ -477,9 +478,11 @@ pub(crate) struct Root {
 /// surface gravity `gravity`, heated by `heating` (laid onto its layers by
 /// pressure, at each surface temperature tried), whose planet absorbs
 /// `absorbed` in all (the air's heating, the ground's light and any heat
-/// from inside; the ground takes what the air's levels do not): the
-/// search starts at `first_guess`, each of its columns under `previous`
-/// or, without one, under the skin `skin`'s profile at the surface it
+/// from inside; the ground takes what the air's levels do not), over a
+/// grey ground of infrared `emissivity` (held within
+/// [`LEAST_EMISSIVITY`] to 1, as the skin balance holds it) that sends up
+/// `ε B + (1 − ε) F↓` (Wiki study 86): the search starts at
+/// `first_guess`, each of its columns under `previous` or, without one, under the skin `skin`'s profile at the surface it
 /// tries, as [`super::rce::solve_rce`] starts. `Err(NoAir)` without air,
 /// `Err(NotConverged)` when a held solve runs out of steps,
 /// `Err(NoSurfaceRoot)` when the search does not balance the ground's
@@ -499,6 +502,7 @@ pub fn solve_rce_free(
     gases: impl Fn(Kelvin) -> PartialPressures,
     ozone: DobsonUnit,
     absorbed: WattPerSquareMetre,
+    emissivity: Fraction,
     first_guess: Kelvin,
     skin: Kelvin,
     gravity: MetrePerSecondSquared,
@@ -509,6 +513,7 @@ pub fn solve_rce_free(
         gases,
         ozone,
         absorbed,
+        emissivity,
         first_guess,
         skin,
         gravity,
@@ -530,6 +535,7 @@ pub(crate) fn solve_rce_free_with(
     gases: impl Fn(Kelvin) -> PartialPressures,
     ozone: DobsonUnit,
     absorbed: WattPerSquareMetre,
+    emissivity: Fraction,
     first_guess: Kelvin,
     skin: Kelvin,
     gravity: MetrePerSecondSquared,
@@ -538,13 +544,14 @@ pub(crate) fn solve_rce_free_with(
     profile: Profile,
     max_iterations: usize,
 ) -> Result<Root, RceFailure> {
+    let emissivity = emissivity.get().clamp(LEAST_EMISSIVITY, 1.0);
     free(
         absorbed.0,
         first_guess.0,
         previous,
         max_iterations,
         |surface_k, start| {
-            let e = Equilibrium::start(
+            let mut e = Equilibrium::start(
                 &gases(Kelvin(surface_k)),
                 ozone,
                 Kelvin(surface_k),
@@ -554,6 +561,7 @@ pub(crate) fn solve_rce_free_with(
                 start,
                 profile,
             )?;
+            e.sweep.set_emissivity(emissivity);
             Ok(Held {
                 radiator: e.sweep,
                 work: SweepWork::new(),
