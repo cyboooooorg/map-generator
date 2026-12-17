@@ -101,12 +101,12 @@ alloy (PREM, 364 GPa) is used to 7.85 TPa: converged, not validated.
 `science::heat`: `radiogenic`, `secular` and `tidal` power, and
 `k2_over_q(TidalKind)` (rocky, icy, enveloped; the system engine picks the
 kind). Radiogenic power comes from the U and Th of a body, scaled by its
-abundance, its K held at Earth's (study 76), and Dye 2012's half-lives and
-heats (K-40's half-life is DDEP 2025's, shared with the argon,
-`potassium_40_decayed`; potassium's heat per kilogram derives from DDEP's
-decay data); secular cooling scales Earth's 26.4 TW by the silicate mass;
-tidal heat is Peale, Cassen and Reynolds (1979). The `Calibration:` constants
-(U, Th, cooling time and exponent, k2/Q) and what was searched: [The heat inside](../../docs/science/planet-interiors.md#the-heat-inside).
+abundance, its K held at Earth's (study 76), and Dye 2012's half-lives and heats
+(K-40's half-life, shared with the argon's `potassium_40_decayed`, and heat per
+kilogram from DDEP 2025's decay data); secular cooling scales Earth's 26.4 TW by
+the silicate mass; tidal heat is Peale, Cassen and Reynolds (1979).
+The `Calibration:` constants and what was searched: [The heat inside](../../docs/science/planet-interiors.md#the-heat-inside).
+`science::ice`, the laws of an icy shell: [ice shell](../../docs/science/planet-interiors.md#the-ice-shell-and-the-ocean-beneath).
 
 ## Stars, light and orbits
 

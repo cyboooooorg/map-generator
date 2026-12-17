@@ -32,10 +32,15 @@ pub use interior::{
 pub use keyframe::{BodyState, EngineVersion, Keyframe, Timeline, WorldEngine};
 pub use planet::{
     Atmosphere, Biosphere, Bulk, ClimateState, Composition, Core, CoreState, Gas, GlobalClimate,
-    Heat, IceEdge, Impacts, LiquidKind, Orbit, PRECIPITATION_MARGIN, PlanetClass, PlanetState,
-    Renewal, SEASON_STEPS, SeasonalProfile, Spin, SpinState, Surface, SurfaceLiquid, TargetOutcome,
-    TectonicRegime, Terrain, TerrainUnit, Water, ZONAL_BANDS, ZonalClimate, ZonalWater,
+    Heat, IceEdge, IceShell, Impacts, LiquidKind, Orbit, PRECIPITATION_MARGIN, PlanetClass,
+    PlanetState, Renewal, SEASON_STEPS, SeasonalProfile, Spin, SpinState, Surface, SurfaceLiquid,
+    TargetOutcome, TectonicRegime, Terrain, TerrainUnit, Water, ZONAL_BANDS, ZonalClimate,
+    ZonalWater,
 };
 pub use seed::{Seed, fnv1a64};
 pub use sources::{BandLight, StellarSource, StellarSources};
 pub use star::{StarPhase, StarState};
+
+#[cfg(test)]
+#[path = "planet_tests.rs"]
+mod planet_tests;

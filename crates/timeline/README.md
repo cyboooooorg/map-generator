@@ -95,6 +95,10 @@ the kind of the central object.
   liquid or frozen;
   `Water::can_be_liquid`, whether liquid water can stand at the surface
   (the pressure at or above water's triple point).
+- `IceShell` (`Surface::ice_shell`, optional, absent from the serialised
+  form when `None`; C-IS1 of #537): the ice shell of a frozen body over
+  its water layer, its mean and polar thickness, its stagnant lid, the
+  ocean beneath, whether it convects and its base temperature.
 - `InteriorProfile`: layers with their stored mass, and radial samples.
   A `Layer` has an outer radius, a mass, a `Material` and a
   `MatterState`; a star's zone adds its `Transport`, and a layer cut from
@@ -104,7 +108,10 @@ the kind of the central object.
   `liquid-water`, `ice-ih`, `ice-iii`, `ice-v`, `ice-vi`, `ice-vii`), so
   that two adjacent layers of one material and state tell apart.
   `phase` is optional: `None` for an envelope, steam, a giant's core or
-  a star's zone.
+  a star's zone. Under an `IceShell` the water layers are cut (C-IS2 of
+  #537): ice Ih, then ice III, down to the shell's base, the liquid
+  ocean down to its floor, the equation of state's ices below; each
+  piece keeps its density, so mass and outer radius stay.
 - `Keyframe`: a date, a `BodyState` and the cause graph of its fields.
 - `Timeline`: the keyframes of one body, with its seed, the
   `EngineVersion` of the system engine that made it and the present date.

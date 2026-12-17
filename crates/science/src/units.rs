@@ -103,6 +103,8 @@ unit!(/// Acceleration, metre per second squared.
     MetrePerSecondSquared, "m/s2");
 unit!(/// Density, kilogram per cubic metre.
     KilogramPerCubicMetre, "kg/m3");
+unit!(/// Dynamic viscosity, pascal second.
+    PascalSecond, "Pa.s");
 unit!(/// Plane angle, radian.
     Radian, "rad");
 unit!(/// Magnetic flux density, tesla.
