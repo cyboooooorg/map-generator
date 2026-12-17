@@ -1375,7 +1375,7 @@ calibration (#535), Enceladus's thickness (#536) and Titan's interior
 rewrite's are said (see "In the rewrite" at the end of this section).
 
 A body with a water layer whose surface is frozen (no liquid water on it,
-a mean surface temperature under 273 K) carries its internal heat out
+a mean surface temperature under 0 °C) carries its internal heat out
 through an ice shell. The conductivity of ice rises as it gets colder,
 $k = 651/T$ W m⁻¹ K⁻¹ (Petrenko & Whitworth 1999; Klinger 1980 gives
 $567/T$), so Fourier's law integrates to a shell of plane thickness
@@ -1411,7 +1411,7 @@ pressure is the ice III, ice V and liquid triple point of the IAPWS
 melting curves (Wagner et al. 2011): deeper, water near its melting point
 freezes into ice V. The pressure integrates $\rho\,g(r)$ from the surface,
 with ice Ih at 917 kg/m³ in the shell (Feistel & Wagner 2006) and water at
-1000 kg/m³ below it (rounded; a calibration), and $g(r) = G M(<r) / r^2$
+1000 kg/m³ below it (IAPWS-95 near 0 °C), and $g(r) = G M(<r) / r^2$
 from the model's layers. When the shell would be thicker than the water
 layer, the whole layer is ice; when its base already lies beyond
 350.1 MPa, the water below it is high-pressure ice. Either way there is
@@ -1467,8 +1467,9 @@ $$
 
 from 273 K for pure water through about 259 K at 10 % to about 175 K at
 the eutectic, a third of ammonia (176 K measured), below which no liquid
-is left. The ice carries 1 % of ammonia when the moon kept its
-hypervolatiles, none when a warm disk stripped them. Ice excludes the
+is left. The ice carries the ammonia of the body's drawn volatiles:
+0.7 % of its mass (`ICE_NH3`) times $10^s$, $s$ the body's ammonia
+scatter in dex; no disk strips it. Ice excludes the
 ammonia as it freezes, so all the water layer's ammonia is in the ocean
 left (Grasset & Sotin 1996): a thicker shell leaves a smaller, richer
 ocean, whose colder liquidus thins the shell. The ammonia lowers the
@@ -1528,7 +1529,9 @@ base and at the ocean's floor: ice Ih from the surface, ice III below the
 pressure of the ice Ih, ice III and liquid triple point (208.566 MPa),
 then the liquid ocean. The masses follow the volumes, they are not
 integrated again with liquid water's density, so the profile is not
-self-consistent (a departure, #534). A shell that fills its water layer
+self-consistent (a departure, #534). Below the ocean's floor the
+equation of state's shells stay, a liquid one relabelled the ice of
+the melting curve at its pressure. A shell that fills its water layer
 publishes no ocean and no liquid layer. Measured on the asked moons at
 system engine 82, one seed: Europa 22.2 km of shell over 137 km of
 ocean, Titan 246 km, Ganymede 236 km, Callisto 281 km, and Enceladus
@@ -2157,16 +2160,13 @@ measurement; this is what was searched and not found.
 
 - **300 MPa for an unconsolidated core.** It separates Enceladus (centre
   35 to 108 MPa) from Europa, Ganymede, Titan and Callisto (6 to 13 GPa).
-  No published pore-closure pressure was found: Choblet et al. 2017,
-  Roberts 2015 and Rovira-Navarro et al. 2022 give none, and Kisvárdai et
-  al. 2023 (entry 173) use 40 MPa and 16 % porosity at Enceladus's centre.
+  No published pore-closure pressure was found: Choblet et al. 2017 and
+  Roberts 2015 give none, and Kisvárdai et al. 2023 (entry 172) use
+  40 MPa and 16 % porosity at Enceladus's centre.
 - **Plume share 0.14 and cap 16°.** Calibrated on Enceladus, on Čadek et
   al. 2016: 18 to 22 km mean, under 5 km at the south pole (abstract).
 - **Grain size 30 mm.** Within Barr & McKinnon 2007's 30 to 80 mm; #535
   chooses it again.
-- **Ocean density 1000 kg/m³.** Liquid water near 0 °C (999.84 kg/m³,
-  IAPWS-95), rounded; a test checks it against the repository's own law
-  within 0.1 %.
 - **Pending a source check (#537).** The ammonia liquidus coefficients
   and their constant term (Leliwa-Kopystyński et al. 2002), the
   convective coefficient 0.53 (Solomatov & Moresi 2000) and the
@@ -2231,7 +2231,14 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
   1000 kg/m³, liquid water near 0 °C, where Čadek et al. 2016 take at
   least 1030 kg/m³ for Enceladus's ocean. The published water layers are
   cut into ice Ih, ice III and an ocean by volume: their masses are not
-  integrated again (#534).
+  integrated again (#534). Below the ocean's floor, a liquid shell of
+  a water world on the isotherm (liquid down to ice VI) is relabelled
+  the ice of the melting curve at the pressure of its middle (ice V or
+  VI), its mass and radii kept.
+- **No shell below the ocean's floor.** The earlier model stopped only a
+  convecting shell at the depth of 350.1 MPa; a conducting one could go
+  deeper and overwrite ice V and VI with ice III. The rewrite stops every
+  shell there, which leaves no ocean.
 - **The ice shell** leaves out salts in the melting point (only
   ammonia and pressure lower it, their lowerings added). Its surface
   temperature is the body's mean, without the colder poles that would

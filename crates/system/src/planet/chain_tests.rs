@@ -8,7 +8,9 @@
 use super::bare::{Ground, formed};
 use super::chain::{Chained, Spun, can_be_liquid, chain_with, state_of, water_runs};
 use super::draws::{Drawn, draw};
+use super::enveloped::Body;
 use super::ice_shell::frozen;
+use super::interior::Water;
 use super::tests::{HOT_ORBIT_AU, VENUS, jupiter_at, neptune_at, reference_trial, trial};
 use super::{Chain, KeptChain, class_of, class_read, classified, group_of, model};
 use crate::Classify;
@@ -27,7 +29,7 @@ use science::units::{
     AstronomicalUnit, Bar, Day, Degree, Dex, EarthMass, Fraction, Gyr, SolarMass,
 };
 use timeline::{
-    Biosphere, ClimateState, Code, ContractError, Designation, Orbit, Origin, PlanetClass,
+    Biosphere, ClimateState, Code, ContractError, Designation, Layer, Orbit, Origin, PlanetClass,
     PlanetState, Provenance, Renewal, Seed, Spin, SpinState, SystemNumber, TargetOutcome, Trace,
 };
 
@@ -1288,8 +1290,17 @@ const ENCELADUS_LIKE: AskedMoon = AskedMoon {
 /// trial's Sun at its planet's distance, from [`COLD_SEED`].
 fn asked_moon_state(moon: &AskedMoon) -> PlanetState {
     let mut trace = Trace::new();
+    let (placement, chained) = asked_moon_chain(moon, &mut trace);
+    let state = state_of(&placement, chained, &mut trace).unwrap();
+    state.validate().unwrap();
+    state
+}
+
+/// The placement and the chain of the asked `moon`, as
+/// [`asked_moon_state`] publishes them.
+fn asked_moon_chain(moon: &AskedMoon, trace: &mut Trace) -> (Placement, Chained) {
     let (au, host) = moon.host;
-    let t = sun_trial(&mut trace, COLD_SEED, moon.mass, au, 0.0);
+    let t = sun_trial(trace, COLD_SEED, moon.mass, au, 0.0);
     let (km, e) = moon.orbit;
     let axis = AstronomicalUnit(km * 1e3 / science::constants::ASTRONOMICAL_UNIT.0);
     let host_mass = trace
@@ -1345,17 +1356,14 @@ fn asked_moon_state(moon: &AskedMoon) -> PlanetState {
         ice_line,
         ..t
     };
-    let chained = super::chain::chain(&trial, Spun::Trial, &mut trace).unwrap();
+    let chained = super::chain::chain(&trial, Spun::Trial, trace).unwrap();
     let outcome = TrialOutcome {
         class: *chained.class.value(),
         radius: *chained.living.settled.bare.body.bulk().radius.value(),
         mean_density: *chained.living.settled.bare.body.bulk().mean_density.value(),
         formation: chained.living.settled.bare.formation,
     };
-    let placement = placed(&trial, &outcome, &mut trace);
-    let state = state_of(&placement, chained, &mut trace).unwrap();
-    state.validate().unwrap();
-    state
+    (placed(&trial, &outcome, trace), chained)
 }
 
 /// The ice shell `state` publishes, if any.
@@ -1411,6 +1419,55 @@ fn only_a_frozen_water_body_has_a_shell() {
     assert!(asked_shell(&EUROPA_LIKE).ocean.0 > 0.0);
 }
 
+/// Review Focus 3 through `state_of`: a Europa's condensed water layer
+/// under a surface at 0 °C, or under liquid water, publishes no shell,
+/// and its layers as the interior builds them.
+#[test]
+fn a_thawed_water_layer_has_no_shell_and_keeps_its_layers() {
+    let mut trace = Trace::new();
+    let (placement, chained) = asked_moon_chain(&EUROPA_LIKE, &mut trace);
+    let Body::Rocky(interior) = &chained.living.settled.bare.body else {
+        panic!("a Europa is rocky");
+    };
+    assert!(matches!(interior.water, Water::Layer { .. }));
+    let expected: Vec<Layer> = chained
+        .living
+        .settled
+        .bare
+        .body
+        .layers()
+        .into_iter()
+        .map(Layer::from)
+        .collect();
+    let zero = trace
+        .leaf(
+            Code::of("test.surface"),
+            science::units::Kelvin(science::constants::ZERO_CELSIUS),
+            Provenance::Input,
+        )
+        .unwrap();
+    let wet = trace
+        .leaf(
+            Code::of("test.liquid"),
+            timeline::LiquidKind::Water,
+            Provenance::Input,
+        )
+        .unwrap();
+    for thaw in ["0 °C", "liquid water"] {
+        let mut c = chained.clone();
+        let climate = c.living.settled.climate.as_mut().unwrap();
+        if thaw == "0 °C" {
+            climate.global.surface_temperature = zero;
+        } else {
+            climate.liquid = Some(wet);
+        }
+        let state = state_of(&placement, c, &mut trace).unwrap();
+        assert!(state.surface.is_some(), "{thaw}");
+        assert_eq!(shell_of(&state), None, "{thaw}");
+        assert_eq!(state.interior.layers, expected, "{thaw}");
+    }
+}
+
 /// Europa: an ocean under 10 to 20 km of ice (Hussmann et al. 2006, as
 /// legacy's `a_europa_shell_is_ten_to_twenty_kilometres` reads them),
 /// legacy's asked Europa 16 km over a 101 km ocean; its ocean within
@@ -1451,11 +1508,23 @@ fn an_asked_enceladus_keeps_an_ocean_thinner_at_the_poles() {
 /// `enceladus_shell_and_ocean` band of 15 to 60 km and under 14 km at
 /// the poles).
 #[test]
-#[ignore = "#536, #1371: Enceladus's shell is about twice as thick as Čadek et al. 2016's 18 to 22 km"]
+#[ignore = "#536: Enceladus's shell is about twice as thick as Čadek et al. 2016's 18 to 22 km"]
 fn an_asked_enceladus_shell_is_eighteen_to_twenty_two_kilometres() {
     let s = asked_shell(&ENCELADUS_LIKE);
     assert!((18e3..22e3).contains(&s.thickness.0), "{s:?}");
     assert!(s.polar_thickness.0 < 5e3, "{s:?}");
+}
+
+/// Enceladus: legacy's band (`legacy-final:crates/mapgen/src/system.rs`,
+/// `enceladus_shell_and_ocean`), 15 to 60 km of ice, under 14 km at the
+/// poles, over an ocean.
+#[test]
+#[ignore = "#1371: the asked Enceladus freezes through (83 km of ice, no ocean) under 2.8 GW"]
+fn an_asked_enceladus_shell_is_in_legacy_band() {
+    let s = asked_shell(&ENCELADUS_LIKE);
+    assert!((15e3..60e3).contains(&s.thickness.0), "{s:?}");
+    assert!(s.polar_thickness.0 < 14e3, "{s:?}");
+    assert!(s.ocean.0 > 0.0, "{s:?}");
 }
 
 /// Titan: an ocean under less ice than legacy's 230 km water layer

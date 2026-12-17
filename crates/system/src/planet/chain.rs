@@ -592,19 +592,25 @@ fn published_shell(
         return Ok(None);
     };
     let heat = &bare.heat;
+    let mut from = vec![
+        surface.node(),
+        heat.radiogenic.node(),
+        heat.tidal.node(),
+        heat.secular.node(),
+        interior.central_pressure.node(),
+        interior.bulk.surface_gravity.node(),
+        mass.node(),
+        scatter.node(),
+    ];
+    from.extend(climate.liquid.map(|l| l.node()));
+    // The solver reads the radii and masses of the shells (`water_layer`).
+    for s in &interior.shells {
+        from.extend([s.outer_radius.node(), s.mass.node()]);
+    }
     Ok(Some(trace.record(
         Code::of(codes::SURFACE_ICE_SHELL),
         shell,
-        &[
-            surface.node(),
-            heat.radiogenic.node(),
-            heat.tidal.node(),
-            heat.secular.node(),
-            interior.central_pressure.node(),
-            interior.bulk.surface_gravity.node(),
-            mass.node(),
-            scatter.node(),
-        ],
+        &from,
     )?))
 }
 

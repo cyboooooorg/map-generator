@@ -157,55 +157,51 @@ surface, `Water::can_be_liquid` (`planet.water.can-be-liquid`, caused by
 the surface pressure): the boiling point exists, at or above water's
 triple point (#1011). The world lays no soil and no salt without it.
 
-Since engine 11, over air and a water sea (`water_runs`: a pressure above
-0 and an ocean share above 0, a frozen sea included, below the triple
-point too, where the cycle stands for sublimation and deposition), `zonal_of` also
-solves the zonal water cycle (`science::energy_balance::moisture`): the
-Hadley edge and the evaporation and P - E by band and month, published as
-`ZonalClimate::water` (`None` when no band in any month can hold water,
-`e_s >= p_s` everywhere) and recorded as
-`planet.surface.zonal.water{,.hadley-edge,.hadley-edge.clamped,
+Since engine 11, over air and a water sea (`water_runs`: a pressure above 0 and
+an ocean share above 0, a frozen sea included, below the triple point too, where
+the cycle stands for sublimation and deposition), `zonal_of` also solves the
+zonal water cycle (`science::energy_balance::moisture`): the Hadley edge and the
+evaporation and P - E by band and month, published as `ZonalClimate::water`
+(`None` when no band in any month can hold water, `e_s >= p_s` everywhere) and
+recorded as `planet.surface.zonal.water{,.hadley-edge,.hadley-edge.clamped,
 .hadley-edge.capped,.flux-equator,.surface-light,.efficiency,.available,
-.capped,.clamped}`: one `.hadley-edge.clamped` node per input the
-Hadley law clamped, `.hadley-edge.capped` when the pole capped it, and on
-every cycle `.capped` (whether the evaporation cap scaled E) and
-`.clamped` (the number of band-months raised to P = 0). Since engine 19
-every cycle also has `.water.bounded` (the number of band-steps where the
-ocean's divergence took all of `A`, bounded at 0), a cause of
-`.available`. Since engine 22 it also has `.water.limited` (the number of
-band-steps where the bulk formula bounded E below the Penman share), a cause
-of `.capped`, `.clamped` and the water node.
-The flux equator's node holds the
-annual mean latitude, the trace having no list value.
+.capped,.clamped}`: one `.hadley-edge.clamped` node per input the Hadley law
+clamped, `.hadley-edge.capped` when the pole capped it, and on every cycle
+`.capped` (whether the evaporation cap scaled E) and `.clamped` (the number of
+band-months raised to P = 0). Since engine 19 every cycle also has
+`.water.bounded` (the number of band-steps where the ocean's divergence took all
+of `A`, bounded at 0), a cause of `.available`. Since engine 22 it also has
+`.water.limited` (the number of band-steps where the bulk formula bounded E
+below the Penman share), a cause of `.capped`, `.clamped` and the water node.
+The flux equator's node holds the annual mean latitude, the trace having no list
+value.
 
-Since engine 21 `state_of` publishes the surface's terrain
-(`terrain`, `Surface::terrain`): one unit over the whole surface (two
-on an icy moon of a Laplace chain, a tidal episode and an ice lid, the
-larger share first, #965), what last renewed each and its age, recorded as
-`planet.terrain.{renewal,age,share}`. A liquid cycle under a stagnant lid
-(air of 0.01 bar or more over water, hydrocarbons or nitrogen) ages it by
-Titan's law; then an ice crust, whatever the silicate regime (since
-engine 39, #560), keeps 0.80 to 0.95 of the planet's age
-(`STAGNANT_AGE_SHARE`) shortened by the ice lid's share of its internal
-heat flux; otherwise the regime does: plates at the ocean floor's mean
-64.2 Myr, episodic within Venus's 0.3 to 0.8 Ga, a heat pipe within Io's
-0 to 1 Myr, and a stagnant lid at 0.80 to 0.95 of the planet's age. With
-5 % of water or more, a layer of water and ice tens to hundreds of km
-deep covers the silicates, so their plates do not reach the surface; a
-mobile ice shell (Europa) renews it through its heat flux, which the ice
-lid's share already reads. The crust is ice by the ice world's own test
-(`classify::ice_crust`: at least 5 % water and ices, surface water
-of at least 3 km of global equivalent layer,
-`classify::ICY_MIN_WATER` and `ICE_CRUST_MIN_LAYER`,
-no liquid water at the surface and the surface under water's
-melting point; since engine 30, #1006, and for the class too since
-engine 35, #1015). Since engine 26 every age but the
-plates' is drawn within its range from the body's `planet/terrain` sub-seed
-(`planet.terrain.draw`, #982); a liquid cycle's share slides from the
-stagnant lid's range at 0.01 bar to Titan's 0.2 to 1 at 0.1 bar
-(`science::surface_age`, [impact craters](../../docs/science/impact-craters.md#where-it-departs-from-the-science)).
-The volatile ice of legacy's units is not ported yet: it needs the
-climate's frost cover published.
+Since engine 21 `state_of` publishes the surface's terrain (`terrain`,
+`Surface::terrain`): one unit over the whole surface (two on an icy moon of a
+Laplace chain, a tidal episode and an ice lid, the larger share first, #965),
+what last renewed each and its age, recorded as
+`planet.terrain.{renewal,age,share}`. A liquid cycle under a stagnant lid (air
+of 0.01 bar or more over water, hydrocarbons or nitrogen) ages it by Titan's
+law; then an ice crust, whatever the silicate regime (since engine 39, #560),
+keeps 0.80 to 0.95 of the planet's age (`STAGNANT_AGE_SHARE`) shortened by the
+ice lid's share of its internal heat flux; otherwise the regime does: plates at
+the ocean floor's mean 64.2 Myr, episodic within Venus's 0.3 to 0.8 Ga, a heat
+pipe within Io's 0 to 1 Myr, and a stagnant lid at 0.80 to 0.95 of the planet's
+age. With 5 % of water or more, a layer of water and ice tens to hundreds of km
+deep covers the silicates, so their plates do not reach the surface; a mobile
+ice shell (Europa) renews it through its heat flux, which the ice lid's share
+already reads. The crust is ice by the ice world's own test
+(`classify::ice_crust`: at least 5 % water and ices, surface water of at least
+3 km of global equivalent layer, `classify::ICY_MIN_WATER` and
+`ICE_CRUST_MIN_LAYER`, no liquid water at the surface and the surface under
+water's melting point; since engine 30, #1006, and for the class too since
+engine 35, #1015). Since engine 26 every age but the plates' is drawn within its
+range from the body's `planet/terrain` sub-seed (`planet.terrain.draw`, #982); a
+liquid cycle's share slides from the stagnant lid's range at 0.01 bar to Titan's
+0.2 to 1 at 0.1 bar (`science::surface_age`,
+[impact craters](../../docs/science/impact-craters.md#where-it-departs-from-the-science)).
+The volatile ice of legacy's units is not ported yet: it needs the climate's
+frost cover published.
 
 Since engine 24 `state_of` publishes the surface's impacts (`impacts`,
 `Surface::impacts`): the impact flux per unit area and the crater size of the
@@ -216,6 +212,10 @@ The impactors are the Solar System's (the system's belts and their impact
 factor come with T8) and their belt sits at the star's ice line; a moon takes
 its planet's heliocentric rates, without the giant's focusing
 ([impact craters](../../docs/science/impact-craters.md#where-it-departs-from-the-science)).
+
+Since engine 82 `state_of` publishes the surface's ice shell (`ice_shell`,
+`Surface::ice_shell`, #537) and cuts the water layers under it (C-IS2,
+[interiors](../../docs/science/planet-interiors.md#the-ice-shell-and-the-ocean-beneath)).
 
 `SystemError` (`error.rs`) is the error type of the engine, `non_exhaustive`;
 it wraps `ContractError` and the host errors of `science::stellar`.

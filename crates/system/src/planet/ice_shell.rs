@@ -13,8 +13,9 @@
 use std::f64::consts::PI;
 
 use super::codes;
-use super::interior::{Interior, Water};
+use super::interior::{Interior, Water, layer_phase};
 use science::constants::{GRAVITATIONAL_CONSTANT, ZERO_CELSIUS};
+use science::eos::water_on_melting_curve;
 use science::ice::{
     NH3_EUTECTIC, base_temperature, conductive_shell, convective_flux, convects, ice_density,
     lid_base_temperature, tidal_pattern,
@@ -32,9 +33,8 @@ use timeline::{
 /// unconsolidated, porous core, 300 MPa. It separates Enceladus (centre
 /// 35 to 108 MPa) from Europa, Ganymede, Titan and Callisto (6 to
 /// 13 GPa); no published pore-closure pressure was found (Choblet et al.
-/// 2017; Roberts 2015; Rovira-Navarro et al. 2022; Kisvárdai et al. 2023,
-/// arXiv:2308.06006, uses 40 MPa and 16 % porosity at Enceladus's
-/// centre).
+/// 2017; Roberts 2015; Kisvárdai et al. 2023, arXiv:2308.06006, uses
+/// 40 MPa and 16 % porosity at Enceladus's centre).
 pub(super) const UNCONSOLIDATED_CORE_PA: Pascal = Pascal(300e6);
 
 /// Calibration: the share of the tidal heat of an unconsolidated core
@@ -68,13 +68,14 @@ pub(super) const OCEAN_DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(10
 /// freeze their oceans, which both moons keep.
 pub(super) const GRAIN_SIZE_M: Metre = Metre(0.03);
 
-/// Calibration: the latitude bands, from the equator to a pole at equal
-/// area, over which the mean shell is averaged, 32 (legacy's): fine
-/// enough for the smooth tidal pattern.
+/// Definition: a numerical resolution, the latitude bands, from the
+/// equator to a pole at equal area, over which the mean shell is
+/// averaged, 32 (legacy's): fine enough for the smooth tidal pattern.
 const BANDS: usize = 32;
 
-/// Calibration: the depth step of the hydrostatic integrations of the
-/// water layer, 100 m (legacy's): small against any shell or ocean.
+/// Definition: a numerical resolution, the depth step of the hydrostatic
+/// integrations of the water layer, 100 m (legacy's): small against any
+/// shell or ocean.
 const DEPTH_STEP_M: f64 = 100.0;
 
 /// How the tidal heat reaches an ice shell over an ocean, by latitude.
@@ -317,8 +318,8 @@ pub(crate) fn frozen(surface: Kelvin, liquid: Option<LiquidKind>) -> bool {
 ///
 /// The ocean reaches down to the floor of the water layer or to the
 /// depth at which the pressure reaches [`III_V_LIQUID_PRESSURE`]
-/// ([`WaterLayer::ocean_floor`]), whichever is shallower; a shell whose
-/// base lies at or beyond it leaves no ocean.
+/// ([`WaterLayer::ocean_floor`]), whichever is shallower; a shell
+/// reaching it stops there and leaves no ocean.
 ///
 /// Left out: salts in the liquidus; the surface temperature's fall
 /// towards the poles; the lateral flow of the ice that evens out the
@@ -386,7 +387,9 @@ pub(super) fn frozen_shell(
             hi = mid;
         }
     }
-    let mut shell = hi;
+    // Departure from legacy, which stopped only a convecting shell there:
+    // no shell, conducting or not, goes below the ocean's floor (#537).
+    let mut shell = hi.min(water.floor(layer));
     let convecting = convects(Metre(shell), water.base(shell), surface, gravity, grain);
     let sheds = |shell: f64| convective_flux(water.base(shell), gravity, grain).0 > flux;
     if convecting && sheds(shell) {
@@ -445,9 +448,11 @@ type Region = (f64, f64, Material, MatterState, LayerPhase);
 /// The published `layers` of `interior` with its water cut under
 /// `shell` (C-IS2 of #537): from the surface to the shell's base, ice Ih,
 /// then ice III below the depth where the shell's own weight reaches
-/// [`IH_III_LIQUID_PRESSURE`]; the ocean, liquid water, from the base to
-/// its floor; below it, the equation of state's shells unchanged (cut at
-/// the floor). Each piece of a shell keeps its density, its mass the
+/// [`IH_III_LIQUID_PRESSURE`], never below the depth of
+/// [`III_V_LIQUID_PRESSURE`]; the ocean, liquid water, from the base to
+/// its floor; below it, the equation of state's shells (cut at the
+/// floor), a liquid one relabelled the ice of the melting curve at its
+/// pressure (an isotherm's liquid reaches down to ice VI). Each piece of a shell keeps its density, its mass the
 /// share of its volume: the structure stays integrated as the equation
 /// of state built it, the ocean labelled, not integrated again with
 /// liquid water's density (#534, #772). The cut never goes under the
@@ -476,7 +481,12 @@ pub(super) fn cut_water(
     let IceShell {
         thickness, ocean, ..
     } = *shell.value();
-    let base = (top - thickness.0).max(inner);
+    // The shell's ice stops where the pressure reaches ice V's; below,
+    // the equation of state's ices stay.
+    let ice_v = water
+        .ocean_floor(thickness.0)
+        .map_or(inner, |depth| top - depth);
+    let base = (top - thickness.0).max(inner).max(ice_v);
     let floor = (base - ocean.0).max(inner);
     let ice_iii = water
         .depth_at(IH_III_LIQUID_PRESSURE, thickness.0)
@@ -523,15 +533,51 @@ pub(super) fn cut_water(
         (mass, from)
     };
 
+    // A liquid shell of the isotherm left under the ocean's floor is
+    // relabelled the ice of the melting curve at the pressure of its
+    // middle: its mass and radii stay.
+    let melting = water_on_melting_curve();
+    let frozen_below = |l: Layer, r0: f64, trace: &mut Trace| -> Result<Layer, ContractError> {
+        if l.phase.map(|p| *p.value()) != Some(LayerPhase::LiquidWater) {
+            return Ok(l);
+        }
+        let mid = 0.5 * (r0 + radius(&l));
+        // Linear in radius between the samples round it.
+        let pressure = interior
+            .structure
+            .samples
+            .windows(2)
+            .find(|w| w[1].radius.0 >= mid)
+            .map_or(Pascal(0.0), |w| {
+                let share = (mid - w[0].radius.0) / (w[1].radius.0 - w[0].radius.0);
+                Pascal(w[0].pressure.0 + share * (w[1].pressure.0 - w[0].pressure.0))
+            });
+        let phase = layer_phase(melting.phase_at(pressure).name);
+        let at = [
+            shell.node(),
+            interior.central_pressure.node(),
+            l.outer_radius.node(),
+        ];
+        Ok(Layer {
+            material: trace.record(Code::of(codes::LAYER_MATERIAL), Material::Ice, &at)?,
+            state: trace.record(
+                Code::of(codes::LAYER_STATE_BY_ICE_SHELL),
+                MatterState::Solid,
+                &at,
+            )?,
+            phase: Some(trace.record(Code::of(codes::LAYER_PHASE_BY_ICE_SHELL), phase, &at)?),
+            ..l
+        })
+    };
     let mut out = layers[..index].to_vec();
     for &(r0, l) in &shells {
         let r1 = radius(l);
         if r1 <= floor {
-            out.push(l.clone());
+            out.push(frozen_below(l.clone(), r0, trace)?);
         } else if r0 < floor {
             // The shell the ocean's floor cuts: its lower piece.
             let (mass, from) = mass_in(floor, r0);
-            out.push(Layer {
+            let piece = Layer {
                 outer_radius: trace.record(
                     Code::of(codes::LAYER_OUTER_RADIUS),
                     Metre(floor),
@@ -539,7 +585,8 @@ pub(super) fn cut_water(
                 )?,
                 mass: trace.record(Code::of(codes::LAYER_MASS), Kilogram(mass), &from)?,
                 ..l.clone()
-            });
+            };
+            out.push(frozen_below(piece, r0, trace)?);
         }
     }
     for &(outer, inner, material, state, phase) in regions.iter().rev() {

@@ -78,7 +78,7 @@ impl From<&ShellRecord> for timeline::Layer {
 }
 
 /// The contract's name of an equation-of-state phase.
-fn layer_phase(name: PhaseName) -> LayerPhase {
+pub(super) fn layer_phase(name: PhaseName) -> LayerPhase {
     match name {
         PhaseName::LiquidIronAlloy => LayerPhase::LiquidIronAlloy,
         PhaseName::SolidIronAlloy => LayerPhase::SolidIronAlloy,

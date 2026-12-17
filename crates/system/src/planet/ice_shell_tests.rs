@@ -44,6 +44,15 @@ const TITAN: (f64, f64) = (0.0211, 0.0034 / 0.0211);
 /// rock under 8.4e-6 M_E of water).
 const ENCELADUS: (f64, f64) = (1.7e-5, 8.4e-6 / 1.7e-5);
 
+/// Definition: an Earth-mass water world, 30 % of it water, at 0.8 au:
+/// its equilibrium lies on the isotherm (the test checks it), so its
+/// outer water shell is liquid down to ice VI, far below the ocean's
+/// floor.
+const WARM_WORLD: (f64, f64) = (1.0, 0.3);
+
+/// Definition: the warm water world's distance, 0.8 au.
+const WARM_AU: f64 = 0.8;
+
 /// Definition: no ammonia.
 const NONE: Fraction = Fraction::new(0.0).unwrap();
 
@@ -270,7 +279,7 @@ fn a_dry_body_has_no_shell() {
 /// repository's own law, within 0.1 %: the isotherm at its lowest
 /// temperature, near no pressure.
 #[test]
-fn the_ocean_is_liquid_water_near_freezing() {
+fn ocean_density_is_water_near_zero_celsius() {
     let eos = water(V_VI_LIQUID_TEMPERATURE).unwrap();
     let rho = eos.density(Pascal(1e5)).unwrap().0;
     assert!((rho / OCEAN_DENSITY.0 - 1.0).abs() < 1e-3, "{rho}");
@@ -483,4 +492,101 @@ fn an_ocean_is_one_liquid_layer() {
         ),
         "{phases:?}"
     );
+}
+
+/// #537 review: a water world on the isotherm under a frozen surface.
+/// Below the cut ocean, the equation of state's liquid is relabelled the
+/// high-pressure ice of its pressure: one liquid layer under an ocean,
+/// none when the water freezes through, mass and radius unchanged.
+#[test]
+fn no_liquid_is_left_under_the_ocean_floor() {
+    let mut trace = Trace::new();
+    let world = moon(&mut trace, WARM_WORLD, WARM_AU);
+    let before = layers(&world);
+    assert_eq!(
+        phases(&before)[0],
+        (Material::Water, Some(LayerPhase::LiquidWater)),
+        "{:?}",
+        phases(&before)
+    );
+    let none = heat(&mut trace, 0.0, 0.0);
+    let warm = heat(&mut trace, 0.1 * area(&world), 0.0);
+    for supply in [&none, &warm] {
+        let shell = ice_shell(&world, supply, Kelvin(250.0), NONE).unwrap();
+        let after = cut(&mut trace, &world, shell.clone());
+        let phases = phases(&after);
+        let liquid = phases
+            .iter()
+            .filter(|(_, p)| *p == Some(LayerPhase::LiquidWater))
+            .count();
+        assert_eq!(
+            liquid,
+            usize::from(shell.ocean.0 > 0.0),
+            "{shell:?} {phases:?}"
+        );
+        // The liquid under the floor, between 350.1 and 632.4 MPa at its
+        // middle, is ice V.
+        assert!(
+            phases.contains(&(Material::Ice, Some(LayerPhase::IceV))),
+            "{phases:?}"
+        );
+        assert!(ordered(&after), "{shell:?}");
+        let (m0, m1) = (water_mass(&before), water_mass(&after));
+        assert!((m1 / m0 - 1.0).abs() < 1e-12, "{m0} {m1} {shell:?}");
+        let top = |l: &[Layer]| l.last().unwrap().outer_radius.value().0;
+        assert_eq!(top(&after), top(&before), "{shell:?}");
+    }
+}
+
+/// #537 review: a shell that would conduct below the ocean's floor stops
+/// at it, whatever the branch, and leaves no ocean (a departure from
+/// legacy, which capped only a convecting shell).
+#[test]
+fn a_conducting_shell_stops_at_the_ocean_floor() {
+    let mut trace = Trace::new();
+    let ganymede = moon(&mut trace, GANYMEDE, JUPITER_AU);
+    let faint = heat(&mut trace, 1e-4 * area(&ganymede), 0.0);
+    // Grains of 1 m: a viscosity no shell of the layer convects through.
+    let shell = frozen_shell(&ganymede, &faint, Kelvin(85.0), NONE, Metre(1.0)).unwrap();
+    assert!(!shell.convecting, "{shell:?}");
+    let layer = water_layer(&ganymede, NONE).unwrap();
+    let floor = layer.ocean_floor(layer.radius - layer.inner).unwrap();
+    assert!(
+        shell.thickness.0 <= floor * (1.0 + 1e-9),
+        "{shell:?} {floor}"
+    );
+    assert_eq!(shell.ocean.0, 0.0, "{shell:?}");
+    assert!(sane(&shell), "{shell:?}");
+}
+
+/// #537 review: the cut's ice III stops where the pressure reaches ice
+/// V's, even under a shell said to be thicker: below it the equation of
+/// state's ices stay.
+#[test]
+fn the_cut_ice_stops_at_ice_v() {
+    let mut trace = Trace::new();
+    let ganymede = moon(&mut trace, GANYMEDE, JUPITER_AU);
+    let before = layers(&ganymede);
+    let shell = hand_made(&ganymede, 600e3);
+    assert_eq!(shell.ocean.0, 0.0, "{shell:?}");
+    let after = cut(&mut trace, &ganymede, shell);
+    let down: Vec<&Layer> = after.iter().rev().collect();
+    let phases = phases(&after);
+    assert_eq!(
+        phases[..2],
+        [
+            (Material::Ice, Some(LayerPhase::IceIh)),
+            (Material::Ice, Some(LayerPhase::IceIii)),
+        ]
+    );
+    assert!(
+        matches!(phases[2].1, Some(LayerPhase::IceV | LayerPhase::IceVi)),
+        "{phases:?}"
+    );
+    let layer = water_layer(&ganymede, NONE).unwrap();
+    let floor = layer.ocean_floor(600e3).unwrap();
+    let depth = layer.radius - down[2].outer_radius.value().0;
+    assert!((depth - floor).abs() < 1.0, "{depth} {floor}");
+    assert!(ordered(&after));
+    assert!((water_mass(&after) / water_mass(&before) - 1.0).abs() < 1e-12);
 }
