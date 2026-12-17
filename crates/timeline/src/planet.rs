@@ -6,7 +6,7 @@ use crate::{
 };
 use science::units::{
     AstronomicalUnit, Bar, Day, Degree, EarthMass, EarthRadius, Fraction, Gyr, Kelvin, Kilogram,
-    KilogramPerCubicMetre, KilogramPerSquareMetreSecond, MetrePerSecondSquared, MoonCrater,
+    KilogramPerCubicMetre, KilogramPerSquareMetreSecond, Metre, MetrePerSecondSquared, MoonCrater,
     MoonFlux, Radian, Tesla, Watt, WattPerSquareMetre,
 };
 use serde::{Deserialize, Serialize};
@@ -427,6 +427,34 @@ pub struct Surface {
     /// seasonal balance leaves its domain, a band at or below 0 K
     /// (#1145).
     pub zonal: Option<ZonalClimate>,
+    /// The ice shell of a frozen water body (`planet.surface.ice-shell`);
+    /// `None` where the surface is not frozen water.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub ice_shell: Option<Traced<IceShell>>,
+}
+
+/// The ice shell over a frozen body's ocean.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct IceShell {
+    /// Mean thickness of the shell.
+    pub thickness: Metre,
+    /// Thickness of the shell at the poles.
+    pub polar_thickness: Metre,
+    /// Thickness of the conductive stagnant lid.
+    pub lid: Metre,
+    /// Thickness of the liquid ocean under the shell; 0 when frozen through.
+    pub ocean: Metre,
+    /// Whether the shell convects.
+    pub convecting: bool,
+    /// Melting temperature at the shell's base.
+    pub base_temperature: Kelvin,
+}
+
+impl NodeValueOf for IceShell {
+    /// The mean thickness.
+    fn node_value(&self) -> NodeValue {
+        self.thickness.node_value()
+    }
 }
 
 traced_fields!(Surface {
@@ -439,7 +467,8 @@ traced_fields!(Surface {
     terrain,
     impacts,
     life,
-    zonal
+    zonal,
+    ice_shell
 });
 
 /// Definition: the bands of a [`SeasonalProfile`], 36 equal in

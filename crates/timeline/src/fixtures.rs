@@ -139,6 +139,7 @@ pub fn earth_like_fixture(trace: &mut Trace, age: f64) -> PlanetState {
         },
         life: leaf(trace, "life", Biosphere::Modern),
         zonal: None,
+        ice_shell: None,
     };
     let orbit = Orbit {
         semi_major_axis: leaf(trace, "orbit.a", AstronomicalUnit(1.0)),
