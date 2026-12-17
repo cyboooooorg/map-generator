@@ -448,6 +448,11 @@ pub struct IceShell {
     pub convecting: bool,
     /// Melting temperature at the shell's base.
     pub base_temperature: Kelvin,
+    /// Angular radius, round each pole, of the cap where the shell
+    /// cracks through to the ocean and vents (geysers); `None` when the
+    /// body does not vent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vent_cap: Option<Degree>,
 }
 
 impl NodeValueOf for IceShell {

@@ -1,6 +1,6 @@
 use crate::fixtures::{earth_like_fixture, leaf};
 use crate::{IceShell, Surface, Trace};
-use science::units::{Kelvin, Metre};
+use science::units::{Degree, Kelvin, Metre};
 
 #[test]
 fn a_surface_without_a_shell_reads_as_before() {
@@ -25,6 +25,7 @@ fn a_surface_without_a_shell_reads_as_before() {
             ocean: Metre(1e5),
             convecting: true,
             base_temperature: Kelvin(260.0),
+            vent_cap: Some(Degree(16.0)),
         },
     ));
     json = serde_json::to_value(&surface).unwrap();

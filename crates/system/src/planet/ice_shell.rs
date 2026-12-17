@@ -21,7 +21,7 @@ use science::ice::{
     lid_base_temperature, tidal_pattern,
 };
 use science::units::{
-    Fraction, Kelvin, Kilogram, KilogramPerCubicMetre, Metre, Pascal, WattPerSquareMetre,
+    Degree, Fraction, Kelvin, Kilogram, KilogramPerCubicMetre, Metre, Pascal, WattPerSquareMetre,
 };
 use science::water::{IH_III_LIQUID_PRESSURE, III_V_LIQUID_PRESSURE};
 use timeline::{
@@ -84,6 +84,31 @@ const BANDS: usize = 32;
 /// shell or ocean.
 const DEPTH_STEP_M: f64 = 100.0;
 
+/// Calibration: the hydrostatic pressure, Pa, at the base of an ice shell
+/// above which fractures no longer crack it through to the ocean, 2.6 MPa.
+/// Rudolph & Manga 2009 (doi:10.1016/j.icarus.2008.10.010) model cracks
+/// opened by 1 to 3 MPa of tension against the overburden that closes
+/// them, and find that they cross Europa's shell only when it is under
+/// about 2.5 km, and Enceladus's when it is under about 25 km. The
+/// overburden `ρ g h` of both limits is about the same, 3.0 MPa for
+/// Europa (2.5 km under 1.31 m/s²) and 2.6 MPa for Enceladus (25 km under
+/// 0.113 m/s²): calibration on those two limits, the lower of them. The
+/// tension itself, from the ocean's pressurisation as it freezes (Manga &
+/// Wang 2007, doi:10.1029/2007GL029297) or the tides, is not computed.
+const CRACK_OVERBURDEN_PA: f64 = 2.6e6;
+
+/// Definition: the widest the cracked cap gets round each pole, 30° of
+/// colatitude (legacy's): the fractures stay in the polar region the
+/// tides thin most, and the gnomonic plane they are laid out in stretches
+/// them 1.15 times at most, at its edge. It bounds the cap of a body
+/// whose shell cracks through everywhere (a drawn moon hot enough that
+/// its shell is under a kilometre); an asked Enceladus's cap is 16°.
+const MAX_REGION_DEG: f64 = 30.0;
+
+/// Definition: a numerical resolution, the step, degrees of colatitude,
+/// of the search for the cracked cap's edge, 0.1° (legacy's).
+const REGION_STEP_DEG: f64 = 0.1;
+
 /// How the tidal heat reaches an ice shell over an ocean, by latitude.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(super) enum TidalHeating {
@@ -123,6 +148,22 @@ impl TidalHeating {
             Self::CorePlumes => {
                 let (cap, inside, outside) = core_plume_pattern();
                 (vec![(cap, inside), (1.0 - cap, outside)], inside)
+            }
+        }
+    }
+
+    /// The tidal heat at colatitude `colat_deg`, relative to its mean: the
+    /// factor of [`Self::pattern`] there.
+    pub(super) fn factor_at(self, colat_deg: f64) -> f64 {
+        match self {
+            Self::Shell => tidal_pattern(colat_deg.to_radians().cos()),
+            Self::CorePlumes => {
+                let (_, inside, outside) = core_plume_pattern();
+                if colat_deg <= PLUME_CAP_DEG {
+                    inside
+                } else {
+                    outside
+                }
             }
         }
     }
@@ -322,6 +363,15 @@ pub(crate) fn frozen(surface: Kelvin, liquid: Option<LiquidKind>) -> bool {
 ///   to [`lid_base_temperature`]. A convecting shell is not thinned at
 ///   the poles.
 ///
+/// - **Vents.** The shell cracks through to the ocean, and vents as
+///   Enceladus's geysers, where it lies over an ocean, does not convect,
+///   is thinned at the poles by the tides (any tidal heat) and is thin
+///   enough there that its overburden `ρ g h`, with [`ice_density`] and
+///   the surface gravity, is at most [`CRACK_OVERBURDEN_PA`] (Rudolph &
+///   Manga 2009). `vent_cap` is then the cap round each pole where the
+///   shell of its colatitude still cracks, by [`REGION_STEP_DEG`] up to
+///   [`MAX_REGION_DEG`].
+///
 /// - **No shell.** Where the base is no warmer than the surface the
 ///   excess is never positive and no ice holds: `None`, not a sliver
 ///   (the #537 tier-3 census had 2 ammonia water worlds with a shell of
@@ -361,7 +411,8 @@ pub(super) fn frozen_shell(
     let flux = total / (4.0 * PI * radius.0 * radius.0);
     let tidal = flux * heat.tidal.value().0 / total.max(f64::MIN_POSITIVE);
     let even = flux - tidal;
-    let (pattern, polar_factor) = TidalHeating::of(interior).pattern();
+    let heating = TidalHeating::of(interior);
+    let (pattern, polar_factor) = heating.pattern();
     let column = |base: Kelvin, factor: f64| {
         conductive_shell(
             radius,
@@ -445,6 +496,20 @@ pub(super) fn frozen_shell(
     } else {
         shell
     };
+    let cracks = |thickness: f64| ice_density().0 * gravity.0 * thickness <= CRACK_OVERBURDEN_PA;
+    // The tides put more than the mean at the poles in both patterns, so
+    // `tidal > 0` says the poles are thinned, as legacy's `polar < mean`
+    // did, without tipping on the bisection's rounding when there are none.
+    let vent_cap = (!convecting && ocean > 0.0 && tidal > 0.0 && cracks(polar)).then(|| {
+        let steps = (MAX_REGION_DEG / REGION_STEP_DEG).round() as u32;
+        let cracked = (1..=steps)
+            .take_while(|&i| {
+                let colat = f64::from(i) * REGION_STEP_DEG;
+                cracks(column(base, heating.factor_at(colat)).min(shell))
+            })
+            .count();
+        Degree(cracked as f64 * REGION_STEP_DEG)
+    });
     Some(IceShell {
         thickness: Metre(shell),
         polar_thickness: Metre(polar),
@@ -452,6 +517,7 @@ pub(super) fn frozen_shell(
         ocean: Metre(ocean),
         convecting,
         base_temperature: base,
+        vent_cap,
     })
 }
 
