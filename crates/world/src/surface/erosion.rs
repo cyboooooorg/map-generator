@@ -10,7 +10,7 @@ use science::surface::{
 };
 
 use super::drainage::Around;
-use super::{Drainage, lakes};
+use super::{Drainage, discharge_scale, lakes};
 use crate::grid::Grid;
 
 /// Calibration: the time steps the duration [`RESPONSE_YEARS`] is cut
@@ -122,9 +122,11 @@ impl<'g> Routing<'g> {
         let height: Vec<f32> = height.iter().map(|&h| h as f32).collect();
         let drainage = Drainage::with(around, &height, sea)?;
         let (lakes, through) = lakes(grid, &drainage, &water.precipitation_mm, &water.pet_mm);
-        // mm times the unit sphere's area per year to m³ s⁻¹, as the
-        // `hydrology.discharge` field.
-        let scale = radius * radius / MILLIMETRES_PER_METRE / water.year_seconds;
+        // Unlike the `hydrology.discharge` field, which zeroes the cells
+        // without a climate year (the sea) for the map, the routing keeps
+        // every cell's value and floors it at 0: `Q^m` with a fractional
+        // `m` has no value below 0.
+        let scale = discharge_scale(radius, water.year_seconds);
         let discharge: Vec<f64> = through.iter().map(|q| (q * scale).max(0.0)).collect();
         let land: Vec<u32> = drainage
             .order()

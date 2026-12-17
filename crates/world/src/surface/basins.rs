@@ -6,10 +6,19 @@
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
+use science::constants::MILLIMETRES_PER_METRE;
 use science::surface::{lake_area, runoff_mm};
 
 use super::Drainage;
 use crate::grid::Grid;
+
+/// The factor from the runoff [`lakes`] passes through a cell (mm times
+/// the unit sphere's area per year) to a discharge in m³ s⁻¹, on a body
+/// of `radius` (m) whose year lasts `year_seconds`: the one scale of the
+/// erosion's routing and of the `hydrology.discharge` field (#1363).
+pub(crate) fn discharge_scale(radius: f64, year_seconds: f64) -> f64 {
+    radius * radius / MILLIMETRES_PER_METRE / year_seconds
+}
 
 /// The lake of each depression of `drainage` and the runoff passing
 /// through each cell.

@@ -228,9 +228,7 @@ fn erosion_water(
     if !surface.can_be_liquid || !sea.contains(&1) || !sea.contains(&0) {
         return Ok(None);
     }
-    let distance = climate::sea_distance(grid, radius, sea);
-    let steps = climate::steps(forcing, grid, height, sea, &distance);
-    let Some(rain) = climate::precipitation(forcing, grid, radius, height, sea, &distance) else {
+    let (steps, Some(rain)) = steps_and_rain(forcing, grid, radius, height, sea) else {
         return Ok(None);
     };
     let (precipitation_mm, pet_mm, ice) = surface::water(
@@ -337,6 +335,24 @@ type Outcome = (Vec<(FieldId, Field)>, Vec<Note>);
 ///
 /// [`BuildError::Climate`] for an unknown gas or ice edge,
 /// [`BuildError::Surface`] for a fatal surface outcome.
+/// The climate's steps ([`climate::steps`]) and its rain
+/// ([`climate::precipitation`], `None` without a water cycle) on `height`
+/// and `sea`, from their distance to the sea: the one chain of the
+/// erosion's first climate ([`erosion_water`]) and of the climate
+/// [`build`] stores ([`climate_outcome`]), #1363.
+fn steps_and_rain(
+    forcing: &Forcing,
+    grid: &Grid,
+    radius: Metre,
+    height: &[f32],
+    sea: &[u8],
+) -> (climate::Steps, Option<climate::Rain>) {
+    let distance = climate::sea_distance(grid, radius, sea);
+    let steps = climate::steps(forcing, grid, height, sea, &distance);
+    let rain = climate::precipitation(forcing, grid, radius, height, sea, &distance);
+    (steps, rain)
+}
+
 fn climate_outcome(
     forcing: Result<Forcing, ClimateError>,
     grid: &Grid,
@@ -354,8 +370,7 @@ fn climate_outcome(
     let (Values::F32(height), Values::U8(sea)) = (height, sea) else {
         unreachable!("the relief stores its height as f32 and its sea mask as u8")
     };
-    let distance = climate::sea_distance(grid, radius, sea);
-    let steps = climate::steps(&forcing, grid, height, sea, &distance);
+    let (steps, rain) = steps_and_rain(&forcing, grid, radius, height, sea);
     let seasons = climate::seasons(&steps, year);
     let (mut fields, mut notes, seasons) = match seasons
         .and_then(|seasons| Ok((climate::fields(&seasons, &forcing, grid, sea)?, seasons)))
@@ -368,7 +383,6 @@ fn climate_outcome(
         ),
         Err(error) => return Err(BuildError::Climate(error)),
     };
-    let rain = climate::precipitation(&forcing, grid, radius, height, sea, &distance);
     match &rain {
         None => notes.push(Note::NoWaterCycle),
         Some(rain) => {
