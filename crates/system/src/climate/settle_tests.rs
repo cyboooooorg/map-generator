@@ -7,8 +7,8 @@ use super::body::{ClimateBody, Turning};
 use super::fixture::{earth, mars, moved, titan};
 use super::settle::{
     AlbedoMap, Bracket, End, Next, Settle, albedo_fixed_point, albedo_for, attracting,
-    bracket_settles, checked_temperature, climate_of, finite, frozen_start, settle, under_light,
-    warm_start,
+    bracket_settles, checked_temperature, climate_of, co2_kept_by, finite, frozen_start, settle,
+    under_light, warm_start,
 };
 use super::{
     ALBEDO_BRACKET, ALBEDO_ITERATIONS, ALBEDO_TOLERANCE_K, CONDENSE_ITERATIONS, CONDENSE_TOLERANCE,
@@ -1242,4 +1242,33 @@ fn a_dry_body_frosts_out_the_co2_its_surface_cannot_keep() {
         held < TITAN_CO2_BAR && held <= saturation * (1.0 + super::COLLAPSE_TOLERANCE),
         "{held} bar against {saturation} bar at {t:?}"
     );
+}
+
+/// The check of each pass refuses an air holding more CO₂ than its
+/// surface keeps (von Paris et al. 2013's rule; Wiki study 85, #1368):
+/// Titan's air with [`TITAN_CO2_BAR`] at [`TITAN_LIGHT_K`], far above
+/// CO₂'s frost pressure there, is refused, unless its climate is
+/// regulated (judged at the thermostat's 288 K, where a surface keeps
+/// some 50 bar) or its collapse ran out of steps.
+#[test]
+fn an_air_over_what_its_surface_keeps_is_refused() {
+    let mut inputs = titan();
+    inputs.air = super::wet_tests::with_partial(
+        inputs.air,
+        |w, v| w.co2 = v,
+        science::radiation::gases::CO2_MOLAR_MASS,
+        TITAN_CO2_BAR,
+    );
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let cold = (inputs.air, Kelvin(TITAN_LIGHT_K), false);
+    let error = co2_kept_by(&body, &cold, None).unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .starts_with("system.climate.out-of-range: quantity=co2-saturation"),
+        "{error}"
+    );
+    assert!(co2_kept_by(&body, &(cold.0, cold.1, true), None).is_ok());
+    body.collapse_capped = true;
+    assert!(co2_kept_by(&body, &cold, None).is_ok());
 }
