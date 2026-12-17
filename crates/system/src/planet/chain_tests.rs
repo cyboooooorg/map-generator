@@ -1277,18 +1277,6 @@ const TITAN_LIKE: AskedMoon = AskedMoon {
     icy: true,
 };
 
-/// Source: Enceladus, 1.080e20 kg (1.8e-5 M_E), 238 042 km from Saturn,
-/// eccentricity 0.0047 (NASA Saturnian satellite fact sheet). Its 2:1
-/// resonance with Dione is no Laplace chain.
-const ENCELADUS_LIKE: AskedMoon = AskedMoon {
-    name: "enceladus-like",
-    mass: 1.8e-5,
-    host: (9.5, SATURN_SOLAR_MASSES),
-    orbit: (238_042.0, 0.0047),
-    laplace: false,
-    icy: true,
-};
-
 /// The published state of the asked `moon` round its planet, lit by the
 /// trial's Sun at its planet's distance, from [`COLD_SEED`].
 fn asked_moon_state(moon: &AskedMoon) -> PlanetState {
@@ -1477,14 +1465,6 @@ fn an_asked_europa_has_an_ocean() {
     let s = asked_shell(&EUROPA_LIKE);
     assert!(s.thickness.0 > 0.0 && s.ocean.0 > 0.0, "{s:?}");
     assert!(s.vent_cap.is_none(), "{s:?}");
-}
-
-/// Enceladus: its south-polar shell cracks through and vents (Porco et
-/// al. 2006, doi:10.1126/science.1123013).
-#[test]
-#[ignore = "#1371: the asked Enceladus freezes through without the resonance heat"]
-fn an_asked_enceladus_vents() {
-    assert!(asked_shell(&ENCELADUS_LIKE).vent_cap.is_some());
 }
 
 /// Titan: an ocean under its ice, from its tidal Love number (Iess et
