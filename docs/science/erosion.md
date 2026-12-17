@@ -214,22 +214,33 @@ sources allow:
   ([Where it departs](#where-it-departs-from-the-science)): neither
   holds here.
 
-Measured on the oracle's worlds at 15 km (#1351, world engine 24), each
-step against a reference solved to 1/100 of the tolerance, land cells
-over the ten steps:
+Measured on the oracle's worlds at 15 km (world engine 24, #1351
+and #1380), each step against a reference solved to 1/100 of the tolerance,
+over the land: the passes of the ten steps, then the error of steps 2
+to 10 and the RMS error of step 1, which starts without a deposition to
+start from:
 
-| World | $\omega$ | Passes | RMS error | Largest error | Cells > 10 m off |
-| --- | --- | --- | --- | --- | --- |
-| `earth-like` 1 | none | 86 | 0.9–1.8 m | 52–125 m | 1.4k–3.7k |
-| | 1/2 | 22 | 0.34–0.45 m | 16–42 m | 65–240 |
-| `super-earth` 6 | none | 211 | 0.25–0.83 m | 103–551 m | 0.4k–1.6k |
-| | 1/2 | 33 | 0.33–0.44 m | 43–279 m | 1.2k–1.5k |
-| `super-earth` 7 | none | 87 | 0.64–0.85 m | 202–318 m | 1.9k–2.3k |
-| | 1/2 | 22 | 0.19–0.27 m | 49–131 m | 420–610 |
+| World | $\omega$ | Passes | RMS error | Largest error | Cells > 10 m off | Step 1 RMS |
+| --- | --- | --- | --- | --- | --- | --- |
+| `earth-like` 1 | none | 86 | 1.09–1.73 m | 64–125 m | 1.8k–3.8k | 1.81 m |
+| | 0.4 | 22 | 0.34–0.93 m | 29–152 m | 80–870 | 1.98 m |
+| | 1/2 | 22 | 0.47–0.57 m | 34–106 m | 250–370 | 1.24 m |
+| | 0.6 | 22 | 0.61–0.78 m | 47–76 m | 440–710 | 0.71 m |
+| `super-earth` 6 | none | 211 | 0.29–0.84 m | 103–551 m | 0.6k–1.8k | 0.79 m |
+| | 0.4 | 33 | 0.35–0.47 m | 73–337 m | 1.1k–1.5k | 0.76 m |
+| | 1/2 | 33 | 0.37–0.44 m | 79–279 m | 1.3k–1.5k | 0.33 m |
+| | 0.6 | 32 | 0.41–0.49 m | 88–320 m | 1.6k–2.0k | 0.40 m |
+| `super-earth` 7 | none | 87 | 0.64–0.78 m | 202–318 m | 1.9k–2.3k | 0.85 m |
+| | 0.4 | 22 | 0.19–0.29 m | 43–110 m | 440–800 | 1.02 m |
+| | 1/2 | 22 | 0.20–0.27 m | 52–131 m | 450–630 | 0.66 m |
+| | 0.6 | 22 | 0.22–0.30 m | 59–112 m | 520–740 | 0.40 m |
 
-The first step of `earth-like` 1 and `super-earth` 7 stays further off
-(RMS 1.2 and 0.65 m). $\omega = 0.7$ did worse than $1/2$ everywhere;
-on the seven oracle worlds $1/2$ cut the passes from 38–211 to 22–33.
+Between 0.4 and 0.6 the passes do not change; a smaller $\omega$ lands
+closer on the later steps, a larger one on the first. $1/2$ is never the
+worst of the three, and the end of the sources' range; 0.7 did worse
+than $1/2$ everywhere (#1351). On the seven oracle worlds, $1/2$ cut
+the passes from 38–211 to 22–33.
+
 The stopping rule stays FastScape's: a rule on the land alone, or on
 each cell (Yuan et al. 2019 stop on the largest change, below $10^{-3}$
 of the uplift of a step, and the pass has no uplift), took more passes
@@ -350,8 +361,9 @@ on them.
   "slows down strongly" towards the transport-limited end (Hergarten
   2020b, Sect. 1). At 1.6 the pass oscillates with a period of 2
   instead; under-relaxed ([calibrations](#calibrations)), it settles in
-  some 20 to 35 passes per world, but a few hundred to a thousand cells
-  per step still stop tens of metres from the fixed point, and it holds
+  some 20 to 35 passes per world, but a few hundred to 1500 cells per
+  step still stop tens to a few hundred metres from the fixed point,
+  and it holds
   only with the deposition's cap (above), which bounds it in the driest
   cells.
 - **The anchor.** 54 m per million years is a net denudation rate,

@@ -48,8 +48,9 @@ const MAX_ITERATIONS: usize = 100;
 /// `ω = 1/2` cancels a period-2 mode and `2/3` is the best if the fast
 /// modes count too (Saad 2003, Example 4.1). The spectrum is not known:
 /// measured on the oracle's worlds against a reference solved to 1/100
-/// of the tolerance, 1/2 did best and cut the sweeps 4 to 6 times
-/// (#1351, #1380). See `docs/science/erosion.md#calibrations`.
+/// of the tolerance, 0.4 to 0.6 take the same sweeps, 4 to 6 times
+/// fewer than undamped, and 1/2 is never the furthest off; 0.7 did
+/// worse (#1351, #1380). See `docs/science/erosion.md#calibrations`.
 const UNDER_RELAXATION: f64 = 0.5;
 
 /// Calibration: the erodibility `K` (m^(1 - 3m) s^m per year, with `Q`
