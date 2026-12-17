@@ -287,9 +287,16 @@ use timeline::EngineVersion;
 /// 77: 2c (#1316): Triton-like captures of ice giants; Roche check of
 /// giant moons. (76 is another change's.)
 /// 79: #965/#566: a tidal-episode terrain unit on icy moons of a Laplace chain (asked europa-like and ganymede-like included). (78 is another change's.)
+/// 80: a dry or plate-less body whose surface cannot keep its air's CO₂
+/// frosts the excess out (`collapsed_climate`), and a surface above CO₂'s
+/// critical point keeps no more than the CO₂ whose column cools through
+/// it at the critical pressure (von Paris et al. 2013's rule; Wiki study
+/// 85, #1368), the thermostat's CO₂ stops at what 288 K keeps; a
+/// climate whose air holds more fails
+/// `system.climate.out-of-range` with `co2-saturation`.
 /// 82: #537: a body with a frozen surface over a condensed water layer
 /// publishes its ice shell (`Surface.ice_shell`: mean and polar
 /// thickness, stagnant lid, ocean, convection, base temperature), and
 /// its published water layers are cut into ice Ih, ice III and a liquid
-/// ocean under the shell. (80 and 81 are other changes'.)
+/// ocean under the shell. (81 is another change's.)
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(82);

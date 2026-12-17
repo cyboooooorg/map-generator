@@ -189,9 +189,9 @@ moist plateau of Earth's air and the runaway albedo, for `system::climate`.
 lines of CO₂, water, methane, ozone and N₂O from `data/opacity.bin`, the ozone
 column laid out on Earth's global-mean shape, continua, pairs, clouds; past
 5000 cm⁻¹ `data/shortwave.bin`'s gases, continua and pairs to 0.6 µm and
-Rayleigh scattering past it; the caller owns the `ColumnCache`) and
-`skin_temperature`; `radiation::clouds::cloud_cover`; `science::volatiles`: CO₂,
-methane, nitrogen and argon saturation. Shortwave: `albedo::shortwave_budget`
+Rayleigh scattering past it; the caller owns the `ColumnCache`),
+`skin_temperature`, `co2_kept` (#1368); `radiation::clouds::cloud_cover`;
+`volatiles`: CO₂, N₂, CH₄, Ar saturation. Shortwave: `albedo::shortwave_budget`
 (Bond albedo and absorbed light, for a star's temperature and metallicity,
 lit by the sunlit hemisphere's four beams, the set-up of a Bond albedo; the
 caller owns the `ShortwaveCache`), `starlight` (the star's spectrum, from

@@ -225,15 +225,17 @@ pub(crate) struct ClimateBody<'a> {
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) enum Path {
     /// A dry body, or a wet one without plates: the balance of its
-    /// inventory air.
+    /// inventory air, collapsed (on the collapse's grid) where its surface
+    /// cannot keep its CO₂ (#1368).
     Inventory,
     /// The carbon thermostat of a wet body with plates, and its maximum
     /// greenhouse.
     Thermostat,
     /// The collapse search that lets a CO₂ with no thermostat to hold it
     /// frost out where the surface is cold enough (`collapsed_climate`):
-    /// every wet body's icy starts, thaw search and frozen branch, and a
-    /// thermostat past its most CO₂. `co2` is the CO₂ held at the
+    /// every wet body's icy starts, thaw search and frozen branch, a
+    /// thermostat past its most CO₂, and an inventory air its surface
+    /// cannot keep. `co2` is the CO₂ held at the
     /// search's entry, bar, a weight.
     Collapse { co2: f64 },
 }

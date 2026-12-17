@@ -7,8 +7,8 @@ use super::body::{ClimateBody, Turning};
 use super::fixture::{earth, mars, moved, titan};
 use super::settle::{
     AlbedoMap, Bracket, End, Next, Settle, albedo_fixed_point, albedo_for, attracting,
-    bracket_settles, checked_temperature, climate_of, finite, frozen_start, settle, under_light,
-    warm_start,
+    bracket_settles, checked_temperature, climate_of, co2_kept_by, finite, frozen_start, settle,
+    under_light, warm_start,
 };
 use super::{
     ALBEDO_BRACKET, ALBEDO_ITERATIONS, ALBEDO_TOLERANCE_K, CONDENSE_ITERATIONS, CONDENSE_TOLERANCE,
@@ -1208,4 +1208,67 @@ fn a_pass_under_a_hotter_stratosphere_than_its_ground_is_not_converged() {
         let again = under_light(&mut body, WattPerSquareMetre(light), black).unwrap();
         assert!(again.converged && !body.unbalanced, "{name}: {again:?}");
     }
+}
+
+/// Definition: a test input, 0.01 bar of CO₂ in a Titan's air, far above
+/// CO₂'s frost pressure at Titan's surface (some 94 K).
+const TITAN_CO2_BAR: f64 = 0.01;
+
+/// Definition: a test input, the light a black body at 94 K emits, about
+/// Titan's surface temperature, so that the balance is a cold one.
+const TITAN_LIGHT_K: f64 = 94.0;
+
+/// A dry body whose inventory CO₂ its surface cannot keep frosts the
+/// excess out to its saturation (von Paris et al. 2013, A&A 549, A94,
+/// §2.2 eq. 5; Wiki study 85, #1368). One balance under a fixed light,
+/// no fixed point of the albedo, to keep the test cheap.
+#[test]
+fn a_dry_body_frosts_out_the_co2_its_surface_cannot_keep() {
+    let mut inputs = titan();
+    inputs.air = super::wet_tests::with_partial(
+        inputs.air,
+        |w, v| w.co2 = v,
+        science::radiation::gases::CO2_MOLAR_MASS,
+        TITAN_CO2_BAR,
+    );
+    let light = WattPerSquareMetre(STEFAN_BOLTZMANN * TITAN_LIGHT_K.powi(4));
+    let black = Fraction::new(1.0).expect("one is a fraction");
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let (air, t, _) = climate_of(&mut body, light, &inputs.air, black);
+    let held = air.partial_pressures().co2;
+    let saturation =
+        science::volatiles::co2_saturation_pressure(t).0 / science::constants::PASCALS_PER_BAR;
+    assert!(
+        held < TITAN_CO2_BAR && held <= saturation * (1.0 + super::COLLAPSE_TOLERANCE),
+        "{held} bar against {saturation} bar at {t:?}"
+    );
+}
+
+/// The check of each pass refuses an air holding more CO₂ than its
+/// surface keeps (von Paris et al. 2013's rule; Wiki study 85, #1368):
+/// Titan's air with [`TITAN_CO2_BAR`] at [`TITAN_LIGHT_K`], far above
+/// CO₂'s frost pressure there, is refused, unless its climate is
+/// regulated (judged at the thermostat's 288 K, where a surface keeps
+/// some 50 bar) or its collapse ran out of steps.
+#[test]
+fn an_air_over_what_its_surface_keeps_is_refused() {
+    let mut inputs = titan();
+    inputs.air = super::wet_tests::with_partial(
+        inputs.air,
+        |w, v| w.co2 = v,
+        science::radiation::gases::CO2_MOLAR_MASS,
+        TITAN_CO2_BAR,
+    );
+    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+    let cold = (inputs.air, Kelvin(TITAN_LIGHT_K), false);
+    let error = co2_kept_by(&body, &cold, None).unwrap_err();
+    assert!(
+        error
+            .to_string()
+            .starts_with("system.climate.out-of-range: quantity=co2-saturation"),
+        "{error}"
+    );
+    assert!(co2_kept_by(&body, &(cold.0, cold.1, true), None).is_ok());
+    body.collapse_capped = true;
+    assert!(co2_kept_by(&body, &cold, None).is_ok());
 }
