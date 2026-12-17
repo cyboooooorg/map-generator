@@ -234,20 +234,11 @@ fn flat_relief(grid: &Grid) -> Relief {
 
 #[test]
 fn the_surface_notes_join_the_climate_notes() {
-    use science::units::{Bar, Fraction};
     let grid = Grid::new(1);
     let relief = flat_relief(&grid);
-    let mut forcing = wet_forcing(1e-5);
-    forcing.pressure = Bar(1.0);
-    let surface = surface::Forcing {
-        liquid: Some(timeline::LiquidKind::Water),
-        plants: false,
-        young_lava: Fraction::new(0.0).unwrap(),
-        year: Day(365.25),
-        can_be_liquid: true,
-    };
+    let surface = water_surface(true);
     let (fields, notes) = climate_outcome(
-        Ok(forcing),
+        Ok(wet_air()),
         &grid,
         Metre(6.371e6),
         &relief.height.values,
