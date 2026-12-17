@@ -264,6 +264,21 @@ fn no_heat_freezes_the_whole_layer() {
     assert!((shell.thickness.0 / floor - 1.0).abs() < 1e-9, "{shell:?}");
 }
 
+/// A surface above the melting point of the base at the ocean's ammonia
+/// (about 190.1 K for these inputs) leaves no shell: the base is no
+/// warmer than the surface, so no ice holds (#537).
+#[test]
+fn a_base_no_warmer_than_the_surface_leaves_no_shell() {
+    let mut trace = Trace::new();
+    let europa = moon(&mut trace, EUROPA, JUPITER_AU);
+    let supply = heat(&mut trace, 0.02 * area(&europa), 0.0);
+    assert_eq!(ice_shell(&europa, &supply, Kelvin(200.0), nh3(0.326)), None);
+    let thin = ice_shell(&europa, &supply, Kelvin(190.0), nh3(0.326)).unwrap();
+    assert!(thin.thickness.0 > 1.0, "{thin:?}");
+    let cold = ice_shell(&europa, &supply, Kelvin(150.0), nh3(0.326)).unwrap();
+    assert!(cold.thickness.0 > 1.0, "{cold:?}");
+}
+
 /// A body without a condensed water layer (its water in the mantle) has
 /// no shell.
 #[test]

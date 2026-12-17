@@ -37,6 +37,12 @@ use timeline::{
 /// 40 MPa and 16 % porosity at Enceladus's centre).
 pub(super) const UNCONSOLIDATED_CORE_PA: Pascal = Pascal(300e6);
 
+/// No ammonia.
+const NO_AMMONIA: Fraction = match Fraction::new(0.0) {
+    Some(f) => f,
+    None => panic!("0 is a fraction"),
+};
+
 /// Calibration: the share of the tidal heat of an unconsolidated core
 /// that its hydrothermal plumes carry to the polar caps
 /// ([`PLUME_CAP_DEG`]), the rest reaching the shell evenly (Choblet et
@@ -245,7 +251,7 @@ impl WaterLayer {
     /// ammonia.
     fn ocean_nh3(&self, shell: f64) -> Fraction {
         if self.nh3 <= 0.0 {
-            return Fraction::new(0.0).unwrap_or(NH3_EUTECTIC);
+            return NO_AMMONIA;
         }
         let top = self.radius - shell;
         let bottom = self.radius - self.floor(shell);
@@ -315,6 +321,11 @@ pub(crate) fn frozen(surface: Kelvin, liquid: Option<LiquidKind>) -> bool {
 ///   the ocean's floor. The lid conducts the heat from the surface down
 ///   to [`lid_base_temperature`]. A convecting shell is not thinned at
 ///   the poles.
+///
+/// - **No shell.** Where the base is no warmer than the surface the
+///   excess is never positive and no ice holds: `None`, not a sliver
+///   (the #537 tier-3 census had 2 ammonia water worlds with a shell of
+///   about 1e-9 m, the layer over 2^50).
 ///
 /// The ocean reaches down to the floor of the water layer or to the
 /// depth at which the pressure reaches [`III_V_LIQUID_PRESSURE`]
@@ -386,6 +397,9 @@ pub(super) fn frozen_shell(
         } else {
             hi = mid;
         }
+    }
+    if lo == 0.0 {
+        return None;
     }
     // Departure from legacy, which stopped only a convecting shell there:
     // no shell, conducting or not, goes below the ocean's floor (#537).
@@ -470,7 +484,7 @@ pub(super) fn cut_water(
 ) -> Result<Vec<Layer>, ContractError> {
     let is_water = |l: &Layer| matches!(l.material.value(), Material::Water | Material::Ice);
     let (Some(water), Some(index)) = (
-        water_layer(interior, Fraction::new(0.0).unwrap_or(NH3_EUTECTIC)),
+        water_layer(interior, NO_AMMONIA),
         layers.iter().position(is_water),
     ) else {
         return Ok(layers);
