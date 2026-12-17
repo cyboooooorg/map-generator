@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-17T16:45:48+01:00\n"
+"POT-Creation-Date: 2026-12-17T18:42:13+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -23078,8 +23078,8 @@ msgstr "Source"
 msgid "Under 0.1 $M_\\oplus$"
 msgstr "Moins de 0,1 $M_\\oplus$"
 
-#: planet-interiors.md atmospheres.md planet-atmospheres.md biomes.md
-#: radiative-transfer.md ozone.md longwave-absorbers.md
+#: planet-interiors.md atmospheres.md planet-atmospheres.md erosion.md
+#: biomes.md radiative-transfer.md ozone.md longwave-absorbers.md
 msgid "none"
 msgstr "aucun"
 
@@ -31439,7 +31439,7 @@ msgstr ""
 "$10^{-63}$ pour 150. Gronoff et al. (2020, tableau 2) donnent $\\lambda$ "
 "pour l’hydrogène à l’exobase de chaque monde :"
 
-#: atmospheres.md impact-craters.md
+#: atmospheres.md erosion.md impact-craters.md
 msgid "World"
 msgstr "Monde"
 
@@ -56609,7 +56609,7 @@ msgstr "106"
 msgid "0.46"
 msgstr "0,46"
 
-#: precipitation.md
+#: precipitation.md erosion.md
 msgid "22"
 msgstr "22"
 
@@ -67588,6 +67588,396 @@ msgstr ""
 
 #: erosion.md
 msgid ""
+"**Under-relaxing the deposition.** With $G = 1.6$, past the proof of Yuan et "
+"al. (2019), the Gauss–Seidel pass falls into an oscillation of period 2 "
+"(#1351): from the second pass on, 99.5 to 100 % of the squared change comes "
+"from cells whose change flips sign at every pass, mostly downstream of "
+"overflowing depressions. It damps slowly, so a step stopped either at the "
+"second pass or about 20 passes later, on one side of the oscillation, with a "
+"few thousand cells tens to hundreds of metres from the fixed point. From the "
+"second pass on, the deposition is therefore $\\omega$ times the new one plus "
+"$1 - \\omega$ times the last, with $\\omega = 1/2$. The value is a "
+"calibration: searched and not found, a published $\\omega$ for this "
+"iteration (FastScape, fastscapelib, Yuan et al. 2019, Hergarten 2020b). What "
+"the sources give:"
+msgstr ""
+"**Sous-relaxer le dépôt.** Avec $G = 1.6$, au-delà de la preuve de Yuan et "
+"al. (2019), la passe de Gauss–Seidel tombe dans une oscillation de période 2 "
+"(#1351) : dès la deuxième passe, 99,5 à 100 % de la variation au carré vient "
+"de cellules dont la variation change de signe à chaque passe, surtout en "
+"aval de dépressions qui débordent. Elle s’amortit lentement, si bien qu’un "
+"pas s’arrêtait soit à la deuxième passe, soit une vingtaine de passes plus "
+"loin, d’un côté de l’oscillation, avec quelques milliers de cellules à des "
+"dizaines ou des centaines de mètres du point fixe. Dès la deuxième passe, le "
+"dépôt vaut donc $\\omega$ fois le nouveau plus $1 - \\omega$ fois le "
+"précédent, avec $\\omega = 1/2$. La valeur est un étalonnage : cherché et "
+"non trouvé, un $\\omega$ publié pour cette itération (FastScape, "
+"fastscapelib, Yuan et al. 2019, Hergarten 2020b). Ce que donnent les "
+"sources :"
+
+#: erosion.md
+msgid ""
+"Relaxing an iteration by $\\omega$ maps an eigenvalue $\\mu$ of the "
+"iteration to $1 - \\omega(1 - \\mu)$; the best $\\omega$ for eigenvalues "
+"between $\\mu_{\\min}$ and $\\mu_{\\max}$ is $2/(2 - \\mu_{\\min} -\n"
+"\\mu_{\\max})$ (Saad 2003, Example 4.1, written for Richardson's iteration). "
+"A mode of period 2 ($\\mu = -1$) vanishes at $\\omega =\n"
+"1/2$; if the fast modes ($\\mu \\approx 0$) count too, the best is $2/3$. "
+"Both assume no slow mode with $\\mu > 0$, which would push the best towards "
+"1; the spectrum of this nonlinear, capped iteration is not known, so the "
+"measurements below choose."
+msgstr ""
+"Relaxer une itération par $\\omega$ envoie une valeur propre $\\mu$ de "
+"l’itération sur $1 - \\omega(1 - \\mu)$ ; le meilleur $\\omega$ pour des "
+"valeurs propres entre $\\mu_{\\min}$ et $\\mu_{\\max}$ est $2/(2 - "
+"\\mu_{\\min} -\n"
+"\\mu_{\\max})$ (Saad 2003, exemple 4.1, écrit pour l’itération de "
+"Richardson). Un mode de période 2 ($\\mu = -1$) s’annule à $\\omega =\n"
+"1/2$ ; si les modes rapides ($\\mu \\approx 0$) comptent aussi, le meilleur "
+"est $2/3$. Les deux supposent qu’aucun mode lent n’a $\\mu > 0$, ce qui "
+"pousserait le meilleur vers 1 ; le spectre de cette itération non linéaire "
+"et plafonnée n’est pas connu : ce sont les mesures ci-dessous qui "
+"choisissent."
+
+#: erosion.md
+msgid ""
+"Averaging, $x \\leftarrow (x + T x)/2$, is the classic remedy where the "
+"plain iteration oscillates: Krasnosel'skii (1955) proved it converges for "
+"nonexpansive maps under compactness conditions, and Mann (1953) wrote the "
+"weighted form. Nothing shows this iteration nonexpansive: the result backs "
+"the method, not the value."
+msgstr ""
+"Moyenner, $x \\leftarrow (x + T x)/2$, est le remède classique là où "
+"l’itération simple oscille : Krasnosel’skii (1955) a démontré qu’elle "
+"converge pour des applications non expansives sous des conditions de "
+"compacité, et Mann (1953) en a écrit la forme pondérée. Rien ne montre que "
+"cette itération-ci est non expansive : le résultat appuie la méthode, pas la "
+"valeur."
+
+#: erosion.md
+msgid ""
+"FastScape has no such damping: it relaxes only its Newton solve of one cell "
+"for $n \\ne 1$ (`omega = 0.875/n`, `StreamPowerLaw.f90`), and Yuan et al. "
+"(2019) show the plain iteration converging up to $G = 10$ on their tests, "
+"without counting its passes past $G = 2$. Hergarten (2020b) solves the "
+"linear model directly, without iteration, but on a single flow direction and "
+"without the deposition's cap ([Where it departs](#where-it-departs-from-the-"
+"science)): neither holds here."
+msgstr ""
+"FastScape n’a pas cet amortissement : il ne relaxe que sa résolution de "
+"Newton d’une cellule pour $n \\ne 1$ (`omega = 0.875/n`, "
+"`StreamPowerLaw.f90`), et Yuan et al. (2019) montrent l’itération simple "
+"convergeant jusqu’à $G = 10$ sur leurs essais, sans compter ses passes au-"
+"delà de $G = 2$. Hergarten (2020b) résout le modèle linéaire directement, "
+"sans itération, mais sur une seule direction d’écoulement et sans le plafond "
+"du dépôt ([Où elle s’écarte](#where-it-departs-from-the-science)) : ni l’un "
+"ni l’autre ne vaut ici."
+
+#: erosion.md
+msgid ""
+"Measured on the oracle's worlds at 15 km (world engine 24, main 061fda71, "
+"#1380; the planets have moved since the first measure of #1351, at "
+"c3428f0c), each step against a reference solved to 1/100 of the tolerance, "
+"over the land: the passes of the ten steps, then the error of steps 2 to 10 "
+"and the RMS error of step 1, which starts without a deposition to start from:"
+msgstr ""
+"Mesuré sur les mondes de l’oracle à 15 km (moteur world 24, main 061fda71, "
+"#1380 ; les planètes ont changé depuis la première mesure de #1351, sur "
+"c3428f0c), chaque pas comparé à une référence résolue à 1/100 de la "
+"tolérance, sur les terres : les passes des dix pas, puis l’erreur des pas 2 "
+"à 10 et l’erreur RMS du pas 1, qui part sans dépôt de départ :"
+
+#: erosion.md
+msgid "$\\omega$"
+msgstr "$\\omega$"
+
+#: erosion.md
+msgid "Passes"
+msgstr "Passes"
+
+#: erosion.md
+msgid "RMS error"
+msgstr "Erreur RMS"
+
+#: erosion.md
+msgid "Largest error"
+msgstr "Plus grande erreur"
+
+#: erosion.md
+msgid "Cells > 10 m off"
+msgstr "Cellules à plus de 10 m"
+
+#: erosion.md
+msgid "Step 1 RMS"
+msgstr "RMS du pas 1"
+
+#: erosion.md
+msgid "`earth-like` 1"
+msgstr "`earth-like` 1"
+
+#: erosion.md
+msgid "86"
+msgstr "86"
+
+#: erosion.md
+msgid "1.09–1.73 m"
+msgstr "1,09–1,73 m"
+
+#: erosion.md
+msgid "64–125 m"
+msgstr "64–125 m"
+
+#: erosion.md
+msgid "1.8k–3.8k"
+msgstr "1,8k–3,8k"
+
+#: erosion.md
+msgid "1.81 m"
+msgstr "1,81 m"
+
+#: erosion.md nitrogen-phases.md
+msgid "0.4"
+msgstr "0,4"
+
+#: erosion.md
+msgid "0.34–0.93 m"
+msgstr "0,34–0,93 m"
+
+#: erosion.md
+msgid "29–152 m"
+msgstr "29–152 m"
+
+#: erosion.md
+msgid "80–870"
+msgstr "80–870"
+
+#: erosion.md
+msgid "1.98 m"
+msgstr "1,98 m"
+
+#: erosion.md
+msgid "1/2"
+msgstr "1/2"
+
+#: erosion.md
+msgid "0.47–0.57 m"
+msgstr "0,47–0,57 m"
+
+#: erosion.md
+msgid "34–106 m"
+msgstr "34–106 m"
+
+#: erosion.md
+msgid "250–370"
+msgstr "250–370"
+
+#: erosion.md
+msgid "1.24 m"
+msgstr "1,24 m"
+
+#: erosion.md
+msgid "0.6"
+msgstr "0,6"
+
+#: erosion.md
+msgid "0.61–0.78 m"
+msgstr "0,61–0,78 m"
+
+#: erosion.md
+msgid "47–76 m"
+msgstr "47–76 m"
+
+#: erosion.md
+msgid "440–710"
+msgstr "440–710"
+
+#: erosion.md
+msgid "0.71 m"
+msgstr "0,71 m"
+
+#: erosion.md
+msgid "`super-earth` 6"
+msgstr "`super-earth` 6"
+
+#: erosion.md
+msgid "211"
+msgstr "211"
+
+#: erosion.md
+msgid "0.29–0.84 m"
+msgstr "0,29–0,84 m"
+
+#: erosion.md
+msgid "103–551 m"
+msgstr "103–551 m"
+
+#: erosion.md
+msgid "0.6k–1.8k"
+msgstr "0,6k–1,8k"
+
+#: erosion.md
+msgid "0.79 m"
+msgstr "0,79 m"
+
+#: erosion.md
+msgid "33"
+msgstr "33"
+
+#: erosion.md
+msgid "0.35–0.47 m"
+msgstr "0,35–0,47 m"
+
+#: erosion.md
+msgid "73–337 m"
+msgstr "73–337 m"
+
+#: erosion.md
+msgid "1.1k–1.5k"
+msgstr "1,1k–1,5k"
+
+#: erosion.md
+msgid "0.76 m"
+msgstr "0,76 m"
+
+#: erosion.md
+msgid "0.37–0.44 m"
+msgstr "0,37–0,44 m"
+
+#: erosion.md
+msgid "79–279 m"
+msgstr "79–279 m"
+
+#: erosion.md
+msgid "1.3k–1.5k"
+msgstr "1,3k–1,5k"
+
+#: erosion.md
+msgid "0.33 m"
+msgstr "0,33 m"
+
+#: erosion.md
+msgid "32"
+msgstr "32"
+
+#: erosion.md
+msgid "0.41–0.49 m"
+msgstr "0,41–0,49 m"
+
+#: erosion.md
+msgid "88–320 m"
+msgstr "88–320 m"
+
+#: erosion.md
+msgid "1.6k–2.0k"
+msgstr "1,6k–2,0k"
+
+#: erosion.md
+msgid "0.40 m"
+msgstr "0,40 m"
+
+#: erosion.md
+msgid "`super-earth` 7"
+msgstr "`super-earth` 7"
+
+#: erosion.md
+msgid "87"
+msgstr "87"
+
+#: erosion.md
+msgid "0.64–0.78 m"
+msgstr "0,64–0,78 m"
+
+#: erosion.md
+msgid "202–318 m"
+msgstr "202–318 m"
+
+#: erosion.md
+msgid "1.9k–2.3k"
+msgstr "1,9k–2,3k"
+
+#: erosion.md
+msgid "0.85 m"
+msgstr "0,85 m"
+
+#: erosion.md
+msgid "0.19–0.29 m"
+msgstr "0,19–0,29 m"
+
+#: erosion.md
+msgid "43–110 m"
+msgstr "43–110 m"
+
+#: erosion.md
+msgid "440–800"
+msgstr "440–800"
+
+#: erosion.md
+msgid "1.02 m"
+msgstr "1,02 m"
+
+#: erosion.md
+msgid "0.20–0.27 m"
+msgstr "0,20–0,27 m"
+
+#: erosion.md
+msgid "52–131 m"
+msgstr "52–131 m"
+
+#: erosion.md
+msgid "450–630"
+msgstr "450–630"
+
+#: erosion.md
+msgid "0.66 m"
+msgstr "0,66 m"
+
+#: erosion.md
+msgid "0.22–0.30 m"
+msgstr "0,22–0,30 m"
+
+#: erosion.md
+msgid "59–112 m"
+msgstr "59–112 m"
+
+#: erosion.md
+msgid "520–740"
+msgstr "520–740"
+
+#: erosion.md
+msgid ""
+"Between 0.4 and 0.6 the passes barely change (32 or 33 on `super-earth` 6). "
+"On the RMS error and the cells off, $1/2$ is never the worst of the three; "
+"on the largest error it is, on `super-earth` 7. On the first step, 0.4 is "
+"the furthest off on all three worlds. 0.7 did worse than $1/2$ everywhere "
+"(#1351). On the seven oracle worlds, $1/2$ cut the passes from 38–211 to 22–"
+"33, 1.7 to 6.4 times fewer."
+msgstr ""
+"Entre 0,4 et 0,6 les passes changent à peine (32 ou 33 sur `super-earth` 6). "
+"Sur l’erreur RMS et les cellules écartées, $1/2$ n’est jamais le pire des "
+"trois ; sur la plus grande erreur il l’est, sur `super-earth` 7. Au premier "
+"pas, 0,4 est le plus loin sur les trois mondes. 0,7 a fait moins bien que "
+"$1/2$ partout (#1351). Sur les sept mondes de l’oracle, $1/2$ a fait passer "
+"les passes de 38–211 à 22–33, 1,7 à 6,4 fois moins."
+
+#: erosion.md
+msgid ""
+"The stopping rule stays FastScape's: a rule on the land alone, or on each "
+"cell (Yuan et al. 2019 stop on the largest change, below $10^{-3}$ of the "
+"uplift of a step, and the pass has no uplift), took more passes undamped "
+"(#1351). Damped, the change between two passes is about half the distance to "
+"the fixed point, so the rule stops a little earlier than its tolerance says; "
+"the errors above include it."
+msgstr ""
+"Le critère d’arrêt reste celui de FastScape : un critère sur les seules "
+"terres, ou par cellule (Yuan et al. 2019 s’arrêtent sur la plus grande "
+"variation, sous $10^{-3}$ du soulèvement d’un pas, et la passe n’a pas de "
+"soulèvement), prenait plus de passes sans amortissement (#1351). Amortie, la "
+"variation entre deux passes vaut environ la moitié de la distance au point "
+"fixe, si bien que le critère s’arrête un peu plus tôt que ne le dit sa "
+"tolérance ; les erreurs ci-dessus en tiennent compte."
+
+#: erosion.md
+msgid ""
 "The duration, $G$ and the exponents are not calibrated: they come from their "
 "sources (above)."
 msgstr ""
@@ -67596,9 +67986,10 @@ msgstr ""
 
 #: erosion.md
 msgid ""
-"The world pass of #635 (track T1, #603), world engine 24. It runs on a world "
-"with a zonal climate, a sea, land, a water cycle and a liquid that can stand "
-"at its surface (`can_be_liquid`); elsewhere the relief stays as drawn. "
+"The world pass of #635 (track T1, #603), world engine 24, its deposition "
+"under-relaxed since engine 25 (#1380). It runs on a world with a zonal "
+"climate, a sea, land, a water cycle and a liquid that can stand at its "
+"surface (`can_be_liquid`); elsewhere the relief stays as drawn. "
 "`world::build` runs, in order: the relief, a first climate on it (the "
 "precipitation and the potential evaporation of each cell, and its perennial "
 "ice), the erosion, the sea level placed back at the ocean share and the sea "
@@ -67606,16 +67997,17 @@ msgid ""
 "(drainage, lakes, layers) on it (`crates/world/src/build.rs`, "
 "`eroded_relief`; `crates/world/src/surface/erosion.rs`)."
 msgstr ""
-"La passe du monde de #635 (piste T1, #603), moteur de monde 24. Elle "
-"s’exécute sur un monde doté d’un climat zonal, d’une mer, de terres, d’un "
-"cycle de l’eau et d’un liquide qui peut se tenir à sa surface "
-"(`can_be_liquid`) ; ailleurs, le relief reste tel qu’il a été tiré. "
-"`world::build` exécute, dans l’ordre : le relief, un premier climat dessus "
-"(les précipitations et l’évaporation potentielle de chaque cellule, et sa "
-"glace pérenne), l’érosion, le niveau de la mer replacé à la part d’océan et "
-"le masque de mer redessiné, puis le climat de nouveau sur le relief érodé et "
-"la surface (drainage, lacs, couches) dessus (`crates/world/src/build.rs`, "
-"`eroded_relief` ; `crates/world/src/surface/erosion.rs`)."
+"La passe du monde de #635 (piste T1, #603), moteur de monde 24, son dépôt "
+"sous-relaxé depuis le moteur 25 (#1380). Elle s’exécute sur un monde doté "
+"d’un climat zonal, d’une mer, de terres, d’un cycle de l’eau et d’un liquide "
+"qui peut se tenir à sa surface (`can_be_liquid`) ; ailleurs, le relief reste "
+"tel qu’il a été tiré. `world::build` exécute, dans l’ordre : le relief, un "
+"premier climat dessus (les précipitations et l’évaporation potentielle de "
+"chaque cellule, et sa glace pérenne), l’érosion, le niveau de la mer replacé "
+"à la part d’océan et le masque de mer redessiné, puis le climat de nouveau "
+"sur le relief érodé et la surface (drainage, lacs, couches) dessus (`crates/"
+"world/src/build.rs`, `eroded_relief` ; `crates/world/src/surface/"
+"erosion.rs`)."
 
 #: erosion.md
 msgid ""
@@ -67657,7 +68049,9 @@ msgid ""
 "so the step repeats, Gauss–Seidel, until the RMS change of the heights is "
 "less than $10^{-4}$ of the largest absolute height (ocean depths included) "
 "plus $10^{-4}$ m, at most 100 times (FastScape's defaults), each step "
-"starting from the deposition the previous one converged on;"
+"starting from the deposition the previous one converged on; from the second "
+"pass on, the deposition is under-relaxed, half the new one plus half the "
+"last ($\\omega = 1/2$, [calibration](#calibrations));"
 msgstr ""
 "**solveur** : le pas implicite de FastScape (Braun & Willett 2013 ; Yuan et "
 "al. 2019). Dans l’ordre du drainage, récepteurs d’abord, la nouvelle hauteur "
@@ -67671,7 +68065,9 @@ msgstr ""
 "Seidel, jusqu’à ce que la variation RMS des hauteurs soit inférieure à "
 "$10^{-4}$ de la plus grande hauteur absolue (profondeurs océaniques "
 "comprises) plus $10^{-4}$ m, au plus 100 fois (valeurs par défaut de "
-"FastScape), chaque pas partant du dépôt sur lequel le précédent a convergé ;"
+"FastScape), chaque pas partant du dépôt sur lequel le précédent a convergé ; "
+"dès la deuxième passe, le dépôt est sous-relaxé, moitié le nouveau plus "
+"moitié le précédent ($\\omega = 1/2$, [étalonnage](#calibrations)) ;"
 
 #: erosion.md
 msgid ""
@@ -67762,8 +68158,8 @@ msgid "7.5 %"
 msgstr "7,5 %"
 
 #: erosion.md
-msgid "42.1 %"
-msgstr "42,1 %"
+msgid "41.8 %"
+msgstr "41,8 %"
 
 #: erosion.md
 msgid "56.0 %"
@@ -67915,17 +68311,26 @@ msgstr ""
 
 #: erosion.md
 msgid ""
-"**$G$ past the proof.** The iteration is proven to converge for $G \\le 1$ "
-"only (Yuan et al. 2019, quoted in Hergarten 2020b's review); at 1.6 the pass "
-"converges, in some 25 iterations from a cold start and 2 on most steps from "
-"the last deposition, but only with the deposition's cap (above), which "
-"bounds it in the driest cells."
+"**$G$ past the proof.** The Gauss–Seidel pass is proven to converge only "
+"where its matrix is strictly diagonally dominant, $G \\le 1$ with the "
+"precipitation weight (Yuan et al. 2019, Sect. 2); its convergence \"slows "
+"down strongly\" towards the transport-limited end (Hergarten 2020b, Sect. "
+"1). At 1.6 the pass oscillates with a period of 2 instead; under-relaxed "
+"([calibrations](#calibrations)), it settles in some 20 to 35 passes per "
+"world, but a few hundred to 1500 cells per step still stop tens to a few "
+"hundred metres from the fixed point, and it holds only with the deposition's "
+"cap (above), which bounds it in the driest cells."
 msgstr ""
-"**$G$ au-delà de la preuve.** La convergence de l’itération n’est démontrée "
-"que pour $G \\le 1$ (Yuan et al. 2019, cité dans la revue de Hergarten "
-"2020b) ; à 1,6 la passe converge, en quelque 25 itérations à froid et en 2 "
-"sur la plupart des pas en partant du dernier dépôt, mais seulement avec le "
-"plafond du dépôt (ci-dessus), qui la borne dans les cellules les plus sèches."
+"**$G$ au-delà de la preuve.** La convergence de la passe de Gauss–Seidel "
+"n’est démontrée que là où sa matrice est à diagonale strictement dominante, "
+"$G \\le 1$ avec le poids des précipitations (Yuan et al. 2019, sect. 2) ; sa "
+"convergence « slows down strongly » vers le pôle limité par le transport "
+"(Hergarten 2020b, sect. 1). À 1,6 la passe oscille plutôt avec une période "
+"de 2 ; sous-relaxée ([étalonnages](#calibrations)), elle se stabilise en "
+"quelque 20 à 35 passes par monde, mais quelques centaines à 1500 cellules "
+"par pas s’arrêtent encore à des dizaines ou quelques centaines de mètres du "
+"point fixe, et elle ne tient qu’avec le plafond du dépôt (ci-dessus), qui la "
+"borne dans les cellules les plus sèches."
 
 #: erosion.md
 msgid ""
@@ -68086,6 +68491,20 @@ msgstr ""
 
 #: erosion.md
 msgid ""
+"Krasnosel'skii, M. A. (1955). Two remarks on the method of successive "
+"approximations. _Uspekhi Matematicheskikh Nauk_ 10(1), 123-127. [Math-Net.Ru "
+"record](https://www.mathnet.ru/eng/rm7954). Not read; the averaged iteration "
+"with weight 1/2, via its record and the literature on Krasnosel'skii–Mann "
+"iterations."
+msgstr ""
+"Krasnosel’skii, M. A. (1955). Two remarks on the method of successive "
+"approximations. _Uspekhi Matematicheskikh Nauk_ 10(1), 123-127. [Notice Math-"
+"Net.Ru](https://www.mathnet.ru/eng/rm7954). Non lu ; l’itération moyennée de "
+"poids 1/2, via sa notice et la littérature sur les itérations de "
+"Krasnosel’skii–Mann."
+
+#: erosion.md
+msgid ""
 "Lague, D. (2014). _Earth Surface Processes and Landforms_ 39, 38-61. "
 "[doi:10.1002/esp.3462](https://doi.org/10.1002/esp.3462)."
 msgstr ""
@@ -68099,6 +68518,18 @@ msgid ""
 msgstr ""
 "Leopold, L. B., Maddock, T. (1953). Non lu ; via Whipple & Tucker (1999), "
 "éq. 6."
+
+#: erosion.md
+msgid ""
+"Mann, W. R. (1953). Mean value methods in iteration. _Proceedings of the "
+"American Mathematical Society_ 4(3), 506-510. [doi:10.1090/"
+"S0002-9939-1953-0054846-3](https://doi.org/10.1090/"
+"S0002-9939-1953-0054846-3). Not read; cited for the weighted form only."
+msgstr ""
+"Mann, W. R. (1953). Mean value methods in iteration. _Proceedings of the "
+"American Mathematical Society_ 4(3), 506-510. [doi:10.1090/"
+"S0002-9939-1953-0054846-3](https://doi.org/10.1090/"
+"S0002-9939-1953-0054846-3). Non lu ; cité pour la forme pondérée seulement."
 
 #: erosion.md
 msgid ""
@@ -68147,6 +68578,16 @@ msgstr ""
 "Ruetenik, G. A., Jansen, J. D., Val, P., Ylä-Mella, L. (2023). _Earth "
 "Surface Dynamics_ 11, 865-880. [doi:10.5194/esurf-11-865-2023](https://"
 "doi.org/10.5194/esurf-11-865-2023)."
+
+#: erosion.md
+msgid ""
+"Saad, Y. (2003). _Iterative Methods for Sparse Linear Systems_, 2nd edition. "
+"SIAM. Sect. 4.2, Example 4.1; [the author's copy](https://www-"
+"users.cse.umn.edu/~saad/IterMethBook_2ndEd.pdf)."
+msgstr ""
+"Saad, Y. (2003). _Iterative Methods for Sparse Linear Systems_, 2nd edition. "
+"SIAM. Sect. 4.2, exemple 4.1 ; [la copie de l’auteur](https://www-"
+"users.cse.umn.edu/~saad/IterMethBook_2ndEd.pdf)."
 
 #: erosion.md
 msgid ""
@@ -68226,13 +68667,15 @@ msgid ""
 "efficient method to solve the stream power law model taking into account "
 "sediment deposition. _Journal of Geophysical Research: Earth Surface_ "
 "124(6), 1346-1365. [doi:10.1029/2018JF004867](https://doi.org/"
-"10.1029/2018JF004867); abstract only."
+"10.1029/2018JF004867); Sect. 2 and Fig. 2 read in the submitted manuscript "
+"([HAL hal-02136641](https://hal.science/hal-02136641))."
 msgstr ""
 "Yuan, X. P., Braun, J., Guerit, L., Rouby, D., Cordonnier, G. (2019). A new "
 "efficient method to solve the stream power law model taking into account "
 "sediment deposition. _Journal of Geophysical Research: Earth Surface_ "
 "124(6), 1346-1365. [doi:10.1029/2018JF004867](https://doi.org/"
-"10.1029/2018JF004867) ; résumé seul."
+"10.1029/2018JF004867) ; sect. 2 et fig. 2 lues dans le manuscrit soumis "
+"([HAL hal-02136641](https://hal.science/hal-02136641))."
 
 #: erosion.md
 msgid ""
@@ -94317,10 +94760,6 @@ msgid "77.20"
 msgstr "77,20"
 
 #: nitrogen-phases.md
-msgid "0.4"
-msgstr "0,4"
-
-#: nitrogen-phases.md
 msgid "23.68"
 msgstr "23,68"
 
@@ -99566,6 +100005,32 @@ msgid ""
 msgstr ""
 "Excentricités : fiche NASA de la Lune (0,0549) ; éléments moyens JPL des "
 "satellites planétaires (Io 0,004)."
+
+#~ msgid ""
+#~ "The averaged iteration $x \\leftarrow (x + T x)/2$ converges where the "
+#~ "plain one oscillates, for any nonexpansive $T$ (Krasnosel'skii 1955; Mann "
+#~ "1953 for any weight)."
+#~ msgstr ""
+#~ "L’itération moyennée $x \\leftarrow (x + T x)/2$ converge là où "
+#~ "l’itération simple oscille, pour tout $T$ non expansif (Krasnosel’skii "
+#~ "1955 ; Mann 1953 pour un poids quelconque)."
+
+#~ msgid "42.1 %"
+#~ msgstr "42,1 %"
+
+#~ msgid ""
+#~ "**$G$ past the proof.** The iteration is proven to converge for $G \\le "
+#~ "1$ only (Yuan et al. 2019, quoted in Hergarten 2020b's review); at 1.6 "
+#~ "the pass converges, in some 25 iterations from a cold start and 2 on most "
+#~ "steps from the last deposition, but only with the deposition's cap "
+#~ "(above), which bounds it in the driest cells."
+#~ msgstr ""
+#~ "**$G$ au-delà de la preuve.** La convergence de l’itération n’est "
+#~ "démontrée que pour $G \\le 1$ (Yuan et al. 2019, cité dans la revue de "
+#~ "Hergarten 2020b) ; à 1,6 la passe converge, en quelque 25 itérations à "
+#~ "froid et en 2 sur la plupart des pas en partant du dernier dépôt, mais "
+#~ "seulement avec le plafond du dépôt (ci-dessus), qui la borne dans les "
+#~ "cellules les plus sèches."
 
 #~ msgid ""
 #~ "The column's ground is black, as `solve_rce`'s: an emissivity under one "

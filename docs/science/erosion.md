@@ -182,12 +182,85 @@ against 68.8 m at 20, and left lakes on 2.4 % of the land against
 2.3 %: 10 was kept (the user's decision, 2026-12-14). No source gives a
 step for a pass without uplift on cells of 15 to 240 km.
 
+**Under-relaxing the deposition.** With $G = 1.6$, past the proof of
+Yuan et al. (2019), the Gauss–Seidel pass falls into an oscillation of
+period 2 (#1351): from the second pass on, 99.5 to 100 % of the squared
+change comes from cells whose change flips sign at every pass, mostly
+downstream of overflowing depressions. It damps slowly, so a step
+stopped either at the second pass or about 20 passes later, on one side
+of the oscillation, with a few thousand cells tens to hundreds of metres
+from the fixed point. From the second pass on, the deposition is
+therefore $\omega$ times the new one plus $1 - \omega$ times the last,
+with $\omega = 1/2$. The value is a calibration: searched and not
+found, a published $\omega$ for this iteration (FastScape,
+fastscapelib, Yuan et al. 2019, Hergarten 2020b). What the sources give:
+
+- Relaxing an iteration by $\omega$ maps an eigenvalue $\mu$ of the
+  iteration to $1 - \omega(1 - \mu)$; the best $\omega$ for eigenvalues
+  between $\mu_{\min}$ and $\mu_{\max}$ is $2/(2 - \mu_{\min} -
+  \mu_{\max})$ (Saad 2003, Example 4.1, written for Richardson's
+  iteration). A mode of period 2 ($\mu = -1$) vanishes at $\omega =
+  1/2$; if the fast modes ($\mu \approx 0$) count too, the best is
+  $2/3$. Both assume no slow mode with $\mu > 0$, which would push the
+  best towards 1; the spectrum of this nonlinear, capped iteration is
+  not known, so the measurements below choose.
+- Averaging, $x \leftarrow (x + T x)/2$, is the classic remedy where
+  the plain iteration oscillates: Krasnosel'skii (1955) proved it
+  converges for nonexpansive maps under compactness conditions, and
+  Mann (1953) wrote the weighted form. Nothing shows this iteration
+  nonexpansive: the result backs the method, not the value.
+- FastScape has no such damping: it relaxes only its Newton solve of
+  one cell for $n \ne 1$ (`omega = 0.875/n`, `StreamPowerLaw.f90`), and
+  Yuan et al. (2019) show the plain iteration converging up to $G = 10$
+  on their tests, without counting its passes past $G = 2$. Hergarten
+  (2020b) solves the linear model directly, without iteration, but on a
+  single flow direction and without the deposition's cap
+  ([Where it departs](#where-it-departs-from-the-science)): neither
+  holds here.
+
+Measured on the oracle's worlds at 15 km (world engine 24, main
+061fda71, #1380; the planets have moved since the first measure
+of #1351, at c3428f0c), each step against a reference solved to 1/100 of the tolerance,
+over the land: the passes of the ten steps, then the error of steps 2
+to 10 and the RMS error of step 1, which starts without a deposition to
+start from:
+
+| World | $\omega$ | Passes | RMS error | Largest error | Cells > 10 m off | Step 1 RMS |
+| --- | --- | --- | --- | --- | --- | --- |
+| `earth-like` 1 | none | 86 | 1.09–1.73 m | 64–125 m | 1.8k–3.8k | 1.81 m |
+| | 0.4 | 22 | 0.34–0.93 m | 29–152 m | 80–870 | 1.98 m |
+| | 1/2 | 22 | 0.47–0.57 m | 34–106 m | 250–370 | 1.24 m |
+| | 0.6 | 22 | 0.61–0.78 m | 47–76 m | 440–710 | 0.71 m |
+| `super-earth` 6 | none | 211 | 0.29–0.84 m | 103–551 m | 0.6k–1.8k | 0.79 m |
+| | 0.4 | 33 | 0.35–0.47 m | 73–337 m | 1.1k–1.5k | 0.76 m |
+| | 1/2 | 33 | 0.37–0.44 m | 79–279 m | 1.3k–1.5k | 0.33 m |
+| | 0.6 | 32 | 0.41–0.49 m | 88–320 m | 1.6k–2.0k | 0.40 m |
+| `super-earth` 7 | none | 87 | 0.64–0.78 m | 202–318 m | 1.9k–2.3k | 0.85 m |
+| | 0.4 | 22 | 0.19–0.29 m | 43–110 m | 440–800 | 1.02 m |
+| | 1/2 | 22 | 0.20–0.27 m | 52–131 m | 450–630 | 0.66 m |
+| | 0.6 | 22 | 0.22–0.30 m | 59–112 m | 520–740 | 0.40 m |
+
+Between 0.4 and 0.6 the passes barely change (32 or 33 on
+`super-earth` 6). On the RMS error and the cells off, $1/2$ is never
+the worst of the three; on the largest error it is, on `super-earth` 7.
+On the first step, 0.4 is the furthest off on all three worlds. 0.7 did
+worse than $1/2$ everywhere (#1351). On the seven oracle worlds, $1/2$
+cut the passes from 38–211 to 22–33, 1.7 to 6.4 times fewer.
+
+The stopping rule stays FastScape's: a rule on the land alone, or on
+each cell (Yuan et al. 2019 stop on the largest change, below $10^{-3}$
+of the uplift of a step, and the pass has no uplift), took more passes
+undamped (#1351). Damped, the change between two passes is about half
+the distance to the fixed point, so the rule stops a little earlier
+than its tolerance says; the errors above include it.
+
 The duration, $G$ and the exponents are not calibrated: they come from
 their sources (above).
 
 ## In the app
 
-The world pass of #635 (track T1, #603), world engine 24. It runs on a
+The world pass of #635 (track T1, #603), world engine 24, its
+deposition under-relaxed since engine 25 (#1380). It runs on a
 world with a zonal climate, a sea, land, a water cycle and a liquid
 that can stand at its surface (`can_be_liquid`); elsewhere the relief stays as drawn.
 `world::build` runs, in order: the relief, a first climate on it (the
@@ -220,7 +293,9 @@ relief and the surface (drainage, lakes, layers) on it
   less than $10^{-4}$ of the largest absolute height (ocean depths
   included) plus $10^{-4}$ m, at most 100
   times (FastScape's defaults), each step starting from the deposition
-  the previous one converged on;
+  the previous one converged on; from the second pass on, the
+  deposition is under-relaxed, half the new one plus half the last
+  ($\omega = 1/2$, [calibration](#calibrations));
 - **ice and lakes**: a cell under perennial ice receives deposition and
   is not eroded (glacial erosion is #1340); a depression's floor is
   neither eroded nor raised by the deposition; the sediment reaching a
@@ -235,7 +310,7 @@ What it does, on the oracle's seeds 1 to 16 at 15 km
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
 | Relief alone | 31.1 % | 21.5 % | 7.1 % | 9.4 % | 43.0 % |
-| Eroded | 32.7 % | 20.2 % | 6.2 % | 7.5 % | 42.1 % |
+| Eroded | 32.7 % | 20.2 % | 6.2 % | 7.5 % | 41.8 % |
 | Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | about 20 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
@@ -287,11 +362,16 @@ on them.
   flatten slopes; none was found. Large rivers' profiles are the part
   least sensitive to resolution (Hergarten 2020a), and an MFD routing
   reduces the dependence (Armitage 2019).
-- **$G$ past the proof.** The iteration is proven to converge for
-  $G \le 1$ only (Yuan et al. 2019, quoted in Hergarten 2020b's
-  review); at 1.6 the pass converges, in some 25 iterations from a
-  cold start and 2 on most steps from the last deposition, but only
-  with the deposition's cap (above), which bounds it in the driest
+- **$G$ past the proof.** The Gauss–Seidel pass is proven to converge
+  only where its matrix is strictly diagonally dominant, $G \le 1$ with
+  the precipitation weight (Yuan et al. 2019, Sect. 2); its convergence
+  "slows down strongly" towards the transport-limited end (Hergarten
+  2020b, Sect. 1). At 1.6 the pass oscillates with a period of 2
+  instead; under-relaxed ([calibrations](#calibrations)), it settles in
+  some 20 to 35 passes per world, but a few hundred to 1500 cells per
+  step still stop tens to a few hundred metres from the fixed point,
+  and it holds
+  only with the deposition's cap (above), which bounds it in the driest
   cells.
 - **The anchor.** 54 m per million years is a net denudation rate,
   used for the erosion term alone, before deposition.
@@ -348,10 +428,19 @@ on them.
   formulation and efficient numerical treatment. *Earth Surface
   Dynamics* 8, 841-854.
   [doi:10.5194/esurf-8-841-2020](https://doi.org/10.5194/esurf-8-841-2020).
+- Krasnosel'skii, M. A. (1955). Two remarks on the method of
+  successive approximations. *Uspekhi Matematicheskikh Nauk* 10(1),
+  123-127. [Math-Net.Ru record](https://www.mathnet.ru/eng/rm7954).
+  Not read; the averaged iteration with weight 1/2, via its record and
+  the literature on Krasnosel'skii–Mann iterations.
 - Lague, D. (2014). *Earth Surface Processes and Landforms* 39, 38-61.
   [doi:10.1002/esp.3462](https://doi.org/10.1002/esp.3462).
 - Leopold, L. B., Maddock, T. (1953). Not read; via Whipple & Tucker
   (1999), eq. 6.
+- Mann, W. R. (1953). Mean value methods in iteration. *Proceedings of
+  the American Mathematical Society* 4(3), 506-510.
+  [doi:10.1090/S0002-9939-1953-0054846-3](https://doi.org/10.1090/S0002-9939-1953-0054846-3).
+  Not read; cited for the weighted form only.
 - Messager, M. L., Lehner, B., Grill, G., Nedeva, I., Schmitt, O.
   (2016). Estimating the volume and age of water stored in global lakes
   using a geo-statistical approach. *Nature Communications* 7, 13603.
@@ -367,6 +456,9 @@ on them.
 - Ruetenik, G. A., Jansen, J. D., Val, P., Ylä-Mella, L. (2023). *Earth
   Surface Dynamics* 11, 865-880.
   [doi:10.5194/esurf-11-865-2023](https://doi.org/10.5194/esurf-11-865-2023).
+- Saad, Y. (2003). *Iterative Methods for Sparse Linear Systems*, 2nd
+  edition. SIAM. Sect. 4.2, Example 4.1;
+  [the author's copy](https://www-users.cse.umn.edu/~saad/IterMethBook_2ndEd.pdf).
 - Salles, T. (2019). eSCAPE. *Geoscientific Model Development* 12,
   4165-4184.
   [doi:10.5194/gmd-12-4165-2019](https://doi.org/10.5194/gmd-12-4165-2019).
@@ -397,7 +489,8 @@ on them.
   into account sediment deposition. *Journal of Geophysical Research:
   Earth Surface* 124(6), 1346-1365.
   [doi:10.1029/2018JF004867](https://doi.org/10.1029/2018JF004867);
-  abstract only.
+  Sect. 2 and Fig. 2 read in the submitted manuscript
+  ([HAL hal-02136641](https://hal.science/hal-02136641)).
 
 ## See also
 

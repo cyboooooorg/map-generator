@@ -41,6 +41,18 @@ const ABSOLUTE_TOLERANCE: f64 = 1e-4;
 /// (`nGSStreamPowerLawMax`), as [`RELATIVE_TOLERANCE`].
 const MAX_ITERATIONS: usize = 100;
 
+/// Calibration: the weight of the new deposition against the last from
+/// the second sweep on. With `G = 1.6`, past the proof of Yuan et al.
+/// (2019), the sweeps oscillate with a period of 2 (#1351); relaxing by
+/// `ω` maps an eigenvalue `μ` of the iteration to `1 - ω (1 - μ)`, so
+/// `ω = 1/2` cancels a period-2 mode and `2/3` is the best if the fast
+/// modes count too, without slow positive ones (Saad 2003, Example 4.1).
+/// The spectrum is not known: measured on three oracle worlds against a
+/// reference solved to 1/100 of the tolerance, 0.4 to 0.6 take about the
+/// same sweeps, 4 to 6 times fewer than undamped, and 1/2 is never the
+/// furthest off in RMS; 0.7 did worse (#1351, #1380). See `docs/science/erosion.md#calibrations`.
+const UNDER_RELAXATION: f64 = 0.5;
+
 /// Calibration: the erodibility `K` (m^(1 - 3m) s^m per year, with `Q`
 /// in m³ s⁻¹) by cell size (m), fitted by [`fit`] so that the earth-like
 /// reference world (the reference request 7's `earth-like`) erodes its
@@ -243,7 +255,8 @@ pub(crate) fn fit(
 /// is `h = (h* + Σ F_k h_k) / (1 + Σ F_k)`, `F_k = K Δt (Q w_k)^m / L_k`,
 /// `h*` its height raised by the deposition of what reaches it from
 /// upstream ([`deposition`], at most that volume over its area); the sediment flux depends on the heights,
-/// so the step repeats until the RMS change of the heights is below
+/// so the step repeats, the deposition under-relaxed by
+/// [`UNDER_RELAXATION`] from the second sweep on, until the RMS change of the heights is below
 /// [`RELATIVE_TOLERANCE`] of the largest plus [`ABSOLUTE_TOLERANCE`], at
 /// most [`MAX_ITERATIONS`] times. Perennial ice receives the deposition
 /// and is not eroded; a depression's floor is neither eroded nor raised
@@ -287,8 +300,9 @@ pub(crate) fn erode(
 /// One implicit step of `dt` years from `start`, `k_dt` the erodibility
 /// times `dt`. The iteration starts from `raised`, the deposition the
 /// previous step converged on (0 at the first), and leaves this step's
-/// in it: a start for the fixed point, not a change of it, which cuts
-/// the iterations of most steps from some 25 to 2 (#635).
+/// in it: a start for the fixed point, not a change of it. Under-relaxed,
+/// the first step takes 4 to 6 sweeps and the others 2 or 3 on the
+/// oracle's worlds (#635, #1380).
 fn step(
     routing: &Routing,
     area: &[f64],
@@ -327,6 +341,7 @@ fn step(
             held[d] = s;
             routing.holds[d]
         });
+        let last: &[f64] = raised;
         *raised = (0..n)
             .into_par_iter()
             .map(|k| {
@@ -339,7 +354,12 @@ fn step(
                 // incoming volume over its area (mass conservation); the
                 // law alone diverges where the runoff, so `Q`, nears 0.
                 let arrived = (incoming * dt / area[k]).max(0.0);
-                (deposition(incoming, routing.discharge[k], runoff) * dt).min(arrived)
+                let new = (deposition(incoming, routing.discharge[k], runoff) * dt).min(arrived);
+                if iteration == 0 {
+                    new
+                } else {
+                    UNDER_RELAXATION * new + (1.0 - UNDER_RELAXATION) * last[k]
+                }
             })
             .collect();
         let largest = next.iter().fold(0.0_f64, |m, x| m.max(x.abs()));
