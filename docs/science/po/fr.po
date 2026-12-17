@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-17T16:59:08+01:00\n"
+"POT-Creation-Date: 2026-12-17T18:36:17+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -68140,8 +68140,8 @@ msgid "7.5 %"
 msgstr "7,5 %"
 
 #: erosion.md
-msgid "42.1 %"
-msgstr "42,1 %"
+msgid "41.8 %"
+msgstr "41,8 %"
 
 #: erosion.md
 msgid "56.0 %"
@@ -99860,6 +99860,9 @@ msgid ""
 msgstr ""
 "Excentricités : fiche NASA de la Lune (0,0549) ; éléments moyens JPL des "
 "satellites planétaires (Io 0,004)."
+
+#~ msgid "42.1 %"
+#~ msgstr "42,1 %"
 
 #~ msgid ""
 #~ "**$G$ past the proof.** The iteration is proven to converge for $G \\le "
