@@ -14,27 +14,18 @@ use super::craters::Rng;
 use science::units::{Kilometre, Metre};
 use timeline::{PlanetState, Seed};
 
-/// Mean spacing of the fractures, km: Enceladus's tiger stripes are
+/// Source: Mean spacing of the fractures, km: Enceladus's tiger stripes are
 /// about 35 km apart (Porco et al. 2006, doi:10.1126/science.1123013).
 /// Each body's mean is drawn from [`MIN_GAP_KM`] to [`MAX_GAP_KM`]
 /// around it.
 #[cfg(test)]
 pub(super) const FRACTURE_SPACING_KM: f64 = 35.0;
 
-/// Most fractures stored, a branch included: a region that would hold
+/// Definition: Most fractures stored, a branch included: a region that would hold
 /// more at the drawn gaps gets this many, spaced wider to fill it. A storage and rendering limit, not
 /// physics: the surface map and the viewer draw each fracture, and a hot
 /// body with a thin shell would otherwise store over a hundred.
 pub(super) const MAX_FRACTURES: usize = 12;
-
-/// Widest the fractured region gets around its pole, degrees of
-/// colatitude: the fractures stay in the polar region the tides thin
-/// most, and the gnomonic plane they are laid out in does not stretch
-/// them much (1.15 times at the edge). Calibration, no source: it bounds
-/// the region of a body whose shell cracks through everywhere (a drawn
-/// moon hot enough that its shell is under a kilometre); an asked
-/// Enceladus's region is 16°.
-const MAX_REGION_DEG: f64 = 30.0;
 
 /// The geysers of a body: the pole they vent from and the fractures they
 /// vent through.
@@ -64,7 +55,7 @@ pub(super) struct Fracture {
     pub length_km: f32,
 }
 
-/// How far the young terrain around the geysers' pole reaches, as a
+/// Calibration: How far the young terrain around the geysers' pole reaches, as a
 /// multiple of the fractures' farthest end from the pole: Enceladus's
 /// tiger stripes fill a cap of about 16° and its young south polar
 /// terrain, bounded by a ring of cliffs and folds near 55° S, about 35°
@@ -72,7 +63,7 @@ pub(super) struct Fracture {
 /// one body.
 pub(super) const YOUNG_CAP_FACTOR: f64 = 2.0;
 
-/// Widest the young terrain around the geysers' pole gets, degrees from
+/// Calibration: Widest the young terrain around the geysers' pole gets, degrees from
 /// the pole: Enceladus's south polar terrain reaches about 35° from its
 /// pole (bounded near 55° S, Porco et al. 2006,
 /// doi:10.1126/science.1123013); this bounds a body whose fractures fill
@@ -80,7 +71,7 @@ pub(super) const YOUNG_CAP_FACTOR: f64 = 2.0;
 pub(super) const YOUNG_CAP_MAX_DEG: f64 = 40.0;
 
 /// The point of the unit sphere at `lat_deg` north and `lon_deg` east, in
-/// the frame of [`crate::geo::Grid::unit_vector_at`]: `[cos lat cos lon,
+/// the frame of [`crate::grid::Grid::point_at`]: `[cos lat cos lon,
 /// cos lat sin lon, sin lat]`.
 pub(super) fn unit_at(lat_deg: f64, lon_deg: f64) -> [f64; 3] {
     let (sl, cl) = lat_deg.to_radians().sin_cos();
@@ -103,6 +94,7 @@ impl Fracture {
             f64::from(self.lat_deg).to_radians(),
             f64::from(self.lon_deg).to_radians(),
         );
+        // Definition: 90 degrees is a pole.
         let north = if self.lat_deg.abs() >= 90.0 {
             [lon.cos(), lon.sin(), 0.0]
         } else {
@@ -132,7 +124,7 @@ impl Fracture {
     /// centre × strike), and the position of its projection on that circle
     /// from the centre, in lengths of the fracture (−0.5 and 0.5 at the
     /// ends, positive towards the strike). `None` when the projection falls
-    /// beyond the ends, when `|across_km|` is over [`FRACTURE_SPACING_KM`]
+    /// beyond the ends, when `|across_km|` is over `FRACTURE_SPACING_KM`
     /// or when the fracture has no length.
     #[cfg(test)]
     pub(super) fn offset_km(&self, p: [f64; 3], radius_km: f64) -> Option<(f64, f64)> {
@@ -178,7 +170,7 @@ impl FractureFrame {
     }
 
     /// [`FractureFrame::offset_km`] with `max_across_km` in place of
-    /// [`FRACTURE_SPACING_KM`]: `None` when `|across_km|` is over it.
+    /// `FRACTURE_SPACING_KM`: `None` when `|across_km|` is over it.
     pub(super) fn offset_within_km(&self, p: [f64; 3], max_across_km: f64) -> Option<(f64, f64)> {
         let across_km = dot(p, self.n).clamp(-1.0, 1.0).asin() * self.radius_km;
         if across_km.abs() > max_across_km {
@@ -189,11 +181,11 @@ impl FractureFrame {
     }
 }
 
-/// Golden angle, radians: steps the phases of [`meander_km`] from one
+/// Definition: Golden angle, radians: steps the phases of [`meander_km`] from one
 /// fracture to the next so that no two neighbours bend alike.
 const GOLDEN_ANGLE: f64 = 2.399963229728653;
 
-/// Largest `|meander_km|`, km: the sum of the bounds of its wave (5 km),
+/// Definition: Largest `|meander_km|`, km: the sum of the bounds of its wave (5 km),
 /// bow (4 km) and hooks (8 km).
 pub(super) const MAX_MEANDER_KM: f64 = 17.0;
 
@@ -218,15 +210,20 @@ pub(super) const MAX_MEANDER_KM: f64 = 17.0;
 pub(super) fn meander_km(index: usize, along: f64, length_km: f64) -> f64 {
     use std::f64::consts::TAU;
     let k = index as f64;
+    // Calibration: look constants of the wave, bow and hook, see above.
     let amp = (0.06 * length_km).min(5.0);
+    // Calibration: look constants of the wave, see above.
     let wave = amp
         * (0.65 * (TAU * 0.9 * along + k * GOLDEN_ANGLE).sin()
             + 0.35 * (TAU * 2.1 * along + 1.7 + k * GOLDEN_ANGLE * 1.3).sin());
+    // Calibration: look constants of the bow, see above.
     let bow =
         (0.05 * length_km).min(4.0) * (k * GOLDEN_ANGLE * 0.7).cos() * (1.0 - 4.0 * along * along);
+    // Calibration: the hook starts at 0.38 of the length and spans 0.12.
     let u = (along.abs() - 0.38).max(0.0) / 0.12;
     let end = if along > 0.0 { 1.0 } else { -1.0 };
     let parity = if index.is_multiple_of(2) { 1.0 } else { -1.0 };
+    // Calibration: the hook's size, see above.
     let hook = (0.08 * length_km).min(8.0) * u * u * end * parity;
     wave + bow + hook
 }
@@ -247,6 +244,7 @@ impl YoungTerrain {
     /// [`YOUNG_CAP_FACTOR`] times the angle from the pole to the
     /// fractures' farthest end, at most [`YOUNG_CAP_MAX_DEG`].
     pub(super) fn of(geysers: &Geysers, radius_km: f64) -> YoungTerrain {
+        // Definition: the poles are at 90 degrees of latitude.
         let pole = unit_at(if geysers.south { -90.0 } else { 90.0 }, 0.0);
         let farthest = geysers
             .fractures
@@ -301,7 +299,8 @@ fn normalize(a: [f64; 3]) -> [f64; 3] {
 /// - **Pole.** The tides thin both poles alike; Enceladus vents from its
 ///   south pole only, so the seed picks one.
 /// - **Region.** The fractures fill the cap around the pole where the
-///   shell cracks through, up to [`MAX_REGION_DEG`].
+///   shell cracks through: the `vent_cap` as published, which the system
+///   crate bounds at 30° (no second clamp here).
 /// - **Fractures.** Roughly parallel across the region, as the tiger
 ///   stripes (Porco et al. 2006, doi:10.1126/science.1123013: four
 ///   fractures about 130 km long, 35 km apart), and different from one
@@ -329,17 +328,11 @@ pub(super) fn geysers(state: &PlanetState, seed: Seed) -> Option<Geysers> {
     let radius_km = Kilometre::from(Metre::from(*state.bulk.radius.value())).0;
     let mut rng = Rng::cell(seed, [0; 5]);
     let south = rng.unit() < 0.5;
+    // Definition: a strike is any direction, -180 to 180 degrees.
     let strike_deg = range(&mut rng, -180.0, 180.0);
     Some(Geysers {
         south,
-        fractures: fractures(
-            radius_km,
-            cap.0.min(MAX_REGION_DEG),
-            south,
-            strike_deg,
-            &mut rng,
-        )
-        .0,
+        fractures: fractures(radius_km, cap.0, south, strike_deg, &mut rng).0,
     })
 }
 
@@ -394,53 +387,57 @@ fn fractures(
     (best.map(|(_, layout)| layout).unwrap_or_default(), None)
 }
 
-/// Least mean spacing, km, of a body's fractures where they cross the
+/// Calibration: Least mean spacing, km, of a body's fractures where they cross the
 /// common strike: Enceladus's tiger stripes are about 35 km apart
-/// ([`FRACTURE_SPACING_KM`], Porco et al. 2006,
+/// (`FRACTURE_SPACING_KM`, Porco et al. 2006,
 /// doi:10.1126/science.1123013); each body's mean is drawn evenly from
 /// this to [`MAX_GAP_KM`], about that, once, so that bodies differ in
 /// count, and each gap within [`GAP_JITTER`] of it, kept from this to
 /// [`MAX_GAP_KM`] (narrower gaps let the meanders touch). Calibration
 /// around the one body.
 pub(super) const MIN_GAP_KM: f64 = 25.0;
-/// Widest mean spacing, km (see [`MIN_GAP_KM`]).
+/// Calibration: Widest mean spacing, km (see [`MIN_GAP_KM`]).
 pub(super) const MAX_GAP_KM: f64 = 45.0;
-/// Largest share by which a gap departs from its body's mean spacing.
+/// Calibration: Largest share by which a gap departs from its body's mean spacing.
 /// Look calibration.
 const GAP_JITTER: f64 = 0.2;
-/// Largest turn, degrees, of a fracture's strike from the common one:
+/// Calibration: Largest turn, degrees, of a fracture's strike from the common one:
 /// the tiger stripes are roughly, not exactly, parallel (Porco et al.
 /// 2006). Look calibration.
 const MAX_STRIKE_JITTER_DEG: f64 = 15.0;
-/// Shortest share of its edge-to-edge chord a fracture runs (the longest
+/// Calibration: Shortest share of its edge-to-edge chord a fracture runs (the longest
 /// is the whole chord). Look calibration.
 const MIN_LENGTH_SHARE: f64 = 0.6;
-/// Largest shift of a fracture's centre along its strike, as a share of
+/// Calibration: Largest shift of a fracture's centre along its strike, as a share of
 /// its chord, so that the ends are staggered (kept inside the region).
 /// Look calibration.
 const MAX_SHIFT_SHARE: f64 = 0.15;
-/// Odds that a body's fractures have a branch: a short fracture splaying
+/// Calibration: Odds that a body's fractures have a branch: a short fracture splaying
 /// off near one end of a main one, as the tiger stripes' ends fork.
 /// Look calibration.
 const BRANCH_ODDS: f64 = 1.0 / 3.0;
-/// Angle, degrees, between a branch and its parent where it leaves it.
+/// Calibration: Angle, degrees, between a branch and its parent where it leaves it.
 const BRANCH_ANGLE_DEG: std::ops::Range<f64> = 20.0..40.0;
-/// Length of a branch, as a share of its parent's.
+/// Calibration: Length of a branch, as a share of its parent's.
 const BRANCH_LENGTH_SHARE: std::ops::Range<f64> = 0.3..0.5;
-/// Where a branch leaves its parent, in lengths from the parent's centre:
+/// Calibration: Where a branch leaves its parent, in lengths from the parent's centre:
 /// before the hook of its end (see [`meander_km`]) and its taper.
 const BRANCH_ALONG: f64 = 0.4;
-/// Least distance, km, between the drawn lines (meanders included) of two
+/// Calibration: Least distance, km, between the drawn lines (meanders included) of two
 /// fractures, a branch and its parent aside: a trough and its two ridges
 /// are 6 km across (see `stripes.rs`); this keeps plains between them, so
 /// the fractures never cross. Look calibration.
 pub(super) const MIN_CLEARANCE_KM: f64 = 10.0;
-/// Layouts drawn before the best is kept (see [`fractures`]).
+/// Definition: Layouts drawn before the best is kept (see [`fractures`]).
 const LAYOUT_TRIES: usize = 16;
-/// Tries at placing a branch inside the region and clear of the others.
+/// Definition: Tries at placing a branch inside the region and clear of the others.
 const BRANCH_TRIES: usize = 8;
-/// Points sampled along a fracture's drawn line for [`min_clearance_km`].
+/// Definition: Points sampled along a fracture's drawn line for [`min_clearance_km`].
 const LINE_SAMPLES: usize = 48;
+
+/// Definition: below this squared length (unit sphere), a segment counts as
+/// a point in [`segment_distance`].
+const EPS: f64 = 1e-18;
 
 /// The plane tangent to a body at the pole of its geysers, in km: its
 /// straight lines are great circles of the body (gnomonic projection).
@@ -583,6 +580,7 @@ fn add_branch(
     if rng.unit() >= BRANCH_ODDS || layout.len() >= MAX_FRACTURES {
         return None;
     }
+    // Definition: the poles are at 90 degrees of latitude.
     let pole = unit_at(if south { -90.0 } else { 90.0 }, 0.0);
     let index = layout.len();
     for _ in 0..BRANCH_TRIES {
@@ -687,7 +685,7 @@ fn segment_distance(p0: [f64; 3], p1: [f64; 3], q0: [f64; 3], q1: [f64; 3]) -> f
     let sub = |a: [f64; 3], b: [f64; 3]| [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
     let (d1, d2, r) = (sub(p1, p0), sub(q1, q0), sub(p0, q0));
     let (a, e, f) = (dot(d1, d1), dot(d2, d2), dot(d2, r));
-    let eps = 1e-18;
+    let eps = EPS;
     let (s, t) = if a <= eps && e <= eps {
         (0.0, 0.0)
     } else if a <= eps {

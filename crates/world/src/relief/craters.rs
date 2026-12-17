@@ -621,8 +621,8 @@ impl Profile {
 /// (metres, before the sea level), from `seed`: every crater of
 /// [`MIN_CELLS`] cells or more. On a world with liquid (`ocean_share`
 /// above 0), those whose site lies under the sea's height before the
-/// craters leave nothing. On an impact-shaped body, the whole relief is
-/// first capped to [`noise_cap_km`].
+/// craters leave nothing. An impact-shaped body's relief is capped first,
+/// by [`cap_noise`].
 pub(super) fn craters(
     grid: &Grid,
     seed: Seed,
@@ -634,10 +634,7 @@ pub(super) fn craters(
     let Some(impacts) = Impacts::read(state) else {
         return 0;
     };
-    let min_km = MIN_CELLS * impacts.radius_km * FRAC_PI_2 / f64::from(grid.n());
-    if impacts.impact_shaped {
-        cap_relief(height, noise_cap_km(&impacts, min_km));
-    }
+    let min_km = min_crater_km(grid, &impacts);
     let field = outside_young(field(&impacts, seed, min_km), young);
     if field.is_empty() {
         return 0;
@@ -647,6 +644,24 @@ pub(super) fn craters(
     let wet = ocean_share.is_some_and(|s| s.get() > 0.0);
     let sea = wet.then(|| super::sea_level(grid, height, ocean_share));
     draw(grid, &impacts, &field, height, sea)
+}
+
+/// Width of the smallest crater drawn on `grid`, km.
+fn min_crater_km(grid: &Grid, impacts: &Impacts) -> f64 {
+    MIN_CELLS * impacts.radius_km * FRAC_PI_2 / f64::from(grid.n())
+}
+
+/// Caps the whole relief `height` (metres) of an impact-shaped body to
+/// [`noise_cap_km`], before anything is cut into it that must keep its
+/// depth (the geysers' stripes; legacy flattened first too). Nothing on
+/// other bodies.
+pub(super) fn cap_noise(grid: &Grid, state: &PlanetState, height: &mut [f32]) {
+    if let Some(impacts) = Impacts::read(state).filter(|i| i.impact_shaped) {
+        cap_relief(
+            height,
+            noise_cap_km(&impacts, min_crater_km(grid, &impacts)),
+        );
+    }
 }
 
 /// The craters of `craters` whose centre lies outside the `young` terrain

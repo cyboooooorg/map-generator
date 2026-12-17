@@ -165,6 +165,7 @@ pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, 
     for ((h, m), c) in height.iter_mut().zip(&ranges).zip(&cones) {
         *h += m + c;
     }
+    craters::cap_noise(grid, state, &mut height);
     let geysers = geysers::geysers(state, seed.derive("relief.geysers"));
     let radius_km = Kilometre::from(forcing.radius).0;
     if let Some(geysers) = &geysers {

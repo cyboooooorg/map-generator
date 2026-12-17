@@ -10,30 +10,30 @@ use crate::grid::Grid;
 use science::constants::METRES_PER_KILOMETRE;
 use std::f64::consts::{FRAC_PI_2, PI};
 
-/// Width of a stripe's trough, km, and of each of its two ridges: the
+/// Source: Width of a stripe's trough, km, and of each of its two ridges: the
 /// tiger stripes are troughs about 2 km wide and 500 m deep flanked by
 /// ridges about 100 m high (Porco et al. 2006,
 /// doi:10.1126/science.1123013).
 const TROUGH_WIDTH_KM: f64 = 2.0;
-/// Depth of the trough, km.
+/// Source: Depth of the trough, km.
 const TROUGH_DEPTH_KM: f64 = 0.5;
-/// Height of each ridge, km.
+/// Source: Height of each ridge, km.
 const RIDGE_HEIGHT_KM: f64 = 0.1;
-/// Share of the trough's (or a ridge's) width at its full depth (or
+/// Calibration: Share of the trough's (or a ridge's) width at its full depth (or
 /// height); its walls fall off as a cosine over the rest. Look constant:
 /// a floor about as wide as a cell when the width is floored at
 /// [`MIN_WIDTH_PIXELS`], so that a cell next to the fracture's line
 /// still sees most of the depth.
 const FLAT_SHARE: f64 = 0.7;
-/// Share of a fracture's length over which the stripe tapers to nothing
+/// Calibration: Share of a fracture's length over which the stripe tapers to nothing
 /// at each end. Look constant: no measured profile; it only keeps the
 /// ends from looking cut off.
 const END_TAPER: f64 = 0.1;
-/// Narrowest the trough is drawn, in cells of the grid: averaged over its
+/// Definition: Narrowest the trough is drawn, in cells of the grid: averaged over its
 /// cell, a trough narrower than a cell would only shade it faintly. Its
 /// depths are scaled down to keep the area of its cross-section.
 const MIN_WIDTH_PIXELS: f64 = 1.5;
-/// Side of the grid of samples a cell's stripe value is averaged over:
+/// Definition: Side of the grid of samples a cell's stripe value is averaged over:
 /// the mean over its footprint, not the value at its centre, so that a
 /// stripe crossing the rows at a slant draws a smooth band instead of a
 /// staircase. Look constant.
@@ -49,7 +49,7 @@ fn stripe_profile_km(across_km: f64, along: f64) -> f64 {
     profile_km(across_km, along, TROUGH_WIDTH_KM)
 }
 
-/// [`stripe_profile_km`] with the trough and ridges `width_km` wide, their
+/// `stripe_profile_km` with the trough and ridges `width_km` wide, their
 /// depths scaled to keep the area of the cross-section.
 fn profile_km(across_km: f64, along: f64, width_km: f64) -> f64 {
     let scale = TROUGH_WIDTH_KM / width_km;
@@ -80,7 +80,7 @@ fn taper(along: f64) -> f64 {
 }
 
 /// Cuts the stripes of `geysers` into `height` (metres) on `grid`, a body
-/// of `radius_km`: [`stripe_profile_km`] near each fracture's meandering
+/// of `radius_km`: `stripe_profile_km` near each fracture's meandering
 /// line, averaged over each cell, its widths floored at
 /// [`MIN_WIDTH_PIXELS`] cells and its depths scaled to keep the area of
 /// the cross-section. Only the cells of the polar cap the fractures lie
@@ -89,7 +89,9 @@ pub(super) fn cut_stripes(grid: &Grid, geysers: &Geysers, radius_km: f64, height
     let n = grid.n() as usize;
     let cell_km = radius_km * FRAC_PI_2 / f64::from(grid.n());
     let width = TROUGH_WIDTH_KM.max(MIN_WIDTH_PIXELS * cell_km);
+    // Calibration: a stripe's ridges end 1.5 widths from its line.
     let reach_km = 1.5 * width + MAX_MEANDER_KM;
+    // Definition: the poles are at 90 degrees of latitude.
     let pole = unit_at(if geysers.south { -90.0 } else { 90.0 }, 0.0);
     let frames: Vec<(usize, f64, FractureFrame)> = geysers
         .fractures

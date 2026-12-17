@@ -272,7 +272,8 @@ fn vented(trace: &mut Trace, cap: Option<f64>) -> PlanetState {
 fn geysers_change_the_relief_only_in_the_young_cap() {
     let mut trace = Trace::new();
     let (with, without) = (vented(&mut trace, Some(16.0)), vented(&mut trace, None));
-    let grid = Grid::for_radius(science::units::Metre(252.1e3), science::units::Metre(2e3));
+    let grid = Grid::for_radius(science::units::Metre(252.1e3), science::units::Metre(9e3));
+    assert!(grid.n() <= 48, "{}", grid.n());
     let heights = |s: &PlanetState| match generate(s, Seed::new(5), &grid).unwrap().height.values {
         Values::F32(v) => v,
         _ => panic!("heights are f32"),
@@ -294,6 +295,17 @@ fn geysers_change_the_relief_only_in_the_young_cap() {
         }
     }
     assert!(changed > 0);
+    let deepest = diffs.iter().map(|d| d - shift).fold(0.0_f32, f32::min);
+    // The noise cap runs before the stripes, so they keep their depth:
+    // 500 m at the full 2 km width, scaled by width to keep the area of
+    // the cross-section where the width is floored at 1.5 cells (13.5 km
+    // here, 74 m; 37 m when the cap shrank them after the cut).
+    let width_km = (1.5 * 252.1 * std::f64::consts::FRAC_PI_2 / f64::from(grid.n())).max(2.0);
+    let expected_m = 500.0 * 2.0 / width_km;
+    assert!(
+        f64::from(-deepest) >= 0.95 * expected_m,
+        "{deepest} m, expected {expected_m}"
+    );
     // Colatitude is 90 degrees minus the latitude.
     let farthest = 90.0 - lowest;
     assert!(farthest <= super::geysers::YOUNG_CAP_MAX_DEG, "{farthest}");

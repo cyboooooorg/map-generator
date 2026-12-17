@@ -1,10 +1,9 @@
 # `world`: the map generator
 
-Turns one keyframe or event state of one body into a world on the
-cube-sphere simulation grid: relief, spatialized climate, seasonal
-statistics, Köppen class, surface layers, named biomes. It never feeds
-back into the system engine and never reads the kind of the central
-object.
+Turns one keyframe or event state of one body into a world on the cube-sphere
+simulation grid: relief, spatialized climate, seasonal statistics, Köppen class,
+surface layers, named biomes. It never feeds back into the system engine and
+never reads the kind of the central object.
 
 ## What it holds
 
@@ -54,8 +53,7 @@ heavy relief tests need it: run them with `mise run test:heavy`, not `-p world`.
 system's `EngineVersion`), stored in every world and in its cache key.
 Bump it with any change to what the map generator produces (a field, an
 algorithm, a constant, a quantisation); a system engine change has its
-own version, and a cached world is current only when both match. Its doc
-comment (`src/lib.rs`) lists what each version changed.
+own version, and a cached world is current only when both match.
 
 ## Relief
 
@@ -77,11 +75,9 @@ the body seed (no shared stream):
    orogeny, bounded at `MOUNTAIN_RELIEF`.
 4. `volcanoes` (`relief.volcanoes`): cones from the heat flux, and along
    the arcs.
-5. `geysers` and `stripes` (`relief.geysers`): where an icy body's ice
-   shell publishes a `vent_cap`, fractures round one pole are cut into
-   the height as troughs between ridges (500 m deep, 2 km wide, floored
-   at 1.5 cells, Porco et al. 2006), and no crater is centred in the
-   young cap round them (twice their reach, at most 40 degrees).
+5. `geysers` and `stripes` (`relief.geysers`): where the ice shell has a
+   `vent_cap`, troughs between ridges are cut round one pole (500 m by 2 km,
+   Porco et al. 2006), and no crater is centred in the young cap round them.
 6. `craters` (`relief.craters`): the impact craters of each terrain unit,
    from its age and the surface's flux and crater size against the Moon's
    (`science::craters`: the lunar chronology, Hartmann's sizes capped at
@@ -140,16 +136,14 @@ weights, the surface pressure and gravity, which the precipitation reads.
 parallel (east inside the Hadley edge, west poleward, the two mixed over
 one zonal band round the edge) and returns the shadow (the highest height
 above the cell's over the land up to the first sea sample upwind: the sea
-resets it) and the crest, the top of that run, where the lee's reach is read.
-It samples each parallel once, every half cell, on rows half a cell apart
-in latitude; a cell reads the row nearest its latitude, and sliding
-maxima over the row (the shadow's emptied at each sea sample) give every
-window at once.
-`climate::local_rise` returns the cell's rise above the lowest height
-within 40 km of it (Daly et al. 2002's effective terrain), so a plateau
-rises only along its slopes. It scans a square of cells on the cell's own
-face that holds every cell within reach, and walks the neighbours only
-near a face's edge.
+resets it) and the crest, the top of that run, where the lee's reach is read. It
+samples each parallel once, every half cell, on rows half a cell apart in
+latitude; a cell reads the row nearest its latitude, and sliding maxima over the
+row (the shadow's emptied at each sea sample) give every window at once.
+`climate::local_rise` returns the cell's rise above the lowest height within 40
+km of it (Daly et al. 2002's effective terrain), so a plateau rises only along
+its slopes. It scans a square of cells on the cell's own face that holds every
+cell within reach, and walks the neighbours only near a face's edge.
 
 `climate::precipitation` spreads the engine's band rain over the cells at
 each step: the band rain read linearly in `x = sin(lat)`, times the inland
@@ -198,15 +192,19 @@ caller), `climate::halves` the rain of each half-year, and
 | `climate.precipitation.winter-driest`, `.winter-wettest` | Driest and wettest step of the winter half |
 | `climate.koppen` | Köppen-Geiger class, 1 to 30, 0 on the sea, `u8` |
 
-A step temperature outside 20 to 4300 K is `ClimateError::TemperatureOutOfRange`,
-never clamped; `build` keeps the relief and returns it as a note. See [the
-surface temperature page](../../docs/science/surface-temperature.md#the-stored-range).
+A step temperature outside 20 to 4300 K is
+`ClimateError::TemperatureOutOfRange`, never clamped; `build` keeps the
+relief and returns it as a note. See [the surface temperature
+page](../../docs/science/surface-temperature.md#the-stored-range).
 
 The precipitation range tops at the wettest calendar month on record,
 9300 mm at Cherrapunji, July 1861 (WMO-No. 168), as a flux: 65 535 steps
-over it. A value past the top is clamped to it, and `precipitation_fields`
-returns the cell count (`ClimateError::PrecipitationClamped`, a note).
+over it. A value past the top is clamped to it, and
+`precipitation_fields` returns the number of cells where that happened
+(`ClimateError::PrecipitationClamped`, which `build` returns as a note).
 
+The doc comment of `ENGINE_VERSION` (`src/lib.rs`) gives the current
+version and lists what each version changed.
 The summer and warm-season fields need only the temperature; the five
 half-year precipitation fields and the class need the rain too, so a
 world without a water cycle has no class. The class is the one of
@@ -244,10 +242,12 @@ regolith elsewhere; without one, ice inside the ice sheets' edge (#1018),
 then rock or regolith. A body with no zonal climate stores the liquid only.
 For the lakes (#1298) see [rivers and lakes](../../docs/science/rivers-and-lakes.md#in-the-app).
 The vegetation's aridity reads the potential evaporation
-`science::surface::potential_mm` (`η A / L` under the water cycle's bulk
-limit, at the cell's step temperature); past the edge `e_s = p_s` `η`
-and the limit hold their edge values (`science::surface::Edge`), once per world.
-Two notes leave
+`science::surface::potential_mm`, the climate engine's `η A / L` under
+its bulk limit (the water cycle's `min`) at the cell's step
+temperature, with `A` read between band centres and held at 0 or more;
+past the edge `e_s = p_s` (the boiling point, or the frost point under
+water's triple-point pressure) `η` and the limit hold their edge values
+(`science::surface::Edge`), computed once per world. Two notes leave
 the layers laid: `world.surface.no-plants` (a water cycle without
 plants) and `world.surface.no-outlet` (a water cycle with no water sea
 for the rivers). See [the surface layers page](../../docs/science/surface-layers.md#in-the-app).

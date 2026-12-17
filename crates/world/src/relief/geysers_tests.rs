@@ -1,4 +1,7 @@
 use super::*;
+
+/// The widest `vent_cap` the system crate publishes, degrees.
+const MAX_REGION_DEG: f64 = 30.0;
 /// Angle, radians, between two unit vectors.
 fn angle(a: [f64; 3], b: [f64; 3]) -> f64 {
     dot(a, b).clamp(-1.0, 1.0).acos()
