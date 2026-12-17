@@ -428,7 +428,8 @@ pub struct Surface {
     /// (#1145).
     pub zonal: Option<ZonalClimate>,
     /// The ice shell of a frozen water body (`planet.surface.ice-shell`);
-    /// `None` where the surface is not frozen water.
+    /// `None` where the surface is not frozen water, or where the water
+    /// layer's base is no warmer than the surface.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ice_shell: Option<Traced<IceShell>>,
 }

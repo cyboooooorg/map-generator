@@ -561,7 +561,8 @@ pub(super) fn state_of(
 /// The ice shell of the settled planet `bare` of `interior` under its
 /// final `climate` (`planet.surface.ice-shell`, contract C-IS1 of #537):
 /// `None` unless its surface is frozen water ([`frozen`]) over a
-/// condensed water layer ([`ice_shell`]). Its ice carries the drawn
+/// condensed water layer ([`ice_shell`]) whose base is warmer than the
+/// surface. Its ice carries the drawn
 /// ammonia per kilogram (legacy's `nh3_of_ice`): the inventory's NH3,
 /// [`ICE_NH3`] times the ice, times its scatter as `air` draws it, over
 /// the water layer's mass, the ice the inventory reads

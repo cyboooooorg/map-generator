@@ -37,7 +37,7 @@ use timeline::{
 /// 40 MPa and 16 % porosity at Enceladus's centre).
 pub(super) const UNCONSOLIDATED_CORE_PA: Pascal = Pascal(300e6);
 
-/// No ammonia.
+/// Definition: no ammonia in the ocean.
 const NO_AMMONIA: Fraction = match Fraction::new(0.0) {
     Some(f) => f,
     None => panic!("0 is a fraction"),
@@ -335,10 +335,18 @@ pub(crate) fn frozen(surface: Kelvin, liquid: Option<LiquidKind>) -> bool {
     surface.0 < ZERO_CELSIUS && liquid != Some(LiquidKind::Water)
 }
 
+/// Whether a shell vents: it conducts (a convecting shell is not thinned
+/// at the poles), holds an ocean to vent (`ocean` m), the tides thin its
+/// poles (`tidal` W) and its pole `cracks` through.
+pub(super) fn can_vent(convecting: bool, ocean: f64, tidal: f64, cracks: bool) -> bool {
+    !convecting && ocean > 0.0 && tidal > 0.0 && cracks
+}
+
 /// The ice shell of a body of `interior`, making `heat`, under a frozen
 /// surface at `surface`, its ice carrying `nh3_per_ice` kg of ammonia
-/// per kg; `None` without a condensed water layer. The caller decides
-/// whether the surface is frozen.
+/// per kg; `None` without a condensed water layer, or where the layer's
+/// base is no warmer than the surface (a frozen ammonia water world, no
+/// shell to publish). The caller decides whether the surface is frozen.
 ///
 /// - **Conduction.** The shell is in equilibrium with all of the
 ///   internal heat, from below and from the tides alike: latitude by
@@ -500,7 +508,7 @@ pub(super) fn frozen_shell(
     // The tides put more than the mean at the poles in both patterns, so
     // `tidal > 0` says the poles are thinned, as legacy's `polar < mean`
     // did, without tipping on the bisection's rounding when there are none.
-    let vent_cap = (!convecting && ocean > 0.0 && tidal > 0.0 && cracks(polar)).then(|| {
+    let vent_cap = can_vent(convecting, ocean, tidal, cracks(polar)).then(|| {
         let steps = (MAX_REGION_DEG / REGION_STEP_DEG).round() as u32;
         let cracked = (1..=steps)
             .take_while(|&i| {

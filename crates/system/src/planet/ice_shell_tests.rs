@@ -8,7 +8,8 @@
 use std::f64::consts::PI;
 
 use super::ice_shell::{
-    GRAIN_SIZE_M, OCEAN_DENSITY, TidalHeating, cut_water, frozen_shell, ice_shell, water_layer,
+    GRAIN_SIZE_M, OCEAN_DENSITY, TidalHeating, can_vent, cut_water, frozen_shell, ice_shell,
+    water_layer,
 };
 use super::interior::{Interior, rocky};
 use super::tests::{EARTH, leaf, reference_trial, water_world_trial};
@@ -270,6 +271,18 @@ fn a_convecting_shell_or_no_ocean_does_not_vent() {
     let frozen = ice_shell(&europa, &none, Kelvin(100.0), NONE).unwrap();
     assert_eq!(frozen.ocean.0, 0.0, "{frozen:?}");
     assert_eq!(frozen.vent_cap, None, "{frozen:?}");
+}
+
+/// The guards of the vent test, one at a time (a hand-made shell: the
+/// solver's own convecting or frozen-through shells are far too thick to
+/// crack anyway).
+#[test]
+fn each_guard_stops_a_vent() {
+    assert!(can_vent(false, 1e3, 1.0, true));
+    assert!(!can_vent(true, 1e3, 1.0, true), "convecting");
+    assert!(!can_vent(false, 0.0, 1.0, true), "no ocean");
+    assert!(!can_vent(false, 1e3, 0.0, true), "no tides");
+    assert!(!can_vent(false, 1e3, 1.0, false), "does not crack");
 }
 
 /// An Enceladus keeps an unconsolidated core, its centre under some tens
