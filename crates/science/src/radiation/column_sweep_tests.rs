@@ -230,7 +230,14 @@ fn the_tail_at_every_level_is_beyond_s() {
         };
         let mut work = SweepWork::new();
         let mut ws = beyond::Workspace::new();
-        let top = beyond::level_fluxes(c, &mut ws, &mut work.streams, &mut work.layers, &mut out);
+        let top = beyond::level_fluxes(
+            c,
+            1.0,
+            &mut ws,
+            &mut work.streams,
+            &mut work.layers,
+            &mut out,
+        );
         let mut all = [0.0; BANDS];
         spectrum::planck_spectrum(c.temperature[0], &mut all);
         (top, beyond::beyond(c, &mut ws), out.up[0], all[BANDS - 1])
@@ -296,4 +303,56 @@ fn the_sweep_on_a_hot_wet_column_against_radiate() {
             (swept - radiated).abs()
         );
     }
+}
+
+/// Definition: the share of the ground's upward flux within which a grey
+/// ground's must give Kirchhoff's law (rounding of a sum over the
+/// streams).
+const GREY_SHARE: f64 = 1e-12;
+
+/// The fluxes of the sweep of `column` over a black ground and over a
+/// grey one of `emissivity`.
+fn black_and_grey(column: &Column, emissivity: f64) -> (LevelFluxes, LevelFluxes) {
+    let mut sweep = Sweep::new(column);
+    let black = fluxes_of(&sweep);
+    sweep.set_emissivity(emissivity);
+    (black, fluxes_of(&sweep))
+}
+
+/// Checks Kirchhoff's law at the ground of `black` and `grey`, the same
+/// column over a black ground and over a grey one of `emissivity`: the
+/// air sends down the same light at every level, and the grey ground
+/// sends up `ε B + (1 − ε) F↓` (Wiki study 86), `B` the black ground's
+/// upward flux.
+fn assert_kirchhoff(name: &str, black: &LevelFluxes, grey: &LevelFluxes, emissivity: f64) {
+    for (i, (b, g)) in black.down.iter().zip(&grey.down).enumerate() {
+        assert_eq!(b.to_bits(), g.to_bits(), "{name}: down at level {i}");
+    }
+    let expected = emissivity * black.up[0] + (1.0 - emissivity) * black.down[0];
+    println!(
+        "{name}: ground up {:.6} W/m² (black {:.6}, down {:.6}), out {:.6} (black {:.6})",
+        grey.up[0], black.up[0], black.down[0], grey.outgoing, black.outgoing
+    );
+    assert!(
+        (grey.up[0] - expected).abs() <= GREY_SHARE * expected,
+        "{name}: ground up {} against {expected} W/m²",
+        grey.up[0]
+    );
+    assert!(
+        grey.outgoing < black.outgoing,
+        "{name}: a grey ground sends out less"
+    );
+}
+
+#[test]
+fn a_grey_ground_reflects_what_comes_down() {
+    let e = crate::surface::N2_ICE_EMISSIVITY;
+    // Earth at 288 K leaves its last bins out (the ground's, clear) and
+    // holds its cloud screen.
+    let (black, grey) = on_earth(Profile::CLIMATE, |c| black_and_grey(c, e));
+    assert_kirchhoff("Earth", &black, &grey, e);
+    // A hot wet column sums every bin and sends its tail through the near
+    // infrared ([`beyond::level_fluxes`]).
+    let (black, grey) = on_hot_wet(HOT_SURFACES_K[1], |c| black_and_grey(c, e));
+    assert_kirchhoff("hot wet", &black, &grey, e);
 }

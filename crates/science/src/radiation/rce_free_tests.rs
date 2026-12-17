@@ -618,6 +618,7 @@ fn earths_free_surface(
         |t: Kelvin| held.unwrap_or_else(|| earth_upper_air(t.0)),
         EARTH_OZONE_COLUMN,
         earths_absorbed(),
+        Fraction::new(1.0).expect("a black ground"),
         Kelvin(first_guess),
         skin,
         STANDARD_GRAVITY,

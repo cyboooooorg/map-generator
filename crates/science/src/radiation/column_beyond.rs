@@ -372,10 +372,14 @@ pub(super) fn sent(column: &Column, ws: &mut Workspace) -> Sent {
 /// part's net flux, which neither emits nor absorbs in the air, the
 /// same at every level ([`beyond`]'s, clear under the cloud's layer and
 /// screened above it) and counted upward; the intervals left out, the
-/// ground's, clear. Returns what leaves the top: [`beyond`]'s, to
+/// ground's, clear. A grey ground of `emissivity` reflects the near
+/// infrared's downward streams ([`sweep_streams`]) and sends `ε B` where
+/// the column is clear; the cloud's light down in the scattering part is
+/// not reflected (it holds no downward flux). Returns what leaves the top: [`beyond`]'s, to
 /// rounding (the test `the_tail_at_every_level_is_beyond_s`).
 pub(super) fn level_fluxes(
     column: &Column,
+    emissivity: f64,
     ws: &mut Workspace,
     streams: &mut StreamWork,
     layers: &mut Vec<f64>,
@@ -388,7 +392,9 @@ pub(super) fn level_fluxes(
     } = &*EDGES;
     let (first_bin, visible_from) = (*first_bin, *visible_from);
     let summed = summed(column, ws);
-    let left_out = left_out(column, summed, ws);
+    // The ground's own light where the column is clear: nothing comes
+    // down there to reflect, so a grey ground sends `ε B`.
+    let left_out = emissivity * left_out(column, summed, ws);
     let nir = summed.min(visible_from);
     let n = column.top();
     let mut top = left_out;
@@ -443,6 +449,7 @@ pub(super) fn level_fluxes(
                     above: &layers[n * count..(n + 1) * count],
                     planck: &|i| planck[i * (parts + 1) + b],
                     cloud: column.cloud,
+                    emissivity,
                 },
                 streams,
                 out,
@@ -450,6 +457,7 @@ pub(super) fn level_fluxes(
         }
     }
     let (light, light_cloud) = visible(column, edges, visible_from, summed, ws);
+    let light = emissivity * light;
     let screened = match (column.cloud, light_cloud) {
         (Some(cloud), Some(sent)) => light - cloud.weight * (light - sent),
         _ => light,
