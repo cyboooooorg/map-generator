@@ -294,18 +294,24 @@ fn wet_air() -> Forcing {
 fn erodes(
     forcing: Result<Forcing, ClimateError>,
     surface: Option<surface::Forcing>,
+    grid: &Grid,
     relief: &Relief,
 ) -> bool {
-    let grid = Grid::new(4);
-    erosion_water(&forcing, surface.as_ref(), &grid, Metre(6.371e6), relief)
+    erosion_water(&forcing, surface.as_ref(), grid, Metre(6.371e6), relief)
         .unwrap()
         .is_some()
 }
 
 #[test]
 fn the_erosion_runs_on_a_coast_with_a_water_cycle_and_liquid_water() {
-    let relief = coast_relief(&Grid::new(4));
-    assert!(erodes(Ok(wet_air()), Some(water_surface(true)), &relief));
+    let grid = Grid::new(4);
+    let relief = coast_relief(&grid);
+    assert!(erodes(
+        Ok(wet_air()),
+        Some(water_surface(true)),
+        &grid,
+        &relief
+    ));
 }
 
 #[test]
@@ -317,22 +323,30 @@ fn the_erosion_is_skipped_without_any_of_its_conditions() {
     let wet = || Ok(wet_air());
     let water = || Some(water_surface(true));
     // No zonal climate.
-    assert!(!erodes(Err(ClimateError::NoZonalProfile), water(), &coast));
+    assert!(!erodes(
+        Err(ClimateError::NoZonalProfile),
+        water(),
+        &grid,
+        &coast
+    ));
     // No surface.
-    assert!(!erodes(wet(), None, &coast));
+    assert!(!erodes(wet(), None, &grid, &coast));
     // Water that cannot be liquid on the surface (#1011).
-    assert!(!erodes(wet(), Some(water_surface(false)), &coast));
+    assert!(!erodes(wet(), Some(water_surface(false)), &grid, &coast));
     // No sea, then no land.
-    assert!(!erodes(wet(), water(), &land));
-    assert!(!erodes(wet(), water(), &flat_relief(&grid)));
+    assert!(!erodes(wet(), water(), &grid, &land));
+    assert!(!erodes(wet(), water(), &grid, &flat_relief(&grid)));
     // No water cycle.
     let mut dry = wet_air();
     dry.water = None;
-    assert!(!erodes(Ok(dry), water(), &coast));
+    assert!(!erodes(Ok(dry), water(), &grid, &coast));
 }
 
 #[test]
 fn a_skipped_erosion_leaves_the_drawn_relief() {
+    // The wiring of `eroded_relief` only: Venus lacks several conditions
+    // at once (no liquid, no zonal climate); the tests above take them one
+    // by one.
     let mut trace = timeline::Trace::default();
     let state = crate::fixtures::venus_relief_fixture(&mut trace);
     let grid = Grid::new(8);
