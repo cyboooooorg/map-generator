@@ -8,6 +8,9 @@
 use super::bare::{Ground, formed};
 use super::chain::{Chained, Spun, can_be_liquid, chain_with, state_of, water_runs};
 use super::draws::{Drawn, draw};
+use super::enveloped::Body;
+use super::ice_shell::frozen;
+use super::interior::Water;
 use super::tests::{HOT_ORBIT_AU, VENUS, jupiter_at, neptune_at, reference_trial, trial};
 use super::{Chain, KeptChain, class_of, class_read, classified, group_of, model};
 use crate::Classify;
@@ -26,7 +29,7 @@ use science::units::{
     AstronomicalUnit, Bar, Day, Degree, Dex, EarthMass, Fraction, Gyr, SolarMass,
 };
 use timeline::{
-    Biosphere, ClimateState, Code, ContractError, Designation, Orbit, Origin, PlanetClass,
+    Biosphere, ClimateState, Code, ContractError, Designation, Layer, Orbit, Origin, PlanetClass,
     PlanetState, Provenance, Renewal, Seed, Spin, SpinState, SystemNumber, TargetOutcome, Trace,
 };
 
@@ -1202,4 +1205,292 @@ fn a_rocky_planet_with_an_impact_moon_places_it() {
         corotating,
         "seed {COROTATING_SEED} leaves a corotating planet"
     );
+}
+
+/// Source: Jupiter's mass in solar masses, its GM over the Sun's
+/// (`science::constants`).
+const JUPITER_SOLAR_MASSES: f64 =
+    science::constants::JUPITER_MASS_PARAMETER / science::constants::SOLAR_MASS_PARAMETER;
+
+/// Source: Saturn's mass, 95.16 Earth masses (NASA Saturn fact sheet,
+/// 5.6834e26 kg), in solar masses.
+const SATURN_SOLAR_MASSES: f64 =
+    95.16 * science::constants::EARTH_MASS_PARAMETER / science::constants::SOLAR_MASS_PARAMETER;
+
+/// An asked moon: its archetype, its mass (M_E), its planet's distance
+/// (au) and mass (M☉), its orbit round it (km, eccentricity), whether
+/// it is in a Laplace chain and whether it formed beyond its planet's
+/// ice line (Io did not). Sources: the archetypes' own (`archetype.rs`,
+/// `MOONS`: the NASA satellite fact sheets and JPL mean orbital
+/// elements); Saturn's distance, 9.5 au, as `ice_shell_tests`.
+struct AskedMoon {
+    name: &'static str,
+    mass: f64,
+    host: (f64, f64),
+    orbit: (f64, f64),
+    laplace: bool,
+    icy: bool,
+}
+
+const EUROPA_LIKE: AskedMoon = AskedMoon {
+    name: "europa-like",
+    mass: 0.0080,
+    host: (GIANT.1, JUPITER_SOLAR_MASSES),
+    orbit: (671_100.0, 0.009),
+    laplace: true,
+    icy: true,
+};
+
+const GANYMEDE_LIKE: AskedMoon = AskedMoon {
+    name: "ganymede-like",
+    mass: 0.0248,
+    host: (GIANT.1, JUPITER_SOLAR_MASSES),
+    orbit: (1_070_400.0, 0.0013),
+    laplace: true,
+    icy: true,
+};
+
+const CALLISTO_LIKE: AskedMoon = AskedMoon {
+    name: "callisto-like",
+    mass: 0.0180,
+    host: (GIANT.1, JUPITER_SOLAR_MASSES),
+    orbit: (1_882_700.0, 0.0074),
+    laplace: false,
+    icy: true,
+};
+
+const IO_LIKE: AskedMoon = AskedMoon {
+    name: "io-like",
+    mass: 0.0150,
+    host: (GIANT.1, JUPITER_SOLAR_MASSES),
+    orbit: (421_800.0, 0.0041),
+    laplace: true,
+    icy: false,
+};
+
+const TITAN_LIKE: AskedMoon = AskedMoon {
+    name: "titan-like",
+    mass: 0.0225,
+    host: (9.5, SATURN_SOLAR_MASSES),
+    orbit: (1_221_870.0, 0.0288),
+    laplace: false,
+    icy: true,
+};
+
+/// The published state of the asked `moon` round its planet, lit by the
+/// trial's Sun at its planet's distance, from [`COLD_SEED`].
+fn asked_moon_state(moon: &AskedMoon) -> PlanetState {
+    let mut trace = Trace::new();
+    let (placement, chained) = asked_moon_chain(moon, &mut trace);
+    let state = state_of(&placement, chained, &mut trace).unwrap();
+    state.validate().unwrap();
+    state
+}
+
+/// The placement and the chain of the asked `moon`, as
+/// [`asked_moon_state`] publishes them.
+fn asked_moon_chain(moon: &AskedMoon, trace: &mut Trace) -> (Placement, Chained) {
+    let (au, host) = moon.host;
+    let t = sun_trial(trace, COLD_SEED, moon.mass, au, 0.0);
+    let (km, e) = moon.orbit;
+    let axis = AstronomicalUnit(km * 1e3 / science::constants::ASTRONOMICAL_UNIT.0);
+    let host_mass = trace
+        .leaf(
+            Code::of("test.host-mass"),
+            SolarMass(host),
+            Provenance::Input,
+        )
+        .unwrap();
+    let orbit = Orbit {
+        semi_major_axis: trace
+            .leaf(Code::of("test.moon-a"), axis, Provenance::Input)
+            .unwrap(),
+        eccentricity: trace
+            .leaf(
+                Code::of("test.moon-e"),
+                Fraction::new(e).unwrap(),
+                Provenance::Input,
+            )
+            .unwrap(),
+        period: trace
+            .leaf(
+                Code::of("test.moon-period"),
+                science::orbit::period(axis, SolarMass(host)),
+                Provenance::Input,
+            )
+            .unwrap(),
+        host: timeline::BodyPath::Planet { rank: 0 },
+        ..t.orbit.clone()
+    };
+    let laplace = moon.laplace.then(|| {
+        trace
+            .leaf(Code::of("test.laplace"), true, Provenance::Input)
+            .unwrap()
+    });
+    // Definition: the planet's ice line, at its centre for an icy moon
+    // (as `moons.rs` sets a captured moon's), beyond the moon's orbit for
+    // a dry one.
+    let line = if moon.icy { 0.0 } else { 2.0 * axis.0 };
+    let ice_line = trace
+        .leaf(
+            Code::of("test.ice-line"),
+            AstronomicalUnit(line),
+            Provenance::Input,
+        )
+        .unwrap();
+    let trial = Trial {
+        archetype: Some(ArchetypeId(Code::of(moon.name))),
+        heliocentric: Some(t.orbit.clone()),
+        orbit,
+        host_mass,
+        laplace,
+        ice_line,
+        ..t
+    };
+    let chained = super::chain::chain(&trial, Spun::Trial, trace).unwrap();
+    let outcome = TrialOutcome {
+        class: *chained.class.value(),
+        radius: *chained.living.settled.bare.body.bulk().radius.value(),
+        mean_density: *chained.living.settled.bare.body.bulk().mean_density.value(),
+        formation: chained.living.settled.bare.formation,
+    };
+    (placed(&trial, &outcome, trace), chained)
+}
+
+/// The ice shell `state` publishes, if any.
+fn shell_of(state: &PlanetState) -> Option<timeline::IceShell> {
+    state
+        .surface
+        .as_ref()
+        .and_then(|s| s.ice_shell.as_ref())
+        .map(|s| s.value().clone())
+}
+
+/// The shell of the asked `moon`, which must have one.
+fn asked_shell(moon: &AskedMoon) -> timeline::IceShell {
+    shell_of(&asked_moon_state(moon)).unwrap_or_else(|| panic!("{}: no shell", moon.name))
+}
+
+/// Review Focus 3: only a body whose water is a condensed layer under a
+/// frozen surface publishes a shell. A Venus (dry, hot), an Io (dry),
+/// a Jupiter (no surface) and a surface of liquid water have none; a
+/// Europa has one.
+#[test]
+fn only_a_frozen_water_body_has_a_shell() {
+    let mut trace = Trace::new();
+    let (t, drawn) = reference_trial(&mut trace, &VENUS);
+    let chained = chain_with(&t, &drawn, Spun::Trial, SNOWBALL, HALF, &mut trace).unwrap();
+    let outcome = TrialOutcome {
+        class: *chained.class.value(),
+        radius: *chained.living.settled.bare.body.bulk().radius.value(),
+        mean_density: *chained.living.settled.bare.body.bulk().mean_density.value(),
+        formation: chained.living.settled.bare.formation,
+    };
+    let placement = placed(&t, &outcome, &mut trace);
+    let venus = state_of(&placement, chained, &mut trace).unwrap();
+    assert!(venus.surface.is_some());
+    assert_eq!(shell_of(&venus), None);
+    let (t, drawn) = jupiter_at(&mut trace, GIANT.1);
+    let chained = chain_with(&t, &drawn, Spun::Trial, SNOWBALL, HALF, &mut trace).unwrap();
+    assert!(chained.living.settled.bare.surface.is_none());
+    let io = asked_moon_state(&IO_LIKE);
+    assert!(io.surface.is_some());
+    assert_eq!(shell_of(&io), None);
+    // An earth-like's chain is tier 3: its liquid water, read as
+    // `classify::ice_crust` reads it, is not a frozen surface.
+    assert!(!frozen(
+        science::units::Kelvin(288.0),
+        Some(timeline::LiquidKind::Water)
+    ));
+    assert!(!frozen(science::units::Kelvin(273.15), None));
+    assert!(frozen(
+        science::units::Kelvin(94.0),
+        Some(timeline::LiquidKind::Hydrocarbons)
+    ));
+    assert!(asked_shell(&EUROPA_LIKE).ocean.0 > 0.0);
+}
+
+/// Review Focus 3 through `state_of`: a Europa's condensed water layer
+/// under a surface at 0 °C, or under liquid water, publishes no shell,
+/// and its layers as the interior builds them.
+#[test]
+fn a_thawed_water_layer_has_no_shell_and_keeps_its_layers() {
+    let mut trace = Trace::new();
+    let (placement, chained) = asked_moon_chain(&EUROPA_LIKE, &mut trace);
+    let Body::Rocky(interior) = &chained.living.settled.bare.body else {
+        panic!("a Europa is rocky");
+    };
+    assert!(matches!(interior.water, Water::Layer { .. }));
+    let expected: Vec<Layer> = chained
+        .living
+        .settled
+        .bare
+        .body
+        .layers()
+        .into_iter()
+        .map(Layer::from)
+        .collect();
+    let zero = trace
+        .leaf(
+            Code::of("test.surface"),
+            science::units::Kelvin(science::constants::ZERO_CELSIUS),
+            Provenance::Input,
+        )
+        .unwrap();
+    let wet = trace
+        .leaf(
+            Code::of("test.liquid"),
+            timeline::LiquidKind::Water,
+            Provenance::Input,
+        )
+        .unwrap();
+    for thaw in ["0 °C", "liquid water"] {
+        let mut c = chained.clone();
+        let climate = c.living.settled.climate.as_mut().unwrap();
+        if thaw == "0 °C" {
+            climate.global.surface_temperature = zero;
+        } else {
+            climate.liquid = Some(wet);
+        }
+        let state = state_of(&placement, c, &mut trace).unwrap();
+        assert!(state.surface.is_some(), "{thaw}");
+        assert_eq!(shell_of(&state), None, "{thaw}");
+        assert_eq!(state.interior.layers, expected, "{thaw}");
+    }
+}
+
+/// Europa: an ice shell over a liquid ocean.
+#[test]
+fn an_asked_europa_has_an_ocean() {
+    let s = asked_shell(&EUROPA_LIKE);
+    assert!(s.thickness.0 > 0.0 && s.ocean.0 > 0.0, "{s:?}");
+}
+
+/// Titan: an ocean under its ice, from its tidal Love number (Iess et
+/// al. 2012, doi:10.1126/science.1219631). Its thickness waits on #534
+/// (legacy's band, 50 to 200 km of ice).
+#[test]
+fn an_asked_titan_has_an_ocean() {
+    let s = asked_shell(&TITAN_LIKE);
+    assert!(s.thickness.0 > 0.0 && s.ocean.0 > 0.0, "{s:?}");
+}
+
+/// Ganymede: an ocean under about 150 km of ice, over high-pressure ice
+/// (Saur et al. 2015, doi:10.1002/2014JA020778); legacy's band, 80 to
+/// 250 km (`ganymede_shell_and_ocean`).
+#[test]
+fn an_asked_ganymede_has_an_ocean_under_80_to_250_km() {
+    let s = asked_shell(&GANYMEDE_LIKE);
+    assert!((80e3..250e3).contains(&s.thickness.0), "{s:?}");
+    assert!(s.ocean.0 > 0.0, "{s:?}");
+}
+
+/// Callisto: no ocean, or one deep down under a thick shell (Khurana et
+/// al. 1998, doi:10.1038/27394); legacy's band, an ocean under 120 km
+/// below more than 120 km of ice (`callisto_has_no_ocean_or_a_thin_one`).
+#[test]
+fn an_asked_callisto_has_no_ocean_or_a_thin_one() {
+    let s = asked_shell(&CALLISTO_LIKE);
+    assert!(s.ocean.0 < 120e3, "{s:?}");
+    assert!(s.thickness.0 > 120e3, "{s:?}");
 }

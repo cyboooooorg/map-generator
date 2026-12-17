@@ -8,12 +8,14 @@
 //! once here as values and passed down, and the spin `Chain` draws.
 //! So the same trial gives the same answer on both paths.
 
-use super::bare::{Formed, Ground, formed, rock_of};
+use super::bare::{Bare, Formed, Ground, formed, rock_of};
 use super::classify::classify;
 use super::codes;
 use super::draws::{Drawn, LABELS, Leaf, Shift, draw_shifted, snowball_draw, uniform_draw};
+use super::enveloped::Body;
 use super::heat::body_tidal_kind;
-use super::interior::InteriorError;
+use super::ice_shell::{cut_water, frozen, ice_shell};
+use super::interior::{Interior, InteriorError, Water};
 use super::life::{Living, living};
 use super::settled::{enveloped, settled_on};
 use crate::archetype::{self, AirQuantity};
@@ -37,11 +39,12 @@ use science::outgassing::column_mass;
 use science::units::{
     Bar, Degree, EarthFlux, Fraction, Kilogram, Metre, Pascal, Radian, Second, WattPerSquareMetre,
 };
+use science::volatiles::ICE_NH3;
 use science::water::boiling_temperature;
 use timeline::{
-    Bulk, Code, Composition, Gas, InteriorProfile, Layer, LiquidKind, PlanetClass, PlanetState,
-    Provenance, RadialSamples, Spin, SpinState, Surface, SurfaceLiquid, TargetOutcome, Trace,
-    Traced, ZonalClimate,
+    Bulk, Code, Composition, Gas, IceShell, InteriorProfile, Layer, LiquidKind, PlanetClass,
+    PlanetState, Provenance, RadialSamples, Spin, SpinState, Surface, SurfaceLiquid, TargetOutcome,
+    Trace, Traced, ZonalClimate,
 };
 
 /// Where the chain's rotation comes from (B3).
@@ -500,19 +503,17 @@ pub(super) fn state_of(
     let bare = &living.settled.bare;
     let trial = &placement.trial;
     let bulk: Bulk = bare.body.bulk().clone();
-    let layers = bare
-        .body
-        .layers()
-        .into_iter()
-        .map(|shell| Layer {
-            outer_radius: shell.outer_radius,
-            mass: shell.mass,
-            material: shell.material,
-            state: shell.state,
-            transport: None,
-            phase: shell.phase,
-        })
-        .collect();
+    let mut layers: Vec<Layer> = bare.body.layers().into_iter().map(Layer::from).collect();
+    let ice_shell = match (living.settled.climate.as_ref(), &bare.surface, &bare.body) {
+        (Some(climate), Some(_), Body::Rocky(interior)) => {
+            let shell = published_shell(bare, interior, climate, trace)?;
+            if let Some(shell) = &shell {
+                layers = cut_water(layers, shell, interior, trace)?;
+            }
+            shell
+        }
+        _ => None,
+    };
     let samples = trace.leaf(
         Code::of(codes::INTERIOR_SAMPLES),
         RadialSamples(Vec::new()),
@@ -530,6 +531,7 @@ pub(super) fn state_of(
             impacts: impacts(&trial.sources, trial.star_orbit(), &bulk, trace)?,
             life: living.life.expect("a climate has a life node"),
             zonal,
+            ice_shell,
         }),
         _ => None,
     };
@@ -554,6 +556,62 @@ pub(super) fn state_of(
         surface,
         targets,
     })
+}
+
+/// The ice shell of the settled planet `bare` of `interior` under its
+/// final `climate` (`planet.surface.ice-shell`, contract C-IS1 of #537):
+/// `None` unless its surface is frozen water ([`frozen`]) over a
+/// condensed water layer ([`ice_shell`]). Its ice carries the drawn
+/// ammonia per kilogram (legacy's `nh3_of_ice`): the inventory's NH3,
+/// [`ICE_NH3`] times the ice, times its scatter as `air` draws it, over
+/// the water layer's mass, the ice the inventory reads
+/// (`water::surface_water`), so `ICE_NH3 × 10^scatter`.
+///
+/// # Errors
+///
+/// The errors of the trace.
+fn published_shell(
+    bare: &Bare,
+    interior: &Interior,
+    climate: &Climate,
+    trace: &mut Trace,
+) -> Result<Option<Traced<IceShell>>, InteriorError> {
+    let surface = climate.global.surface_temperature;
+    let liquid = climate.liquid.map(|l| *l.value());
+    let Water::Layer { mass, .. } = interior.water else {
+        return Ok(None);
+    };
+    if !frozen(*surface.value(), liquid) {
+        return Ok(None);
+    }
+    let scatter = bare.drawn.volatiles.nh3;
+    // Definition: a scatter in dex multiplies by 10^dex.
+    let nh3 = Fraction::clamped(ICE_NH3 * 10f64.powf(scatter.value().0))
+        .map_err(InteriorError::NotAFraction)?;
+    let Some(shell) = ice_shell(interior, &bare.heat, *surface.value(), nh3) else {
+        return Ok(None);
+    };
+    let heat = &bare.heat;
+    let mut from = vec![
+        surface.node(),
+        heat.radiogenic.node(),
+        heat.tidal.node(),
+        heat.secular.node(),
+        interior.central_pressure.node(),
+        interior.bulk.surface_gravity.node(),
+        mass.node(),
+        scatter.node(),
+    ];
+    from.extend(climate.liquid.map(|l| l.node()));
+    // The solver reads the radii and masses of the shells (`water_layer`).
+    for s in &interior.shells {
+        from.extend([s.outer_radius.node(), s.mass.node()]);
+    }
+    Ok(Some(trace.record(
+        Code::of(codes::SURFACE_ICE_SHELL),
+        shell,
+        &from,
+    )?))
 }
 
 /// The published spin of `placement` modelled by `chained`: the rotation

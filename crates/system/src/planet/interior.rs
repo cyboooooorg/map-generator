@@ -62,8 +62,23 @@ pub(crate) struct ShellRecord {
     pub phase: Option<Traced<LayerPhase>>,
 }
 
+impl From<&ShellRecord> for timeline::Layer {
+    /// The shell as the contract publishes it: no transport, a planet's
+    /// shells not being a star's zones.
+    fn from(shell: &ShellRecord) -> Self {
+        Self {
+            outer_radius: shell.outer_radius,
+            mass: shell.mass,
+            material: shell.material,
+            state: shell.state,
+            transport: None,
+            phase: shell.phase,
+        }
+    }
+}
+
 /// The contract's name of an equation-of-state phase.
-fn layer_phase(name: PhaseName) -> LayerPhase {
+pub(super) fn layer_phase(name: PhaseName) -> LayerPhase {
     match name {
         PhaseName::LiquidIronAlloy => LayerPhase::LiquidIronAlloy,
         PhaseName::SolidIronAlloy => LayerPhase::SolidIronAlloy,

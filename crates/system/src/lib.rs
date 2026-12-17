@@ -294,4 +294,9 @@ use timeline::EngineVersion;
 /// 85, #1368), the thermostat's CO₂ stops at what 288 K keeps; a
 /// climate whose air holds more fails
 /// `system.climate.out-of-range` with `co2-saturation`.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(80);
+/// 82: #537: a body with a frozen surface over a condensed water layer
+/// publishes its ice shell (`Surface.ice_shell`: mean and polar
+/// thickness, stagnant lid, ocean, convection, base temperature), and
+/// its published water layers are cut into ice Ih, ice III and a liquid
+/// ocean under the shell. (81 is another change's.)
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(82);

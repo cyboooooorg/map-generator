@@ -87,6 +87,7 @@ pub(crate) use envelope::{MINI_NEPTUNE_MAX_MASS, NO_ENVELOPE_BELOW};
 mod enveloped;
 mod escape;
 mod heat;
+mod ice_shell;
 mod interior;
 mod life;
 mod regime;
@@ -115,6 +116,8 @@ mod core_tests;
 mod envelope_tests;
 #[cfg(test)]
 mod escape_tests;
+#[cfg(test)]
+mod ice_shell_tests;
 #[cfg(test)]
 mod interior_tests;
 #[cfg(test)]

@@ -21,6 +21,7 @@ pub mod giants;
 pub mod habitable;
 pub mod heat;
 pub mod hydrogen;
+pub mod ice;
 pub mod impacts;
 pub mod koppen;
 pub mod life;
