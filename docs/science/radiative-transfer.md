@@ -1197,9 +1197,11 @@ Limitations:
   sourced. The Λ diagonal
   does not count a level's own light reflected by the ground and taken
   back by the level: it is an approximate operator, the fluxes are
-  exact. Where the column is clear (the bins left out, the tail's
-  scattering part), nothing comes down to reflect, and the cloud's light
-  down in the scattering part is not reflected. `solve_rce`, the held
+  exact. In the bins left out the column is clear and nothing comes
+  down to reflect; the tail's scattering part holds no downward flux, so
+  neither the light the air scatters back down nor the cloud's is
+  reflected there, a part only a column that sums every bin reaches
+  (hot ones, not the cold frosts this is for). `solve_rce`, the held
   surface of the upper profile, keeps a black ground (the user's
   decision of 2026-12-17, Wiki study 86).
 - *Only the infrared follows the surface.* Within one search the light

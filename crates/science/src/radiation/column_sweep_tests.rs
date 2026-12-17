@@ -351,6 +351,10 @@ fn a_grey_ground_reflects_what_comes_down() {
     // holds its cloud screen.
     let (black, grey) = on_earth(Profile::CLIMATE, |c| black_and_grey(c, e));
     assert_kirchhoff("Earth", &black, &grey, e);
+    let (black, grey) = on_earth(Profile::CLIMATE, |c| {
+        black_and_grey(&Column { cloud: None, ..*c }, e)
+    });
+    assert_kirchhoff("Earth, clear", &black, &grey, e);
     // A hot wet column sums every bin and sends its tail through the near
     // infrared ([`beyond::level_fluxes`]).
     let (black, grey) = on_hot_wet(HOT_SURFACES_K[1], |c| black_and_grey(c, e));

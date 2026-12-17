@@ -373,10 +373,12 @@ pub(super) fn sent(column: &Column, ws: &mut Workspace) -> Sent {
 /// same at every level ([`beyond`]'s, clear under the cloud's layer and
 /// screened above it) and counted upward; the intervals left out, the
 /// ground's, clear. A grey ground of `emissivity` reflects the near
-/// infrared's downward streams ([`sweep_streams`]) and sends `ε B` where
-/// the column is clear; the cloud's light down in the scattering part is
-/// not reflected (it holds no downward flux). Returns what leaves the top: [`beyond`]'s, to
-/// rounding (the test `the_tail_at_every_level_is_beyond_s`).
+/// infrared's downward streams ([`sweep_streams`]) and sends `ε B` in the
+/// intervals left out and in the scattering part: the part holds no
+/// downward flux, so neither the light the air scatters back down nor the
+/// cloud's is reflected there (a column hot enough to reach it, Wiki
+/// study 86 § 5). Returns what leaves the top: [`beyond`]'s, to rounding
+/// (the test `the_tail_at_every_level_is_beyond_s`).
 pub(super) fn level_fluxes(
     column: &Column,
     emissivity: f64,

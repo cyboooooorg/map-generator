@@ -164,7 +164,7 @@ impl SweepWork {
 
 impl Sweep {
     /// The sweep of `column`, its ground black at its lowest level's
-    /// temperature (the climate's).
+    /// temperature (the climate's) until [`Sweep::set_emissivity`].
     pub(super) fn new(column: &Column) -> Sweep {
         let n = column.top();
         let mut sweep = Sweep {
@@ -319,7 +319,8 @@ impl Sweep {
     }
 
     /// The column swept, at its current temperatures, its ground black
-    /// at its lowest level's (the climate's).
+    /// at its lowest level's (the climate's): the tail takes the sweep's
+    /// emissivity apart ([`beyond::level_fluxes`]).
     fn column(&self) -> Column<'_> {
         Column {
             temperature: &self.temperature,
@@ -558,14 +559,16 @@ pub(super) fn sweep_streams(s: &Streams, work: &mut StreamWork, out: &mut LevelF
     // what comes down to it, per stream (Kirchhoff's law; Wiki study 86).
     // At ε = 1 the products are exact: a black ground's bits.
     let (e, ground) = (s.emissivity, (s.planck)(0));
-    for c in 0..points {
+    let mut sent = 0.0;
+    for (c, &w) in weight.iter().enumerate() {
         let down = match cloud {
             Some(cloud) => (1.0 - cloud.weight) * work.down[c] + cloud.weight * work.down_cloud[c],
             None => work.down[c],
         };
         work.up[c] = e * ground + (1.0 - e) * down;
+        sent += w * work.up[c];
     }
-    out.up[0] += e * ground + (1.0 - e) * below;
+    out.up[0] += sent;
     for j in 0..n {
         let through = &s.layers[j * points..(j + 1) * points];
         let (low, high) = ((s.planck)(j), (s.planck)(j + 1));

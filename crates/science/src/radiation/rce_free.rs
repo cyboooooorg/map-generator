@@ -481,8 +481,8 @@ pub(crate) struct Root {
 /// from inside; the ground takes what the air's levels do not), over a
 /// grey ground of infrared `emissivity` (held within
 /// [`LEAST_EMISSIVITY`] to 1, as the skin balance holds it) that sends up
-/// `ε B + (1 − ε) F↓` (Wiki study 86): the search starts at `first_guess`, each of its columns under `previous`
-/// or, without one, under the skin `skin`'s profile at the surface it
+/// `ε B + (1 − ε) F↓` (Wiki study 86): the search starts at
+/// `first_guess`, each of its columns under `previous` or, without one, under the skin `skin`'s profile at the surface it
 /// tries, as [`super::rce::solve_rce`] starts. `Err(NoAir)` without air,
 /// `Err(NotConverged)` when a held solve runs out of steps,
 /// `Err(NoSurfaceRoot)` when the search does not balance the ground's
