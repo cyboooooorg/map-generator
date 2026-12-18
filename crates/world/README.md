@@ -1,10 +1,9 @@
 # `world`: the map generator
 
-Turns one keyframe or event state of one body into a world on the
-cube-sphere simulation grid: relief, spatialized climate, seasonal
-statistics, Köppen class, surface layers, named biomes. It never feeds
-back into the system engine and never reads the kind of the central
-object.
+Turns one keyframe or event state of one body into a world on the cube-sphere
+simulation grid: relief, spatialized climate, seasonal statistics, Köppen class,
+surface layers, named biomes. It never feeds back into the system engine and
+never reads the kind of the central object.
 
 ## What it holds
 
@@ -76,7 +75,10 @@ the body seed (no shared stream):
    orogeny, bounded at `MOUNTAIN_RELIEF`.
 4. `volcanoes` (`relief.volcanoes`): cones from the heat flux, and along
    the arcs.
-5. `craters` (`relief.craters`): the impact craters of each terrain unit,
+5. `geysers` and `stripes` (`relief.geysers`): where the ice shell has a
+   `vent_cap`, troughs between ridges are cut round one pole (500 m by 2 km,
+   Porco et al. 2006), and no crater is centred in the young cap round them.
+6. `craters` (`relief.craters`): the impact craters of each terrain unit,
    from its age and the surface's flux and crater size against the Moon's
    (`science::craters`: the lunar chronology, Hartmann's sizes capped at
    saturation, the transition of the crust, Pike's depths and rims, peak
@@ -88,7 +90,7 @@ the body seed (no shared stream):
    those under the sea's height before them leave nothing.
    `craters::field` gives the crater list for tests
    (`crates/regression/tests/craters_census.rs`).
-6. Sea level: the area quantile that leaves `ocean_share` of the sphere
+7. Sea level: the area quantile that leaves `ocean_share` of the sphere
    below it (the area mean on a world without liquid) is subtracted, so
    0 m is the sea; placed back after the erosion (`eroded_relief`).
 
@@ -134,16 +136,14 @@ weights, the surface pressure and gravity, which the precipitation reads.
 parallel (east inside the Hadley edge, west poleward, the two mixed over
 one zonal band round the edge) and returns the shadow (the highest height
 above the cell's over the land up to the first sea sample upwind: the sea
-resets it) and the crest, the top of that run, where the lee's reach is read.
-It samples each parallel once, every half cell, on rows half a cell apart
-in latitude; a cell reads the row nearest its latitude, and sliding
-maxima over the row (the shadow's emptied at each sea sample) give every
-window at once.
-`climate::local_rise` returns the cell's rise above the lowest height
-within 40 km of it (Daly et al. 2002's effective terrain), so a plateau
-rises only along its slopes. It scans a square of cells on the cell's own
-face that holds every cell within reach, and walks the neighbours only
-near a face's edge.
+resets it) and the crest, the top of that run, where the lee's reach is read. It
+samples each parallel once, every half cell, on rows half a cell apart in
+latitude; a cell reads the row nearest its latitude, and sliding maxima over the
+row (the shadow's emptied at each sea sample) give every window at once.
+`climate::local_rise` returns the cell's rise above the lowest height within 40
+km of it (Daly et al. 2002's effective terrain), so a plateau rises only along
+its slopes. It scans a square of cells on the cell's own face that holds every
+cell within reach, and walks the neighbours only near a face's edge.
 
 `climate::precipitation` spreads the engine's band rain over the cells at
 each step: the band rain read linearly in `x = sin(lat)`, times the inland

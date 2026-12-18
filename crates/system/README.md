@@ -213,9 +213,9 @@ factor come with T8) and their belt sits at the star's ice line; a moon takes
 its planet's heliocentric rates, without the giant's focusing
 ([impact craters](../../docs/science/impact-craters.md#where-it-departs-from-the-science)).
 
-Since engine 82 `state_of` publishes the surface's ice shell (`ice_shell`,
-`Surface::ice_shell`, #537) and cuts the water layers under it (C-IS2,
-[interiors](../../docs/science/planet-interiors.md#the-ice-shell-and-the-ocean-beneath)).
+Since engine 82 `state_of` publishes the surface's ice shell (`ice_shell`;
+its vent cap, `vent_cap`, since 83, C-IS3) and cuts the water layers under it
+(C-IS2, [interiors](../../docs/science/planet-interiors.md#the-ice-shell-and-the-ocean-beneath)).
 
 `SystemError` (`error.rs`) is the error type of the engine, `non_exhaustive`;
 it wraps `ContractError` and the host errors of `science::stellar`.

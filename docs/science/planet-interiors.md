@@ -1369,10 +1369,11 @@ issue #537: the laws are in `crates/science/src/ice.rs` and the solver in
 settled climate only, and only when the body's water is a layer (not kept
 in the mantle, not steam) and its surface is below 0 °C with no liquid
 water on it. Any other body has no shell. What is not ported yet is
-named where it comes: the geysers (PR 2 of #537), convection's
-calibration (#535), Enceladus's thickness (#536) and Titan's interior
-(#534). The figures below are the earlier model's, except where the
-rewrite's are said (see "In the rewrite" at the end of this section).
+named where it comes: the geysers' fallout, ring and jets
+(#560, #609, #610), convection's calibration (#535), Enceladus's
+thickness (#536) and Titan's interior (#534). The figures below are the
+earlier model's, except where the rewrite's are said (see "In the
+rewrite" at the end of this section).
 
 A body with a water layer whose surface is frozen (no liquid water on it,
 a mean surface temperature under 0 °C) carries its internal heat out
@@ -1530,9 +1531,27 @@ pressure, no asked moon's shell convects; with 1 mm grains (about
 7 × 10¹⁴ Pa s, near the value of many Europa models), a Ganymede's would
 convect from some 40 km and freeze its ocean.
 
+**Geysers.** Where the shell is thin enough, fractures crack it through
+and the ocean vents, as the "tiger stripes" of Enceladus's south pole
+(Porco et al. 2006). A body vents when its shell lies over an ocean, does
+not convect, is thinned at the poles by the tides (any tidal heat: both
+patterns above put more than the mean at the poles, so a body heated by
+its rock alone never vents) and its overburden at the pole,
+$\rho\,g\,h$ with the ice's 917 kg/m³ and the surface gravity, is at
+most 2.6 MPa. Rudolph & Manga (2009) find that cracks opened by 1 to
+3 MPa of tension cross Europa's shell only under about 2.5 km and
+Enceladus's under about 25 km: 3.0 and 2.6 MPa of overburden, of which
+the lower is taken (a calibration on those two limits). The vents fill
+the cap round each pole where the shell of its colatitude still cracks,
+searched by 0.1° up to 30°, a definition that bounds the cap of a body
+whose shell cracks everywhere (the fractures' gnomonic layout stretches
+them 1.15 times at its edge). The shell publishes that cap's radius,
+`vent_cap`, or none. The plume's fallout on the albedo (#560), the ring
+it feeds (#609) and the jets in the viewer (#610) are not ported.
+
 **In the rewrite.** The shell publishes its mean and polar thickness, its
-lid, its ocean, whether it convects and its base temperature
-(`Surface.ice_shell`), and the published water layers are cut at its
+lid, its ocean, whether it convects, its base temperature and its vent
+cap (`Surface.ice_shell`), and the published water layers are cut at its
 base and at the ocean's floor: ice Ih from the surface, ice III below the
 pressure of the ice Ih, ice III and liquid triple point (208.566 MPa),
 then the liquid ocean. The masses follow the volumes, they are not
@@ -1576,7 +1595,10 @@ every body's, stays at Earth's (study 76). What a chondritic rock holds,
 which legacy's 0.9 to 1.1 times the Earth's meant, is left to a study
 (#1354).
 
-**Geysers.** Not ported yet (PR 2 of #537). The earlier model: a shell
+**Geysers.** The system crate decides whether a body vents and over
+what cap (`IceShell::vent_cap`); the world engine lays the fractures
+out and cuts them (world engine 26, #537; the albedo shift, the detail
+tiles and the epochs of the paragraphs below are not ported). A shell
 over an ocean cracks through where it is thin enough: Rudolph & Manga
 (2009) model cracks opened by 1 to 3 MPa of tension against the weight
 of the ice that closes them, and find that they cross Europa's shell only
@@ -1953,6 +1975,14 @@ archetypes):
   (5 %) and the water at its surface that does (0.01 oceans), the
   hydrocarbon world's land share (Titan's 99 %), the erosion of methane
   (half of water's).
+
+The rewrite's world engine reads the vent cap of the ice shell
+(`IceShell::vent_cap`) and, in the relief, cuts the geysers' fractures as
+stripes into the height (metres) before the craters, drawn at the
+legacy profile (500 m deep, 2 km wide, 100 m ridges, floored at 1.5 grid
+cells with the cross-section area kept), and keeps no crater centred in
+the young cap round their pole. The stripes' albedo shift is not ported
+(the world has no albedo field, #560).
 
 ### Where it departs from the science
 

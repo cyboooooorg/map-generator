@@ -8,13 +8,14 @@
 use std::f64::consts::PI;
 
 use super::ice_shell::{
-    GRAIN_SIZE_M, OCEAN_DENSITY, TidalHeating, cut_water, frozen_shell, ice_shell, water_layer,
+    GRAIN_SIZE_M, OCEAN_DENSITY, TidalHeating, can_vent, cut_water, frozen_shell, ice_shell,
+    water_layer,
 };
 use super::interior::{Interior, rocky};
 use super::tests::{EARTH, leaf, reference_trial, water_world_trial};
 use science::eos::water;
-use science::ice::{NH3_EUTECTIC, convective_flux, liquidus};
-use science::units::{Fraction, Kelvin, Metre, Pascal, Watt};
+use science::ice::{NH3_EUTECTIC, convective_flux, ice_density, liquidus};
+use science::units::{Degree, Fraction, Kelvin, Metre, Pascal, Watt};
 use science::water::V_VI_LIQUID_TEMPERATURE;
 use timeline::{Heat, IceShell, Layer, LayerPhase, Material, MatterState, Trace};
 
@@ -202,6 +203,88 @@ fn the_tides_thin_the_shell_at_the_poles() {
     assert!(!tidal.convecting && tidal.lid == tidal.thickness);
 }
 
+/// The overburden `ρ g h`, Pa, of `interior`'s ice at `shell`'s poles.
+fn polar_overburden(interior: &Interior, shell: &IceShell) -> f64 {
+    ice_density().0 * interior.bulk.surface_gravity.value().0 * shell.polar_thickness.0
+}
+
+/// The Enceladus of [`the_tides_thin_the_shell_at_the_poles`] cracks
+/// through round its poles, within the 30° bound.
+#[test]
+fn a_tidally_thinned_thin_shell_vents() {
+    let mut trace = Trace::new();
+    let enceladus = moon(&mut trace, ENCELADUS, SATURN_AU);
+    let tidal = heat(&mut trace, 12.5e9, 1.0);
+    let shell = ice_shell(&enceladus, &tidal, Kelvin(86.0), NONE).unwrap();
+    let overburden = polar_overburden(&enceladus, &shell);
+    assert!(overburden < 2.6e6, "{overburden} {shell:?}");
+    let cap = shell.vent_cap.expect("vents");
+    assert!(0.0 < cap.0 && cap.0 <= 30.0, "{shell:?}");
+}
+
+/// No tides, no vent: a shell thin enough to crack at the poles, but not
+/// thinned there, does not vent.
+#[test]
+fn no_tides_no_vent() {
+    let mut trace = Trace::new();
+    let enceladus = moon(&mut trace, ENCELADUS, SATURN_AU);
+    let even = heat(&mut trace, 1e12, 0.0);
+    let shell = ice_shell(&enceladus, &even, Kelvin(86.0), NONE).unwrap();
+    let overburden = polar_overburden(&enceladus, &shell);
+    assert!(overburden < 2.6e6, "{overburden} {shell:?}");
+    assert_eq!(shell.vent_cap, None, "{shell:?}");
+}
+
+/// A Europa's shell, tens of km thick, does not crack through.
+#[test]
+fn a_thick_shell_does_not_vent() {
+    let mut trace = Trace::new();
+    let europa = moon(&mut trace, EUROPA, JUPITER_AU);
+    let tidal = heat(&mut trace, 0.045 * area(&europa), 1.0);
+    let shell = ice_shell(&europa, &tidal, Kelvin(100.0), NONE).unwrap();
+    assert_eq!(shell.vent_cap, None, "{shell:?}");
+}
+
+/// Review Focus 3: a shell that cracks at every colatitude vents over
+/// the 30° bound, no more.
+#[test]
+fn a_shell_thin_everywhere_vents_over_thirty_degrees() {
+    let mut trace = Trace::new();
+    let enceladus = moon(&mut trace, ENCELADUS, SATURN_AU);
+    let tidal = heat(&mut trace, 1e12, 1.0);
+    let shell = ice_shell(&enceladus, &tidal, Kelvin(86.0), NONE).unwrap();
+    assert_eq!(shell.vent_cap, Some(Degree(30.0)), "{shell:?}");
+}
+
+/// A convecting shell is not thinned at the poles, and a shell frozen
+/// through has no ocean to vent: neither vents.
+#[test]
+fn a_convecting_shell_or_no_ocean_does_not_vent() {
+    let mut trace = Trace::new();
+    let ganymede = moon(&mut trace, GANYMEDE, JUPITER_AU);
+    let supply = heat(&mut trace, 3e-3 * area(&ganymede), 1.0);
+    let wet = frozen_shell(&ganymede, &supply, Kelvin(85.0), nh3(0.003), FINE).unwrap();
+    assert!(wet.convecting && wet.ocean.0 > 0.0, "{wet:?}");
+    assert_eq!(wet.vent_cap, None, "{wet:?}");
+    let none = heat(&mut trace, 0.0, 0.0);
+    let europa = moon(&mut trace, EUROPA, JUPITER_AU);
+    let frozen = ice_shell(&europa, &none, Kelvin(100.0), NONE).unwrap();
+    assert_eq!(frozen.ocean.0, 0.0, "{frozen:?}");
+    assert_eq!(frozen.vent_cap, None, "{frozen:?}");
+}
+
+/// The guards of the vent test, one at a time (a hand-made shell: the
+/// solver's own convecting or frozen-through shells are far too thick to
+/// crack anyway).
+#[test]
+fn each_guard_stops_a_vent() {
+    assert!(can_vent(false, 1e3, 1.0, true));
+    assert!(!can_vent(true, 1e3, 1.0, true), "convecting");
+    assert!(!can_vent(false, 0.0, 1.0, true), "no ocean");
+    assert!(!can_vent(false, 1e3, 0.0, true), "no tides");
+    assert!(!can_vent(false, 1e3, 1.0, false), "does not crack");
+}
+
 /// An Enceladus keeps an unconsolidated core, its centre under some tens
 /// of MPa; a Europa's centre, at several GPa, has none.
 #[test]
@@ -262,6 +345,21 @@ fn no_heat_freezes_the_whole_layer() {
         .ocean_floor(shell.thickness.0)
         .unwrap();
     assert!((shell.thickness.0 / floor - 1.0).abs() < 1e-9, "{shell:?}");
+}
+
+/// A surface above the melting point of the base at the ocean's ammonia
+/// (about 190.1 K for these inputs) leaves no shell: the base is no
+/// warmer than the surface, so no ice holds (#537).
+#[test]
+fn a_base_no_warmer_than_the_surface_leaves_no_shell() {
+    let mut trace = Trace::new();
+    let europa = moon(&mut trace, EUROPA, JUPITER_AU);
+    let supply = heat(&mut trace, 0.02 * area(&europa), 0.0);
+    assert_eq!(ice_shell(&europa, &supply, Kelvin(200.0), nh3(0.326)), None);
+    let thin = ice_shell(&europa, &supply, Kelvin(190.0), nh3(0.326)).unwrap();
+    assert!(thin.thickness.0 > 1.0, "{thin:?}");
+    let cold = ice_shell(&europa, &supply, Kelvin(150.0), nh3(0.326)).unwrap();
+    assert!(cold.thickness.0 > 1.0, "{cold:?}");
 }
 
 /// A body without a condensed water layer (its water in the mantle) has
@@ -341,6 +439,7 @@ fn hand_made(interior: &Interior, thickness: f64) -> IceShell {
         ocean: Metre((floor - thickness).max(0.0)),
         convecting: false,
         base_temperature: Kelvin(250.0),
+        vent_cap: None,
     }
 }
 

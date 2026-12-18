@@ -97,8 +97,11 @@ the kind of the central object.
   (the pressure at or above water's triple point).
 - `IceShell` (`Surface::ice_shell`, optional, absent from the serialised
   form when `None`; C-IS1 of #537): the ice shell of a frozen body over
-  its water layer, its mean and polar thickness, its stagnant lid, the
-  ocean beneath, whether it convects and its base temperature.
+  its water layer (`None` where the layer's base is no warmer than the
+  surface), its mean and polar thickness, its stagnant lid, the ocean
+  beneath, whether it convects, its base temperature and `vent_cap`
+  (C-IS3, optional): the angular radius round each pole where the shell
+  cracks through to the ocean and vents; `None` when the body does not.
 - `InteriorProfile`: layers with their stored mass, and radial samples.
   A `Layer` has an outer radius, a mass, a `Material` and a
   `MatterState`; a star's zone adds its `Transport`, and a layer cut from

@@ -74,8 +74,10 @@ use timeline::WorldEngine;
 /// 2.5 Myr), places the sea level back at the ocean share and runs the
 /// climate on the eroded relief (#635); 25 under-relaxes the erosion's
 /// deposition between sweeps (ω = 1/2), damping their period-2
-/// oscillation (#1380).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(25);
+/// oscillation (#1380); 26 cuts the geysers' tiger stripes into the
+/// relief of an icy body whose ice shell vents and keeps the craters out
+/// of the young cap round their pole (#537).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(26);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

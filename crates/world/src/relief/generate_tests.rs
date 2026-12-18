@@ -241,3 +241,72 @@ fn the_relief_keeps_its_cones() {
     assert_eq!(relief.cones.len(), grid.cell_count());
     assert!(relief.cones.iter().all(|&c| c.is_finite() && c >= 0.0));
 }
+
+/// An Enceladus-sized airless stagnant-lid body whose shell vents within
+/// `cap` of a pole.
+fn vented(trace: &mut Trace, cap: Option<f64>) -> PlanetState {
+    use science::units::{Degree, Metre};
+    use timeline::fixtures::leaf;
+    use timeline::{IceShell, TectonicRegime};
+    let mut state =
+        crate::fixtures::relief_body(trace, TectonicRegime::Stagnant, Metre(252.1e3), 0.113, None);
+    let surface = state.surface.as_mut().unwrap();
+    surface.atmosphere = None;
+    surface.ice_shell = Some(leaf(
+        trace,
+        "test.ice-shell",
+        IceShell {
+            thickness: Metre(21e3),
+            polar_thickness: Metre(5e3),
+            lid: Metre(5e3),
+            ocean: Metre(10e3),
+            convecting: false,
+            base_temperature: science::units::Kelvin(273.0),
+            vent_cap: cap.map(Degree),
+        },
+    ));
+    state
+}
+
+#[test]
+fn geysers_change_the_relief_only_in_the_young_cap() {
+    let mut trace = Trace::new();
+    let (with, without) = (vented(&mut trace, Some(16.0)), vented(&mut trace, None));
+    let grid = Grid::for_radius(science::units::Metre(252.1e3), science::units::Metre(9e3));
+    assert!(grid.n() <= 48, "{}", grid.n());
+    let heights = |s: &PlanetState| match generate(s, Seed::new(5), &grid).unwrap().height.values {
+        Values::F32(v) => v,
+        _ => panic!("heights are f32"),
+    };
+    let (a, b) = (heights(&with), heights(&without));
+    // A dry world is measured from its mean height, so the stripes and
+    // the craters removed shift every cell by the same small amount: the
+    // median difference.
+    let mut diffs: Vec<f32> = a.iter().zip(&b).map(|(x, y)| x - y).collect();
+    diffs.sort_by(f32::total_cmp);
+    let shift = diffs[diffs.len() / 2];
+    let (mut changed, mut lowest) = (0, 90.0_f64);
+    for k in 0..a.len() {
+        assert!(a[k].is_finite());
+        if (a[k] - b[k] - shift).abs() > 1e-3 {
+            changed += 1;
+            let z = grid.point(k)[2];
+            lowest = lowest.min(z.abs().clamp(-1.0, 1.0).asin().to_degrees());
+        }
+    }
+    assert!(changed > 0);
+    let deepest = diffs.iter().map(|d| d - shift).fold(0.0_f32, f32::min);
+    // The noise cap runs before the stripes, so they keep their depth:
+    // 500 m at the full 2 km width, scaled by width to keep the area of
+    // the cross-section where the width is floored at 1.5 cells (13.5 km
+    // here, 74 m; 37 m when the cap shrank them after the cut).
+    let width_km = (1.5 * 252.1 * std::f64::consts::FRAC_PI_2 / f64::from(grid.n())).max(2.0);
+    let expected_m = 500.0 * 2.0 / width_km;
+    assert!(
+        f64::from(-deepest) >= 0.95 * expected_m,
+        "{deepest} m, expected {expected_m}"
+    );
+    // Colatitude is 90 degrees minus the latitude.
+    let farthest = 90.0 - lowest;
+    assert!(farthest <= super::geysers::YOUNG_CAP_MAX_DEG, "{farthest}");
+}

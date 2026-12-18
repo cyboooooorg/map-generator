@@ -299,4 +299,9 @@ use timeline::EngineVersion;
 /// thickness, stagnant lid, ocean, convection, base temperature), and
 /// its published water layers are cut into ice Ih, ice III and a liquid
 /// ocean under the shell. (81 is another change's.)
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(82);
+/// 83: #537: a shell over an ocean that the tides thin at the poles, thin
+/// enough there that its overburden is at most 2.6 MPa, publishes the cap
+/// round each pole where it cracks through and vents
+/// (`IceShell.vent_cap`); a shell whose base is no warmer than the surface
+/// is no shell.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(83);

@@ -428,7 +428,8 @@ pub struct Surface {
     /// (#1145).
     pub zonal: Option<ZonalClimate>,
     /// The ice shell of a frozen water body (`planet.surface.ice-shell`);
-    /// `None` where the surface is not frozen water.
+    /// `None` where the surface is not frozen water, or where the water
+    /// layer's base is no warmer than the surface.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ice_shell: Option<Traced<IceShell>>,
 }
@@ -448,6 +449,11 @@ pub struct IceShell {
     pub convecting: bool,
     /// Melting temperature at the shell's base.
     pub base_temperature: Kelvin,
+    /// Angular radius, round each pole, of the cap where the shell
+    /// cracks through to the ocean and vents (geysers); `None` when the
+    /// body does not vent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vent_cap: Option<Degree>,
 }
 
 impl NodeValueOf for IceShell {

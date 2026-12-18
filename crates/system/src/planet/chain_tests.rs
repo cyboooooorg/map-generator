@@ -1464,6 +1464,7 @@ fn a_thawed_water_layer_has_no_shell_and_keeps_its_layers() {
 fn an_asked_europa_has_an_ocean() {
     let s = asked_shell(&EUROPA_LIKE);
     assert!(s.thickness.0 > 0.0 && s.ocean.0 > 0.0, "{s:?}");
+    assert!(s.vent_cap.is_none(), "{s:?}");
 }
 
 /// Titan: an ocean under its ice, from its tidal Love number (Iess et
