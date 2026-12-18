@@ -73,6 +73,17 @@ pub(super) const YOUNG_CAP_MAX_DEG: f64 = 40.0;
 /// The point of the unit sphere at `lat_deg` north and `lon_deg` east, in
 /// the frame of [`crate::grid::Grid::point_at`]: `[cos lat cos lon,
 /// cos lat sin lon, sin lat]`.
+/// The unit vector of the south pole if `south`, else of the north pole.
+pub(super) fn pole(south: bool) -> [f64; 3] {
+    // Definition: the poles are at 90 degrees of latitude.
+    unit_at(if south { -90.0 } else { 90.0 }, 0.0)
+}
+
+/// Angle, radians, between two unit vectors.
+pub(super) fn angle(a: [f64; 3], b: [f64; 3]) -> f64 {
+    dot(a, b).clamp(-1.0, 1.0).acos()
+}
+
 pub(super) fn unit_at(lat_deg: f64, lon_deg: f64) -> [f64; 3] {
     let (sl, cl) = lat_deg.to_radians().sin_cos();
     let (so, co) = lon_deg.to_radians().sin_cos();
@@ -245,7 +256,7 @@ impl YoungTerrain {
     /// fractures' farthest end, at most [`YOUNG_CAP_MAX_DEG`].
     pub(super) fn of(geysers: &Geysers, radius_km: f64) -> YoungTerrain {
         // Definition: the poles are at 90 degrees of latitude.
-        let pole = unit_at(if geysers.south { -90.0 } else { 90.0 }, 0.0);
+        let pole = pole(geysers.south);
         let farthest = geysers
             .fractures
             .iter()
@@ -253,7 +264,7 @@ impl YoungTerrain {
                 let (a, b) = f.ends(radius_km);
                 [a, b]
             })
-            .map(|e| dot(pole, e).clamp(-1.0, 1.0).acos())
+            .map(|e| angle(pole, e))
             .fold(0.0, f64::max);
         YoungTerrain {
             pole,
@@ -581,7 +592,7 @@ fn add_branch(
         return None;
     }
     // Definition: the poles are at 90 degrees of latitude.
-    let pole = unit_at(if south { -90.0 } else { 90.0 }, 0.0);
+    let pole = pole(south);
     let index = layout.len();
     for _ in 0..BRANCH_TRIES {
         let parent = ((rng.unit() * index as f64) as usize).min(index - 1);
@@ -616,7 +627,7 @@ fn add_branch(
         let dir = normalize(add(dir, scale(start, -dot(dir, start))));
         let (s, k) = (length_km / radius_km).sin_cos();
         let end = add(scale(start, k), scale(dir, s));
-        let inside = |e: [f64; 3]| dot(pole, e).clamp(-1.0, 1.0).acos() <= region_deg.to_radians();
+        let inside = |e: [f64; 3]| angle(pole, e) <= region_deg.to_radians();
         if !(inside(start) && inside(end)) {
             continue;
         }

@@ -72,7 +72,7 @@ fn stripes_cut_only_near_fractures() {
     assert!(height.iter().all(|h| h.is_finite()));
     let deepest = height.iter().copied().fold(0.0_f32, f32::min);
     assert!(deepest < -200.0, "{deepest}");
-    let pole = unit_at(-90.0, 0.0);
+    let pole = pole(true);
     let farthest = (0..height.len())
         .filter(|&k| height[k] != 0.0)
         .map(|k| angle(pole, grid.point(k)).to_degrees())

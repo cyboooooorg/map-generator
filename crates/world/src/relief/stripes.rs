@@ -5,10 +5,12 @@
 //! Ported from the tag `legacy-final` (`stripes.rs`). Left out: the
 //! albedo shift (the world has no albedo field, #560) and the detail
 //! tiles.
-use super::geysers::{FractureFrame, Geysers, MAX_MEANDER_KM, meander_km, unit_at};
+use super::geysers::{FractureFrame, Geysers, MAX_MEANDER_KM, angle, meander_km, pole};
+use super::passes::cell_length;
 use crate::grid::Grid;
 use science::constants::METRES_PER_KILOMETRE;
-use std::f64::consts::{FRAC_PI_2, PI};
+use science::units::Metre;
+use std::f64::consts::PI;
 
 /// Source: Width of a stripe's trough, km, and of each of its two ridges: the
 /// tiger stripes are troughs about 2 km wide and 500 m deep flanked by
@@ -87,12 +89,11 @@ fn taper(along: f64) -> f64 {
 /// in are visited.
 pub(super) fn cut_stripes(grid: &Grid, geysers: &Geysers, radius_km: f64, height: &mut [f32]) {
     let n = grid.n() as usize;
-    let cell_km = radius_km * FRAC_PI_2 / f64::from(grid.n());
+    let cell_km = cell_length(grid, Metre(radius_km * METRES_PER_KILOMETRE)) / METRES_PER_KILOMETRE;
     let width = TROUGH_WIDTH_KM.max(MIN_WIDTH_PIXELS * cell_km);
     // Calibration: a stripe's ridges end 1.5 widths from its line.
     let reach_km = 1.5 * width + MAX_MEANDER_KM;
-    // Definition: the poles are at 90 degrees of latitude.
-    let pole = unit_at(if geysers.south { -90.0 } else { 90.0 }, 0.0);
+    let pole = pole(geysers.south);
     let frames: Vec<(usize, f64, FractureFrame)> = geysers
         .fractures
         .iter()
@@ -141,13 +142,6 @@ pub(super) fn cut_stripes(grid: &Grid, geysers: &Geysers, radius_km: f64, height
         let samples = (SUPERSAMPLE * SUPERSAMPLE) as f64;
         *h += (relief_km / samples * METRES_PER_KILOMETRE) as f32;
     }
-}
-
-/// Angle, radians, between two unit vectors.
-fn angle(a: [f64; 3], b: [f64; 3]) -> f64 {
-    (a[0] * b[0] + a[1] * b[1] + a[2] * b[2])
-        .clamp(-1.0, 1.0)
-        .acos()
 }
 
 #[cfg(test)]

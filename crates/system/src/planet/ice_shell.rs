@@ -516,7 +516,8 @@ pub(super) fn frozen_shell(
                 cracks(column(base, heating.factor_at(colat)).min(shell))
             })
             .count();
-        Degree(cracked as f64 * REGION_STEP_DEG)
+        // The pole itself cracks: the cap is at least one step wide.
+        Degree(cracked.max(1) as f64 * REGION_STEP_DEG)
     });
     Some(IceShell {
         thickness: Metre(shell),
