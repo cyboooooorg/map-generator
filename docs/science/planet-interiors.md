@@ -1303,9 +1303,11 @@ for that moon's $m$, $a$ and $n$. Two calibrations set it: the migration
 time is one age of the system (`MIGRATION_AGES`, from Fuller, Luan &
 Quataert's eq. 1 and 12, a migration "comparable to the age of the solar
 system"), and $k_2/Q$ is at most $3 \times 10^{-3}$
-(`MAX_HOST_K2_OVER_Q`, from Saturn's $Q \sim 100$ at Titan's frequency,
-Lainey et al. 2020; legacy's $Q$ of 124 and $k_2$ of 0.38 were not
-found in a source). One value per giant, taken at its innermost regular
+(`MAX_HOST_K2_OVER_Q`, a calibration kept from legacy, of the order of
+Saturn's dissipation at Titan's frequency, $Q \sim 100$, Lainey et al.
+2020: that $Q$ with a $k_2$ of 0.3; Saturn's own $k_2$ was not checked,
+and legacy's $Q$ of 124 and $k_2$ of 0.38 were not found in a source).
+One value per giant, taken at its innermost regular
 moon, drawn or asked (never a captured one), as the measured ones are
 taken at their inner moons' frequencies (Jupiter's at Io's, Lainey et
 al. 2009; Saturn's from its inner moons, Lainey et al. 2012). It is
@@ -2188,9 +2190,10 @@ measurement; this is what was searched and not found.
   $3 \times 10^{-3}$** (`MIGRATION_AGES`, `MAX_HOST_K2_OVER_Q`) of the
   resonance heat of moon pairs. Neither is a measurement of a body: the migration
   time is read from Fuller, Luan & Quataert (2016, "comparable to the
-  age of the solar system"), the cap from Saturn's $Q \sim 100$ at
-  Titan's frequency (Lainey et al. 2020); legacy's $Q$ of 124 and $k_2$
-  of 0.38 were searched and not found. The locking checks and the orders
+  age of the solar system"), the cap is of the order of Saturn's
+  $Q \sim 100$ at Titan's frequency (Lainey et al. 2020), that $Q$ with
+  a $k_2$ of 0.3 (Saturn's own $k_2$ not checked); legacy's $Q$ of 124
+  and $k_2$ of 0.38 were searched and not found. The locking checks and the orders
   of magnitude are in the section on moons' resonance heat, above.
 - **Twenty steps per layer.** Fitted on a $10^{-4}$ accuracy goal; ten
   steps give $1.03 \times 10^{-4}$ against a 1280-step reference.
@@ -2335,8 +2338,9 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
   $k_2/Q$ comes from the moon in its innermost slot alone, read before
   the Roche limit and the tidal bound can remove it, as the pair members
   are, with a migration time of exactly the system's age, capped at
-  $3 \times 10^{-3}$, the strongest dissipation measured in a giant
-  (Saturn's at Titan's frequency, Lainey et al. 2020): a light or
+  $3 \times 10^{-3}$, of the order of the strongest dissipation
+  measured in a giant (Saturn's at Titan's frequency, Lainey et al.
+  2020): a light or
   distant innermost moon gives its host a strong dissipation, and a moon
   in that slot, drawn or asked, that is the inner member of a pair sets
   the dissipation that heats it.

@@ -27,9 +27,11 @@ mod codes {
 /// against 1.1e-5 (Lainey et al. 2009).
 pub(crate) const MIGRATION_AGES: f64 = 1.0;
 
-/// Calibration: the greatest `k2/Q` of a giant, 3e-3: Saturn's Q ~ 100 at
-/// Titan's frequency (Lainey et al. 2020, arXiv:2006.06854 abstract).
-/// Searched: legacy's Q 124, k2 0.38; not found.
+/// Calibration: the greatest `k2/Q` of a giant, 3e-3, kept from legacy,
+/// of the order of Saturn's dissipation at Titan's frequency, Q ~ 100
+/// (Lainey et al. 2020, arXiv:2006.06854 abstract): that Q with a `k2` of
+/// 0.3. Saturn's own `k2` was not checked. Searched: legacy's Q 124 and
+/// k2 0.38; not found.
 pub(crate) const MAX_HOST_K2_OVER_Q: f64 = 3e-3;
 
 /// A giant's `k2/Q`: a number with no unit.
