@@ -1365,7 +1365,7 @@ settled climate only, and only when the body's water is a layer (not kept
 in the mantle, not steam) and its surface is below 0 °C with no liquid
 water on it. Any other body has no shell. What is not ported yet is
 named where it comes: the geysers' fallout, ring and jets
-(#560, #609, #610), convection's calibration (#535), Enceladus's
+(#560, #609, #610), Enceladus's
 thickness (#536) and Titan's interior (#534). The figures below are the
 earlier model's, except where the rewrite's are said (see "In the
 rewrite" at the end of this section).
@@ -1490,7 +1490,7 @@ $$
 with $D_0$ = 9.1 × 10⁻⁴ m²/s, $Q$ = 59.4 kJ/mol, $V_m$ = 1.97 × 10⁻⁵
 m³/mol and a grain size $d$ of 30 mm, the low end of the 30 to 80 mm
 that dynamic recrystallisation brings a convecting shell's grains to
-(Barr & McKinnon 2007): about 6 × 10¹⁷ Pa s at 273 K. Impurities may
+(Barr & McKinnon 2007, abstract): about 6 × 10¹⁷ Pa s at 273 K. Impurities may
 keep the grains at 1 to 5 mm (the same abstract), and Barr & Pappalardo
 2005 find that no ice I shell of the Galilean moons convects with grains
 over 2 cm. Bland, Showman &
@@ -1530,8 +1530,8 @@ grains (about 7 × 10¹⁴ and 6 × 10¹⁵ Pa s at 273 K): measured at system
 engine 86, one seed, the five asked icy moons keep the same shells
 (#535). The thick shells of Ganymede, Callisto and Titan end over thin
 oceans whose concentrated ammonia keeps their bases at 193 to 210 K,
-too stiff to convect at any of these grains, and the thin ones of
-Europa and Enceladus stay under their onset (some 35 and 100 km at
+where the ice is too stiff to convect at any of these grains, and the thin ones of
+Europa and Enceladus stay under their onset (some 35 and 90 km at
 1 mm). Only at 0.3 mm do Europa's and Enceladus's shells convect. A
 Ganymede of 3 mW/m² without ammonia, a unit test, convects with 1 mm
 grains and freezes its ocean.
@@ -1575,8 +1575,8 @@ the asked moon in the chain tests, one seed, its 13.63 GW give it a
 shell of 40.7 km, 9.5 km at the poles, over 41.8 km of ocean, venting
 over a cap of 16°. Gaps: Europa's shell, with about 28 mW/m², is
 thicker than the 10 to 20 km that 45 mW/m² gives, its own tide being
-four times its pair's heat (#1394); Enceladus's thickness is #536,
-convection #535 and Titan's interior #534.
+four times its pair's heat (#1394); Enceladus's thickness is #536 and
+Titan's interior #534.
 
 **In words.** The more heat comes up from inside, the thinner the ice and
 the deeper the ocean; a colder surface thickens the ice, but only through
@@ -2224,7 +2224,7 @@ measurement; this is what was searched and not found.
   al. 2016: 18 to 22 km mean, under 5 km at the south pole (abstract).
 - **Grain size 30 mm.** The low end of the 30 to 80 mm to which
   dynamic recrystallisation brings the grains of pure ice (Barr &
-  McKinnon 2007). #535 weighed 1 mm, the low end of the 1 to 5 mm of
+  McKinnon 2007, abstract). #535 weighed 1 mm, the low end of the 1 to 5 mm of
   ice whose impurities keep its grains small (the same abstract) and the
   smallest grain Čadek et al. 2019 allow Enceladus's shell to stay in
   steady state ($\eta \ge 3 \times 10^{14}$ Pa s at the melting

@@ -57,7 +57,7 @@ const WARM_AU: f64 = 0.8;
 /// Definition: no ammonia.
 const NONE: Fraction = Fraction::new(0.0).unwrap();
 
-/// Definition: ice of 1 mm grains, about 10¹⁴ Pa s at its melting point.
+/// Definition: ice of 1 mm grains, about 7 × 10¹⁴ Pa s at its melting point.
 const FINE: Metre = Metre(1e-3);
 
 /// A moon of `(mass, water share)` at `au`, built by the interior
