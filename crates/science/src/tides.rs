@@ -7,7 +7,7 @@
 //! see `docs/science/how-many-moons.md`.
 
 use crate::constants::GRAVITATIONAL_CONSTANT;
-use crate::units::{Kilogram, Metre, Radian, Second};
+use crate::units::{Kilogram, Metre, Radian, Second, Watt};
 use std::f64::consts::TAU;
 
 /// Definition: the spin, as a multiple of the mean motion `n`, at which
@@ -83,6 +83,78 @@ pub fn migrated_axis(
         * time.0;
     // Source: a^(13/2) grows linearly in time (Murray & Dermott 1999, §4.9).
     Metre((start.0.powf(6.5) + grown).powf(1.0 / 6.5))
+}
+
+/// A moon of a resonant chain: its mass, orbit and period.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Orbiter {
+    pub mass: Kilogram,
+    pub semi_major_axis: Metre,
+    pub period: Second,
+}
+
+impl Orbiter {
+    /// The mean motion `n = 2 pi / P`, rad/s.
+    fn mean_motion(&self) -> f64 {
+        TAU / self.period.0
+    }
+
+    /// The orbital angular momentum `L = m n a^2`, kg m^2/s.
+    fn angular_momentum(&self) -> f64 {
+        self.mass.0 * self.mean_motion() * self.semi_major_axis.0.powi(2)
+    }
+}
+
+/// The torque (N m) the tide `moon` raises on a host of `host_radius` and
+/// `host_k2_over_q` exerts back on its orbit: `T = 3/2 (k2/Q) G m^2 R^5 / a^6`
+/// (Murray & Dermott 1999, eq 4.161, the form Meyer & Wisdom 2007 use).
+fn torque(host_radius: Metre, host_k2_over_q: f64, moon: &Orbiter) -> f64 {
+    // Source: the coefficient 3/2 of the same law.
+    1.5 * host_k2_over_q * GRAVITATIONAL_CONSTANT * moon.mass.0.powi(2) * host_radius.0.powi(5)
+        / moon.semi_major_axis.0.powi(6)
+}
+
+/// The equilibrium tidal heat of two moons locked in a resonance round a
+/// host of `host_radius` and `host_k2_over_q` (energy and angular momentum
+/// balance, method of Meyer & Wisdom 2007, Icarus 188, 535). The host's
+/// torques `T_i` feed the orbits the energy `sum n_i T_i`; locked together
+/// the pair migrates as one at `n_bar = sum n_i L_i / sum L_i` (`L = m n a^2`)
+/// and its orbits take `n_bar sum T_i`; the rest is dissipated by the
+/// eccentricity the resonance forces. At least 0: when the outer moon is
+/// pushed out faster than the inner one, the pair parts and nothing is
+/// pumped.
+pub fn pair_heat(host_radius: Metre, host_k2_over_q: f64, inner: Orbiter, outer: Orbiter) -> Watt {
+    let pair = [inner, outer];
+    let torques = pair.map(|m| torque(host_radius, host_k2_over_q, &m));
+    let pumped: f64 = pair
+        .iter()
+        .zip(&torques)
+        .map(|(m, t)| m.mean_motion() * t)
+        .sum();
+    let momentum: f64 = pair.iter().map(Orbiter::angular_momentum).sum();
+    let mean_n = pair
+        .iter()
+        .map(|m| m.mean_motion() * m.angular_momentum())
+        .sum::<f64>()
+        / momentum;
+    Watt((pumped - mean_n * torques.iter().sum::<f64>()).max(0.0))
+}
+
+/// The `k2/Q` of a host under resonance locking: it dissipates so that
+/// `inner`, the inner moon of a chain, migrates out on `a / (da/dt) =
+/// migration` (Fuller, Luan & Quataert 2016, MNRAS 458, 3867). Its orbital
+/// angular momentum `L = m sqrt(G M a)` grows at the torque `T`, so
+/// `da/a = 2T/L` and `k2/Q = m sqrt(G M a) / (2 t) / T(k2/Q = 1)`. Not
+/// capped: the cap is the caller's.
+pub fn locked_k2_over_q(
+    host: Kilogram,
+    host_radius: Metre,
+    inner: Orbiter,
+    migration: Second,
+) -> f64 {
+    let momentum =
+        inner.mass.0 * (GRAVITATIONAL_CONSTANT * host.0 * inner.semi_major_axis.0).sqrt();
+    momentum / (2.0 * migration.0) / torque(host_radius, 1.0, &inner)
 }
 
 /// The outer orbit where the planet's spin equals the moon's mean motion,
