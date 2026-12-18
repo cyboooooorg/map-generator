@@ -333,6 +333,13 @@ fn the_erosion_is_skipped_without_any_of_its_conditions() {
     assert!(!erodes(wet(), None, &grid, &coast));
     // Water that cannot be liquid on the surface (#1011).
     assert!(!erodes(wet(), Some(water_surface(false)), &grid, &coast));
+    // A surface liquid other than water, even where water could be
+    // liquid (#1343), or none.
+    for liquid in [Some(timeline::LiquidKind::Hydrocarbons), None] {
+        let mut other = water_surface(true);
+        other.liquid = liquid;
+        assert!(!erodes(wet(), Some(other), &grid, &coast));
+    }
     // No sea, then no land.
     assert!(!erodes(wet(), water(), &grid, &land));
     assert!(!erodes(wet(), water(), &grid, &flat_relief(&grid)));

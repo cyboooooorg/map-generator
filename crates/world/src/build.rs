@@ -10,7 +10,7 @@ use std::fmt;
 use science::habitable::LIQUID_WATER_DENSITY;
 use science::surface::gravity_factor;
 use science::units::{Day, Fraction, Metre, Second};
-use timeline::{Code, Designation, EngineVersion, PlanetState, Seed};
+use timeline::{Code, Designation, EngineVersion, LiquidKind, PlanetState, Seed};
 
 use crate::climate::{self, ClimateError, Forcing};
 use crate::relief::{self, HEIGHT, Relief, ReliefError, SEA};
@@ -204,9 +204,11 @@ fn surface_forcing(state: &PlanetState) -> Result<Option<surface::Forcing>, Buil
 
 /// What the erosion of `relief` reads of its first climate
 /// ([`surface::water`]), with the year in seconds, and the gravity
-/// (m s⁻²); `None` (no erosion) without a zonal climate, a surface, a
-/// liquid that can stand on it ([`surface::Forcing::can_be_liquid`]), a
-/// water cycle, a sea or land.
+/// (m s⁻²); `None` (no erosion) without a zonal climate, a surface where
+/// water can be liquid ([`surface::Forcing::can_be_liquid`]), a water
+/// cycle, a sea or land, or when the surface liquid
+/// ([`surface::Forcing::liquid`]) is not water: the erosion by other
+/// liquids waits on its study (#1343).
 ///
 /// # Errors
 ///
@@ -225,7 +227,11 @@ fn erosion_water(
     let (Values::F32(height), Values::U8(sea)) = (&relief.height.values, &relief.sea.values) else {
         unreachable!("the relief stores its height as f32 and its sea mask as u8")
     };
-    if !surface.can_be_liquid || !sea.contains(&1) || !sea.contains(&0) {
+    if !surface.can_be_liquid
+        || surface.liquid != Some(LiquidKind::Water)
+        || !sea.contains(&1)
+        || !sea.contains(&0)
+    {
         return Ok(None);
     }
     let (steps, Some(rain)) = steps_and_rain(forcing, grid, radius, height, sea) else {
