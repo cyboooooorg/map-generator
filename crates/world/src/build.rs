@@ -204,9 +204,9 @@ fn surface_forcing(state: &PlanetState) -> Result<Option<surface::Forcing>, Buil
 
 /// What the erosion of `relief` reads of its first climate
 /// ([`surface::water`]), with the year in seconds, and the gravity
-/// (m s⁻²); `None` (no erosion) without a zonal climate, a surface, a
-/// liquid that can stand on it ([`surface::Forcing::can_be_liquid`]), a
-/// water cycle, a sea or land, or when the surface liquid
+/// (m s⁻²); `None` (no erosion) without a zonal climate, a surface where
+/// water can be liquid ([`surface::Forcing::can_be_liquid`]), a water
+/// cycle, a sea or land, or when the surface liquid
 /// ([`surface::Forcing::liquid`]) is not water: the erosion by other
 /// liquids waits on its study (#1343).
 ///

@@ -261,10 +261,10 @@ their sources (above).
 
 The world pass of #635 (track T1, #603), world engine 24, its
 deposition under-relaxed since engine 25 (#1380). It runs on a
-world with a zonal climate, a sea, land, a water cycle and a liquid
-that can stand at its surface (`can_be_liquid`), if that liquid is
-water (`surface::Forcing::liquid`: the erosion by other liquids waits
-on its study, #1343); elsewhere the relief stays as drawn.
+world with a zonal climate, a sea, land and a water cycle, where water
+can be liquid at the surface (`can_be_liquid`) and the surface liquid
+(`surface::Forcing::liquid`) is water: the erosion by other liquids
+waits on its study (#1343); elsewhere the relief stays as drawn.
 `world::build` runs, in order: the relief, a first climate on it (the
 precipitation and the potential evaporation of each cell, and its
 perennial ice), the erosion, the sea level placed back at the ocean
