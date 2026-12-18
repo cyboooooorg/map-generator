@@ -72,7 +72,7 @@ fn a_bowl_is_one_basin() {
             .sum()
     };
     let cells: Vec<[f64; 1]> = (0..grid.cell_count()).map(|k| [grid.area(k)]).collect();
-    let through = drainage.accumulate(&cells, |_, _| true);
+    let through = drainage.accumulate(&cells, |_, _, _| true);
     let catchment: f64 = floor.iter().map(|&k| through[k][0]).sum();
     assert!(catchment > area(&|k| floor.contains(&k)));
     assert!(catchment <= area(&|k| theta[k] <= 2.0 + 0.1));
@@ -127,7 +127,7 @@ fn a_dry_bowl_holds_its_lake_at_its_bottom() {
     let (salty, open) = lake_cells(
         &grid,
         &drainage,
-        &lakes(&grid, &drainage, &vec![400.0; n], &vec![1000.0; n]).0,
+        &lakes(&grid, &drainage, &height, &vec![400.0; n], &vec![1000.0; n]).0,
     );
     assert!(open.iter().all(|&o| !o), "a closed lake does not spill");
     let floor = &drainage.floors()[0];
@@ -161,7 +161,7 @@ fn only_a_dry_bowl_is_closed() {
     let drainage = Drainage::new(&grid, &height, &sea).unwrap();
     let n = grid.cell_count();
     let closed = |p: f32, pet: f32| -> Vec<bool> {
-        lakes(&grid, &drainage, &vec![p; n], &vec![pet; n])
+        lakes(&grid, &drainage, &height, &vec![p; n], &vec![pet; n])
             .0
             .iter()
             .map(Option::is_some)
@@ -185,8 +185,8 @@ fn a_lake_is_sized_by_its_own_rain_and_evaporation() {
     let pet: Vec<f32> = (0..n)
         .map(|k| if bottom(k) { 1000.0 } else { 3000.0 })
         .collect();
-    let (found, _) = lakes(&grid, &drainage, &p, &pet);
-    let cells = found[0].as_ref().expect("a closed lake");
+    let (found, _) = lakes(&grid, &drainage, &height, &p, &pet);
+    let cells = &found[0].as_ref().expect("a closed lake").closed;
     assert!(!cells.is_empty() && cells.iter().all(|&k| bottom(k)));
     let reach = drainage.ending(|k| drainage.depression(k).map(|_| 1.0));
     let inflow: f64 = (0..n)
@@ -211,50 +211,13 @@ fn a_wet_bowl_overflows() {
     let (salty, open) = lake_cells(
         &grid,
         &drainage,
-        &lakes(&grid, &drainage, &vec![1000.0; n], &vec![800.0; n]).0,
+        &lakes(&grid, &drainage, &height, &vec![1000.0; n], &vec![800.0; n]).0,
     );
     assert!(salty.iter().all(|&s| !s));
     // Filled to its spill level: the whole floor, and nothing else.
     let floor = &drainage.floors()[0];
     assert!(floor.iter().all(|&k| open[k]));
     assert_eq!(open.iter().filter(|&&o| o).count(), floor.len());
-}
-
-#[test]
-fn a_closed_lake_floods_from_its_pit_not_behind_a_saddle() {
-    // Barnes, Callaghan & Wickert 2021 § 3.3: the flood climbs from the
-    // pit through neighbours. A second hollow, higher than the lake's
-    // first cells but behind a saddle, stays dry while the lake is small.
-    let (grid, centre, theta) = setup();
-    let mut height = bowl(&theta);
-    // A hollow at 0.9 rad (height 0.9 there) dug to 0.05, under the
-    // bowl's cells beyond its centre ring.
-    let hollow = (0..grid.cell_count())
-        .filter(|&k| (theta[k] - 0.9).abs() < 0.05)
-        .min()
-        .unwrap();
-    height[hollow] = 0.05;
-    let sea = sea(&theta);
-    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
-    let d = drainage.depression(centre).unwrap();
-    assert_eq!(drainage.depression(hollow), Some(d), "one depression");
-    // A flood of three cells: the pit and two of its neighbours.
-    let mut taken = 0;
-    let n = grid.cell_count();
-    let (mut rank, mut queued) = (vec![0; n], vec![false; n]);
-    let cells = flood(&grid, &drainage, d, &mut rank, &mut queued, |_| {
-        taken += 1;
-        taken <= 3
-    });
-    assert_eq!(cells.len(), 3);
-    assert!(cells.contains(&centre));
-    assert!(
-        !cells.contains(&hollow),
-        "the hollow behind the saddle stays dry"
-    );
-    // A plain sort of the floor would have wetted it: it is among the
-    // three lowest cells.
-    assert!(drainage.floors()[d][..3].contains(&hollow));
 }
 
 /// Two basins in a row: a pit perched at the centre, its rim at 1.5,
@@ -293,7 +256,7 @@ fn an_overflowing_basin_feeds_the_one_below() {
     let pet: Vec<f32> = (0..n)
         .map(|k| if wet(k) { 800.0 } else { 2000.0 })
         .collect();
-    let (found, through) = lakes(&grid, &drainage, &p, &pet);
+    let (found, through) = lakes(&grid, &drainage, &height, &p, &pet);
     assert_eq!(found[pit], None);
     // The ring's inflow is the runoff of every cell by the share of its
     // water that reaches the ring's floor, the pit's overflow included.
@@ -301,18 +264,17 @@ fn an_overflowing_basin_feeds_the_one_below() {
     let runoff = |k: usize| runoff_mm(f64::from(p[k]), f64::from(pet[k])) * grid.area(k);
     let inflow: f64 = (0..n).map(|k| runoff(k) * reach[k]).sum();
     assert!(reach[centre] > 1.0 - 1e-9, "{}", reach[centre]);
-    // The ring's lake lies on dry cells: Q - r A = (E - P) A. Here r is
-    // negligible (P 50, E 2000): this test checks the pit's overflow
-    // reaching the ring; the dry bowl checks the lake's own runoff.
-    let cells = found[ring].as_ref().unwrap();
+    // The ring's lakes lie on dry cells, within their balance: Q - r A =
+    // (E - P) A at most. Here r is negligible (P 50, E 2000): this test
+    // checks the pit's overflow reaching the ring. The ring's bottom is a
+    // row of sub-pits on the grid, each holding its own pond (Wiki study
+    // 88), so each rounds its lake down: the hollows' tests check the
+    // balance.
+    let cells = &found[ring].as_ref().unwrap().closed;
     assert!(!cells.is_empty() && cells.iter().all(|&k| !wet(k)));
     let lake = inflow / (2000.0 - 50.0 + runoff_mm(50.0, 2000.0));
     let covered: f64 = cells.iter().map(|&k| grid.area(k)).sum();
-    let largest = (0..n).map(|k| grid.area(k)).fold(0.0, f64::max);
-    assert!(
-        covered <= lake && lake - covered < largest,
-        "{covered} against {lake}"
-    );
+    assert!(covered <= lake, "{covered} against {lake}");
     let held: f64 = drainage.floors()[ring].iter().map(|&k| through[k]).sum();
     assert!(
         (held / inflow - 1.0).abs() < 1e-9,

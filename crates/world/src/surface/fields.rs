@@ -367,7 +367,7 @@ pub fn layers(
             && let Some(drainage) = Drainage::new(grid, height, sea)
         {
             let (p, pet) = (per(|y| y.precipitation), per(|y| y.pet));
-            let (lakes, through) = lakes(grid, &drainage, &p, &pet);
+            let (lakes, through) = lakes(grid, &drainage, height, &p, &pet);
             let (closed, open) = lake_cells(grid, &drainage, &lakes);
             lake = Some(closed.iter().zip(&open).map(|(&c, &o)| c || o).collect());
             salty = closed;
