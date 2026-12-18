@@ -1,7 +1,7 @@
 //! The stored surface fields.
 
 use rayon::prelude::*;
-use science::constants::{JULIAN_YEAR_DAYS, MILLIMETRES_PER_METRE, ZERO_CELSIUS};
+use science::constants::{JULIAN_YEAR_DAYS, ZERO_CELSIUS};
 use science::radiation::gases::PartialPressures;
 use science::surface::{
     Edge, Material, SnowStep, Sublimation, potential_mm, snow_year, summer_warmth, vegetation_cover,
@@ -9,7 +9,7 @@ use science::surface::{
 use science::units::{Day, Kelvin, Metre, Pascal, Second, WattPerSquareMetre};
 use timeline::{Code, LiquidKind, SEASON_STEPS, ZONAL_BANDS};
 
-use super::{Drainage, Forcing, SurfaceError, lake_cells, lakes, notes, rock};
+use super::{Drainage, Forcing, SurfaceError, discharge_scale, lake_cells, lakes, notes, rock};
 use crate::Note;
 use crate::climate::{self, ClimateError, Rain, Steps, band_value};
 use crate::fields::{Field, FieldId, Storage, Values};
@@ -380,8 +380,9 @@ pub fn layers(
                     .then_some(1.0)
             });
             closed_catchment = ends.iter().map(|&e| e >= MOST).collect();
-            // mm times the unit sphere's area per year to m³ s⁻¹.
-            let scale = radius.0 * radius.0 / MILLIMETRES_PER_METRE / Second::from(forcing.year).0;
+            // The routing of the erosion floors its discharge at 0 instead
+            // (`erosion::Routing::new`): the field shows the land only.
+            let scale = discharge_scale(radius.0, Second::from(forcing.year).0);
             discharge = Some(
                 through
                     .iter()

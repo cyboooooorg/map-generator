@@ -2,6 +2,7 @@ use super::*;
 use crate::Storage;
 use crate::relief::Relief;
 use science::assert_error_codes;
+use science::units::Fraction;
 
 #[test]
 fn a_build_error_displays_its_inner_code() {
@@ -233,20 +234,11 @@ fn flat_relief(grid: &Grid) -> Relief {
 
 #[test]
 fn the_surface_notes_join_the_climate_notes() {
-    use science::units::{Bar, Fraction};
     let grid = Grid::new(1);
     let relief = flat_relief(&grid);
-    let mut forcing = wet_forcing(1e-5);
-    forcing.pressure = Bar(1.0);
-    let surface = surface::Forcing {
-        liquid: Some(timeline::LiquidKind::Water),
-        plants: false,
-        young_lava: Fraction::new(0.0).unwrap(),
-        year: Day(365.25),
-        can_be_liquid: true,
-    };
+    let surface = water_surface(true);
     let (fields, notes) = climate_outcome(
-        Ok(forcing),
+        Ok(wet_air()),
         &grid,
         Metre(6.371e6),
         &relief.height.values,
@@ -260,4 +252,107 @@ fn the_surface_notes_join_the_climate_notes() {
     // outlet.
     assert_eq!(notes, [Note::NoPlants]);
     assert!(fields.iter().any(|(id, _)| id.0.as_str() == LIQUID));
+}
+
+/// A relief with sea on the southern hemisphere and land rising with
+/// the latitude on the northern one.
+fn coast_relief(grid: &Grid) -> Relief {
+    let mut relief = flat_relief(grid);
+    let (Values::F32(height), Values::U8(sea)) =
+        (&mut relief.height.values, &mut relief.sea.values)
+    else {
+        unreachable!()
+    };
+    for k in 0..grid.cell_count() {
+        let z = grid.point(k)[2];
+        if z > 0.0 {
+            sea[k] = 0;
+            height[k] = (1000.0 * z) as f32;
+        }
+    }
+    relief
+}
+
+/// A surface whose liquid is water, liquid or not at its pressure.
+fn water_surface(can_be_liquid: bool) -> surface::Forcing {
+    surface::Forcing {
+        liquid: Some(timeline::LiquidKind::Water),
+        plants: false,
+        young_lava: Fraction::new(0.0).unwrap(),
+        year: Day(365.25),
+        can_be_liquid,
+    }
+}
+
+/// `wet_forcing` under 1 bar: a water cycle `surface::water` can read.
+fn wet_air() -> Forcing {
+    let mut forcing = wet_forcing(1e-5);
+    forcing.pressure = science::units::Bar(1.0);
+    forcing
+}
+
+fn erodes(
+    forcing: Result<Forcing, ClimateError>,
+    surface: Option<surface::Forcing>,
+    grid: &Grid,
+    relief: &Relief,
+) -> bool {
+    erosion_water(&forcing, surface.as_ref(), grid, Metre(6.371e6), relief)
+        .unwrap()
+        .is_some()
+}
+
+#[test]
+fn the_erosion_runs_on_a_coast_with_a_water_cycle_and_liquid_water() {
+    let grid = Grid::new(4);
+    let relief = coast_relief(&grid);
+    assert!(erodes(
+        Ok(wet_air()),
+        Some(water_surface(true)),
+        &grid,
+        &relief
+    ));
+}
+
+#[test]
+fn the_erosion_is_skipped_without_any_of_its_conditions() {
+    let grid = Grid::new(4);
+    let coast = coast_relief(&grid);
+    let mut land = coast.clone();
+    land.sea.values = Values::U8(vec![0; grid.cell_count()]);
+    let wet = || Ok(wet_air());
+    let water = || Some(water_surface(true));
+    // No zonal climate.
+    assert!(!erodes(
+        Err(ClimateError::NoZonalProfile),
+        water(),
+        &grid,
+        &coast
+    ));
+    // No surface.
+    assert!(!erodes(wet(), None, &grid, &coast));
+    // Water that cannot be liquid on the surface (#1011).
+    assert!(!erodes(wet(), Some(water_surface(false)), &grid, &coast));
+    // No sea, then no land.
+    assert!(!erodes(wet(), water(), &grid, &land));
+    assert!(!erodes(wet(), water(), &grid, &flat_relief(&grid)));
+    // No water cycle.
+    let mut dry = wet_air();
+    dry.water = None;
+    assert!(!erodes(Ok(dry), water(), &grid, &coast));
+}
+
+#[test]
+fn a_skipped_erosion_leaves_the_drawn_relief() {
+    // The wiring of `eroded_relief` only: Venus lacks several conditions
+    // at once (no liquid, no zonal climate); the tests above take them one
+    // by one.
+    let mut trace = timeline::Trace::default();
+    let state = crate::fixtures::venus_relief_fixture(&mut trace);
+    let grid = Grid::new(8);
+    let seed = Seed::new(1);
+    assert_eq!(
+        eroded_relief(&state, seed, &grid).unwrap(),
+        relief::generate(&state, seed, &grid).unwrap()
+    );
 }
