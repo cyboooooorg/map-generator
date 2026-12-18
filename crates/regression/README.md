@@ -82,8 +82,9 @@ none an ice lid (#985).
 
 `tests/escape_census.rs` (tier 3) draws the census of Wiki study 75
 (#1151): the 14 archetypes over seeds 1 to 100, plus `super-earth` and
-`mini-neptune` over seeds 101 to 600, about 2 400 systems on three
-threads (some 2 h of CPU). It asserts that at most 3 % of the drawn
+`mini-neptune` over seeds 101 to 600, about 2 400 systems, each drawn
+with its planets modelled but neither its moons nor its timelines
+(#1387; about 2 920 s on an Apple M1 Pro). It asserts that at most 3 % of the drawn
 planets of 0.5 to 1.4 M☉ hosts within 30 d fall inside the hot-Neptune desert of
 Castro-González et al. 2024, and that the radius valley's slope and
 centre stay near Petigura et al. 2022's (bounds chosen by the user,
