@@ -263,10 +263,25 @@ cell to the sea, each through at least two neighbours.
 - Budyko's curve is fitted on long-term catchment means. Applying it to
   each 15 km cell is an extrapolation no source tests. It also runs off
   the perennial ice: the map assumes a steady state, the ice passing on
-  as much water as falls on it.
+  as much water as falls on it. Measured on the one reference world
+  with a discharge at 60 km (an `earth-like`, perennial ice on 11 % of
+  its land), the ice gives 1.6 % of the water reaching the sea, and
+  removing its runoff leaves the discharge of the ten largest mouths
+  unchanged (#1303): the departure is kept.
 - Study 80 offers to weight each share by a flow width, the length of
   the edge two cells share; the map keeps Freeman's own form, with no
-  width (above).
+  width (above). Measured at 128 and 256 cells a side (#1303):
+  weighting by the shared edge made the cone and the plane worse
+  everywhere on the face; a Quinn-like width made them worse at the
+  face's centre and, elsewhere, lowered some errors (at a mid-edge, 256
+  cells: the cone's 8.5 % of its mean against 9.3 %, the plane's 10.3 %
+  against 14.6 %) without reaching Prescott's bounds.
+- Away from a face's centre the routing misses Prescott's bounds, with
+  or without a width (256 cells a side): at a face's mid-edge the
+  cone's mean error is 9.3 % of its mean (bound 1.9 %), and the cone is
+  over-predicted by 467 % at a cube corner and 492 % eight cells from
+  it (bound 5 %). At 128 cells a side the face's centre misses the
+  cone's bound too (2.2 %). The cause is not known yet (#1396).
 - The flats' distances are great-circle steps between centres, found
   by a shortest-path search (Dijkstra, $O(N \log N)$), not Barnes et
   al.'s hop counts of a breadth-first search (above).
@@ -276,7 +291,7 @@ cell to the sea, each through at least two neighbours.
   without resizing its lake. Measured on the oracle's 26 worlds with
   lakes (seeds 1-16, world engine 22): no water ever reached a floor
   after its decision (#1302). A change of the routing or the flats
-  (#1303, #1313, #635) reopens it.
+  (#1396, #1313, #635) reopens it.
 - One lake per depression of the fill, sized from all the water its
   floor receives and grown from its single lowest cell. Barnes et al.
   (2021) fill each sub-depression from its own water and merge them
