@@ -119,6 +119,9 @@ pub(crate) struct Sweep {
     n2o: f64,
     haze: f64,
     skin_k: f64,
+    /// What the haze and the ice above the top add to half the top
+    /// level's rate ([`spectrum::haze_above`]).
+    haze_above: [f64; 2],
     /// How many gases a bin expands ([`KEY_GASES`]; the tests expand
     /// every gas).
     key_gases: usize,
@@ -196,6 +199,7 @@ impl Sweep {
             n2o: column.n2o,
             haze: column.haze,
             skin_k: column.skin_k,
+            haze_above: [0.0; 2],
             key_gases: KEY_GASES,
         };
         sweep.refresh_all();
@@ -255,6 +259,7 @@ impl Sweep {
             self.rest = ground[bins..].iter().sum();
         }
         if i == self.n {
+            self.haze_above = spectrum::haze_above(&self.levels[i]);
             let m = bins * G;
             for (k, gas) in self.above.iter_mut().enumerate() {
                 if self.has[k] {
@@ -443,8 +448,9 @@ impl Sweep {
             *mean = transmit(self.smooth[j][b], &|k, p| layer[k][p], through);
         }
         // The uniform air above the top level.
-        let smooth_above =
-            (DIFFUSIVITY * spectrum::smooth_above(f64::from(self.fast[n].smooth[b]))) as f32;
+        let smooth_above = (DIFFUSIVITY
+            * spectrum::smooth_above_bin(f64::from(self.fast[n].smooth[b]), b, self.haze_above))
+            as f32;
         let above = &self.above;
         let above_mean = transmit(
             smooth_above,

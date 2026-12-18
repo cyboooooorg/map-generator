@@ -2220,6 +2220,16 @@ continuum (Bézard, Vinatier & Achterberg 2018, § 4.1, Fig. 4).
   digitized from 72 to 323 cm⁻¹ (within 0.02 of 10⁻⁹ cm⁻¹,
   `haze::ICE_SHAPE`), 1 at 160 cm⁻¹. Like the aerosol it is held only
   on a hazy air.
+- *Above the column's top.* The air above the top level is taken
+  uniform, so that its lines, continua and pairs grow as $p^2$ and add
+  half the top's rate; the haze and the ice do not grow so, and add the
+  columns of Titan's profile above the top level instead
+  (`haze::infrared_above`, `haze::ice_above`, summed from the same
+  laws). On Titan's climate column, whose top is at 0.096 hPa (the
+  column stops at $10^{-4}$ bar at most), the haze above it is 1.46 % of
+  its infrared column at 160 cm⁻¹, where half the top's rate gave
+  0.62 %; the ice above it is nil (measured, 2026-12-18). Titan's first
+  pass moves by at most 0.31 K, at 0.2 hPa.
 
 **Calibrations** (no source covers these):
 
@@ -2252,7 +2262,8 @@ anchors (DISR's extinction over 70 above 80 km, Anderson & Samuelson's
 absorption from 30 to 80 km, Vinatier et al.'s at 1090 cm⁻¹ and
 200 km) and its shape to Anderson & Samuelson's figure, and the ice to
 Bézard et al.'s 0.0054 at 160 cm⁻¹ over Titan's column, peaking at
-87.5 km and nothing outside 72 to 323 cm⁻¹;
+87.5 km and nothing outside 72 to 323 cm⁻¹, and both columns above a
+level to the sums of their rates over Titan's profile within 10⁻³;
 `column_tests.rs` checks the two gases' layout on Titan's column; the
 frost fits meet the triple points in `volatiles_tests.rs`. The anchors
 replace a first setting that carried the ratio 70 to every height and
@@ -2267,10 +2278,8 @@ scaled by one number. Bézard et al.'s radiative-only model, with these
 same coolers, is warmer than the measured stratosphere: Titan needs an
 upwelling (about −1.3 Pa per Titan day at 6°N) that the column, which
 has no dynamics, does not hold. Ethane's frost fit is carried past its
-triple point (90.341 K) over the liquid, acetylene's past 192.4 K. The
-haze above the column's top is taken as growing like $p^2$, which
-underestimates it (negligible at the top's pressure). Under the
-tropopause the trap's mixing ratio of ethane and acetylene is carried
+triple point (90.341 K) over the liquid, acetylene's past 192.4 K.
+Under the tropopause the trap's mixing ratio of ethane and acetylene is carried
 down where the column's troposphere is colder than Huygens's: between
 0.1 and 0.5 bar it exceeds the gases' saturation at the column's own
 temperatures, by up to 3.2 times near 0.32 bar on Titan's settled
@@ -2283,15 +2292,15 @@ troposphere would hold it.
   nitrile ice, the equilibrium's first pass over the settled surface
   (92.73 K) is within 4 K of Huygens's between 0.2 and 15 hPa, though
   13 K warmer at 30 hPa (106.6 against 93.5 K):
-  131.5 K at 14.7 hPa, 157.2 K at 5 hPa, 172.4 K at 1.47 hPa,
-  181.1 K at 0.5 hPa and 186.3 K at 0.2 hPa against HASI's 132.5,
+  131.5 K at 14.7 hPa, 157.2 K at 5 hPa, 172.3 K at 1.47 hPa,
+  180.9 K at 0.5 hPa and 186.0 K at 0.2 hPa against HASI's 132.5,
   155.5, 172.9, 184.6 and 187.3 K (its readings interpolated in
   $\ln p$: the descent's at 14.7 and 5 hPa, the entry's above); its cold
-  point is 67.0 K at 0.101 bar against HASI's 70.3 K at 0.093 bar. The
-  profile sends out 3.072 W/m² against the 2.711 the column absorbs,
+  point is 67.1 K at 0.101 bar against HASI's 70.3 K at 0.093 bar. The
+  profile sends out 3.074 W/m² against the 2.711 the column absorbs,
   which the surface alone cannot shed: the loop stops at its first
   pass with the balance unconverged. Huygens's own temperatures send
-  out 3.148 W/m² from the same column: the column absorbs less than
+  out 3.160 W/m² from the same column: the column absorbs less than
   even the measured profile emits, which is the light a hazy disc
   intercepts (below). Tomasko et al. 2008c found the day-averaged
   heating above the cooling by up to 0.5 K per Titan day near 5.5 mbar
@@ -2300,7 +2309,7 @@ troposphere would hold it.
 - *The light a hazy disc intercepts* (issue #1402). Titan's books (Li et
   al. 2011) count the sunlight over the limb's disc, 2825 km in radius,
   250 km above the surface; the column counts it over its own area.
-  With Huygens's temperatures the column sends out 3.148 W/m² and
+  With Huygens's temperatures the column sends out 3.160 W/m² and
   absorbs 2.711: scaling the light by the square of the limb's radius
   over the column's emission-weighted one (2653 km, measured) would
   close the books within 2 %, but the limb's criterion is not settled
@@ -2727,7 +2736,7 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   likely a large share of the gap since N₂–CH₄ is linear in CH₄. The tier-1 test
   allows the column 1.4 K under the measurement (`TITAN_MISSING_WARMING_K`, a
   calibration on the measured gap): its floor is 93.65 − 0.25 − 1.4 = 92.00 K,
-  0.26 K under the column's 92.257 K with methane's lines, the haze's infrared,
+  0.26 K under the column's 92.259 K with methane's lines, the haze's infrared,
   the stratosphere's coolers and the nitrile ice (issue #750; 1.5 K and 91.90 K
   before the stratosphere's ethane and acetylene took their cold trap, 1.9 K and
   91.50 K before #750, 1.4 K and 92.00 K before 2026-11-27). The column's

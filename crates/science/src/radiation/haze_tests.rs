@@ -396,6 +396,49 @@ fn ice_peak_bar() -> f64 {
     (p0.ln() + f * (p1 / p0).ln()).exp() / HPA_PER_BAR
 }
 
+/// Definition: pressures, bar, at which the columns above are checked:
+/// the climate's column top on Titan (1e-3 of its surface), near the
+/// ice's peak, inside the haze, and deep down.
+const ABOVE_CHECKS_BAR: [f64; 4] = [1.4665e-3, 0.014, INSIDE_BAR, 1.0];
+
+#[test]
+fn the_columns_above_are_the_profiles() {
+    // The haze's and the ice's absorption above a pressure are the
+    // midpoint sums of their rates per `ln p` over every level higher in
+    // Titan's profile, read at the sum's own nodes.
+    let deepest = ABOVE_CHECKS_BAR[ABOVE_CHECKS_BAR.len() - 1];
+    let h = (deepest / INFRARED_TOP_BAR).ln() / INFRARED_STEPS as f64;
+    let nodes = ABOVE_CHECKS_BAR.map(|p| ((p / INFRARED_TOP_BAR).ln() / h).round() as usize);
+    let (mut haze, mut ice, mut next) = (0.0, 0.0, 0);
+    for i in 0..INFRARED_STEPS {
+        let p = INFRARED_TOP_BAR * ((i as f64 + 0.5) * h).exp();
+        haze += infrared_per_ln_p(1.0, p) * h;
+        ice += ice_per_ln_p(1.0, p) * h;
+        if next < nodes.len() && i + 1 == nodes[next] {
+            let at = INFRARED_TOP_BAR * (nodes[next] as f64 * h).exp();
+            let (h_above, i_above) = (infrared_above(1.0, at), ice_above(1.0, at));
+            assert!(
+                (h_above / haze - 1.0).abs() < INFRARED_SUM,
+                "{at} bar: {h_above} against {haze}"
+            );
+            assert!(
+                (i_above - ice).abs() < INFRARED_SUM * BEZARD_ICE_DEPTH,
+                "{at} bar: {i_above} against {ice}"
+            );
+            next += 1;
+        }
+    }
+    assert_eq!(next, nodes.len());
+    // No haze, none above; the whole column above the surface.
+    assert_eq!(infrared_above(0.0, INSIDE_BAR), 0.0);
+    assert_eq!(ice_above(0.0, INSIDE_BAR), 0.0);
+    let whole = ice_above(1.0, 2.0 * SURFACE_BAR);
+    assert!(
+        (whole / BEZARD_ICE_DEPTH - 1.0).abs() < INFRARED_SUM,
+        "{whole}"
+    );
+}
+
 /// Calibration: how far, as a share, a pressure written by hand may lie
 /// from the ice's peak in Titan's profile, a tolerance with no source:
 /// 0.014 bar was rounded from 13.95 hPa.

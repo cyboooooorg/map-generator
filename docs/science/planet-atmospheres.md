@@ -2735,7 +2735,7 @@ checked); the column holds the N₂ and CH₄ pairs, and the anti-greenhouse
 issue #720) and the methane the cold trap's ratio leaves out of the
 lower troposphere (issue #744, below), which the tier-1 test allows
 1.4 K for (`balance_tests.rs`, `TITAN_MISSING_WARMING_K`; its floor is
-93.65 − 0.25 − 1.4 = 92.00 K, 0.26 K under the column's 92.257 K once
+93.65 − 0.25 − 1.4 = 92.00 K, 0.26 K under the column's 92.259 K once
 issue #750 laid the haze's
 infrared, the stratosphere's coolers and the nitrile ice in it; 1.9 K
 and 91.50 K from issue #741, refitted by the user on 2026-11-27; 1.4 K

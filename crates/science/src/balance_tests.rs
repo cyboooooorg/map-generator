@@ -108,8 +108,8 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 /// `docs/science/nitrogen-phases.md`, "Titan's column against Huygens").
 /// Since #750 the column holds the haze's infrared absorption and its
 /// ethane and acetylene and its nitrile ice (Wiki study 87), and
-/// settles at 92.257 K, 1.393 K under the measurement (91.901 K before,
-/// on main at 07ed7051): the bound was refitted by its rule, 1.393 K
+/// settles at 92.259 K, 1.391 K under the measurement (91.901 K before,
+/// on main at 07ed7051): the bound was refitted by its rule, 1.391 K
 /// rounded up to 1.4 K. The
 /// column still misses N₂–H₂ pairs (Titan's H₂ is not a gas of the model,
 /// issue #720), and it holds too little methane low down: it applies the cold trap's
@@ -129,7 +129,7 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 /// missing warming, and would cool the column once fixed. So the test is
 /// one-sided only for the missing absorbers (#720, #744): no warmer than
 /// the measurement, no colder than 93.65 − 0.25 − 1.4 = 92.00 K, a
-/// margin of 0.26 K under the column's 92.257 K. The bound is the
+/// margin of 0.26 K under the column's 92.259 K. The bound is the
 /// measured gap rounded up to the next 0.1 K, and is re-fitted by the
 /// same rule (not only re-checked) when the troposphere of #750 is
 /// fixed, since that fix moves the column colder. What was searched and not found: a split of Titan's

@@ -597,6 +597,67 @@ static ICE_SUM: LazyLock<f64> = LazyLock::new(|| {
         .sum()
 });
 
+/// The haze's absorption at 160 cm⁻¹ above `p_bar`, times `strength`: the
+/// column of [`infrared_per_ln_p`] over every level higher in Titan's
+/// profile, `∫ at_km dz` from the level's height up (the whole of it at
+/// and under Titan's surface pressure). Each law of [`at_km`] summed
+/// over the heights above: above 80 km the share of the column above
+/// 80 km ([`SHAPE`]) that lies higher, under it the even spread of each
+/// law under 80 km.
+pub(crate) fn infrared_above(strength: f64, p_bar: f64) -> f64 {
+    if strength <= 0.0 {
+        return 0.0;
+    }
+    let [under_30, from_30, above_80] = Band::at(INFRARED_REFERENCE_M).depth;
+    let (low, high) = LAW_BOUNDS_KM;
+    let shape = Shape::above(p_bar);
+    let anchor = far_infrared(INFRARED_REFERENCE_CM) * NANO_PER_CM_IN_PER_KM;
+    let per_extinction = anchor * (high - low) / from_30;
+    strength
+        * (above_80 * shape.above_80 / INFRARED_RATIO
+            + per_extinction * (from_30 * shape.from_30 + under_30 * shape.under_30))
+}
+
+/// The nitrile ice's absorption at 160 cm⁻¹ above `p_bar`, times
+/// `strength`: the column of [`ice_per_ln_p`] over every level higher in
+/// Titan's profile, read linearly in `ln p` from [`ICE_ABOVE`] (the whole
+/// of it at and under Titan's surface pressure).
+pub(crate) fn ice_above(strength: f64, p_bar: f64) -> f64 {
+    if strength <= 0.0 || p_bar <= 0.0 {
+        return 0.0;
+    }
+    let (step, above) = &*ICE_ABOVE;
+    let top = HASI_KM_HPA[HASI_KM_HPA.len() - 1].1;
+    let x = (p_bar * HPA_PER_BAR / top).ln() / step;
+    let last = above.len() - 1;
+    let sum = if x <= 0.0 {
+        0.0
+    } else if x >= last as f64 {
+        above[last]
+    } else {
+        let j = x.floor() as usize;
+        above[j] + (x - j as f64) * (above[j + 1] - above[j])
+    };
+    strength * ICE_DEPTH * sum / *ICE_SUM
+}
+
+/// Definition: `∫ ice_kernel d ln p` from the top of Titan's profile
+/// ([`HASI_KM_HPA`]) down to each node of [`ICE_SUM`]'s grid, the
+/// midpoint sum of its steps from the top, with the step in `ln p`.
+static ICE_ABOVE: LazyLock<(f64, Vec<f64>)> = LazyLock::new(|| {
+    let (bottom, top) = (HASI_KM_HPA[0].1, HASI_KM_HPA[HASI_KM_HPA.len() - 1].1);
+    let steps = (GRID_TOP_KM / STEP_KM) as usize;
+    let h = (bottom / top).ln() / steps as f64;
+    let mut above = Vec::with_capacity(steps + 1);
+    let mut sum = 0.0;
+    above.push(sum);
+    for i in 0..steps {
+        sum += ice_kernel(top / HPA_PER_BAR * ((i as f64 + 0.5) * h).exp()) * h;
+        above.push(sum);
+    }
+    (h, above)
+});
+
 /// The haze's absorption at 160 cm⁻¹ per km at `z` km: above 80 km
 /// DISR's extinction at 1.583 µm there (the law above 80 km by its scale
 /// heights) over [`INFRARED_RATIO`]; under it, Anderson & Samuelson's

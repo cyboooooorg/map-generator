@@ -1212,6 +1212,39 @@ pub(crate) fn smooth_above(smooth: f64) -> f64 {
     0.5 * smooth
 }
 
+/// What the haze and the nitrile ice above a column's top level `level`
+/// add at 160 cm⁻¹ to [`smooth_above`]'s half of their rates there: the
+/// columns of Titan's profile above the level (`haze::infrared_above`,
+/// `haze::ice_above`) less those halves, since neither grows as `p²`.
+/// None on a hazeless air.
+pub(crate) fn haze_above(level: &Level) -> [f64; 2] {
+    use super::haze::{ice_above, ice_per_ln_p, infrared_above, infrared_per_ln_p};
+    let p = level.pressure_bar();
+    // The strength is the level's rate over Titan's own (1) there.
+    let excess = |rate: f64, unit_rate: f64, unit_above: f64| {
+        if rate > 0.0 && unit_rate > 0.0 {
+            rate / unit_rate * unit_above - 0.5 * rate
+        } else {
+            0.0
+        }
+    };
+    [
+        excess(
+            level.haze_per_ln_p,
+            infrared_per_ln_p(1.0, p),
+            infrared_above(1.0, p),
+        ),
+        excess(level.ice_per_ln_p, ice_per_ln_p(1.0, p), ice_above(1.0, p)),
+    ]
+}
+
+/// The smooth vertical depth above a column's top in bin `i`:
+/// [`smooth_above`] of the top level's rate `smooth`, plus `haze`
+/// ([`haze_above`] of that level) spread on the bin.
+pub(crate) fn smooth_above_bin(smooth: f64, i: usize, haze: [f64; 2]) -> f64 {
+    smooth_above(smooth) + HAZE_SHARE[i] * haze[0] + ICE_SHARE[i] * haze[1]
+}
+
 /// Black-body flux, W/m², of every band at `t_k` into `out`: the bins'
 /// exact integrals (`reference::planck_bin_w_m2`) and the tail's rest of `σT⁴` past
 /// [`SPECTRUM_TOP_CM`], each Planck integral taken once per edge.

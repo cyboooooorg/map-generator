@@ -178,7 +178,9 @@ const MAX_LEVELS: usize = 1280;
 /// the emitting levels of water (near 1e-3 bar) inside a thick column.
 /// Above the top the air is taken uniform at the top's temperature
 /// ([`spectrum::smooth_above`]), exact in a stratosphere at the skin
-/// temperature (`docs/science/radiative-transfer.md`, numerical choices).
+/// temperature (`docs/science/radiative-transfer.md`, numerical choices);
+/// the haze and the nitrile ice above it take their profile's columns
+/// ([`spectrum::haze_above`]).
 const TOP_SHARE: f64 = 1e-3;
 
 /// Calibration: the column's top is never above this pressure, bar, the
@@ -2339,7 +2341,9 @@ fn summed_bins(temperature: &[f64]) -> usize {
 /// [`super::spectrum`]). The tail band, past the longwave table, is
 /// summed on its own ([`beyond::beyond`]). A layer's depth is the logarithmic
 /// mean of the opacities at its two levels times its span. Above the top
-/// the air is uniform ([`spectrum::smooth_above`]). The sum stops where
+/// the air is uniform ([`spectrum::smooth_above`]), the haze and the
+/// nitrile ice taking their profile's columns ([`spectrum::haze_above`]).
+/// The sum stops where
 /// every bin is opaque ([`OPAQUE`]); the bins a cold column cannot send
 /// out ([`summed_bins`]) are taken as clear, the surface's.
 ///
@@ -2476,8 +2480,10 @@ impl Lane {
                 gas.above(&self.top.lines[k][..len * G]);
             }
         }
-        for (depth, rate) in self.smooth.iter_mut().zip(&self.top.smooth).take(len) {
-            *depth = (DIFFUSIVITY * spectrum::smooth_above(f64::from(*rate))) as f32;
+        let haze = spectrum::haze_above(&level);
+        let smooth = self.smooth.iter_mut().zip(&self.top.smooth).take(len);
+        for (bin, (depth, rate)) in self.bins.clone().zip(smooth) {
+            *depth = (DIFFUSIVITY * spectrum::smooth_above_bin(f64::from(*rate), bin, haze)) as f32;
         }
         for b in 0..len {
             self.seen[b] = self.through(column, b);
@@ -2663,7 +2669,7 @@ fn radiate_reference(column: &Column) -> [f64; BANDS] {
     let (mut planck, mut planck_below) = ([0.0; BANDS], [0.0; BANDS]);
     let mut seen = [0.0; BANDS];
     absorption_spectrum(&column.level(n), &mut rate);
-    depth_above(&rate, &mut rate_below);
+    depth_above(&column.level(n), &rate, &mut rate_below);
     planck_spectrum(column.temperature[n], &mut planck);
     let mut out = [0.0; BANDS];
     for k in 0..BANDS {
@@ -2797,7 +2803,7 @@ fn ground_downward(column: &Column) -> ([f64; BANDS], [f64; BANDS]) {
         std::mem::swap(&mut planck, &mut planck_above);
     }
     let mut above = Box::<Spectrum>::default();
-    depth_above(&rates[n], &mut above);
+    depth_above(&column.level(n), &rates[n], &mut above);
     for k in 0..BANDS {
         depth.smooth[k] += above.smooth[k];
         for g in 0..LINE_GASES {
