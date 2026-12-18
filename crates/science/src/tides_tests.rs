@@ -4,7 +4,7 @@ use crate::constants::{
 };
 use crate::giants::JUPITER_RADIUS;
 use crate::heat::{ENVELOPED_K2_OVER_Q, ICY_K2_OVER_Q, ROCKY_K2_OVER_Q};
-use crate::units::{Degree, Gyr, Watt, Year};
+use crate::units::{Degree, Gyr, Year};
 
 /// Definition: relative tolerance of a law checked against its own
 /// formula rearranged by hand (round-off only).
