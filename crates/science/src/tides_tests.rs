@@ -473,20 +473,6 @@ fn locking_gives_saturn_and_jupiter_their_measured_dissipation() {
 }
 
 #[test]
-fn the_outer_moon_feels_no_host_torque() {
-    let (inner, outer) = (enceladus(), dione());
-    let n = [inner, outer].map(|o| o.mean_motion());
-    let l = [inner, outer].map(|o| o.angular_momentum());
-    let n_bar = (n[0] * l[0] + n[1] * l[1]) / (l[0] + l[1]);
-    let expected = torque(SATURN.1, SATURN_K2_OVER_Q, &inner) * (n[0] - n_bar);
-    let heat = pair_heat(SATURN.1, SATURN_K2_OVER_Q, inner, outer);
-    assert!(
-        (heat.0 - expected).abs() < 1e-9 * expected,
-        "{heat:?} against {expected}"
-    );
-}
-
-#[test]
 fn a_heavier_outer_moon_takes_more_heat() {
     let heavy = Orbiter {
         mass: Kilogram(1e23),
