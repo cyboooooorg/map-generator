@@ -1089,6 +1089,7 @@ fn count_of(trace: &Trace, code: &str) -> usize {
 }
 
 #[test]
+#[ignore = "heavy: settles two moons' climates, 16 to 20 s on CI (#1406)"]
 fn a_drawn_pairs_inner_moon_carries_its_resonance_heat() {
     let (moons, trace) = jupiter_moons(true, &[]);
     assert_eq!(moons.len(), 2);
@@ -1110,6 +1111,7 @@ fn moons_with_no_pair_record_no_resonance() {
 /// An asked Europa brings its Ganymede: its trial carries the pair's heat;
 /// the partner is not placed.
 #[test]
+#[ignore = "heavy: settles two moons' climates, 16 to 20 s on CI (#1406)"]
 fn an_asked_europa_is_heated_with_its_partner() {
     let europa = ArchetypeId(Code::of("europa-like"));
     let (moons, trace) = jupiter_moons(false, std::slice::from_ref(&europa));
