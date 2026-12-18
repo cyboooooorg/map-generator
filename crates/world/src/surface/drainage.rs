@@ -582,10 +582,12 @@ impl<'a> Drainage<'a> {
             // the same flat, ranked between this floor's cells) keeps
             // what reaches it without resizing its lake. Measured on the
             // oracle's 26 worlds with lakes (seeds 1-16, world engine 22,
-            // #1302): no water ever reached a floor after its decision.
-            // Re-decide such a floor (it can only flip to overflow) if a
-            // change of the routing or the flats (#1303, #1313, #635)
-            // makes them appear.
+            // #1302), again after #635 and with the hollows' lakes (#1313,
+            // world engine 27, the earth-like reference world at 60 and
+            // 15 km, erosion steps included): no water ever reached a
+            // floor after its decision. Re-decide such a floor (it can
+            // only flip to overflow) if a change of the routing or the
+            // flats makes them appear.
             // The floor's cells come in rank order from `by_rank`, their
             // values taken now; the rare other cells reached go through
             // `extra`. Whichever is lower in rank is carried on first.

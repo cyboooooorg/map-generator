@@ -268,13 +268,21 @@ fn an_overflowing_basin_feeds_the_one_below() {
     // (E - P) A at most. Here r is negligible (P 50, E 2000): this test
     // checks the pit's overflow reaching the ring. The ring's bottom is a
     // row of sub-pits on the grid, each holding its own pond (Wiki study
-    // 88), so each rounds its lake down: the hollows' tests check the
-    // balance.
+    // 88) that rounds down by less than a cell: one cell per pit.
     let cells = &found[ring].as_ref().unwrap().closed;
     assert!(!cells.is_empty() && cells.iter().all(|&k| !wet(k)));
     let lake = inflow / (2000.0 - 50.0 + runoff_mm(50.0, 2000.0));
     let covered: f64 = cells.iter().map(|&k| grid.area(k)).sum();
-    assert!(covered <= lake, "{covered} against {lake}");
+    let floor = &drainage.floors()[ring];
+    let pits = floor
+        .iter()
+        .filter(|&&k| grid.neighbours(k).all(|j| height[j] >= height[k]))
+        .count();
+    let largest = (0..n).map(|k| grid.area(k)).fold(0.0, f64::max);
+    assert!(
+        covered <= lake && lake - covered < pits as f64 * largest,
+        "{covered} against {lake}, {pits} pits"
+    );
     let held: f64 = drainage.floors()[ring].iter().map(|&k| through[k]).sum();
     assert!(
         (held / inflow - 1.0).abs() < 1e-9,

@@ -236,8 +236,10 @@ The rules #408, #1298 and #1302 implement, decided on 2026-12-12 and
   traversal, below), and a cell joins while the steady lake
   $A_L = Q_{in} / (E - P)$ still covers the cells flooded so far, or
   while $E \le P$ over them (the lake must still grow), with
-  $Q_{in}$ the water reaching the floor less the runoff of the lake's
-  own cells, and $P$ and $E$ (the PET) the lake cells' area means
+  $Q_{in}$ the water reaching the lake (its hollow's share of the
+  floor's water, and what full neighbours spill into it) less the
+  runoff of the lake's own cells, and $P$ and $E$ (the PET) the lake
+  cells' area means
   ([Salt in closed basins](surface-layers.md#salt-in-closed-basins)):
   the rain on the lake enters its balance once, as rain, as in Huybers,
   Rupper & Roe (2015), whose inflow comes from the basin outside the
@@ -319,9 +321,11 @@ cell to the sea, each through at least two neighbours.
   level) are decided one after the other: water the second sends to the
   first, after the first was found to hold its water, would stay there
   without resizing its lake. Measured on the oracle's 26 worlds with
-  lakes (seeds 1-16, world engine 22): no water ever reached a floor
-  after its decision (#1302). A change of the routing or the flats
-  (#1396, #1313, #635) reopens it.
+  lakes (seeds 1-16, world engine 22), again after the erosion (#635)
+  and with the hollows' lakes (world engine 27, the earth-like
+  reference world at 60 and 15 km, the erosion's steps included): no
+  water ever reached a floor after its decision (#1302, #1313). A
+  change of the routing or the flats (#1396) reopens it.
 - The sub-depressions' lakes are steady: a lake's area, not its volume,
   follows its balance, and a full one spills only what is left over
   its net evaporation (Gauvain et al. 2026's steady state, not their
@@ -333,10 +337,12 @@ cell to the sea, each through at least two neighbours.
   the single steepest descent: a cell on a divide between two hollows
   shares its water between them. A cell can join three hollows or more;
   their parent then has as many children, a tree Barnes et al. (2021,
-  § 2.1) allow, where theirs are binary. A cell of a parent with no
+  § 2.1) suggest, where theirs are binary. A cell of a parent with no
   neighbour below it (a bench exactly at its outlet's height) sends its
-  water to the parent's lowest hollow; none was found on the earth-like
-  reference world at 60 and 15 km (#1313).
+  water to the parent's lowest hollow, and an outlet that touches an
+  unfull hollow only at its own height spills into the lowest one;
+  neither ran on the earth-like reference world at 60 and 15 km
+  (#1313).
 - The climate reads the connected sea only: a lake neither tempers its
   shores' seasons nor counts in the distance to the sea, because the
   lakes are found after the climate whose rain they need (#1312). Its

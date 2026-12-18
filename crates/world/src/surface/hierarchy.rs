@@ -19,7 +19,8 @@ use crate::grid::Grid;
 #[derive(Debug)]
 struct Node {
     /// The cells it adds to its children, in flood order (height, then
-    /// index): a parent's first cell is its children's outlet.
+    /// index, a flat folded in coming after the cell that joined it): a
+    /// parent's first cell is its children's outlet.
     cells: Vec<usize>,
     children: Vec<usize>,
     parent: Option<usize>,
@@ -405,6 +406,10 @@ impl<'a> Floor<'a> {
                 total += s;
             }
         }
+        // shortcut: an outlet with no neighbour below it in an unfull child
+        // (one it touches only at its own height) pours into the lowest
+        // one; it never ran on the earth-like reference world at 60 and
+        // 15 km (#1313); upgrade with a flat routing if it shows.
         if total <= 0.0 {
             let lowest = *open
                 .iter()

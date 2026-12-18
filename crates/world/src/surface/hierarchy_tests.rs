@@ -157,8 +157,8 @@ fn a_hollow_behind_a_saddle_holds_its_own_lake() {
 
 #[test]
 fn a_full_hollow_spills_into_its_sibling_as_an_open_lake() {
-    // Wet over B's bottom (E < P), inside its basin: B fills to its outlet and spills into A, which
-    // holds a closed lake (Barnes et al. 2021 § 3.2; Gauvain et al. 2026,
+    // Wet over B's bottom (E < P), inside its basin: B fills to its
+    // outlet and spills into A, which holds a closed lake (Barnes et al. 2021 § 3.2; Gauvain et al. 2026,
     // Eq. 11: the open lake at its largest area, the closed one taking
     // the rest).
     let (grid, a, b, ta, tb) = setup();
@@ -208,4 +208,90 @@ fn two_full_hollows_merge_into_one_lake() {
         &pet,
     );
     assert!((0.0..largest).contains(&left), "{left} against {largest}");
+}
+
+/// Three hollows: A, B 1 rad from A, and C 1.5 rad from A beyond B, 0.15
+/// higher than A. B and C meet first, at a saddle about 0.375 high; their
+/// pair meets A about 0.55 high, under the bowl's rim.
+fn triplet(grid: &Grid, ta: &[f64], tb: &[f64]) -> (Vec<f32>, Vec<u8>, usize) {
+    let c = (0..ta.len())
+        .min_by(|&i, &j| {
+            let off = |k: usize| (ta[k] - 1.5).abs() + (tb[k] - 0.5).abs();
+            off(i).total_cmp(&off(j)).then(i.cmp(&j))
+        })
+        .unwrap();
+    let tc: Vec<f64> = (0..ta.len())
+        .map(|k| {
+            let (p, q) = (grid.point(k), grid.point(c));
+            (0..3)
+                .map(|i| p[i] * q[i])
+                .sum::<f64>()
+                .clamp(-1.0, 1.0)
+                .acos()
+        })
+        .collect();
+    let height = (0..ta.len())
+        .map(|k| {
+            if ta[k] > 2.5 {
+                -4.0
+            } else {
+                ta[k].min(tb[k] + 0.1).min(tc[k] + 0.15).min(4.0 - ta[k]) as f32
+            }
+        })
+        .collect();
+    let sea = ta.iter().map(|&a| u8::from(a > 2.5)).collect();
+    (height, sea, c)
+}
+
+#[test]
+fn a_full_hollow_spills_into_a_pair_not_yet_merged() {
+    // Barnes et al. 2021 § 3.2: A, full, spills into its sibling's
+    // subtree, B and C, which have not merged; the water runs down to
+    // their pits and their lakes take it (Gauvain et al. 2026, Eq. 11).
+    let (grid, a, b, ta, tb) = setup();
+    let (height, sea, c) = triplet(&grid, &ta, &tb);
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
+    assert_eq!(drainage.floors().len(), 1, "one depression");
+    let n = grid.cell_count();
+    let runoff = vec![0.0; n];
+    let rain = vec![0.0_f32; n];
+    let cells = Cells {
+        runoff: &runoff,
+        precipitation_mm: &rain,
+        pet_mm: &rain,
+    };
+    let mut place = vec![u32::MAX; n];
+    let floor = Floor::new(&grid, &drainage, &height, &cells, 0, &mut place);
+    let top = floor.nodes.len() - 1;
+    let pair = floor.nodes[top]
+        .children
+        .iter()
+        .copied()
+        .find(|&x| !floor.nodes[x].children.is_empty())
+        .expect("B and C under one parent");
+    assert_eq!(floor.nodes[pair].children.len(), 2);
+    // Wet over A's basin (E < P), very dry elsewhere: A fills and
+    // spills less than B's and C's basins need to fill.
+    let wet = |k: usize| ta[k] < 0.5;
+    let p: Vec<f32> = (0..n)
+        .map(|k| if wet(k) { 1000.0 } else { 200.0 })
+        .collect();
+    let pet: Vec<f32> = (0..n)
+        .map(|k| if wet(k) { 800.0 } else { 1200.0 })
+        .collect();
+    let (found, through) = lakes(&grid, &drainage, &height, &p, &pet);
+    let held = found[0].as_ref().expect("a closed floor");
+    assert!(held.open.contains(&a), "A stands at its outlet");
+    assert!(
+        held.closed.contains(&b) && held.closed.contains(&c),
+        "B and C hold their own lakes, not yet merged"
+    );
+    assert!(!held.closed.contains(&saddle(&ta, &tb)));
+    // At most two closed lakes, B's and C's: each within a cell.
+    let lake: Vec<usize> = held.closed.iter().chain(&held.open).copied().collect();
+    let (left, largest) = left_over(&grid, &drainage.floors()[0], &through, &lake, &p, &pet);
+    assert!(
+        (0.0..2.0 * largest).contains(&left),
+        "{left} against {largest}"
+    );
 }

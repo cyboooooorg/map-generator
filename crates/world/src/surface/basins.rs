@@ -1,7 +1,8 @@
 //! Closed basins: the depressions no path down leads out of to the sea,
 //! their catchments, and the lakes they hold on the map.
 //!
-//! Reference: `docs/science/surface-layers.md`, "Salt in closed basins".
+//! Reference: `docs/science/surface-layers.md`, "Salt in closed basins";
+//! `docs/science/rivers-and-lakes.md`, "Where a lake stands".
 
 use science::constants::MILLIMETRES_PER_METRE;
 use science::surface::runoff_mm;
@@ -94,6 +95,7 @@ pub fn lake_cells(
     }
     (closed, open)
 }
+
 #[cfg(test)]
 #[path = "basins_tests.rs"]
 pub(super) mod tests;
