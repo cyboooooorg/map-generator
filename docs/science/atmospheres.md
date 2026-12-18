@@ -340,8 +340,8 @@ Titan's haze by height as Huygens measured it (Tomasko et al. 2008 [21]), times
 a strength set by the air's methane and by its ratio of methane to CO₂: none at
 or under a tenth, whole from a fifth, where Arney et al. 2016 [27] find a haze
 insignificant and thick in their model of the Archean Earth (Trainer et al. 2006
-[24] measure the laboratory's aerosol production at a fifth a tenth of a
-methane-only air's): in the shortwave its optical depth, single scattering
+[24] measure the laboratory's aerosol production, at a ratio of a fifth, at a
+tenth of a methane-only air's): in the shortwave its optical depth, single scattering
 albedo and asymmetry factor by height and wavelength, so that it heats the
 stratosphere where it lies; in the infrared its absorption, which cools the same
 layers with the ethane and acetylene a hazy air holds, and with a thin cloud of
