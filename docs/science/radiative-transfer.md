@@ -2043,10 +2043,18 @@ by the MODIS cloud mask (King et al. 2013); the GEWEX assessment gives
 0.68 ± 0.03 (Stubenrauch et al. 2013). Venus is wrapped in a sulphuric
 acid deck, with a Bond albedo of 0.76 (Haus et al. 2016). Titan has an
 organic haze and a Bond albedo of about 0.265 (Li et al. 2011); such a
-haze forms from the photochemistry of methane, and is cut off when CO₂
-takes over: Trainer et al. (2006) find it still produced at a CH₄/CO₂
-ratio of 0.33, and ended at a carbon-to-oxygen ratio of 0.6, which is a
-CH₄/CO₂ ratio of 0.2.
+haze forms from the photochemistry of methane, and thins as CO₂ takes
+over. In Arney et al. 2016's photochemical-climate model of the Archean
+Earth (source 177), the haze at a CH₄/CO₂ ratio of 0.1 "is spectrally
+indistinguishable from an atmosphere with no haze" (§ 3), a "thick" haze
+is the one at a ratio near 0.2, and past it the haze stops thickening
+as it shields the methane from the ultraviolet (§ 3.1). In the
+laboratory, Trainer et al. (2006) measure the aerosol's mass production
+under ultraviolet at a carbon-to-oxygen ratio of 0.6 (a CH₄/CO₂ ratio of
+0.2, C/O = (1 + r)/2) at "a factor of 0.1, as compared with CH4-only
+production", and 1.5 times it at a C/O of 1; "too much CO₂ will
+ultimately terminate aerosol formation" is their word for the fall, not
+a production of none.
 
 #### The haze by height
 
@@ -2056,9 +2064,10 @@ absorption (0.55) that took the place of its optics. It is now Titan's
 haze as Huygens's Descent Imager/Spectral Radiometer (DISR) measured it,
 laid in the shortwave column by pressure, times the strength
 `veils::haze` gives the air's methane (1 for Titan's own; `HAZE_CH4_BAR`
-is unchanged). Trainer et al.'s cut-off is a step since #750: under a
-CH₄/CO₂ ratio of 0.2 no haze forms, so Earth's trace of methane makes
-none.
+is unchanged). The strength also ramps with the CH₄/CO₂ ratio on Arney
+et al.'s bounds: none at or under 0.1, whole from 0.2, linear between
+(an air without CO₂ is whole), so Earth's trace of methane, a ratio of
+0.005, makes none.
 
 **Model.**
 
@@ -2870,11 +2879,17 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
     Dai et al. 2022), not done here. Venus's albedo, 0.76, is Haus et al.'s.
     The 40 K onset width is a solver-stability choice with no data behind it.
   - *Haze.* The 0.01 bar of methane (`HAZE_CH4_BAR`) sets how strong
-    the haze is; the CH₄/CO₂ cut-off of 0.2 (Trainer et al. 2006) when it
-    forms at all: under it none, at or above it whole (a step since #750,
-    the user's decision of 2026-12-18; before, the haze grew in
-    proportion to the ratio, which gave Earth's 1.9 ppm of methane a
-    strength of about 4e-6). The haze's optics are Huygens's since #750
+    the haze is; the CH₄/CO₂ ratio whether it forms: none at or under
+    0.1, whole from 0.2, Arney et al. 2016's bounds
+    (`HAZE_ONSET_CH4_PER_CO2`, `HAZE_THICK_CH4_PER_CO2`). Calibrations:
+    the linear rise between them (they give no table; their Fig. 4
+    shows a steep one) and their "thick" haze taken as the whole
+    strength. Searched: Trainer et al. 2004 and 2006 (laboratory
+    production against C/O, not an optical depth), Arney et al. 2016.
+    The user's decision of 2026-12-18 replaced a step at 0.2, read from
+    Trainer et al. as an end of the haze; before #750 the haze grew in
+    proportion to the ratio up to 0.2, which gave Earth's 1.9 ppm of
+    methane a strength of about 4e-6. The haze's optics are Huygens's since #750
     ("The haze by height"); the slab's fitted albedo (0.25) and
     absorption (0.55) are gone.
 - **What Earth's clear sky shows the port lacks.** The port's clear-sky
@@ -4416,6 +4431,10 @@ on system engine 65 (#1229) and 68 (#999).
 176. Hörst, S. M. 2017, "Titan's atmosphere and climate", *J. Geophys.
      Res. Planets* 122, 432, doi:10.1002/2016JE005240 (arXiv:1702.08611;
      a review, searched for ethane and acetylene beyond Titan, C8).
+177. Arney, G. et al. 2016, "The pale orange dot: the spectrum and
+     habitability of hazy Archean Earth", *Astrobiology* 16, 873,
+     doi:10.1089/ast.2015.1422 (arXiv:1610.04515, read: § 3, pp. 26-27
+     and § 3.1, pp. 27-28 of the preprint).
 
 ## See also
 

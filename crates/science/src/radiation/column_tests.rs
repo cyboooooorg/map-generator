@@ -2865,3 +2865,44 @@ fn a_hazy_column_holds_ethane_and_acetylene_under_their_cold_trap() {
         && l.haze_per_ln_p == 0.0
         && l.ice_per_ln_p == 0.0));
 }
+
+/// Definition: an Archean-like air for the haze ramp's check: 1 bar of
+/// N₂ and 0.01 bar of CO₂ under a 288 K surface and a 255 K equilibrium
+/// (Earth's), its methane set by the ratio.
+const RAMP_AIR: (f64, f64, f64) = (0.01, 288.0, 255.0);
+
+/// Definition: the relative step, either side of a bound of the haze's
+/// ramp, at which the outgoing radiation is read.
+const RAMP_STEP: f64 = 1e-9;
+
+/// Definition: how far, W/m², the outgoing radiation may move across a
+/// bound of the ramp over [`RAMP_STEP`]: a jump would be the haze's
+/// whole effect, tenths of a W/m².
+const RAMP_JUMP_W_M2: f64 = 1e-6;
+
+#[test]
+fn the_haze_ramp_keeps_the_infrared_continuous() {
+    // The carbon thermostat's root (`system`'s `gain_at`) reads the haze
+    // only through the column's outgoing radiation: across both bounds of
+    // `veils::haze`'s ramp the haze, its ethane and acetylene and its ice
+    // grow from nothing, so the radiation moves continuously.
+    use super::super::veils::{HAZE_ONSET_CH4_PER_CO2, HAZE_THICK_CH4_PER_CO2};
+    let cache = &mut ColumnCache::default();
+    let (co2, surface, t_eq) = RAMP_AIR;
+    let mut at = |r: f64| {
+        let air = PartialPressures {
+            n2: 1.0,
+            co2,
+            ch4: r * co2,
+            ..PartialPressures::default()
+        };
+        olr(&air, surface, skin(t_eq), EARTH, Profile::CLIMATE, cache)
+    };
+    for bound in [HAZE_ONSET_CH4_PER_CO2, HAZE_THICK_CH4_PER_CO2] {
+        let (under, over) = (at(bound * (1.0 - RAMP_STEP)), at(bound * (1.0 + RAMP_STEP)));
+        assert!(
+            (over - under).abs() < RAMP_JUMP_W_M2,
+            "{bound}: {under} against {over}"
+        );
+    }
+}

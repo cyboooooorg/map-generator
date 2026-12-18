@@ -335,21 +335,21 @@ share `a` (`hazeAlbedo`, `w` rising from 0 at a density of 0.5 to 0.55 at
 depth it maps to and that share are calibrations with Cassini's
 true-colour images of Titan as their target.
 
-The climate's radiation does not read this viewer haze. Since #750 it
-lays Titan's haze by height as Huygens measured it (Tomasko et al. 2008
-[21]), times a strength set by the air's methane, and none where the
-air holds less than a fifth as much methane as CO₂ (Trainer et al.
-2006 [24] find the haze ends there): in the shortwave its
-optical depth, single scattering albedo and asymmetry factor by height
-and wavelength, so that it heats the stratosphere where it lies; in the
-infrared its absorption, which cools the same layers with the ethane
-and acetylene a hazy air holds, and with a thin cloud of nitrile ices
-(probably HCN and HC₃N) near 87.5 km, which absorbs between 72 and
-323 cm⁻¹ with a depth of 0.0054 at 160 cm⁻¹ on Titan (Anderson &
-Samuelson 2011 [25], as Bézard et al. 2018 [26] take it) and scales with
-the haze (see
-[the haze by height](radiative-transfer.md#the-haze-by-height) and
-[Titan's stratospheric coolers](radiative-transfer.md#titans-stratospheric-coolers)).
+The climate's radiation does not read this viewer haze. Since #750 it lays
+Titan's haze by height as Huygens measured it (Tomasko et al. 2008 [21]), times
+a strength set by the air's methane and by its ratio of methane to CO₂: none at
+or under a tenth, whole from a fifth, where Arney et al. 2016 [27] find a haze
+insignificant and thick in their model of the Archean Earth (Trainer et al. 2006
+[24] measure the laboratory's aerosol production at a fifth a tenth of a
+methane-only air's): in the shortwave its optical depth, single scattering
+albedo and asymmetry factor by height and wavelength, so that it heats the
+stratosphere where it lies; in the infrared its absorption, which cools the same
+layers with the ethane and acetylene a hazy air holds, and with a thin cloud of
+nitrile ices (probably HCN and HC₃N) near 87.5 km, which absorbs between 72 and
+323 cm⁻¹ with a depth of 0.0054 at 160 cm⁻¹ on Titan (Anderson & Samuelson 2011
+[25], as Bézard et al. 2018 [26] take it) and scales with the haze (see [the
+haze by height](radiative-transfer.md#the-haze-by-height) and [Titan's
+stratospheric coolers](radiative-transfer.md#titans-stratospheric-coolers)).
 
 Close in, the viewer thins a haze that hides the ground over the ground
 (`hazeVeil`), so the surface can be looked at: from 1.5 radii up and
@@ -608,6 +608,9 @@ Their near-black brown is a calibration with those maps as its target.
     modeling of Titan's stratospheric temperatures at low latitudes",
     *Icarus* 302, 437–450,
     [doi:10.1016/j.icarus.2017.11.034](https://doi.org/10.1016/j.icarus.2017.11.034).
+27. Arney, G. et al. 2016, "The pale orange dot: the spectrum and
+    habitability of hazy Archean Earth", *Astrobiology* 16, 873–899,
+    [doi:10.1089/ast.2015.1422](https://doi.org/10.1089/ast.2015.1422).
 
 ## See also
 
