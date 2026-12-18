@@ -1365,7 +1365,7 @@ settled climate only, and only when the body's water is a layer (not kept
 in the mantle, not steam) and its surface is below 0 °C with no liquid
 water on it. Any other body has no shell. What is not ported yet is
 named where it comes: the geysers' fallout, ring and jets
-(#560, #609, #610), convection's calibration (#535), Enceladus's
+(#560, #609, #610), Enceladus's
 thickness (#536) and Titan's interior (#534). The figures below are the
 earlier model's, except where the rewrite's are said (see "In the
 rewrite" at the end of this section).
@@ -1490,7 +1490,10 @@ $$
 with $D_0$ = 9.1 × 10⁻⁴ m²/s, $Q$ = 59.4 kJ/mol, $V_m$ = 1.97 × 10⁻⁵
 m³/mol and a grain size $d$ of 30 mm, the low end of the 30 to 80 mm
 that dynamic recrystallisation brings a convecting shell's grains to
-(Barr & McKinnon 2007): about 6 × 10¹⁷ Pa s at 273 K. Bland, Showman &
+(Barr & McKinnon 2007, abstract): about 6 × 10¹⁷ Pa s at 273 K. Impurities may
+keep the grains at 1 to 5 mm (the same abstract), and Barr & Pappalardo
+2005 find that no ice I shell of the Galilean moons convects with grains
+over 2 cm. Bland, Showman &
 Tobie 2008 (table 3) agree: their $A$ = 1.2 × 10⁻¹⁰, times the
 $3^{(n+1)/2} = 3$ they apply, is $42\,V_m D_v / R T$ at 250 K. The
 earlier model took 84, the viscosity as $\sigma / 2\dot\varepsilon$,
@@ -1522,9 +1525,17 @@ the shell then reaching the ocean's floor. The lid conducts the heat down
 to $T_b - 2\,R T_b^2 / Q$ ("estimates typically give" 2, Foley &
 Bercovici 2014 after Solomatov & Moresi 2000). A convecting shell is
 not thinned at the poles. With 30 mm grains and its base colder under
-pressure, no asked moon's shell convects; with 1 mm grains (about
-7 × 10¹⁴ Pa s, near the value of many Europa models), a Ganymede's would
-convect from some 40 km and freeze its ocean.
+pressure, no asked moon's shell convects. Nor does any with 1 or 3 mm
+grains (about 7 × 10¹⁴ and 6 × 10¹⁵ Pa s at 273 K): measured at system
+engine 86, one seed, the five asked icy moons keep the same shells
+(#535). The thick shells of Ganymede, Callisto and Titan end over thin
+oceans whose concentrated ammonia keeps their bases at 193 to 210 K,
+where the ice is too stiff to convect at any of these grains, and the
+thin ones of Europa and Enceladus stay under their onset (some 35 and
+90 km at 1 mm). Only at 0.3 mm do Europa's and Enceladus's shells
+convect, Enceladus's only flagged so, at its conductive thickness and
+without its vents (#1400). A Ganymede of 3 mW/m² without ammonia, a unit
+test, convects with 1 mm grains and freezes its ocean.
 
 **Geysers.** Where the shell is thin enough, fractures crack it through
 and the ocean vents, as the "tiger stripes" of Enceladus's south pole
@@ -1565,8 +1576,8 @@ the asked moon in the chain tests, one seed, its 13.63 GW give it a
 shell of 40.7 km, 9.5 km at the poles, over 41.8 km of ocean, venting
 over a cap of 16°. Gaps: Europa's shell, with about 28 mW/m², is
 thicker than the 10 to 20 km that 45 mW/m² gives, its own tide being
-four times its pair's heat (#1394); Enceladus's thickness is #536,
-convection #535 and Titan's interior #534.
+four times its pair's heat (#1394); Enceladus's thickness is #536 and
+Titan's interior #534.
 
 **In words.** The more heat comes up from inside, the thinner the ice and
 the deeper the ocean; a colder surface thickens the ice, but only through
@@ -2212,8 +2223,14 @@ measurement; this is what was searched and not found.
   40 MPa and 16 % porosity at Enceladus's centre.
 - **Plume share 0.14 and cap 16°.** Calibrated on Enceladus, on Čadek et
   al. 2016: 18 to 22 km mean, under 5 km at the south pole (abstract).
-- **Grain size 30 mm.** Within Barr & McKinnon 2007's 30 to 80 mm; #535
-  chooses it again.
+- **Grain size 30 mm.** The low end of the 30 to 80 mm to which
+  dynamic recrystallisation brings the grains of pure ice (Barr &
+  McKinnon 2007, abstract). #535 weighed 1 mm, the low end of the 1 to 5 mm of
+  ice whose impurities keep its grains small (the same abstract) and the
+  smallest grain Čadek et al. 2019 allow Enceladus's shell to stay in
+  steady state ($\eta \ge 3 \times 10^{14}$ Pa s at the melting
+  point). It kept 30 mm, as no asked moon's shell changes at 1 or 3 mm;
+  a smaller grain would matter only to bodies with warmer bases.
 - **The ammonia liquidus.** The earlier model's quintic and its 273 K
   constant term, attributed to Leliwa-Kopystyński et al. 2002, whose
   fit was not found in any open text (#537). Checked instead against the
@@ -2297,7 +2314,9 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
   other. Convection uses one grain size and the viscosity at the base;
   with 30 mm grains and a base colder under pressure, it starts in no
   asked moon and no drawn body of the census, so every shell the model
-  makes is conductive. Drawn icy moons and planets, whose radiogenic
+  makes is conductive. What keeps the thick shells from convecting is
+  their cold bases more than their grains (#535): 1 or 3 mm grains
+  change no asked moon. Drawn icy moons and planets, whose radiogenic
   abundance keeps its 0.15 dex scatter, have shells and oceans that
   follow that draw.
 - **Polar plumes heat both poles.** An unconsolidated core's plumes thin
@@ -3080,6 +3099,18 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      Astrophysics*, [arXiv:2003.09231](https://arxiv.org/abs/2003.09231):
      the eutectic of Leliwa-Kopystyński et al. 2002, 176.2 K at 32.6 % of
      ammonia (#537).
+176. Barr, A. C. & Pappalardo, R. T. 2005, "Onset of convection in the
+     icy Galilean satellites: Influence of rheology", *Journal of
+     Geophysical Research: Planets* 110, E12005,
+     [doi:10.1029/2004JE002371](https://doi.org/10.1029/2004JE002371)
+     (abstract read): no convection in their ice I shells with grains
+     over 2 cm (#535).
+177. Čadek, O. et al. 2019, "Long-term stability of Enceladus' uneven
+     ice shell", *Icarus* 319, 476–484,
+     [doi:10.1016/j.icarus.2018.10.003](https://doi.org/10.1016/j.icarus.2018.10.003)
+     (abstract read): the shell is in steady state only for a viscosity
+     at the melting point of at least 3 × 10¹⁴ Pa s, diffusion creep
+     with grains of 1 mm or more (#535).
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in
