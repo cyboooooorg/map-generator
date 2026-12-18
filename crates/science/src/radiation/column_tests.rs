@@ -2808,3 +2808,51 @@ fn a_column_cooling_through_the_critical_point_above_its_pressure_keeps_less() {
     let critical = CO2_CRITICAL_PRESSURE_PA / PASCALS_PER_BAR;
     assert!(kept < gases.co2 && kept > critical, "{kept} bar");
 }
+
+#[test]
+fn a_hazy_column_holds_ethane_and_acetylene_under_their_cold_trap() {
+    // Titan's column: Titan's mole fractions times its haze's strength
+    // where the air is warm enough, saturated where it is not (McKay,
+    // Pollack & Courtin 1989); Earth's has none.
+    let levels =
+        |air: &PartialPressures, surface: f64, skin_k: Kelvin, gravity: MetrePerSecondSquared| {
+            with_column(
+                air,
+                surface,
+                skin_k.0,
+                gravity.0,
+                Profile::CLIMATE,
+                None,
+                |c| (0..=c.top()).map(|i| c.level(i)).collect::<Vec<_>>(),
+            )
+            .expect("a column")
+        };
+    let strength = super::super::veils::haze(&TITAN_SURFACE_AIR);
+    let titan = levels(
+        &TITAN_SURFACE_AIR,
+        TITAN_SURFACE_K,
+        skin(TITAN_EFFECTIVE_K),
+        TITAN,
+    );
+    let mut saturated = 0;
+    for level in &titan {
+        let (p, t) = (level.pressure_bar(), level.temperature_k);
+        for (bar, titan_share, saturation) in [
+            (level.c2h6_bar, TITAN_ETHANE, ethane_saturation_bar(t)),
+            (level.c2h2_bar, TITAN_ACETYLENE, acetylene_saturation_bar(t)),
+        ] {
+            let mixed = strength * titan_share * p;
+            assert!(bar > 0.0 && bar <= mixed && bar <= saturation, "{p} bar");
+            assert!(bar == mixed || bar == saturation, "{p} bar");
+            saturated += usize::from(bar < mixed);
+        }
+        assert!(level.haze_per_ln_p > 0.0, "{p} bar");
+    }
+    // The cold tropopause traps both.
+    assert!(saturated > 0, "{saturated}");
+    let earth = levels(&EARTH_AIR, EARTH_SURFACE_K, Kelvin(0.0), EARTH);
+    assert!(earth.iter().all(|l| l.c2h6_bar == 0.0
+        && l.c2h2_bar == 0.0
+        && l.haze_per_ln_p == 0.0
+        && l.ice_per_ln_p == 0.0));
+}

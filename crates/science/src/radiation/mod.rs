@@ -6,6 +6,7 @@ pub mod clouds;
 pub mod column;
 pub(crate) mod fast_math;
 pub mod gases;
+pub(crate) mod haze;
 pub(crate) mod ktable;
 pub mod methane;
 pub mod ozone;

@@ -300,6 +300,12 @@ impl super::SmoothRates {
             let coefficient = OPACITY.co2_continuum[i];
             o += co2_continuum_per_molecule(coefficient, table.centre_cm[i], self.t, ln_t) * scale;
         }
+        if let Some(haze) = self.haze {
+            o += super::super::haze::infrared_share(table.centre_cm[i]) * haze;
+        }
+        if let Some(ice) = self.ice {
+            o += super::super::haze::ice_share(table.centre_cm[i]) * ice;
+        }
         o
     }
 }

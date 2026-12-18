@@ -2734,10 +2734,12 @@ checked); the column holds the N₂ and CH₄ pairs, and the anti-greenhouse
 (below) the cooling. Missing: N₂–H₂ pairs (H₂ is not a gas of the model,
 issue #720), methane's lines, the haze's infrared, and the methane the
 cold trap's ratio leaves out of the lower troposphere (issue #744,
-below), which the tier-1 test allows 1.9 K for (`balance_tests.rs`,
-`TITAN_MISSING_WARMING_K`; its floor is 93.65 − 0.25 − 1.9 = 91.50 K,
-0.31 K under the column's 91.81 K; 1.4 K and 92.00 K until issue #741,
-refitted by the user on 2026-11-27). The column's troposphere, 4 to
+below), which the tier-1 test allows 1.5 K for (`balance_tests.rs`,
+`TITAN_MISSING_WARMING_K`; its floor is 93.65 − 0.25 − 1.5 = 91.90 K,
+0.34 K under the column's 92.239 K once issue #750 laid the haze's
+infrared, the stratosphere's coolers and the nitrile ice in it; 1.9 K
+and 91.50 K from issue #741, refitted by the user on 2026-11-27; 1.4 K
+and 92.00 K before). The column's troposphere, 4 to
 8 K colder than Huygens's aloft (issue #750), hides 1.2 to 2.3 K more of
 the missing warming and would cool the column once fixed (study 39,
 [Nitrogen phases](nitrogen-phases.md#titans-column-against-huygens)):
@@ -4682,8 +4684,8 @@ HITRAN's N₂–N₂, N₂–CH₄ and CH₄–CH₄ pairs replace the grey opac
 in the tier-1 test, now
 `titans_pairs_hold_its_column_just_under_its_measured_surface`, which
 allowed 1.4 K under the measurement for the N₂–H₂ pairs, methane's lines
-and the haze's infrared the column lacks; 1.9 K since issue #741, see
-above). The record of the fit
+and the haze's infrared the column lacked; 1.9 K since issue #741, 1.5 K
+since issue #750, see above). The record of the fit
 follows.
 
 Target: Titan's surface, 93.65 ± 0.25 K at 1467 hPa (Fulchignoni et

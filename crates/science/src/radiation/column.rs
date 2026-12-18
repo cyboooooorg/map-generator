@@ -68,9 +68,9 @@ use crate::units::{Bar, DobsonUnit, Kelvin, MetrePerSecondSquared, WattPerSquare
 use crate::volatiles::{
     CO2_CRITICAL_PRESSURE_PA, CO2_CRITICAL_TEMPERATURE, CO2_TRIPLE_TEMPERATURE,
     NITROGEN_CRITICAL_PRESSURE, NITROGEN_CRITICAL_TEMPERATURE, NITROGEN_TRIPLE_TEMPERATURE,
-    co2_condensate, co2_latent_j_mol_over, co2_saturation_bar, co2_saturation_bar_over,
-    methane_saturation_bar, nitrogen_condensate, nitrogen_latent_j_mol_over,
-    nitrogen_saturation_bar, nitrogen_saturation_bar_over,
+    acetylene_saturation_bar, co2_condensate, co2_latent_j_mol_over, co2_saturation_bar,
+    co2_saturation_bar_over, ethane_saturation_bar, methane_saturation_bar, nitrogen_condensate,
+    nitrogen_latent_j_mol_over, nitrogen_saturation_bar, nitrogen_saturation_bar_over,
 };
 use crate::water::{
     CRITICAL_POINT_TEMPERATURE, Condensate, TRIPLE_POINT_TEMPERATURE, vapour_latent_j_mol_over,
@@ -295,6 +295,42 @@ fn radiating_methane_bar(gases: &PartialPressures, pressure_bar: f64, skin_k: f6
     let tropopause = TROPOPAUSE_BAR.min(pressure_bar);
     let share = methane_saturation_bar(skin_k) / tropopause;
     ch4.min(share * pressure_bar)
+}
+
+/// Source: Titan's stratospheric ethane, a mole fraction of 1.0e-5:
+/// 1.01 ± 0.15e-5 at 7°N in the reanalysis of Voyager 1's IRIS spectra
+/// (Coustenis et al. 2013, *ApJ* 779, 177, doi:10.1088/0004-637X/779/2/177,
+/// Table 2), and 1.0 ± 0.4e-5 at 88 km from Cassini CIRS, 2007 to 2017
+/// (Lombardo et al. 2019, *ApJ* 881, L33, doi:10.3847/2041-8213/ab3860,
+/// Table 2).
+const TITAN_ETHANE: f64 = 1.0e-5;
+
+/// Source: Titan's stratospheric acetylene, a mole fraction of 2.6e-6:
+/// 2.62 ± 0.4e-6 at 7°N (Coustenis et al. 2013, Table 2, as
+/// [`TITAN_ETHANE`]).
+const TITAN_ACETYLENE: f64 = 2.6e-6;
+
+/// A hazy air's ethane or acetylene at a level at `p_bar` and `t_k`, bar:
+/// Titan's mole fraction `titan` times the haze's `strength`
+/// ([`super::veils`]'s, 1 for Titan's own), capped by the gas's
+/// saturation `saturation` there. As McKay, Pollack & Courtin 1989
+/// (*Icarus* 80, 23, doi:10.1016/0019-1035(89)90155-3, Appendix, p. 44)
+/// lay them out: constant above their cold trap, saturated below it.
+///
+/// Calibration (C8 of Wiki study 87): on another hazy world, Titan's
+/// mole fractions times the haze's strength, the photochemistry that
+/// makes both from methane not being modelled.
+fn hydrocarbon_bar(
+    strength: f64,
+    titan: f64,
+    saturation: fn(f64) -> f64,
+    p_bar: f64,
+    t_k: f64,
+) -> f64 {
+    if strength <= 0.0 {
+        return 0.0;
+    }
+    (strength * titan * p_bar).min(saturation(t_k))
 }
 
 /// The methane, bar, above the tropopause of a uniform air of `gases`
@@ -1674,6 +1710,7 @@ fn built_column<R>(
     } = profile;
     let surface_k = surface_k.max(1.0);
     let air = DryAir::of(gases, skin_k);
+    let haze = super::veils::haze(gases);
     let steam = if gases.h2o > 0.0 {
         gases.h2o.min(STEAM_MAX_BAR)
     } else {
@@ -1930,9 +1967,12 @@ fn built_column<R>(
             air.radiating_ch4 > 0.0,
             false,
             false,
+            haze > 0.0,
+            haze > 0.0,
         ],
         ozone: OzoneProfile::NONE,
         n2o: 0.0,
+        haze,
         cloud,
         #[cfg(test)]
         ground: None,
@@ -2009,6 +2049,11 @@ struct Column<'a> {
     /// it ([`Column::with_n2o`]) to compare with line-by-line codes whose
     /// air holds it.
     n2o: f64,
+    /// Its organic haze's strength ([`super::veils`]'s, from its
+    /// surface air's gases): its haze's infrared absorption
+    /// ([`super::haze::infrared_per_ln_p`]) and its ethane and acetylene
+    /// ([`hydrocarbon_bar`]); 0 in a hazeless air, which then has none.
+    haze: f64,
     /// Its water clouds, if any.
     cloud: Option<Cloud>,
     /// A grey ground of its own ([`Ground`]), for tests only; `None`, and
@@ -2030,11 +2075,17 @@ impl Column<'_> {
     }
 
     fn level(&self, i: usize) -> spectrum::Level {
+        let (p, t) = (self.levels[i].total(), self.temperature[i]);
+        let hydrocarbon = |titan, saturation| hydrocarbon_bar(self.haze, titan, saturation, p, t);
         spectrum::Level {
-            temperature_k: self.temperature[i],
+            temperature_k: t,
             gases: self.levels[i],
-            ozone_bar: self.ozone.bar_at(self.levels[i].total()),
-            n2o_bar: self.n2o * (self.levels[i].total() - self.levels[i].h2o.max(0.0)),
+            ozone_bar: self.ozone.bar_at(p),
+            n2o_bar: self.n2o * (p - self.levels[i].h2o.max(0.0)),
+            c2h6_bar: hydrocarbon(TITAN_ETHANE, ethane_saturation_bar),
+            c2h2_bar: hydrocarbon(TITAN_ACETYLENE, acetylene_saturation_bar),
+            haze_per_ln_p: super::haze::infrared_per_ln_p(self.haze, p),
+            ice_per_ln_p: super::haze::ice_per_ln_p(self.haze, p),
             gravity_m_s2: self.gravity_m_s2,
         }
     }
@@ -2052,6 +2103,10 @@ impl Column<'_> {
             },
             ozone_bar: 0.0,
             n2o_bar: 0.0,
+            c2h6_bar: 0.0,
+            c2h2_bar: 0.0,
+            haze_per_ln_p: 0.0,
+            ice_per_ln_p: 0.0,
             gravity_m_s2: self.gravity_m_s2,
         };
         let ozone = OzoneProfile::of(

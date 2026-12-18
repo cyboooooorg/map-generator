@@ -885,7 +885,7 @@ fn the_fixed_point_converges_until_the_nitrogen_frost_melts() {
         let mut body = ClimateBody::new(&at, Numerics::DEFAULT);
         let light = body.starlight(c.bond_albedo);
         let gases = c.air.partial_pressures();
-        let took = absorbed(light, &gases, at.heat_flux).0;
+        let took = absorbed(light, &gases, at.heat_flux, None).0;
         let sent = c.emissivity.get()
             * outgoing_longwave(
                 &gases,
@@ -1254,7 +1254,7 @@ fn doubling_the_nitrogen_warms_a_late_archean_earth_by_a_few_kelvin() {
     let mut cache = ColumnCache::default();
     let mut temperature = |n2: f64| {
         let gases = air(n2);
-        let take = absorbed(light, &gases.partial_pressures(), faint.heat_flux).0;
+        let take = absorbed(light, &gases.partial_pressures(), faint.heat_flux, None).0;
         let skin = skin(light);
         let mut excess = |t: f64| {
             let wet = Weights {

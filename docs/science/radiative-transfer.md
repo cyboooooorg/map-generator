@@ -450,6 +450,13 @@ bands:
   in `crates/science/data/OPACITY.md` and
   [longwave-absorbers.md](longwave-absorbers.md)). Methane absorbs
   through its HITRAN lines too since #704 (below).
+- **A hazy air's ethane, acetylene and haze.** Titan's stratosphere
+  cools mainly through ethane's ν₉ band near 821 cm⁻¹, acetylene's ν₅
+  near 729 cm⁻¹ and methane's band at 1300 cm⁻¹, and through its haze's
+  infrared continuum, of the same order (Bézard, Vinatier & Achterberg
+  2018, § 4.1). Since #750 the column holds ethane's and acetylene's
+  HITRAN lines (their sets in `opacity.bin`) and the haze's absorption,
+  on every air with a haze ("Titan's stratospheric coolers", below).
 - **Gases that only broaden.** Argon absorbs nothing the column counts,
   and N₂ and O₂ nothing but their pairs, but their collisions widen the
   lines of CO₂ and water. HITRAN's
@@ -571,20 +578,14 @@ the climate's loop that calls it is part 2 of #852.
   diffuse sweep is gone and each path's depths and diffuse pairs are
   made once for the four beams: tier 2 runs in 32.8 s against main's
   32.6 s.
-  - *The haze is left out of the heating* (a departure, the user's
-    option G of 2026-12-02, until #750). The methane haze is one slab on
-    top of the column (`veils::haze`), so all it absorbs would land on
-    the top level: 2.38 W/m² on Titan, which kept Titan's first
-    equilibrium from converging. `upper_shortwave` takes the slab's
-    absorption out of the top layer and returns it apart
-    (`UpperLight::haze`, from the fluxes at the top through the slab's
-    own reflectance and transmittance), in the same computation. The
-    albedo and the air's absorbed share keep it: the haze still reflects
-    and absorbs in the balance; only the equilibrium's heating leaves it
-    out. On Titan's column the gases then heat little (a
-    share of the light no test bounds), so its stratosphere, which the haze heats
-    over a span of heights, is colder than observed until #750 spreads
-    the haze by height.
+  - *The haze heats the layers it lies in* (#750, Wiki study 87; from
+    the user's option G of 2026-12-02 until then, the haze was one slab
+    on top of the column whose absorption the heating left out). Titan's
+    haze is laid by height in the shortwave column (see "The haze by
+    height" below), so each layer takes what its share of the haze
+    absorbs, and the equilibrium sees the stratosphere's main heater.
+    Its infrared absorption cools the same layers, with ethane's and
+    acetylene's lines ("Titan's stratospheric coolers", below).
 - *The solve* (`rce`). Each level owns half of each layer around it.
   Convection is Manabe & Wetherald's (1967) adjustment, `T = max(T
   radiative, adiabat)` at a fixed surface temperature, the adiabat the
@@ -1552,7 +1553,7 @@ $\gamma_1$ and $\gamma_2$ above.
   decision of 2026-12-06; before, since #851, #852 and #954, the albedo
   and the heating's total were lit by diffuse light and the heating took
   the beams' shape scaled to it). The albedo (`Paths::budget`), the light
-  the air absorbs, the haze's share and the heating of each layer
+  the air absorbs (its haze's included) and the heating of each layer
   (`Paths::fluxes_lit`) are lit by the sunlit hemisphere's four beams
   (`Paths::fluxes_lit` over `HEMISPHERE_BEAMS`'s cosines, weighted),
   through the same layers and paths.
@@ -1590,15 +1591,16 @@ $\gamma_1$ and $\gamma_2$ above.
     `the_hemispheres_beams_shape_the_heating`).
   - The albedo's paths are walked under each beam: the layers' beam
     fractions depend on $\mu_0$, their depths do not.
-- *The pairs with no angle:* the haze on top and the water clouds' layer
-  are each one calibrated reflectance and transmission pair, which says
-  nothing of angles. They reflect the beam into the diffuse stream at
-  their $R$ and pass it on as a beam at their $T$, with no slant of their
-  own. Turning all the light they pass diffuse instead would make the
-  albedo jump as the haze or the cloud cover leaves zero (by about 0.0016
-  on Earth), a step the climate's root finders would meet. The water
-  clouds' share is a cover times an albedo: most of what it passes is the
-  clear sky's, still a beam.
+- *The pair with no angle:* the water clouds' layer is one calibrated
+  reflectance and transmission pair, which says nothing of angles. It
+  reflects the beam into the diffuse stream at its $R$ and passes it on
+  as a beam at its $T$, with no slant of its own. Turning all the light
+  it passes diffuse instead would make the albedo jump as the cloud
+  cover leaves zero (by about 0.0016 on Earth), a step the climate's root
+  finders would meet. The water clouds' share is a cover times an
+  albedo: most of what it passes is the clear sky's, still a beam. The
+  haze was such a pair on top of the column until #750; it now lies in
+  the layers ("The haze by height").
 - *Ozone in every layer:* the ozone lies in the layers of the column, each
   piece taking its share of the molecules of the air's ozone profile,
   rather than above the air as one pure absorber. Each piece's column is
@@ -2046,6 +2048,224 @@ takes over: Trainer et al. (2006) find it still produced at a CH₄/CO₂
 ratio of 0.33, and ended at a carbon-to-oxygen ratio of 0.6, which is a
 CH₄/CO₂ ratio of 0.2.
 
+#### The haze by height
+
+Issue #750, Wiki study 87 (`radiation::haze`). Until #750 the haze was
+one slab on top of the column, with a fitted reflectance (0.25) and
+absorption (0.55) that took the place of its optics. It is now Titan's
+haze as Huygens's Descent Imager/Spectral Radiometer (DISR) measured it,
+laid in the shortwave column by pressure, times the strength
+`veils::haze` gives the air's methane (1 for Titan's own; `HAZE_CH4_BAR`
+is unchanged). Trainer et al.'s cut-off is a step since #750: under a
+CH₄/CO₂ ratio of 0.2 no haze forms, so Earth's trace of methane makes
+none.
+
+**Model.**
+
+- *Optical depth.* Three power laws of the wavelength $\lambda$ in nm
+  (Tomasko et al. 2008a, Table 3, as Tomasko & West 2009 reproduce it):
+  $1.012\times10^7\,\lambda^{-2.339}$ above 80 km,
+  $2.029\times10^4\,\lambda^{-1.409}$ between 30 and 80 km and
+  $627.0\,\lambda^{-0.9706}$ under 30 km. Under 80 km each law's
+  cumulative depth is linear in altitude (Tomasko & West 2009, § 12.3).
+  Above 80 km the depth per km falls with a scale height of 65 km up to
+  350 km, then linearly to 48 km at 400 km, held above (Bézard, Vinatier
+  & Achterberg 2018, § 3.1, after Vinatier et al.'s limb profiles).
+- *Altitude to pressure.* Huygens's HASI profile (Fulchignoni et al.
+  2005; PDS tables `DESCEN` and `ENTRY`), 23 points from the surface to
+  600 km, $\ln p$ linear in altitude between two of them, which holds
+  the tables within 1.4 %. The haze is laid in absolute pressure on
+  every hazy world.
+- *Single scattering albedo and asymmetry factor.* Tomasko & West 2009,
+  Figs. 12.19 to 12.21 (digitized within 0.004 for the albedo, 0.03 and
+  0.04 for the asymmetry factor), to 1.59 µm; Hirtzig et al. 2013's
+  adopted curve past it to 5 µm. The albedo takes one value under
+  80 km, varies linearly with altitude from 80 to 144 km, and takes
+  another above; the asymmetry factor switches at 80 km.
+- *Delta scaling.* The haze is delta-Eddington scaled alone, before it
+  is mixed with the gases (Joseph, Wiscombe & Weinman 1976, in ecRad's
+  extensive form, ecRad's default for aerosols): per unit optical depth
+  it absorbs $1-\omega$, scatters $\omega(1-g^2)$, and adds
+  $\omega g(1-g)$ to the layer's scattering times its asymmetry factor.
+  A layer's asymmetry factor is that sum over its scattering (Rayleigh's
+  has none).
+- *The two-stream layers.* PIFM's coefficients take the asymmetry
+  factor as ecRad's `calc_two_stream_gammas_sw` writes them:
+  $\gamma_1 = 2 - \omega(1.25 + 0.75g)$, $\gamma_2 = \omega(0.75 - 0.75g)$,
+  $\gamma_3 = 0.5 - 0.75\,g\,\mu_0$. With $g = 0$ they are the Rayleigh
+  layer's, bit for bit (`rayleigh_keeps_the_coefficients_bit_for_bit`);
+  a hazeless air's shortwave is unchanged, bit for bit.
+
+**Calibrations** (no source covers these; each is in the code with
+`Calibration:`):
+
+- *C1, C2.* Outside the tables, each optic keeps its end's value: the
+  albedo under 0.43 µm, the asymmetry factor under 0.491 µm and past
+  1.583 µm.
+- *C3.* The three power laws are taken over the band model's whole
+  range, 0.2 to 5 µm, past DISR's 0.355 to 1.58 µm.
+- *C4.* A world whose surface pressure is under Titan's holds only the
+  haze above its ground; a thicker air holds none deeper than Titan's
+  surface pressure.
+- *C5.* The haze above the column's top lies in its top piece, as the
+  air above it does.
+
+**Validation** (tier 1, `haze_tests.rs` and `albedo_tests.rs`):
+
+- The laws' total depth is 8.10 at 550 nm and 2.61 at 1080 nm, against
+  Barnes et al. 2018's 8 at 0.55 µm and 2.7 at 1.08 µm (within 5 %); the
+  profile puts eleven HASI rows it was not built on within 1.0 km.
+- Titan's Bond albedo is 0.251 on the climate's column over a ground of
+  0.122 (Li et al. 2011: 0.265 ± 0.03; it was 0.266 with the slab), and
+  0.235 on the equilibrium's finer column, whose top is higher: the
+  coarse column stops at 1 % of the surface pressure and reads 0.016
+  higher on hazy airs (issue #1404).
+- The light Titan absorbs, as shares of the sunlight (Tomasko et al.
+  2008c, a diurnal mean at 10°S, in brackets): 0.76 in all (0.80), 0.52
+  under 150 km (0.60), 0.35 under 80 km (0.40) and 0.12 at the surface
+  (0.11; McKay et al. 1989: about 0.10). The slab gave 0.135 under
+  150 km. The test allows 0.1 (a calibration).
+
+**Limitations.** The haze is Titan's at 10°S in 2005 on every hazy
+world, scaled by one number: no seasonal or latitudinal change, no
+detached layer, no dependence of its shape on the world's gravity or
+temperature. Its optics past 1.6 µm are Hirtzig et al.'s, one value
+for every height.
+
+#### Titan's stratospheric coolers
+
+Issue #750, Wiki study 87 §§ 5-6. With the haze heating its layers,
+Titan's stratosphere ran 40 K hot (173 K at 14.7 hPa and 200 K at
+1.47 hPa against Huygens's 132.5 and 172.9 K) and its loop failed:
+methane's lines were nearly its only cooler. Titan's stratosphere cools
+mainly through ethane's ν₉ band (~821 cm⁻¹), acetylene's ν₅ band
+(~729 cm⁻¹), methane's 1300 cm⁻¹ band, and the haze's own infrared
+continuum (Bézard, Vinatier & Achterberg 2018, § 4.1, Fig. 4).
+
+**Model.**
+
+- *Ethane and acetylene lines.* HITRAN2024's lines (ids 78 and 106 for
+  ethane, 76, 77 and 105 for acetylene), broadened by air, in two new
+  sets of `opacity.bin` (`MGOPACK4`; provenance in
+  `crates/science/data/OPACITY.md`). The column holds them only on a
+  hazy air, so a hazeless air's infrared is unchanged, bit for bit.
+- *Their amounts.* At each level, Titan's stratospheric mole fraction
+  times the haze's strength, capped by the gas's saturation at the
+  level's temperature: constant above the cold trap and saturated
+  below, McKay, Pollack & Courtin 1989's layout (Appendix, p. 44).
+  Titan's fractions are ethane 1.0e-5 and acetylene 2.6e-6 (Coustenis
+  et al. 2013, Table 2; Lombardo et al. 2019 for ethane). Saturation:
+  Fray & Schmitt 2009's frost fits (`C2H6-1`, `C2H2-1`, as Lisse et al.
+  2021, Table 2, print them; `volatiles::ethane_saturation_bar`,
+  `acetylene_saturation_bar`), which meet the NIST WebBook's triple
+  points.
+- *The haze's infrared.* Pure absorption, its value at 160 cm⁻¹ by
+  height times a spectral shape $S(\nu)$, $S(160\ \mathrm{cm^{-1}}) = 1$.
+  - Above 80 km, the absorption at 160 cm⁻¹ is DISR's haze extinction
+    at 1.583 µm at the level's height (the shortwave model above) over
+    70, Anderson & Samuelson 2011's ratio between DISR's extinction and
+    CIRS's absorption, which they compared above 80 km (abstract, § 6,
+    Fig. 22).
+  - Under 80 km, it is their measured absorption at 77.5 km and 15°S,
+    $0.572\times10^{-9}$ cm⁻¹ (Fig. 11), across DISR's 30 to 80 km law,
+    which spreads its extinction evenly over those heights; under 30 km
+    it follows DISR's extinction there. The ratio 70 carried under
+    80 km gave three times their value (below).
+  - The shape is their Fig. 11, digitized every 10 cm⁻¹ from 20 to
+    560 cm⁻¹ (within 0.01 to 0.02 of 10⁻⁹ cm⁻¹). Past 560 cm⁻¹ it is the
+    curve they compare it with, Khare et al. 1984's tholin in the
+    small-particle limit, $\propto 6nk\nu/((n^2-k^2+2)^2+4n^2k^2)$
+    (Bohren & Huffman 1983, ch. 5), scaled at 560 cm⁻¹ as they scale it
+    (0.793 at 600 cm⁻¹, which holds their dashed curve within 0.005 from
+    100 to 580 cm⁻¹) and at 1090 cm⁻¹ so that the haze absorbs
+    $4.1\times10^{-10}$ cm⁻¹ at 200 km, Vinatier et al. 2015's value as
+    Bézard et al. 2018 (§ 3.2) use it; the scale is linear in $\nu$
+    between the two and held past 1090 cm⁻¹. It enters each bin as a
+    smooth absorber, as the pairs do.
+- *The nitrile ice cloud.* A second far-infrared absorber, pure
+  absorption, with its own shape: Anderson & Samuelson 2011's
+  stratospheric ice (probably HCN and HC₃N, their Fig. 15), a single
+  broad feature peaking near 160 cm⁻¹, centred near 90 km and about
+  40 km thick. Bézard et al. 2018 (§ 3.2) give its numbers at 15°S: a
+  normal optical depth of 0.0054 at 160 cm⁻¹ and a mass extinction
+  coefficient that is a Gaussian of the altitude peaking at 87.5 km,
+  18.8 km wide at half maximum. Per unit $\ln p$ the ice absorbs
+  $\kappa(z)\,p$ (the mass above a level is $p/g$), $z$ the level's
+  height in Titan's profile as for the aerosol, scaled to sum to 0.0054
+  over Titan's column; its shape is their Fig. 11's ice curve,
+  digitized from 72 to 323 cm⁻¹ (within 0.02 of 10⁻⁹ cm⁻¹,
+  `haze::ICE_SHAPE`), 1 at 160 cm⁻¹. Like the aerosol it is held only
+  on a hazy air.
+
+**Calibrations** (no source covers these):
+
+- *C6.* The shape past 560 cm⁻¹ is the tholin's, not a measurement of
+  Titan's haze, and its scale is ramped between the two anchors.
+- *C7.* Under 30 km the absorption follows DISR's extinction with the
+  ratio measured at 77.5 km.
+- *C8.* On another hazy world, ethane and acetylene are Titan's times the
+  haze's strength.
+- *C9.* The ice's shape stops at 323 cm⁻¹, its curve's minimum, nothing
+  past it: Bézard et al. find it "significant in the range 90-290
+  cm⁻¹"; Anderson & Samuelson's Fig. 11 carries about 0.1 × 10⁻⁹ cm⁻¹
+  on to 560 cm⁻¹, inside its error bars.
+- *C10.* The ice's depth, 0.0054 at 160 cm⁻¹, is the 15°S value taken
+  for Titan's global mean. Searched: Anderson & Samuelson 2011 (15°N,
+  15°S, 58°S, and 62°N relative to 15°S, about three times more ice
+  there), Bézard et al. 2018; no global mean was found.
+- *C11.* The ice scales linearly with the haze's strength, as the
+  aerosol does. No source ties the nitrile ice to the methane: it needs
+  HCN and HC₃N, which the model does not carry, and a stratosphere cold
+  enough to condense them.
+
+**Validation.** `haze_tests.rs` holds the infrared haze to its three
+anchors (DISR's extinction over 70 above 80 km, Anderson & Samuelson's
+absorption from 30 to 80 km, Vinatier et al.'s at 1090 cm⁻¹ and
+200 km) and its shape to Anderson & Samuelson's figure, and the ice to
+Bézard et al.'s 0.0054 at 160 cm⁻¹ over Titan's column, peaking at
+87.5 km and nothing outside 72 to 323 cm⁻¹;
+`column_tests.rs` checks the two gases' layout on Titan's column; the
+frost fits meet the triple points in `volatiles_tests.rs`. The anchors
+replace a first setting that carried the ratio 70 to every height and
+the tholin's scale at 560 cm⁻¹ to every wavenumber, which missed both
+checks by a factor of three (Wiki study 87 § 8): at 200 km and
+1090 cm⁻¹ it gave $1.31\times10^{-10}$ cm⁻¹ against $4.1\times10^{-10}$,
+and at 77.5 km and 160 cm⁻¹ $1.80\times10^{-9}$ against
+$0.572\times10^{-9}$.
+
+**Limitations.** The haze's infrared, like its shortwave, is one profile
+scaled by one number. Bézard et al.'s radiative-only model, with these
+same coolers, is warmer than the measured stratosphere: Titan needs an
+upwelling (about −1.3 Pa per Titan day at 6°N) that the column, which
+has no dynamics, does not hold. Ethane's frost fit is carried past its
+triple point (90.34 K) over the liquid, acetylene's past 192.4 K. The
+haze above the column's top is taken as growing like $p^2$, which
+underestimates it (negligible at the top's pressure).
+
+**Departures** (Wiki study 87 § 10):
+
+- *Titan's loop ends failed* (issue #1403). With the coolers and the
+  nitrile ice, the equilibrium's first pass over the settled surface
+  (92.73 K) is 5 to 11 K warmer than Huygens's between 1.5 and 15 hPa:
+  138.3 K at 14.7 hPa, 166.4 K at 5 hPa and 179.0 K at 1.47 hPa against
+  132.8, 155.4 and 173.2 K (146.5 K at 14.7 hPa without the ice); its
+  cold point is 66.7 K at 0.080 bar against Huygens's 70.4 K near
+  0.1 bar. The profile sends out 3.387 W/m² against the 2.711 the column
+  absorbs, which the surface alone cannot shed: the loop stops at its
+  first pass with the balance unconverged. Tomasko et al. 2008c found
+  the day-averaged heating above the cooling by up to 0.5 K per Titan
+  day near 5.5 mbar at the Huygens site, carried away by the
+  circulation, which the column does not hold.
+- *The light a hazy disc intercepts* (issue #1402). Titan's books (Li et
+  al. 2011) count the sunlight over the limb's disc, 2825 km in radius,
+  250 km above the surface; the column counts it over its own area.
+  With Huygens's temperatures the column sends out 3.118 W/m² and
+  absorbs 2.711: scaling the light by the square of the limb's radius
+  over the column's emission-weighted one (2653 km, measured) would
+  close the books within 2 %, but the limb's criterion is not settled
+  (the profile's tangent optical depth 1 at 0.48 µm is 116 km above
+  Li et al.'s limb) and the change is left to its own study.
+
 ### What we do not know
 
 - The exact shape of a **cloud cover** on another planet: no dataset ties
@@ -2358,10 +2578,11 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   direct beam at $\mu_0 = 2/3$ for its heating, ozone in every layer and
   its fluxes at every level, in "The shortwave half"; the albedo and the
   heating are lit by the hemisphere's four beams since #989).
-  - *The haze and the clouds carry no angle.* Each is one calibrated
-    reflectance and transmission pair: it reflects the beam into the
-    diffuse light and passes it on as a beam at its transmission, with
-    no slant of its own.
+  - *The clouds carry no angle.* They are one calibrated reflectance
+    and transmission pair: they reflect the beam into the diffuse light
+    and pass it on as a beam at their transmission, with no slant of
+    their own. The haze lies in the layers since #750, as their gases
+    do.
   - *Ozone's cross-sections at one temperature in the albedo.* The
     albedo (no upper profile) takes 223 K in every layer (`OZONE_LAYER_K`,
     Calibration 4 of [ozone.md](ozone.md)), though the stratosphere runs
@@ -2462,11 +2683,12 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   (`radiating_methane_bar`) at every level, so its lower troposphere
   holds about 40 % of the sourced surface CH₄ (a review's estimate,
   derived, issue #744), likely a large share of the gap since N₂–CH₄ is
-  linear in CH₄. The tier-1 test allows the column 1.9 K under the
+  linear in CH₄. The tier-1 test allows the column 1.5 K under the
   measurement (`TITAN_MISSING_WARMING_K`, a calibration on the measured
-  gap): its floor is 93.65 − 0.25 − 1.9 = 91.50 K, 0.31 K under the
-  column's 91.81 K since N₂ condenses in its upper troposphere (below;
-  1.4 K and 92.00 K before, refitted by the user on 2026-11-27). The
+  gap): its floor is 93.65 − 0.25 − 1.5 = 91.90 K, 0.34 K under the
+  column's 92.239 K with the haze's infrared, the stratosphere's
+  coolers and the nitrile ice (issue #750; 1.9 K and 91.50 K before,
+  1.4 K and 92.00 K before 2026-11-27). The
   column's troposphere, 4 to 8 K colder than Huygens's between 0.3 and
   0.9 bar (issue #750), hides 1.2 to 2.3 K more of the missing warming
   and would cool the column once fixed (study 39,
@@ -2597,12 +2819,14 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
     sourced route is the binary H₂SO₄–H₂O condensation (Zeleznik 1991;
     Dai et al. 2022), not done here. Venus's albedo, 0.76, is Haus et al.'s.
     The 40 K onset width is a solver-stability choice with no data behind it.
-  - *Haze.* Titan's haze albedo (0.25) and absorption (0.55) are a
-    fit to a Bond albedo of 0.265 (Li et al. 2011); the split between the
-    two is a fit choice. The 0.01 bar of methane and the CH₄/CO₂ cut-off of
-    0.2 (Trainer et al. 2006) set when it appears. A sourced route would be
-    the Huygens DISR aerosol model (Tomasko et al. 2008) and the newer
-    Bond albedo of Creecy et al. (2021).
+  - *Haze.* The 0.01 bar of methane (`HAZE_CH4_BAR`) sets how strong
+    the haze is; the CH₄/CO₂ cut-off of 0.2 (Trainer et al. 2006) when it
+    forms at all: under it none, at or above it whole (a step since #750,
+    the user's decision of 2026-12-18; before, the haze grew in
+    proportion to the ratio, which gave Earth's 1.9 ppm of methane a
+    strength of about 4e-6). The haze's optics are Huygens's since #750
+    ("The haze by height"); the slab's fitted albedo (0.25) and
+    absorption (0.55) are gone.
 - **What Earth's clear sky shows the port lacks.** The port's clear-sky
   Bond albedo for Earth's air over a ground of 0.122 was 0.1701 and its
   air absorbed 48.41 W/m² under the black-body Sun; under the table of
@@ -2944,7 +3168,8 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   between 0.3 and 0.9 bar (study 39, [Nitrogen
   phases](nitrogen-phases.md#titans-column-against-huygens); the
   column's troposphere is issue #750). The user kept the condensation
-  and refitted the Titan test's bound to 1.9 K on 2026-11-27 (above).
+  and refitted the Titan test's bound to 1.9 K on 2026-11-27, 1.5 K
+  since issue #750 (above).
 - **Condensing only below the critical point** (#796). CO₂ and N₂ have
   no curve above their critical points (304.1282 K and 73.773 bar, Span
   & Wagner 1996; 126.192 K and 33.958 bar, Span et al. 2000): there their
@@ -4090,6 +4315,44 @@ on system engine 65 (#1229) and 68 (#999).
      Wiki study 86).
 160. Stansberry, J. A., Pisano, D. J., Yelle, R. V. 1996, *Planet. Space
      Sci.* 44, 945 (abstract; as `nitrogen-phases.md` reads it).
+161. Anderson, C. M., Samuelson, R. E. 2011, *Icarus* 212, 762,
+     doi:10.1016/j.icarus.2010.12.020 (NASA NTRS copy; Fig. 11 digitized,
+     Wiki study 87).
+162. Barnes, J. W. et al. 2018, *Astron. J.* 156, 247,
+     doi:10.3847/1538-3881/aae519.
+163. Bézard, B., Vinatier, S., Achterberg, R. K. 2018, *Icarus* 302,
+     437, doi:10.1016/j.icarus.2017.11.034 (HAL hal-01671603; it quotes
+     Vinatier et al. 2015's haze extinction, not opened).
+164. Bohren, C. F., Huffman, D. R. 1983, *Absorption and Scattering of
+     Light by Small Particles*, Wiley, ch. 5.
+165. Coustenis, A. et al. 2013, *Astrophys. J.* 779, 177,
+     doi:10.1088/0004-637X/779/2/177 (NASA NTRS copy), Table 2.
+166. Hirtzig, M. et al. 2013, *Icarus* 226, 470,
+     doi:10.1016/j.icarus.2013.05.033 (HAL hal-00997595), Fig. 3.
+167. Joseph, J. H., Wiscombe, W. J., Weinman, J. A. 1976, *J. Atmos.
+     Sci.* 33, 2452 (as ecRad's `radiation_delta_eddington.h` writes it,
+     read 2026-12-18).
+168. Khare, B. N. et al. 1984, *Icarus* 60, 127,
+     doi:10.1016/0019-1035(84)90142-8 (its optical constants read in
+     optool's `tholins-Khare1984.lnk`).
+169. Lisse, C. M. et al. 2021, *Icarus* 356, 114072,
+     doi:10.1016/j.icarus.2020.114072 (arXiv:2009.02277), Table 2 (Fray &
+     Schmitt 2009's fits `C2H6-1` and `C2H2-1`).
+170. Lombardo, N. A. et al. 2019, *Astrophys. J. Lett.* 881, L33,
+     doi:10.3847/2041-8213/ab3860 (arXiv:1908.01926).
+171. McKay, C. P., Pollack, J. B., Courtin, R. 1989, *Icarus* 80, 23,
+     doi:10.1016/0019-1035(89)90155-3.
+172. NIST Chemistry WebBook, SRD 69, ethane (C74840) and acetylene
+     (C74862), phase-change data (triple points; read 2026-12-18).
+173. Tomasko, M. G. et al. 2008c, *Planet. Space Sci.* 56, 648 (abstract,
+     HAL hal-03785599).
+174. Tomasko, M. G., West, R. A. 2009, "Aerosols in Titan's atmosphere",
+     in *Titan from Cassini-Huygens*, Springer, ch. 12,
+     doi:10.1007/978-1-4020-9215-2_12 (Table 3 of Tomasko et al. 2008,
+     source 101, reproduced; Figs. 12.19 to 12.21 digitized).
+175. Vinatier, S. et al. 2015, *Icarus* 250, 95,
+     doi:10.1016/j.icarus.2014.11.019 (not opened; its haze absorption at
+     1090 cm⁻¹ and 200 km read in Bézard et al. 2018, source 163, § 3.2).
 
 ## See also
 

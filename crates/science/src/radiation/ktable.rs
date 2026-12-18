@@ -26,7 +26,7 @@ use super::spectrum::Level;
 
 /// Definition: the file signature of the longwave table, on even bins from
 /// 0 cm⁻¹, with [`LONGWAVE_SETS`] sets (`OPACITY.md`, Layout).
-pub(crate) const LONGWAVE_MAGIC: &[u8; 8] = b"MGOPACK3";
+pub(crate) const LONGWAVE_MAGIC: &[u8; 8] = b"MGOPACK4";
 
 /// Definition: the file signature of the shortwave table, on bins of uneven
 /// width, with [`SHORTWAVE_SETS`] sets and O₂'s pairs (`OPACITY.md`,
@@ -56,8 +56,12 @@ pub(crate) const CH4_SELF_SET: usize = 5;
 pub(crate) const O3_SET: usize = 6;
 /// Definition: index of N₂O broadened by air, see [`CH4_SET`].
 pub(crate) const N2O_SET: usize = 7;
-/// Definition: the number of sets of the longwave table, eight.
-pub(crate) const LONGWAVE_SETS: usize = 8;
+/// Definition: index of ethane broadened by air, see [`CH4_SET`].
+pub(crate) const C2H6_SET: usize = 8;
+/// Definition: index of acetylene broadened by air, see [`CH4_SET`].
+pub(crate) const C2H2_SET: usize = 9;
+/// Definition: the number of sets of the longwave table, ten.
+pub(crate) const LONGWAVE_SETS: usize = 10;
 /// Definition: index of O₂ broadened by air in the shortwave table, whose
 /// first six sets are the longwave's (`OPACITY.md`, Shortwave table).
 pub(crate) const SW_O2_SET: usize = 6;
@@ -350,8 +354,8 @@ mod tests {
     const WEIGHT_SUM_TOLERANCE: f64 = 1e-12;
 
     /// Source: `crates/science/data/OPACITY.md`, Grid: 15 pressures, 16
-    /// temperatures and 8 sets.
-    const NODES: usize = 15 * 16 * 8;
+    /// temperatures and 10 sets.
+    const NODES: usize = 15 * 16 * 10;
 
     /// Source: `OPACITY.md` (Layout), the temperature of the CO₂
     /// continuum's band-head exponents, K.
@@ -373,6 +377,8 @@ mod tests {
         CH4_SELF_SET,
         O3_SET,
         N2O_SET,
+        C2H6_SET,
+        C2H2_SET,
     ];
 
     fn longwave() -> Table {

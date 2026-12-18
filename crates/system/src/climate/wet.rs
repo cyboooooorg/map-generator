@@ -60,7 +60,7 @@ pub(crate) fn wet_balance(
     // The dry air absorbs least: its vapour only dilutes the methane whose
     // stratosphere takes a share of the light (#681).
     let dry = Weights { h2o: 0.0, ..*air }.partial_pressures();
-    let least = absorbed(starlight, &dry, heat).0;
+    let least = absorbed(starlight, &dry, heat, body.upper.as_ref()).0;
     let skin = skin(starlight);
     let e = emissivity.get().clamp(LEAST_EMISSIVITY, 1.0);
     let bare = (least / (e * STEFAN_BOLTZMANN)).powf(0.25);
@@ -84,7 +84,7 @@ pub(crate) fn wet_balance(
             upper,
             columns,
         )
-        .0 - absorbed(starlight, &gases, heat).0
+        .0 - absorbed(starlight, &gases, heat, upper).0
     };
     let probe_holds = numerics
         .probe

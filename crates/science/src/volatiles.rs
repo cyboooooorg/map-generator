@@ -578,6 +578,50 @@ const NITROGEN_BETA_FIT: [f64; 6] = [8.514, -458.4, -19_870.0, 480_000.0, -4_524
 /// enthalpy), because the polynomial turns over under about 6 K.
 const NITROGEN_FIT_FLOOR: f64 = 10.0;
 
+/// Source: coefficients `A0` to `A5` of `ln(p / 1 bar) = sum A_i / T^i`
+/// for ethane's frost, fit `C2H6-1` of Fray and Schmitt 2009 (Planet.
+/// Space Sci. 57, 2053, doi:10.1016/j.pss.2009.09.011), as printed in
+/// Table 2 of Lisse et al. 2021 (Icarus 356, 114072,
+/// doi:10.1016/j.icarus.2020.114072; arXiv:2009.02277, read 2026-12-18).
+const ETHANE_FIT: [f64; 6] = [
+    15.11,
+    -2207.0,
+    -24_110.0,
+    774_400.0,
+    -11_610_000.0,
+    67_630_000.0,
+];
+/// Source: the same for acetylene's frost, fit `C2H2-1` (Fray and
+/// Schmitt 2009, via Table 2 of Lisse et al. 2021).
+const ACETYLENE_FIT: [f64; 2] = [13.40, -2536.0];
+/// Definition: coldest temperature, 12 K, at which the ethane fit is
+/// read; colder, it holds its value there (the polynomial has its least
+/// near 11.6 K and turns over under it), a pressure of 1e-76 bar,
+/// nothing at any column's scale.
+const ETHANE_FIT_FLOOR: f64 = 12.0;
+
+/// Ethane's saturation pressure over its frost at `t_k`, bar: Fray and
+/// Schmitt 2009's fit ([`ETHANE_FIT`]), read at and above
+/// [`ETHANE_FIT_FLOOR`]. Past the triple point (90.37 K) the fit is
+/// carried on, over the liquid, a declared simplification: there the
+/// solid's curve lies above the liquid's, so that the cold trap lets a
+/// little more through (Wiki study 87).
+pub(crate) fn ethane_saturation_bar(t_k: f64) -> f64 {
+    polynomial(&ETHANE_FIT, 1.0 / t_k.max(ETHANE_FIT_FLOOR))
+        .0
+        .exp()
+}
+
+/// Acetylene's saturation pressure over its frost at `t_k`, bar: Fray
+/// and Schmitt 2009's fit ([`ACETYLENE_FIT`]), carried on past the triple
+/// point (192.4 K) as [`ethane_saturation_bar`] is. `t_k` is held at or
+/// above 1 K.
+pub(crate) fn acetylene_saturation_bar(t_k: f64) -> f64 {
+    polynomial(&ACETYLENE_FIT, 1.0 / t_k.max(FLOOR_TEMPERATURE))
+        .0
+        .exp()
+}
+
 /// `sum A_i x^i` and its derivative in `x`, by Horner's rule.
 fn polynomial(coefficients: &[f64], x: f64) -> (f64, f64) {
     coefficients

@@ -61,14 +61,15 @@
 use std::sync::LazyLock;
 
 use super::gases::{
-    CH4_MOLAR_MASS, CO2_MOLAR_MASS, H2O_MOLAR_MASS, N2O_MOLAR_MASS, O3_MOLAR_MASS, PartialPressures,
+    C2H2_MOLAR_MASS, C2H6_MOLAR_MASS, CH4_MOLAR_MASS, CO2_MOLAR_MASS, H2O_MOLAR_MASS,
+    N2O_MOLAR_MASS, O3_MOLAR_MASS, PartialPressures,
 };
 /// Definition: the number of g-points per bin of the longwave table,
 /// `opacity.bin` (`OPACITY.md`, Layout), which its file records.
 pub(crate) const G: usize = 8;
 use super::ktable::{
-    CH4_SELF_SET, CH4_SET, CO2_SELF_SET, CO2_SET, LONGWAVE_SETS, N2O_SET, O3_SET, Table,
-    WATER_FOREIGN_SET, WATER_SELF_SET,
+    C2H2_SET, C2H6_SET, CH4_SELF_SET, CH4_SET, CO2_SELF_SET, CO2_SET, LONGWAVE_SETS, N2O_SET,
+    O3_SET, Table, WATER_FOREIGN_SET, WATER_SELF_SET,
 };
 use crate::constants::{
     AVOGADRO, BOLTZMANN, PASCALS_PER_BAR, SECOND_RADIATION_CONSTANT_CM_K, STEFAN_BOLTZMANN,
@@ -130,6 +131,19 @@ pub(crate) struct Level {
     /// law is issue #737): only tests set it, through the column's
     /// `with_n2o`.
     pub n2o_bar: f64,
+    /// Ethane and acetylene at the level, bar, shares of its moles, traces
+    /// left out of the pressure like ozone: a hazy air's photochemical
+    /// products, which the column lays out (`column::hydrocarbon_bar`).
+    pub c2h6_bar: f64,
+    pub c2h2_bar: f64,
+    /// The organic haze's absorption at 160 cm⁻¹ per unit `ln p` at the
+    /// level (`haze::infrared_per_ln_p`), which absorbs in every bin as
+    /// its infrared shape says (`haze::infrared_share`).
+    pub haze_per_ln_p: f64,
+    /// The nitrile ice cloud's absorption at 160 cm⁻¹ per unit `ln p` at
+    /// the level (`haze::ice_per_ln_p`), which absorbs in every bin as its
+    /// own shape says (`haze::ice_share`).
+    pub ice_per_ln_p: f64,
     /// Surface gravity of the body, m/s²: a column of `p` bar weighs
     /// `p / g` per unit area.
     pub gravity_m_s2: f64,
@@ -174,7 +188,7 @@ impl Level {
 }
 
 /// Definition: the number of gases with lines ([`LineGas`]).
-pub(crate) const LINE_GASES: usize = 5;
+pub(crate) const LINE_GASES: usize = 7;
 
 /// A gas whose lines the longwave table holds.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -184,6 +198,8 @@ pub(crate) enum LineGas {
     Ch4,
     O3,
     N2o,
+    C2h6,
+    C2h2,
 }
 
 impl LineGas {
@@ -194,10 +210,13 @@ impl LineGas {
         LineGas::Ch4,
         LineGas::O3,
         LineGas::N2o,
+        LineGas::C2h6,
+        LineGas::C2h2,
     ];
 
-    /// Its sets in the table, broadened by air and by itself (ozone and
-    /// N₂O, always traces, have their air set only).
+    /// Its sets in the table, broadened by air and by itself (ozone,
+    /// N₂O, ethane and acetylene, always traces, have their air set
+    /// only).
     pub(crate) fn sets(self) -> (usize, usize) {
         match self {
             LineGas::Co2 => (CO2_SET, CO2_SELF_SET),
@@ -205,6 +224,8 @@ impl LineGas {
             LineGas::Ch4 => (CH4_SET, CH4_SELF_SET),
             LineGas::O3 => (O3_SET, O3_SET),
             LineGas::N2o => (N2O_SET, N2O_SET),
+            LineGas::C2h6 => (C2H6_SET, C2H6_SET),
+            LineGas::C2h2 => (C2H2_SET, C2H2_SET),
         }
     }
 
@@ -216,6 +237,8 @@ impl LineGas {
             LineGas::Ch4 => CH4_MOLAR_MASS,
             LineGas::O3 => O3_MOLAR_MASS,
             LineGas::N2o => N2O_MOLAR_MASS,
+            LineGas::C2h6 => C2H6_MOLAR_MASS,
+            LineGas::C2h2 => C2H2_MOLAR_MASS,
         }
     }
 
@@ -227,6 +250,8 @@ impl LineGas {
             LineGas::Ch4 => level.gases.ch4,
             LineGas::O3 => level.ozone_bar,
             LineGas::N2o => level.n2o_bar,
+            LineGas::C2h6 => level.c2h6_bar,
+            LineGas::C2h2 => level.c2h2_bar,
         }
     }
 }
@@ -948,6 +973,13 @@ struct SmoothRates {
     /// CO₂'s continuum: `ln (T / T_eff)` and the factor of its
     /// coefficient.
     co2_continuum: Option<(f64, f64)>,
+    /// The haze's absorption at 160 cm⁻¹ per unit `ln p`
+    /// ([`Level::haze_per_ln_p`]), which [`HAZE_SHARE`] spreads on the
+    /// bins.
+    haze: Option<f64>,
+    /// The nitrile ice's absorption at 160 cm⁻¹ per unit `ln p`
+    /// ([`Level::ice_per_ln_p`]), which [`ICE_SHARE`] spreads on the bins.
+    ice: Option<f64>,
 }
 
 impl SmoothRates {
@@ -978,11 +1010,15 @@ impl SmoothRates {
                 density * 1e-4 * level.molecules_per_ln_p(g.co2),
             )
         });
+        let haze = (level.haze_per_ln_p > 0.0).then_some(level.haze_per_ln_p);
+        let ice = (level.ice_per_ln_p > 0.0).then_some(level.ice_per_ln_p);
         Self {
             t,
             continuum,
             pairs,
             co2_continuum,
+            haze,
+            ice,
         }
     }
 
@@ -1037,8 +1073,28 @@ impl SmoothRates {
                 *o += (co2_continuum_per_molecule(coefficient, nu, self.t, ln_t) * scale) as f32;
             }
         }
+        if let Some(haze) = self.haze {
+            for (i, o) in (start..).zip(out.iter_mut()) {
+                *o += (HAZE_SHARE[i] * haze) as f32;
+            }
+        }
+        if let Some(ice) = self.ice {
+            for (i, o) in (start..).zip(out.iter_mut()) {
+                *o += (ICE_SHARE[i] * ice) as f32;
+            }
+        }
     }
 }
+
+/// The haze's infrared absorption in each bin over its absorption at
+/// 160 cm⁻¹ (`haze::infrared_share` at the bin's centre).
+static HAZE_SHARE: LazyLock<[f64; BINS]> =
+    LazyLock::new(|| std::array::from_fn(|i| super::haze::infrared_share(BIN_TABLE.centre_cm[i])));
+
+/// The nitrile ice's infrared absorption in each bin over its absorption
+/// at 160 cm⁻¹ (`haze::ice_share` at the bin's centre).
+static ICE_SHARE: LazyLock<[f64; BINS]> =
+    LazyLock::new(|| std::array::from_fn(|i| super::haze::ice_share(BIN_TABLE.centre_cm[i])));
 
 /// Definition: number of a level's g-points over every bin.
 pub(crate) const POINTS: usize = BINS * G;

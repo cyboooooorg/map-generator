@@ -309,4 +309,8 @@ use timeline::EngineVersion;
 /// archetype's partner, dissipates the larger of its own tide and the
 /// pair's equilibrium heat, under its giant's locked k2/Q. (84 and 85 are
 /// other changes'.)
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(86);
+/// 87: #750: a hazy air's shortwave lays Titan's haze by height and its
+/// absorption heats the equilibrium; its longwave holds the haze's
+/// infrared, its nitrile ice, and ethane's and acetylene's lines; the
+/// haze forms only where methane is at least 0.2 of the CO₂.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(87);

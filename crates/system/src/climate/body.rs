@@ -375,7 +375,7 @@ impl<'a> ClimateBody<'a> {
         let i = self.inputs;
         let light = self.starlight(Fraction::new(0.0).expect("zero is a fraction"));
         let dry = Weights { h2o: 0.0, ..*air };
-        let grey = equilibrium(absorbed(light, &dry.partial_pressures(), i.heat_flux));
+        let grey = equilibrium(absorbed(light, &dry.partial_pressures(), i.heat_flux, None));
         let gases = if self.wet() {
             with_vapour(air, grey.0, self.water_column())
         } else {

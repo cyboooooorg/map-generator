@@ -78,10 +78,11 @@ struct Isotopologue {
 /// (626, 636, 628, 627), each over 1e-4 of its gas; every isotopologue
 /// HITRAN lists for O₃ (666, 668, 686, 667, 676), CH₄ (211, 311, 212,
 /// 312), N₂O (446, 456, 546, 448, 447) and O₂ (66, 68, 67: global ids
-/// 36-38, abundances 0.995262, 3.99141e-3 and 7.42235e-4), the molar
-/// masses of its isotopologue table (hitran.org/docs/iso-meta, read
-/// 2026-11-26, O₂'s 2026-12-05).
-const ISOTOPOLOGUES: [Isotopologue; 25] = [
+/// 36-38, abundances 0.995262, 3.99141e-3 and 7.42235e-4), C₂H₂ (1221,
+/// 1231, 1222: global ids 76, 77, 105) and C₂H₆ (1221, 1231: 78, 106),
+/// the molar masses of its isotopologue table (hitran.org/docs/iso-meta,
+/// read 2026-11-26, O₂'s 2026-12-05, C₂H₂'s and C₂H₆'s 2026-12-18).
+const ISOTOPOLOGUES: [Isotopologue; 30] = [
     Isotopologue {
         molecule: 1,
         local: 1,
@@ -231,6 +232,36 @@ const ISOTOPOLOGUES: [Isotopologue; 25] = [
         local: 3,
         global: 38,
         molar_kg: 32.994_045e-3,
+    },
+    Isotopologue {
+        molecule: 26,
+        local: 1,
+        global: 76,
+        molar_kg: 26.015_650e-3,
+    },
+    Isotopologue {
+        molecule: 26,
+        local: 2,
+        global: 77,
+        molar_kg: 27.019_005e-3,
+    },
+    Isotopologue {
+        molecule: 26,
+        local: 3,
+        global: 105,
+        molar_kg: 27.021_825e-3,
+    },
+    Isotopologue {
+        molecule: 27,
+        local: 1,
+        global: 78,
+        molar_kg: 30.046_950e-3,
+    },
+    Isotopologue {
+        molecule: 27,
+        local: 2,
+        global: 106,
+        molar_kg: 31.050_305e-3,
     },
 ];
 
@@ -710,30 +741,38 @@ fn run() -> Result<(), String> {
     let water = read_gas(&o, "h2o_", 1, 18.015e-3, Pedestal::Flat)?;
     let co2 = read_gas(&o, "co2_", 2, 44.009e-3, Pedestal::Quadratic)?;
     // LBLRTM cuts the lines of every molecule but CO₂ with the flat
-    // pedestal ([`Pedestal`]). Methane and ozone enter both tables, N₂O
-    // the longwave one only, O₂ the shortwave one only.
+    // pedestal ([`Pedestal`]). Methane and ozone enter both tables, N₂O,
+    // ethane and acetylene the longwave one only, O₂ the shortwave one
+    // only. Ethane's and acetylene's molar masses are IUPAC 2021's
+    // standard atomic weights (C 12.011, H 1.008), as science's.
     let ch4 = read_gas(&o, "ch4_", 6, 16.043e-3, Pedestal::Flat)?;
     let o3 = read_gas(&o, "o3_", 3, 47.997e-3, Pedestal::Flat)?;
-    let (n2o, o2) = if o.shortwave {
+    let (n2o, o2, c2h6, c2h2) = if o.shortwave {
         (
             None,
             Some(read_gas(&o, "o2_", 7, 31.998e-3, Pedestal::Flat)?),
+            None,
+            None,
         )
     } else {
         (
             Some(read_gas(&o, "n2o_", 4, 44.013e-3, Pedestal::Flat)?),
             None,
+            Some(read_gas(&o, "c2h6_", 27, 30.070e-3, Pedestal::Flat)?),
+            Some(read_gas(&o, "c2h2_", 26, 26.038e-3, Pedestal::Flat)?),
         )
     };
     eprintln!(
-        "{} H2O lines, {} CO2 lines, {} CH4 lines, {} O3 lines, {} N2O lines, {} O2 lines; \
-         {} bins over {:?} cm-1, {} pressures, {} temperatures",
+        "{} H2O lines, {} CO2 lines, {} CH4 lines, {} O3 lines, {} N2O lines, {} O2 lines, \
+         {} C2H6 lines, {} C2H2 lines; {} bins over {:?} cm-1, {} pressures, {} temperatures",
         water.lines.len(),
         co2.lines.len(),
         ch4.lines.len(),
         o3.lines.len(),
         n2o.as_ref().map_or(0, |g| g.lines.len()),
         o2.as_ref().map_or(0, |g| g.lines.len()),
+        c2h6.as_ref().map_or(0, |g| g.lines.len()),
+        c2h2.as_ref().map_or(0, |g| g.lines.len()),
         header.bins,
         (header.bin(0).0, header.bin(header.bins - 1).1),
         header.pressures_bar.len(),
@@ -765,6 +804,8 @@ fn run() -> Result<(), String> {
                             Set::O3 => &o3,
                             Set::N2o => n2o.as_ref().expect("longwave"),
                             Set::O2 => o2.as_ref().expect("shortwave"),
+                            Set::C2h6 => c2h6.as_ref().expect("longwave"),
+                            Set::C2h2 => c2h2.as_ref().expect("longwave"),
                         };
                         let (p_bar, t_k) = (header.pressures_bar[p], header.temperatures_k[t]);
                         let codes = job(gas, set, &header, p_bar, t_k);

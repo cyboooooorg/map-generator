@@ -16,7 +16,7 @@ use super::rayleigh::rayleigh_depth_550;
 use super::shortwave::{Air, Fluxes, HEMISPHERE_BEAMS, Paths};
 use super::starlight::{StarBands, star_bands};
 use super::upper::UpperProfile;
-use super::veils::{DECK_ALBEDO, HAZE_ABSORPTION, HAZE_ALBEDO, haze};
+use super::veils::{DECK_ALBEDO, haze};
 use crate::units::{Dex, DobsonUnit, Fraction, Kelvin, MetrePerSecondSquared};
 
 #[cfg(test)]
@@ -201,7 +201,6 @@ impl ShortwaveCache {
             Some((bits, bands)) if *bits == star_key => bands,
             slot => &slot.insert((star_key, star_bands(star_k, star_dex))).1,
         };
-        let h = haze(gases);
         let column = levels(
             gases,
             surface_k,
@@ -210,7 +209,7 @@ impl ShortwaveCache {
             Profile::SHORTWAVE,
         );
         let air = Air {
-            haze: (h * HAZE_ALBEDO, 1.0 - h * (HAZE_ALBEDO + HAZE_ABSORPTION)),
+            haze: haze(gases),
             rayleigh_550: rayleigh_depth_550(gases, gravity_m_s2),
             column: column.as_ref(),
         };
@@ -238,7 +237,8 @@ impl ShortwaveCache {
 /// albedo) and the share its air absorbs.
 ///
 /// A whole deck reflects [`DECK_ALBEDO`] and lets nothing through.
-/// Otherwise the light crosses the air's haze, its Rayleigh scattering,
+/// Otherwise the light crosses the air's haze (laid by height in its
+/// column, [`super::haze`]), its Rayleigh scattering,
 /// the ozone laid out in its column ([`super::ozone`]) and the
 /// near-infrared absorption of the column (built as
 /// [`Profile::SHORTWAVE`] says), the water clouds (their cover times
@@ -320,19 +320,12 @@ pub struct UpperLight {
     /// up (0 at the top); empty when no light heats the air (a whole
     /// deck, no air).
     pub pressure_bar: Vec<f64>,
-    /// The share of the star's light the air's gases absorb between
-    /// interface `i` and `i + 1` of `pressure_bar` (the cloud cover and
-    /// the deck's share applied), the haze's slab left out (`haze`): the
-    /// heating the equilibrium takes. Its sum and `haze` make
+    /// The share of the star's light the air (its gases and its haze,
+    /// laid by height, [`super::haze`]) absorbs between interface `i` and
+    /// `i + 1` of `pressure_bar` (the cloud cover and the deck's share
+    /// applied): the heating the equilibrium takes. Its sum is
     /// `budget.absorbed_by_air`. Empty with `pressure_bar`.
     pub absorbed: Vec<f64>,
-    /// The share of the star's light the methane haze's slab absorbs on
-    /// top of the column (the deck's share applied), in the albedo and
-    /// `budget.absorbed_by_air` but not in `absorbed`: one slab at the top
-    /// would land all of it on the top level, where Titan's haze heats a
-    /// span of heights (issue #750; `docs/science/radiative-transfer.md`,
-    /// "The upper atmosphere's equilibrium").
-    pub haze: f64,
 }
 
 /// [`shortwave_budget`] over the levels of an `upper` profile, with the
@@ -340,7 +333,7 @@ pub struct UpperLight {
 /// ([`Profile::CLEAR`]) under the profile ([`levels_under`]), its ozone
 /// at each layer's own temperature, the water clouds those of
 /// `underneath` (the column holds none of its own). The albedo, the light
-/// the air absorbs, the haze's share and each layer's heating are lit by
+/// the air absorbs and each layer's heating, its haze's included, are lit by
 /// the sunlit hemisphere's beams ([`HEMISPHERE_BEAMS`]), as the albedo of
 /// [`shortwave_budget`] is (Wiki study 59, issues #989 and #727). The inputs are read as
 /// [`shortwave_budget`] reads them. Without air, or under a whole deck, no
@@ -404,7 +397,6 @@ pub(crate) fn upper_shortwave_lit(
         ),
         pressure_bar: Vec::new(),
         absorbed: Vec::new(),
-        haze: 0.0,
     };
     let deck = underneath.deck.get();
     let airy = gravity.0 > 0.0 && gravity.0.is_finite();
@@ -427,9 +419,8 @@ pub(crate) fn upper_shortwave_lit(
         return plain();
     };
     let bands = star_bands(star.0, metallicity.0);
-    let h = haze(gases);
     let air = Air {
-        haze: (h * HAZE_ALBEDO, 1.0 - h * (HAZE_ALBEDO + HAZE_ABSORPTION)),
+        haze: haze(gases),
         rayleigh_550: rayleigh_depth_550(gases, gravity.0),
         column: Some(&column),
     };
@@ -442,21 +433,9 @@ pub(crate) fn upper_shortwave_lit(
     } = Paths::fluxes_lit(&air, &bands.bands, beams, ground, cloud);
     let net = |i: usize| down[i] - up[i];
     let top = pressure_bar.len() - 1;
-    let mut absorbed: Vec<f64> = (0..top)
+    let absorbed: Vec<f64> = (0..top)
         .map(|i| (1.0 - deck) * (net(i + 1) - net(i)))
         .collect();
-    // The haze is a symmetric slab (r, t) over the top layer: the light
-    // going up under it is `(up − r down) / t` at the top, and it absorbs
-    // `1 − r − t` of the light crossing it either way.
-    let (r, t) = air.haze;
-    let haze = if h > 0.0 && t > 0.0 {
-        (1.0 - deck) * (1.0 - r - t) * (down[top] + (up[top] - r * down[top]) / t)
-    } else {
-        0.0
-    };
-    if let Some(layer) = absorbed.last_mut() {
-        *layer -= haze;
-    }
     let albedo = fraction(deck * DECK_ALBEDO + (1.0 - deck) * up[top]);
     UpperLight {
         budget: ShortwaveBudget {
@@ -465,7 +444,6 @@ pub(crate) fn upper_shortwave_lit(
         },
         pressure_bar,
         absorbed,
-        haze,
     }
 }
 
