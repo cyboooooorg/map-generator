@@ -139,8 +139,9 @@ pub(crate) struct LevelFluxes {
     pub(crate) lambda: Vec<f64>,
 }
 
-/// The work buffers of [`Sweep::fluxes`], over the product of up to every
-/// gas's g-points.
+/// The work buffers of [`Sweep::fluxes`], over the product of the key
+/// gases' g-points: sized for [`KEY_GASES`], grown when a sweep expands
+/// more (the tests that expand every gas).
 pub(crate) struct SweepWork {
     weight: Vec<f64>,
     above: Vec<f64>,
@@ -152,7 +153,7 @@ pub(crate) struct SweepWork {
 
 impl SweepWork {
     pub(crate) fn new() -> SweepWork {
-        let points = G.pow(LINE_GASES as u32);
+        let points = G.pow(KEY_GASES as u32);
         SweepWork {
             weight: vec![0.0; points],
             above: vec![0.0; points],
@@ -382,6 +383,10 @@ impl Sweep {
         let ((key, keys), (weak, weaks)) = self.gases_of(b);
         let (key, weak) = (&key[..keys], &weak[..weaks]);
         let points = G.pow(keys as u32);
+        if work.weight.len() < points {
+            work.weight.resize(points, 0.0);
+            work.above.resize(points, 0.0);
+        }
         // The weights of the product of the key gases' g-points, the first
         // key gas the slowest index.
         work.weight[0] = 1.0;
@@ -496,6 +501,20 @@ impl StreamWork {
             down_cloud: vec![0.0; points],
         }
     }
+
+    /// Grows each buffer to `points` if it is shorter.
+    fn fit(&mut self, points: usize) {
+        for v in [
+            &mut self.up,
+            &mut self.down,
+            &mut self.up_cloud,
+            &mut self.down_cloud,
+        ] {
+            if v.len() < points {
+                v.resize(points, 0.0);
+            }
+        }
+    }
 }
 
 /// Sweeps `s` down from space, then up from a grey ground at the lowest
@@ -508,6 +527,7 @@ impl StreamWork {
 /// study 86).
 pub(super) fn sweep_streams(s: &Streams, work: &mut StreamWork, out: &mut LevelFluxes) -> f64 {
     let points = s.weight.len();
+    work.fit(points);
     let n = s.layers.len() / points;
     let (weight, cloud) = (s.weight, s.cloud);
     // Down from space, through the uniform air above the top level.
