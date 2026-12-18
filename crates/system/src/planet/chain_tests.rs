@@ -1448,7 +1448,7 @@ fn asked_shell(moon: &AskedMoon) -> timeline::IceShell {
 }
 
 /// #1371's acceptance targets: an Enceladus has an ocean under a shell
-/// thinner at the pole (mean 18 to 33 km, pole under 14 km).
+/// thinner at the pole (mean 18 to 33 km, pole under 5 km, #536).
 #[test]
 fn an_asked_enceladus_has_an_ocean_under_a_thinner_pole() {
     let shell = asked_shell(&ENCELADUS_LIKE);
@@ -1457,7 +1457,8 @@ fn an_asked_enceladus_has_an_ocean_under_a_thinner_pole() {
     // Source: Cadek et al. 2016, 18 to 22 km; Park et al. 2024, 27 to 33
     // km, as quoted by Miles et al. 2025 (Sci. Adv. 11, PMC12594170).
     assert!((18e3..33e3).contains(&shell.thickness.0), "{shell:?}");
-    assert!(shell.polar_thickness.0 < 14e3, "{shell:?}");
+    // Source: Cadek et al. 2016, south pole under 5 km.
+    assert!(shell.polar_thickness.0 < 5e3, "{shell:?}");
 }
 
 #[test]

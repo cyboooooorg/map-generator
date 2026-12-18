@@ -128,8 +128,9 @@ fn torque(host_radius: Metre, host_k2_over_q: f64, moon: &Orbiter) -> f64 {
 /// the outer moon does not migrate.
 ///
 /// Departure: the locked k2/Q stays fitted on the inner moon alone
-/// ([`locked_k2_over_q`]). Moving the whole pair would give 130 to 350 GW
-/// (Nimmo 2023, Table 1), beyond the 54 GW bound of Miles et al. 2025.
+/// ([`locked_k2_over_q`]). With the host torquing both moons, Nimmo 2023
+/// (Table 1) find 130 to 350 GW, beyond the 54 GW bound of Miles et al.
+/// 2025.
 pub fn pair_heat(host_radius: Metre, host_k2_over_q: f64, inner: Orbiter, outer: Orbiter) -> Watt {
     let torque = torque(host_radius, host_k2_over_q, &inner);
     let momentum = inner.angular_momentum() + outer.angular_momentum();

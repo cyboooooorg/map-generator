@@ -1254,8 +1254,9 @@ the abstract through a search result, not in the paper.
 
 **Moons in resonance.** Neighbouring moons locked in a 2:1 resonance
 form a chain, as Io, Europa and Ganymede, or Enceladus and Dione
-(`system::resonance`, #1371). The host's tides push each moon outward
-with a torque
+(`system::resonance`, #1371). The host's tides push the inner moon of
+each pair outward (a middle moon, as Europa, only in its pair with
+Ganymede) with a torque
 
 $$
 T_i = \frac{3}{2}\,\frac{k_2}{Q}\bigg|_h\,\frac{G m_i^2 R_h^5}{a_i^6}
@@ -1263,8 +1264,8 @@ $$
 
 and the resonance locks each pair of neighbours together: they migrate
 as one, at the mean motion $\bar n = \sum n_i L_i / \sum L_i$ weighted by
-their orbits' angular momenta $L_i = m_i n_i a_i^2$. What the torques
-pump into the two orbits and the orbits do not keep is dissipated by the
+their orbits' angular momenta $L_i = m_i n_i a_i^2$. What the torque
+pumps into the two orbits and the orbits do not keep is dissipated by the
 eccentricity the resonance forces (the method of Meyer & Wisdom 2007,
 `science::tides::pair_heat`). The host raises no torque on the outer
 moon (Nimmo, Neveu & Howett 2023, sect. 3.1: "theory suggests" so;
@@ -1276,8 +1277,8 @@ $$
 \dot E = T_0 \, (n_0 - \bar n)
 $$
 
-The locked $k_2/Q$ stays fitted on the inner moon alone. Moving the
-whole pair would give 130 to 350 GW (Nimmo et al. 2023, table 1),
+The locked $k_2/Q$ stays fitted on the inner moon alone. With the host
+torquing both moons, Nimmo et al. (2023, table 1) find 130 to 350 GW,
 beyond the 54 GW bound that Miles et al. (2025) put on Enceladus's
 total loss.
 
@@ -1356,7 +1357,7 @@ dissipation comes out of its moon's closer orbit and smaller mass, with
 no value of its own. Under it Enceladus and Dione dissipate 27.6 GW, all
 of it in Enceladus, inside the 18 to 54 GW that Park et al. (2024, as
 quoted by Miles et al. 2025) and Miles et al. (2025) bound its loss
-with; Jupiter's constant would give them 0.7 GW. Measured on the asked
+with; Jupiter's constant would give them 1.4 GW. Measured on the asked
 moon in the chain tests, one seed: an asked Enceladus gets 27.56 GW
 (13.63 GW while the host also torqued the outer moon, before system
 engine 90). The Io–Europa pair gives Io $1.88 \times 10^{13}$ W
@@ -1544,7 +1545,8 @@ where the ice is too stiff to convect at any of these grains, and the
 thin ones of Europa and Enceladus stay under their onset (some 35 and
 90 km at 1 mm). Only at 0.3 mm do Europa's and Enceladus's shells
 convect, Enceladus's only flagged so, at its conductive thickness and
-without its vents (#1400). A Ganymede of 3 mW/m² without ammonia, a unit
+without its vents (#1400, measured at system engine 86 on a 40.7 km
+shell). A Ganymede of 3 mW/m² without ammonia, a unit
 test, convects with 1 mm grains and freezes its ocean.
 
 **Geysers.** Where the shell is thin enough, fractures crack it through
@@ -1601,9 +1603,9 @@ faster than it comes and freezes its ocean, unless ammonia stops it.
 temperatures their icy albedos give, legacy's `albedo::icy_unit_albedo`,
 not ported, #560). Europa
 (8 % water, its tides from its resonances) gets a shell of 12 to 34 km,
-6 to 19 km at the poles, over an ocean of 80 to 158 km. Enceladus, before
-engine 90 (11 to
-17 GW from its resonance with Dione), under a surface at 60 to 64 K, gets
+6 to 19 km at the poles, over an ocean of 80 to 158 km. Enceladus, under
+legacy's law (11 to 17 GW from its resonance with Dione), under a surface
+at 60 to 64 K, gets
 44.6 to 53.8 km of ice, 10.5 to 13.3 km at the poles, over 3 to 20 km of
 ocean. Ganymede, heated mostly by its rock, gets 131 to 189 km of ice
 and 75 to 126 km of ocean above ice V; Titan, with its ammonia, 125 to
@@ -2340,8 +2342,8 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
   18 to 22 km observed (Čadek et al. 2016), for a heat of 11 to 17 GW.
   Since engine 90 (#536) the host torques the inner moon only, which
   gives an asked Enceladus 27.6 GW (one seed) and a mean shell of
-  22.2 km, 4.8 km at the poles, within the 18 to 22 km of Čadek et al.
-  and the 18 to 33 km of Park et al. 2024 (as quoted by Miles et al.
+  22.2 km, 4.8 km at the poles: just above the 18 to 22 km of Čadek et
+  al., within the 18 to 33 km of Park et al. 2024 (as quoted by Miles et al.
   2025). Its north pole stays thinned, where Miles et al. (2025,
   Sci. Adv. 11, PMC12594170) find 20 to 23 km: the plumes thin both
   poles alike.
