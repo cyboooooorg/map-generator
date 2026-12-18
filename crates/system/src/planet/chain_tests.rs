@@ -1448,14 +1448,17 @@ fn asked_shell(moon: &AskedMoon) -> timeline::IceShell {
 }
 
 /// #1371's acceptance targets: an Enceladus has an ocean under a shell
-/// thinner at the pole (legacy's band, mean 15 to 60 km, pole under 14 km).
+/// thinner at the pole (mean 18 to 33 km, pole under 5 km, #536).
 #[test]
 fn an_asked_enceladus_has_an_ocean_under_a_thinner_pole() {
     let shell = asked_shell(&ENCELADUS_LIKE);
     assert!(shell.ocean.0 > 0.0, "{shell:?}");
     assert!(shell.polar_thickness.0 < shell.thickness.0, "{shell:?}");
-    assert!((15e3..60e3).contains(&shell.thickness.0), "{shell:?}");
-    assert!(shell.polar_thickness.0 < 14e3, "{shell:?}");
+    // Source: Cadek et al. 2016, 18 to 22 km; Park et al. 2024, 27 to 33
+    // km, as quoted by Miles et al. 2025 (Sci. Adv. 11, PMC12594170).
+    assert!((18e3..33e3).contains(&shell.thickness.0), "{shell:?}");
+    // Source: Cadek et al. 2016, south pole under 5 km.
+    assert!(shell.polar_thickness.0 < 5e3, "{shell:?}");
 }
 
 #[test]
@@ -1466,12 +1469,13 @@ fn an_asked_enceladus_vents() {
 #[test]
 fn an_asked_enceladus_is_heated_by_its_resonance() {
     let tidal = asked_moon_state(&ENCELADUS_LIKE).heat.tidal;
-    // Source: Howett et al. 2011 (JGR 116, E03003): 15.8 +/- 3.1 GW.
-    assert!((12.7e9..18.9e9).contains(&tidal.value().0), "{tidal:?}");
+    // Source: Park et al. 2024's 18 GW low end, as quoted by Miles et al.
+    // 2025 (Sci. Adv. 11, PMC12594170), to their 54 GW bound on the loss.
+    assert!((18e9..54e9).contains(&tidal.value().0), "{tidal:?}");
 }
 
 /// Review Focus 3: a moon whose own tide exceeds its pair's heat keeps
-/// its own tide (an Io's 22.4 TW as measured in the model against the pair's 18 TW).
+/// its own tide (an Io's 22.4 TW as measured in the model against the pair's 18.8 TW).
 #[test]
 fn a_moon_keeps_its_own_tide_above_the_pair_heat() {
     let alone = AskedMoon {

@@ -1254,8 +1254,9 @@ the abstract through a search result, not in the paper.
 
 **Moons in resonance.** Neighbouring moons locked in a 2:1 resonance
 form a chain, as Io, Europa and Ganymede, or Enceladus and Dione
-(`system::resonance`, #1371). The host's tides push each moon outward
-with a torque
+(`system::resonance`, #1371). The host's tides push the inner moon of
+each pair outward (a middle moon, as Europa, only in its pair with
+Ganymede) with a torque
 
 $$
 T_i = \frac{3}{2}\,\frac{k_2}{Q}\bigg|_h\,\frac{G m_i^2 R_h^5}{a_i^6}
@@ -1263,23 +1264,30 @@ $$
 
 and the resonance locks each pair of neighbours together: they migrate
 as one, at the mean motion $\bar n = \sum n_i L_i / \sum L_i$ weighted by
-their orbits' angular momenta $L_i = m_i n_i a_i^2$. What the torques
-pump into the two orbits and the orbits do not keep is dissipated by the
+their orbits' angular momenta $L_i = m_i n_i a_i^2$. What the torque
+pumps into the two orbits and the orbits do not keep is dissipated by the
 eccentricity the resonance forces (the method of Meyer & Wisdom 2007,
-`science::tides::pair_heat`):
+`science::tides::pair_heat`). The host raises no torque on the outer
+moon (Nimmo, Neveu & Howett 2023, sect. 3.1: "theory suggests" so;
+Fuller, Luan & Quataert 2016, sect. 5.4, find about 50 GW for Enceladus
+when the outer moon does not migrate), so only the inner moon's torque
+$T_0$ pumps the pair, which keeps $\bar n T_0$:
 
 $$
-\dot E = \sum_{i \in \text{pair}} n_i T_i -
-  \bar n \sum_{i \in \text{pair}} T_i \;\ge 0
+\dot E = T_0 \, (n_0 - \bar n)
 $$
+
+The locked $k_2/Q$ stays fitted on the inner moon alone. With the host
+torquing both moons, Nimmo et al. (2023, table 1) find 130 to 350 GW,
+beyond the 54 GW bound that Miles et al. (2025) put on Enceladus's
+total loss.
 
 Each pair's heat goes to its inner moon, as Meyer & Wisdom put all of
 the Enceladus–Dione pair's heat in Enceladus: the inner moon, closer to
 the host, carries the larger forced tide (Io over Europa). The pair, not
 the whole chain, so that a moon's heat depends on its own orbit and its
 outer neighbour's, not on the moons further out or on any drawn
-eccentricity. The outermost moon of a chain, and a moon whose pair pumps
-nothing (the outer moon pushed out faster than the inner one), get none.
+eccentricity. The outermost moon of a chain gets none.
 
 A moon's heat today is the larger of that equilibrium and its own tide
 at its drawn eccentricity (`Trial::resonance`, read by the planet
@@ -1346,14 +1354,17 @@ et al. 2009), and Saturn (with Enceladus) $2.2 \times 10^{-4}$, against
 the $(2.3 \pm 0.7) \times 10^{-4}$ measured (Lainey et al. 2012):
 Saturn's about 20-fold (21-fold measured: 2.3e-4 over 1.1e-5) stronger
 dissipation comes out of its moon's closer orbit and smaller mass, with
-no value of its own. Under it Enceladus and Dione dissipate 13.6 GW, all
-of it in Enceladus, of the 15.8 GW it radiates (Howett et al. 2011);
-Jupiter's constant would give them 0.7 GW. Measured on the asked moon in
-the chain tests, one seed: an asked Enceladus gets 13.63 GW. The
-Io–Europa pair gives Io $1.8 \times 10^{13}$ W, under its own tide (22.4
-TW on the asked moon in the chain tests, one seed), which stands. The
-Europa–Ganymede pair gives Europa 0.28 TW, a quarter of its own tide's
-1.06 TW: Europa keeps its own tide.
+no value of its own. Under it Enceladus and Dione dissipate 27.6 GW, all
+of it in Enceladus, inside the 18 to 54 GW that Park et al. (2024, as
+quoted by Miles et al. 2025) and Miles et al. (2025) bound its loss
+with; Jupiter's constant would give them 1.4 GW. Measured on the asked
+moon in the chain tests, one seed: an asked Enceladus gets 27.56 GW
+(13.63 GW while the host also torqued the outer moon, before system
+engine 90). The Io–Europa pair gives Io $1.88 \times 10^{13}$ W
+($1.83 \times 10^{13}$ W before), under its own tide (22.4 TW on the
+asked moon in the chain tests, one seed), which stands. The
+Europa–Ganymede pair gives Europa 0.32 TW (0.27 TW before), under its
+own tide's 0.77 TW as measured there: Europa keeps its own tide.
 
 ### The ice shell and the ocean beneath
 
@@ -1365,7 +1376,7 @@ settled climate only, and only when the body's water is a layer (not kept
 in the mantle, not steam) and its surface is below 0 °C with no liquid
 water on it. Any other body has no shell. What is not ported yet is
 named where it comes: the geysers' fallout, ring and jets
-(#560, #609, #610), convection's calibration (#535), Enceladus's
+(#560, #609, #610), Enceladus's
 thickness (#536) and Titan's interior (#534). The figures below are the
 earlier model's, except where the rewrite's are said (see "In the
 rewrite" at the end of this section).
@@ -1490,7 +1501,10 @@ $$
 with $D_0$ = 9.1 × 10⁻⁴ m²/s, $Q$ = 59.4 kJ/mol, $V_m$ = 1.97 × 10⁻⁵
 m³/mol and a grain size $d$ of 30 mm, the low end of the 30 to 80 mm
 that dynamic recrystallisation brings a convecting shell's grains to
-(Barr & McKinnon 2007): about 6 × 10¹⁷ Pa s at 273 K. Bland, Showman &
+(Barr & McKinnon 2007, abstract): about 6 × 10¹⁷ Pa s at 273 K. Impurities may
+keep the grains at 1 to 5 mm (the same abstract), and Barr & Pappalardo
+2005 find that no ice I shell of the Galilean moons convects with grains
+over 2 cm. Bland, Showman &
 Tobie 2008 (table 3) agree: their $A$ = 1.2 × 10⁻¹⁰, times the
 $3^{(n+1)/2} = 3$ they apply, is $42\,V_m D_v / R T$ at 250 K. The
 earlier model took 84, the viscosity as $\sigma / 2\dot\varepsilon$,
@@ -1522,9 +1536,18 @@ the shell then reaching the ocean's floor. The lid conducts the heat down
 to $T_b - 2\,R T_b^2 / Q$ ("estimates typically give" 2, Foley &
 Bercovici 2014 after Solomatov & Moresi 2000). A convecting shell is
 not thinned at the poles. With 30 mm grains and its base colder under
-pressure, no asked moon's shell convects; with 1 mm grains (about
-7 × 10¹⁴ Pa s, near the value of many Europa models), a Ganymede's would
-convect from some 40 km and freeze its ocean.
+pressure, no asked moon's shell convects. Nor does any with 1 or 3 mm
+grains (about 7 × 10¹⁴ and 6 × 10¹⁵ Pa s at 273 K): measured at system
+engine 86, one seed, the five asked icy moons keep the same shells
+(#535). The thick shells of Ganymede, Callisto and Titan end over thin
+oceans whose concentrated ammonia keeps their bases at 193 to 210 K,
+where the ice is too stiff to convect at any of these grains, and the
+thin ones of Europa and Enceladus stay under their onset (some 35 and
+90 km at 1 mm). Only at 0.3 mm do Europa's and Enceladus's shells
+convect, Enceladus's only flagged so, at its conductive thickness and
+without its vents (#1400, measured at system engine 86 on a 40.7 km
+shell). A Ganymede of 3 mW/m² without ammonia, a unit
+test, convects with 1 mm grains and freezes its ocean.
 
 **Geysers.** Where the shell is thin enough, fractures crack it through
 and the ocean vents, as the "tiger stripes" of Enceladus's south pole
@@ -1560,13 +1583,14 @@ ocean, Titan 246 km, Ganymede 236 km, Callisto 281 km, and Enceladus
 freezes through (83 km of ice, no ocean, its base at the eutectic's
 176.6 K). No asked moon's shell convects, so the viscosity factor of 42
 rather than 84 leaves these thicknesses as they were. Since system
-engine 86 the resonance equilibrium heats Enceladus (#1371): measured on
-the asked moon in the chain tests, one seed, its 13.63 GW give it a
-shell of 40.7 km, 9.5 km at the poles, over 41.8 km of ocean, venting
-over a cap of 16°. Gaps: Europa's shell, with about 28 mW/m², is
+engine 86 the resonance equilibrium heats Enceladus (#1371), and since
+engine 90 (#536) the host torques the inner moon only: measured on the
+asked moon in the chain tests, one seed, its 27.6 GW give it a shell of
+22.2 km, 4.8 km at the poles, over 60.4 km of ocean, venting over a cap
+of 16° (13.63 GW gave 40.7 km, 9.5 km and 41.8 km of ocean). Gaps:
+Europa's shell, with about 28 mW/m², is
 thicker than the 10 to 20 km that 45 mW/m² gives, its own tide being
-four times its pair's heat (#1394); Enceladus's thickness is #536,
-convection #535 and Titan's interior #534.
+more than twice its pair's heat (#1394); Titan's interior is #534.
 
 **In words.** The more heat comes up from inside, the thinner the ice and
 the deeper the ocean; a colder surface thickens the ice, but only through
@@ -1579,8 +1603,9 @@ faster than it comes and freezes its ocean, unless ammonia stops it.
 temperatures their icy albedos give, legacy's `albedo::icy_unit_albedo`,
 not ported, #560). Europa
 (8 % water, its tides from its resonances) gets a shell of 12 to 34 km,
-6 to 19 km at the poles, over an ocean of 80 to 158 km. Enceladus, 11 to
-17 GW from its resonance with Dione, under a surface at 60 to 64 K, gets
+6 to 19 km at the poles, over an ocean of 80 to 158 km. Enceladus, under
+legacy's law (11 to 17 GW from its resonance with Dione), under a surface
+at 60 to 64 K, gets
 44.6 to 53.8 km of ice, 10.5 to 13.3 km at the poles, over 3 to 20 km of
 ocean. Ganymede, heated mostly by its rock, gets 131 to 189 km of ice
 and 75 to 126 km of ocean above ice V; Titan, with its ammonia, 125 to
@@ -2212,8 +2237,14 @@ measurement; this is what was searched and not found.
   40 MPa and 16 % porosity at Enceladus's centre.
 - **Plume share 0.14 and cap 16°.** Calibrated on Enceladus, on Čadek et
   al. 2016: 18 to 22 km mean, under 5 km at the south pole (abstract).
-- **Grain size 30 mm.** Within Barr & McKinnon 2007's 30 to 80 mm; #535
-  chooses it again.
+- **Grain size 30 mm.** The low end of the 30 to 80 mm to which
+  dynamic recrystallisation brings the grains of pure ice (Barr &
+  McKinnon 2007, abstract). #535 weighed 1 mm, the low end of the 1 to 5 mm of
+  ice whose impurities keep its grains small (the same abstract) and the
+  smallest grain Čadek et al. 2019 allow Enceladus's shell to stay in
+  steady state ($\eta \ge 3 \times 10^{14}$ Pa s at the melting
+  point). It kept 30 mm, as no asked moon's shell changes at 1 or 3 mm;
+  a smaller grain would matter only to bodies with warmer bases.
 - **The ammonia liquidus.** The earlier model's quintic and its 273 K
   constant term, attributed to Leliwa-Kopystyński et al. 2002, whose
   fit was not found in any open text (#537). Checked instead against the
@@ -2297,20 +2328,25 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
   other. Convection uses one grain size and the viscosity at the base;
   with 30 mm grains and a base colder under pressure, it starts in no
   asked moon and no drawn body of the census, so every shell the model
-  makes is conductive. Drawn icy moons and planets, whose radiogenic
+  makes is conductive. What keeps the thick shells from convecting is
+  their cold bases more than their grains (#535): 1 or 3 mm grains
+  change no asked moon. Drawn icy moons and planets, whose radiogenic
   abundance keeps its 0.15 dex scatter, have shells and oceans that
   follow that draw.
 - **Polar plumes heat both poles.** An unconsolidated core's plumes thin
   the shell at both poles alike, where Enceladus's south pole is thinner
   than its north. Their share and caps are calibrated on Enceladus
   alone, and the threshold of 300 MPa that keeps a core unconsolidated
-  has no source. Enceladus's mean shell, 44.6 to 53.8 km over seeds 1 to
-  40 (10.5 to 13.3 km at the poles), is more than twice the 18 to 22 km
-  observed (Čadek et al. 2016): the model's heat for it (11 to 17 GW)
-  over its true radius gives a conductive mean shell thicker than the
-  observed one, and its surface at about 62 K (its observed Bond albedo,
-  0.81, as the fallout of its plume gives it) thickens it further than
-  the 86 K its regolith albedo gave it before (35.8 to 44.6 km).
+  has no source. Legacy's Enceladus had a mean shell of 44.6 to 53.8 km
+  over seeds 1 to 40 (10.5 to 13.3 km at the poles), more than twice the
+  18 to 22 km observed (Čadek et al. 2016), for a heat of 11 to 17 GW.
+  Since engine 90 (#536) the host torques the inner moon only, which
+  gives an asked Enceladus 27.6 GW (one seed) and a mean shell of
+  22.2 km, 4.8 km at the poles: just above the 18 to 22 km of Čadek et
+  al., within the 18 to 33 km of Park et al. 2024 (as quoted by Miles et al.
+  2025). Its north pole stays thinned, where Miles et al. (2025,
+  Sci. Adv. 11, PMC12594170) find 20 to 23 km: the plumes thin both
+  poles alike.
 - **Geysers crack by weight alone.** Whether a shell cracks through is
   read from the weight of the ice at its base against a threshold
   calibrated on the two limits of Rudolph & Manga (2009); the tension
@@ -3080,6 +3116,31 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      Astrophysics*, [arXiv:2003.09231](https://arxiv.org/abs/2003.09231):
      the eutectic of Leliwa-Kopystyński et al. 2002, 176.2 K at 32.6 % of
      ammonia (#537).
+176. Barr, A. C. & Pappalardo, R. T. 2005, "Onset of convection in the
+     icy Galilean satellites: Influence of rheology", *Journal of
+     Geophysical Research: Planets* 110, E12005,
+     [doi:10.1029/2004JE002371](https://doi.org/10.1029/2004JE002371)
+     (abstract read): no convection in their ice I shells with grains
+     over 2 cm (#535).
+177. Čadek, O. et al. 2019, "Long-term stability of Enceladus' uneven
+     ice shell", *Icarus* 319, 476–484,
+     [doi:10.1016/j.icarus.2018.10.003](https://doi.org/10.1016/j.icarus.2018.10.003)
+     (abstract read): the shell is in steady state only for a viscosity
+     at the melting point of at least 3 × 10¹⁴ Pa s, diffusion creep
+     with grains of 1 mm or more (#535).
+178. Nimmo, F., Neveu, M. & Howett, C. 2023, "Origin and evolution of
+     Enceladus's tidal dissipation", *Space Science Reviews* 219, 57,
+     [doi:10.1007/s11214-023-01007-4](https://doi.org/10.1007/s11214-023-01007-4):
+     theory suggests the host raises no torque on the outer moon (sect.
+     3.1); with none on Dione the pair gives 130 to 350 GW, with Saturn's
+     torque on both 7 GW (table 1); best guess about 50 GW (#536).
+179. Miles, G. et al. 2025, "Endogenic heat at Enceladus' north pole",
+     *Science Advances* 11 (PMC12594170): a shell of 20 to 23 km at the
+     north pole, a loss bound of 54 GW, and Park et al. 2024's 18 GW low
+     end and 27 to 33 km mean shell, as quoted there (#536).
+180. Park, R. S. et al. 2024, *Journal of Geophysical Research: Planets*
+     129, e2023JE008054, as quoted by Miles et al. 2025 (entry 179),
+     not read itself (#536).
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in

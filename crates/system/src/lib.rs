@@ -309,4 +309,7 @@ use timeline::EngineVersion;
 /// archetype's partner, dissipates the larger of its own tide and the
 /// pair's equilibrium heat, under its giant's locked k2/Q. (84 and 85 are
 /// other changes'.)
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(86);
+/// 90: #536: the host raises no torque on the outer moon of a 2:1 pair,
+/// so the pair's heat is the inner moon's torque times its mean motion
+/// less the pair's. (87 to 89 are other changes'.)
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(90);
