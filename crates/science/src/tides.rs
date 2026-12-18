@@ -117,27 +117,27 @@ fn torque(host_radius: Metre, host_k2_over_q: f64, moon: &Orbiter) -> f64 {
 /// The equilibrium tidal heat of two moons locked in a resonance round a
 /// host of `host_radius` and `host_k2_over_q` (energy and angular momentum
 /// balance, method of Meyer & Wisdom 2007, Icarus 188, 535). The host's
-/// torques `T_i` feed the orbits the energy `sum n_i T_i`; locked together
-/// the pair migrates as one at `n_bar = sum n_i L_i / sum L_i` (`L = m n a^2`)
-/// and its orbits take `n_bar sum T_i`; the rest is dissipated by the
-/// eccentricity the resonance forces. At least 0: when the outer moon is
-/// pushed out faster than the inner one, the pair parts and nothing is
-/// pumped.
+/// torque `T` on the inner moon feeds the orbits the energy `n_0 T`; locked
+/// together the pair migrates as one at `n_bar = sum n_i L_i / sum L_i`
+/// (`L = m n a^2`) and its orbits take `n_bar T`; the rest, `T (n_0 -
+/// n_bar)`, is dissipated by the eccentricity the resonance forces.
+///
+/// Source: the host raises no torque on the outer moon. Nimmo, Neveu &
+/// Howett 2023 (Space Sci. Rev. 219, 57, sect. 3.1) say "theory suggests"
+/// so. Fuller et al. 2016 (sect. 5.4) find about 50 GW for Enceladus when
+/// the outer moon does not migrate.
+///
+/// Departure: the locked k2/Q stays fitted on the inner moon alone
+/// ([`locked_k2_over_q`]). With the host torquing both moons, Nimmo 2023
+/// (Table 1) find 130 to 350 GW, beyond the 54 GW bound of Miles et al.
+/// 2025.
 pub fn pair_heat(host_radius: Metre, host_k2_over_q: f64, inner: Orbiter, outer: Orbiter) -> Watt {
-    let pair = [inner, outer];
-    let torques = pair.map(|m| torque(host_radius, host_k2_over_q, &m));
-    let pumped: f64 = pair
-        .iter()
-        .zip(&torques)
-        .map(|(m, t)| m.mean_motion() * t)
-        .sum();
-    let momentum: f64 = pair.iter().map(Orbiter::angular_momentum).sum();
-    let mean_n = pair
-        .iter()
-        .map(|m| m.mean_motion() * m.angular_momentum())
-        .sum::<f64>()
+    let torque = torque(host_radius, host_k2_over_q, &inner);
+    let momentum = inner.angular_momentum() + outer.angular_momentum();
+    let mean_n = (inner.mean_motion() * inner.angular_momentum()
+        + outer.mean_motion() * outer.angular_momentum())
         / momentum;
-    Watt((pumped - mean_n * torques.iter().sum::<f64>()).max(0.0))
+    Watt(torque * (inner.mean_motion() - mean_n))
 }
 
 /// The `k2/Q` of a host under resonance locking: it dissipates so that
