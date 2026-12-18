@@ -158,9 +158,9 @@ fn a_hollow_behind_a_saddle_holds_its_own_lake() {
 #[test]
 fn a_full_hollow_spills_into_its_sibling_as_an_open_lake() {
     // Wet over B's bottom (E < P), inside its basin: B fills to its
-    // outlet and spills into A, which holds a closed lake (Barnes et al. 2021 § 3.2; Gauvain et al. 2026,
-    // Eq. 11: the open lake at its largest area, the closed one taking
-    // the rest).
+    // outlet and spills into A, which holds a closed lake (Barnes et
+    // al. 2021 § 3.2; Gauvain et al. 2026, Eq. 11: the open lake at its
+    // largest area, the closed one taking the rest).
     let (grid, a, b, ta, tb) = setup();
     let (height, sea) = twins(&ta, &tb);
     let drainage = Drainage::new(&grid, &height, &sea).unwrap();
@@ -246,8 +246,9 @@ fn triplet(grid: &Grid, ta: &[f64], tb: &[f64]) -> (Vec<f32>, Vec<u8>, usize) {
 #[test]
 fn a_full_hollow_spills_into_a_pair_not_yet_merged() {
     // Barnes et al. 2021 § 3.2: A, full, spills into its sibling's
-    // subtree, B and C, which have not merged; the water runs down to
-    // their pits and their lakes take it (Gauvain et al. 2026, Eq. 11).
+    // subtree, B and C, which have not merged; the water runs down one
+    // steepest path to a pit there, whose lake takes it (Gauvain et
+    // al. 2026, Eq. 11).
     let (grid, a, b, ta, tb) = setup();
     let (height, sea, c) = triplet(&grid, &ta, &tb);
     let drainage = Drainage::new(&grid, &height, &sea).unwrap();
@@ -294,4 +295,87 @@ fn a_full_hollow_spills_into_a_pair_not_yet_merged() {
         (0.0..2.0 * largest).contains(&left),
         "{left} against {largest}"
     );
+}
+
+/// A fork: A's hollow opens down a channel along the A–B line (its walls
+/// rise with the distance `off` from the line) onto a ridge on that line,
+/// between hollows Y and Z set symmetrically about it. The pass into Y
+/// and Z's parent is on the line, so the descent from it splits.
+fn fork(grid: &Grid, a: usize, b: usize, ta: &[f64]) -> (Vec<f32>, Vec<u8>) {
+    let (pa, pb) = (grid.point(a), grid.point(b));
+    let mut normal = [
+        pa[1] * pb[2] - pa[2] * pb[1],
+        pa[2] * pb[0] - pa[0] * pb[2],
+        pa[0] * pb[1] - pa[1] * pb[0],
+    ];
+    let norm = normal.iter().map(|x| x * x).sum::<f64>().sqrt();
+    normal.iter_mut().for_each(|x| *x /= norm);
+    let dot = |p: [f64; 3], q: [f64; 3]| (0..3).map(|i| p[i] * q[i]).sum::<f64>();
+    let angle = |p: [f64; 3], q: [f64; 3]| dot(p, q).clamp(-1.0, 1.0).acos();
+    let n = grid.cell_count();
+    let off: Vec<f64> = (0..n).map(|k| dot(grid.point(k), normal).asin()).collect();
+    let foot = |side: f64| {
+        (0..n)
+            .min_by(|&i, &j| {
+                let miss = |k: usize| (ta[k] - 1.3).abs() + (off[k] - side * 0.3).abs();
+                miss(i).total_cmp(&miss(j)).then(i.cmp(&j))
+            })
+            .unwrap()
+    };
+    let (y, z) = (grid.point(foot(1.0)), grid.point(foot(-1.0)));
+    let height = (0..n)
+        .map(|k| {
+            let p = grid.point(k);
+            let pit = angle(p, y).min(angle(p, z)) + 0.1;
+            if ta[k] > 2.5 {
+                -4.0
+            } else {
+                (ta[k] + 2.0 * off[k].abs()).min(pit).min(4.0 - ta[k]) as f32
+            }
+        })
+        .collect();
+    let sea = ta.iter().map(|&t| u8::from(t > 2.5)).collect();
+    (height, sea)
+}
+
+#[test]
+fn a_spill_runs_down_one_steepest_path_in_each_child() {
+    // Barnes et al. 2021 § 2.1: a spill goes to one leaf of the sibling
+    // (its geolink), where Freeman's partition from the same outlet
+    // reaches both of the pair's pits (Wiki study 88 § 7).
+    let (grid, a, b, ta, _) = setup();
+    let (height, sea) = fork(&grid, a, b, &ta);
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
+    let n = grid.cell_count();
+    let runoff = vec![0.0; n];
+    let rain = vec![0.0_f32; n];
+    // Definition: dry ground, so a small spill fills no hollow.
+    let pet = vec![1000.0_f32; n];
+    let cells = Cells {
+        runoff: &runoff,
+        precipitation_mm: &rain,
+        pet_mm: &pet,
+    };
+    let mut place = vec![u32::MAX; n];
+    let mut floor = Floor::new(&grid, &drainage, &height, &cells, 0, &mut place);
+    let top = floor.nodes.len() - 1;
+    let pair = floor.nodes[top]
+        .children
+        .iter()
+        .copied()
+        .find(|&x| !floor.nodes[x].children.is_empty())
+        .expect("B and C under one parent");
+    let in_pair = |f: &Floor, leaf: usize| f.child_of(top, leaf) == pair;
+    let outlet = floor.nodes[top].cells[0];
+    let mut poured = vec![0.0; drainage.floors()[0].len()];
+    poured[floor.place[outlet] as usize] = 1.0;
+    let freeman = floor.descend(poured);
+    let reached = freeman.keys().filter(|&&l| in_pair(&floor, l)).count();
+    let amount = grid.area(outlet);
+    floor.spill(top, &[pair], amount);
+    let fed: Vec<usize> = (0..floor.nodes.len())
+        .filter(|&x| floor.lakes[x].supply > 0.0 && in_pair(&floor, x))
+        .collect();
+    assert_eq!(fed.len(), 1, "one pit takes the spill: {fed:?}");
+    assert!(reached > 1, "Freeman would reach {reached} pits");
 }

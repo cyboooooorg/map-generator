@@ -496,7 +496,7 @@ impl<'a> Drainage<'a> {
     /// receives, into `out` (cleared first; empty when none is below):
     /// Freeman's partition of [`Drainage::shares`] on another surface, the
     /// heights of a depression's floor, down which its water runs to its
-    /// pits (Wiki study 88 § 5, #1313).
+    /// pits (Wiki study 88 § 7, #1313).
     pub(super) fn descent(&self, k: usize, surface: &[f32], out: &mut Vec<(usize, f64)>) {
         out.clear();
         let here = surface[k];

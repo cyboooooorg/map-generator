@@ -93,7 +93,7 @@ struct Floor<'a> {
 
 /// The lakes of depression `d` of `drainage`, whose floor cells have
 /// received `water` (the sums [`Drainage::accumulate`] passes its
-/// `holds`): the floor's sub-depressions (Wiki study 88 § 5) filled from
+/// `holds`): the floor's sub-depressions (Wiki study 88 §§ 5, 7) filled from
 /// the water that runs down to each one's pits by Freeman's partition on
 /// `height`.
 ///
@@ -102,9 +102,9 @@ struct Floor<'a> {
 /// covers them, as a whole floor's did before (study 80 § 8.4). One
 /// whose flood takes all its cells is full: it spills what is left over
 /// its own net evaporation into its siblings, from its outlet down one
-/// steepest path to a pit in each; once all of a parent's children are full, the parent's
-/// lake floods on from theirs with their pooled balance. The floor
-/// overflows when its top node is full. `place` holds one entry per cell
+/// steepest path to a pit in each; once all of a parent's children are
+/// full, the parent's lake floods on from theirs with their pooled
+/// balance. The floor overflows when its top node is full. `place` holds one entry per cell
 /// of the grid, `u32::MAX` off the floors already built.
 pub(super) fn fill(
     grid: &Grid,
@@ -333,8 +333,8 @@ impl<'a> Floor<'a> {
 
     /// Settles parent `x` once its children are settled: the full ones
     /// spill their surplus into the others, from `x`'s outlet down to
-    /// one pit in each, until all are full (then `x`'s lake forms from theirs
-    /// and floods on) or no surplus is left. A full `x` spills on into its
+    /// one pit in each, until all are full (then `x`'s lake forms from
+    /// theirs and floods on) or no surplus is left. A full `x` spills on into its
     /// own siblings, up to `limit`.
     fn resolve(&mut self, x: usize, limit: usize) {
         debug_assert!(!self.lakes[x].formed, "a formed lake takes water itself");

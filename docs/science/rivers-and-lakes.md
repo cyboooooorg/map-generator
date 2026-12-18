@@ -187,10 +187,11 @@ from their sources; the rest are definitions.
 
 ## In the app
 
-The rules #408, #1298 and #1302 implement, decided on 2026-12-12 and
-2026-12-13 (track T1, #603; world engines 21 to 23), in
-`world::relief::sea_mask`,
-`world::surface::Drainage` and `world::surface::layers`:
+The rules #408, #1298, #1302 and #1313 implement, decided on
+2026-12-12, 2026-12-13 and 2026-12-18 (track T1, #603; world engines
+21 to 23 and 27), in `world::relief::sea_mask`,
+`world::surface::Drainage`, the hierarchy of `world::surface` and
+`world::surface::layers`:
 
 - **sea**: the largest connected set, by area, of the cells at or
   under the waterline, through the grid's neighbours (eight, seven at
@@ -227,8 +228,8 @@ The rules #408, #1298 and #1302 implement, decided on 2026-12-12 and
   depression's floor has received all its water, the overflow of the
   depressions above included, when the pass leaves its last cell. Its
   sub-depressions (Barnes et al. 2020's hierarchy) are its cells taken
-  lowest first and joined with their neighbours: a cell with no lower
-  neighbour taken starts one, a cell that joins two or more is their
+  lowest first and joined with their neighbours: a cell none of whose
+  neighbours is taken yet starts one, a cell that joins two or more is their
   outlet and starts their parent, and hollows that meet at their own
   height are one flat. The water each floor cell received runs down to
   the hollows' pits by Freeman's partition on the floor's heights. Each
@@ -334,6 +335,11 @@ cell to the sea, each through at least two neighbours.
   time steps). Each lake rounds down by less than one cell, so a row of
   shallow hollows, such as a ring-shaped valley's floor on the grid,
   keeps ponds smaller than a cell that the map does not show.
+- A floor whose top is full passes on all the water it received, by its
+  shares, where a full hollow inside it passes only what is left over
+  its net evaporation: the open lake at the floor's outlet does not
+  evaporate from the water it passes (as in #1302). Gauvain et al.
+  (2026)'s steady state takes it off at every level (#1408).
 - The water runs down to the pits by Freeman's partition, the map's
   routing, where Barnes et al. (2021) and Gauvain et al. (2026) follow
   the single steepest descent: a cell on a divide between two hollows
@@ -341,8 +347,9 @@ cell to the sea, each through at least two neighbours.
   steepest descent past its outlet: spread by Freeman's partition, it
   reached hundreds of pits at once, each filling and spilling again,
   up to 6.8 million spills on one floor of the oracle's super-earths
-  (10 s a floor, at every step of the erosion); the lakes of the
-  earth-like reference world at 60 and 15 km did not change (#1313).
+  (8 to 11 s a floor, two such floors at every step of the erosion);
+  the lakes of the earth-like reference world at 60 and 15 km did not
+  change (#1313).
   A cell can join three hollows or more;
   their parent then has as many children, a tree Barnes et al. (2021,
   § 2.1) suggest, where theirs are binary. A cell of a parent with no
@@ -364,8 +371,9 @@ cell to the sea, each through at least two neighbours.
   ([how rivers wear the land down](erosion.md#in-the-app), #635), but
   over 2.5 million years only: the pass fills or breaches some pits, and
   an `earth-like` keeps lakes on about 7.5 % of its land at 15 km (9.4 %
-  before the pass). HydroLAKES' 1.8 % of the land is a yardstick for
-  the oracle's report, not a target.
+  before the pass; the census's medians at world engine 24). HydroLAKES'
+  1.8 % of the land is a yardstick for the oracle's report, not a
+  target.
 
 ## Sources
 
