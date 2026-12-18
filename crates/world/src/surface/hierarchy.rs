@@ -101,8 +101,8 @@ struct Floor<'a> {
 /// first, while the steady lake of the water left for it (`lake_area`)
 /// covers them, as a whole floor's did before (study 80 § 8.4). One
 /// whose flood takes all its cells is full: it spills what is left over
-/// its own net evaporation into its siblings, from its outlet down to
-/// their pits; once all of a parent's children are full, the parent's
+/// its own net evaporation into its siblings, from its outlet down one
+/// steepest path to a pit in each; once all of a parent's children are full, the parent's
 /// lake floods on from theirs with their pooled balance. The floor
 /// overflows when its top node is full. `place` holds one entry per cell
 /// of the grid, `u32::MAX` off the floors already built.
@@ -333,7 +333,7 @@ impl<'a> Floor<'a> {
 
     /// Settles parent `x` once its children are settled: the full ones
     /// spill their surplus into the others, from `x`'s outlet down to
-    /// their pits, until all are full (then `x`'s lake forms from theirs
+    /// one pit in each, until all are full (then `x`'s lake forms from theirs
     /// and floods on) or no surplus is left. A full `x` spills on into its
     /// own siblings, up to `limit`.
     fn resolve(&mut self, x: usize, limit: usize) {

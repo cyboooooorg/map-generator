@@ -244,8 +244,10 @@ The rules #408, #1298 and #1302 implement, decided on 2026-12-12 and
   the rain on the lake enters its balance once, as rain, as in Huybers,
   Rupper & Roe (2015), whose inflow comes from the basin outside the
   lake. A sub-depression whose flood covers its cells is full: what is
-  left over its net evaporation spills from its outlet down to its
-  siblings' pits, and once all the children of a parent are full, the
+  left over its net evaporation spills from its outlet, shared among
+  its unfull siblings by the outlet's partition, and runs down each
+  one's steepest descent to a single pit (Barnes et al. 2021's
+  geolink), and once all the children of a parent are full, the
   parent floods on from their lakes with their pooled balance (Gauvain
   et al. 2026; #1313, world engine 27; Wiki study 88). A floor whose top
   is full overflows and passes its water on by its shares; the others
@@ -335,7 +337,13 @@ cell to the sea, each through at least two neighbours.
 - The water runs down to the pits by Freeman's partition, the map's
   routing, where Barnes et al. (2021) and Gauvain et al. (2026) follow
   the single steepest descent: a cell on a divide between two hollows
-  shares its water between them. A cell can join three hollows or more;
+  shares its water between them. A full hollow's spill follows their
+  steepest descent past its outlet: spread by Freeman's partition, it
+  reached hundreds of pits at once, each filling and spilling again,
+  up to 6.8 million spills on one floor of the oracle's super-earths
+  (10 s a floor, at every step of the erosion); the lakes of the
+  earth-like reference world at 60 and 15 km did not change (#1313).
+  A cell can join three hollows or more;
   their parent then has as many children, a tree Barnes et al. (2021,
   § 2.1) suggest, where theirs are binary. A cell of a parent with no
   neighbour below it (a bench exactly at its outlet's height) sends its
