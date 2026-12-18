@@ -71,6 +71,13 @@
 //!   One that cannot last (a host not a giant, or not an ice giant for a
 //!   captured one; past the reach, inside the Roche limit or above the
 //!   tidal bound) fails with `system.asked-moon-lost`.
+//! - **Resonance heat** (#1371). The inner moon of each drawn 2:1 pair,
+//!   and an asked moon whose archetype names its outer partner (its mass
+//!   ratio drawn last on its stream; the partner at the commensurate
+//!   axis, not placed), carries the pair's equilibrium heat in
+//!   `Trial::resonance` ([`crate::resonance`]), under the giant's
+//!   `k2/Q` set on its innermost regular moon, recorded only round a
+//!   giant with such a pair.
 //!
 //! A rocky planet keeps the impact moon its chain left it
 //! ([`crate::impact`]); one with a surface (no envelope kept) may have
@@ -97,7 +104,7 @@ use science::orbit;
 use science::tides;
 use science::units::{
     AstronomicalUnit, Day, Degree, EarthMass, Fraction, Gyr, Kelvin, Kilogram,
-    KilogramPerCubicMetre, Metre, Radian, Second, SolarMass, Year,
+    KilogramPerCubicMetre, Metre, Radian, Second, SolarMass, Watt, Year,
 };
 use timeline::{
     BodyPath, Code, ContractError, Designation, NodeId, NodeValue, NodeValueOf, Orbit, PlanetClass,
@@ -110,6 +117,7 @@ use crate::draw::placed_spin;
 use crate::impact::ImpactMoon;
 use crate::planet::chained_in;
 use crate::random::uniform;
+use crate::resonance;
 use crate::{Classified, Drawn, KeptChain, Placement, SystemError, Trial};
 
 /// Cause codes of the moons' nodes.
@@ -182,6 +190,13 @@ mod codes {
     pub(crate) const TRITON_NODE: &str = "system.moons.triton-node";
     /// The captured moon is icy whatever the disc: its ice line is 0 au.
     pub(crate) const TRITON_ICE_LINE: &str = "system.moons.triton-ice-line";
+    /// The mass of an asked moon's outer 2:1 partner over its giant's, as
+    /// asked (#1371).
+    pub(crate) const PARTNER_RATIO: &str = "system.moons.partner-ratio";
+    /// The mass of an asked moon's outer 2:1 partner, which is not placed.
+    pub(crate) const PARTNER_MASS: &str = "system.moons.partner-mass";
+    /// The axis of an asked moon's outer 2:1 partner.
+    pub(crate) const PARTNER_AXIS: &str = "system.moons.partner-axis";
     /// The share of the disc the regular moons keep after a capture.
     pub(crate) const REMNANT_SHARE: &str = "system.moons.remnant-share";
     /// A corotating planet's moon number, its impact moon's rank among its
@@ -756,28 +771,34 @@ pub(crate) struct AskedMoon {
     pub e: f64,
     /// The uniform of its perihelion longitude.
     pub longitude: f64,
+    /// The mass of its outer 2:1 partner over the giant's (#1371), when
+    /// its archetype has one.
+    pub partner: Option<f64>,
 }
 
 /// The asked moon `id` of `placement` round a giant, on the giant's `moons/asked/<id>` stream (from `seed`, the giant's): its mass,
 /// axis, eccentricity and longitude, uniform in their ranges in that
-/// order. A zero-width range is its value; its uniform is drawn all the
-/// same, so the order never moves.
+/// order, then its partner's mass ratio when it has one (#1371). A
+/// zero-width range is its value; its uniform is drawn all the same, so
+/// the order never moves.
 pub(crate) fn asked_moon(id: &ArchetypeId, placement: &MoonPlacement, seed: Seed) -> AskedMoon {
     let label = format!("moons/asked/{}", id.0.as_str());
     let mut rng = ChaCha8Rng::seed_from_u64(seed.derive(&label).get());
-    let mut within = |(lo, hi): (f64, f64)| {
-        let u = uniform(&mut rng);
+    let within = |rng: &mut ChaCha8Rng, (lo, hi): (f64, f64)| {
+        let u = uniform(rng);
         if lo == hi { lo } else { between((lo, hi), u) }
     };
-    let mass = EarthMass(within((placement.mass.0.0, placement.mass.1.0)));
-    let radii = within(placement.axis_radii);
-    let e = within(placement.eccentricity);
+    let mass = EarthMass(within(&mut rng, (placement.mass.0.0, placement.mass.1.0)));
+    let radii = within(&mut rng, placement.axis_radii);
+    let e = within(&mut rng, placement.eccentricity);
+    let longitude = uniform(&mut rng);
     AskedMoon {
         id: id.clone(),
         mass,
         radii,
         e,
-        longitude: uniform(&mut rng),
+        longitude,
+        partner: placement.partner.map(|range| within(&mut rng, range)),
     }
 }
 
@@ -1585,7 +1606,7 @@ pub(crate) fn of_rocky(
             number,
             planet,
             (traced.mass, orbit, host_mass, planet.trial.ice_line),
-            (None, None),
+            (None, None, None),
             trace,
         )?;
         moons.push(placement);
@@ -1690,8 +1711,9 @@ impl Nodes {
 
 /// Moon `number` of the planet at `rank`, of `mass` on `orbit` round
 /// `host_mass`, its composition by `ice_line` and its asked `archetype`'s
-/// (#1095), and its Laplace-chain flag: its trial (seeded with
-/// `system_seed.derive(moon.seed_key())`), its planet chain and its spin.
+/// (#1095), its Laplace-chain flag and its 2:1 pair's heat (#1371): its
+/// trial (seeded with `system_seed.derive(moon.seed_key())`), its planet
+/// chain and its spin.
 ///
 /// # Errors
 ///
@@ -1707,7 +1729,11 @@ fn placed_moon(
         Traced<SolarMass>,
         Traced<AstronomicalUnit>,
     ),
-    (archetype, laplace): (Option<ArchetypeId>, Option<Traced<bool>>),
+    (archetype, laplace, resonance): (
+        Option<ArchetypeId>,
+        Option<Traced<bool>>,
+        Option<Traced<Watt>>,
+    ),
     trace: &mut Trace,
 ) -> Result<(Placement, Traced<KilogramPerCubicMetre>), SystemError> {
     let designation = Designation::moon(system, rank, number)?;
@@ -1725,7 +1751,7 @@ fn placed_moon(
         host_mass,
         heliocentric: Some(planet.trial.orbit.clone()),
         laplace,
-        resonance: None,
+        resonance,
     };
     let Classified { outcome, chain } = chained_in(&trial, trace)?;
     let spin = placed_spin(
@@ -1850,6 +1876,33 @@ fn drawn_axis(
     })
 }
 
+/// The outer 2:1 partner of an asked moon at `a` (#1371), of `ratio` (in
+/// `range`) times its giant's mass `(value, node)`: its mass and axis,
+/// the partner itself not placed.
+fn asked_partner(
+    ratio: f64,
+    range: (f64, f64),
+    (giant, host_mass): (EarthMass, &Traced<SolarMass>),
+    a: &Traced<AstronomicalUnit>,
+    trace: &mut Trace,
+) -> Result<(Traced<EarthMass>, Traced<AstronomicalUnit>), SystemError> {
+    let share = fraction(ratio, codes::PARTNER_RATIO)?;
+    let share = trace.leaf(
+        Code::of(codes::PARTNER_RATIO),
+        share,
+        range_provenance(range),
+    )?;
+    let mass = trace.record(
+        Code::of(codes::PARTNER_MASS),
+        EarthMass(ratio * giant.0),
+        &[share.node(), host_mass.node()],
+    )?;
+    // Definition: Kepler's third law at the pair's period ratio, a ∝ P^(2/3).
+    let axis = AstronomicalUnit(RESONANT_RATIO.powf(2.0 / 3.0) * a.value().0);
+    let axis = trace.record(Code::of(codes::PARTNER_AXIS), axis, &[a.node()])?;
+    Ok((mass, axis))
+}
+
 /// The leaves of an asked moon (#1095): its mass, axis and eccentricity,
 /// each an input when its range is a value, else drawn.
 fn asked_leaves(
@@ -1894,14 +1947,36 @@ fn of_giant(
     trace: &mut Trace,
 ) -> Result<Vec<Placement>, SystemError> {
     let stream = |label: &str| ChaCha8Rng::seed_from_u64(planet.seed.derive(label).get());
-    let mass = *state.bulk.mass.value();
-    let disc = Disc::draw(gas, mass, &mut stream("moons/disc"));
+    let disc = Disc::draw(gas, *state.bulk.mass.value(), &mut stream("moons/disc"));
     let draws = OrbitDraws::draw(disc.count(), &mut stream("moons/orbits"));
+    of_giant_with(
+        (drawn.designation.system, drawn.seed, drawn.age),
+        rank,
+        planet,
+        state,
+        (&disc, &draws),
+        asked,
+        trace,
+    )
+}
+
+/// [`of_giant`] with its `disc` and orbit `draws` drawn, in the system
+/// `system` of `system_seed` and `age`.
+fn of_giant_with(
+    (system, system_seed, age): (SystemNumber, Seed, Traced<Gyr>),
+    rank: u32,
+    planet: &Placement,
+    state: &PlanetState,
+    (disc, draws): (&Disc, &OrbitDraws),
+    asked: &[ArchetypeId],
+    trace: &mut Trace,
+) -> Result<Vec<Placement>, SystemError> {
+    let stream = |label: &str| ChaCha8Rng::seed_from_u64(planet.seed.derive(label).get());
+    let mass = *state.bulk.mass.value();
     let radius = AstronomicalUnit::from(Metre::from(*state.bulk.radius.value()));
     let star_orbit = &planet.trial.orbit;
     let star = *planet.trial.host_mass.value();
     let axis = star_orbit.semi_major_axis;
-    let age = drawn.age;
     let hill = hill(&planet.trial, mass);
     let bound = max_moon_mass(star, mass, radius, *axis.value(), *age.value());
     let lost = |moon: &AskedMoon| SystemError::AskedMoonLost {
@@ -1984,7 +2059,7 @@ fn of_giant(
     {
         return Err(lost(moon));
     }
-    let placed = layout.place(&disc, &draws);
+    let placed = layout.place(disc, draws);
     let WithAsked {
         moons: slots,
         replaced,
@@ -1994,7 +2069,7 @@ fn of_giant(
         return Ok(Vec::new());
     }
     // Recorded even when it removes every moon: the trace tells why.
-    let giant = Giant::record(&disc, planet, state, radius, trace)?;
+    let giant = Giant::record(disc, planet, state, radius, trace)?;
     let bound = trace.record(
         Code::of(codes::MAX_MASS),
         bound,
@@ -2053,25 +2128,37 @@ fn of_giant(
     // The inner neighbour's source, axis, eccentricity and mass, which
     // place the next drawn moon, kept or not.
     let mut inner: Option<(Source, MoonNodes)> = None;
-    let members = laplace_members(&slot_links(&slots));
+    let links = slot_links(&slots);
+    let members = laplace_members(&links);
+    // #1371: the innermost moon's mass and axis, which set the giant's
+    // k2/Q, recorded when a pair first needs it; the outer member of a
+    // drawn pair, recorded at its inner's slot and reused at its own.
+    let (mut innermost, mut k2_over_q, mut outer) = (None, None, None);
     for (slot, &(moon, source)) in slots.iter().enumerate() {
         let (moon_mass, a, e, longitude, archetype) = match source {
             Source::Drawn(k) => {
-                let moon_mass = drawn_mass(&moon, trace)?;
+                let pending: Option<(Traced<EarthMass>, Traced<AstronomicalUnit>)> = outer.take();
+                let moon_mass = match pending {
+                    Some((moon_mass, _)) => moon_mass,
+                    None => drawn_mass(&moon, trace)?,
+                };
                 let e = fraction(moon.e, codes::ECCENTRICITY)?;
                 let e = trace.leaf(Code::of(codes::ECCENTRICITY), e, Provenance::Drawn)?;
                 // Its layout neighbour, when still just inside it, places
                 // it; otherwise its own draw and the giant's radius do.
                 let neighbour = inner.filter(|(s, _)| k > 0 && *s == Source::Drawn(k - 1));
-                let a = drawn_axis(
-                    &moon,
-                    k,
-                    neighbour.map(|(_, nodes)| nodes),
-                    moon_mass,
-                    &draws,
-                    (giant.host_mass.node(), state.bulk.radius.node()),
-                    trace,
-                )?;
+                let a = match pending {
+                    Some((_, a)) => a,
+                    None => drawn_axis(
+                        &moon,
+                        k,
+                        neighbour.map(|(_, nodes)| nodes),
+                        moon_mass,
+                        draws,
+                        (giant.host_mass.node(), state.bulk.radius.node()),
+                        trace,
+                    )?,
+                };
                 (moon_mass, a, e, draws.longitude[k], None)
             }
             Source::Asked(j) => {
@@ -2086,6 +2173,38 @@ fn of_giant(
             }
         };
         inner = Some((source, (moon_mass, a, e)));
+        if slot == 0 {
+            innermost = Some((moon_mass, a));
+        }
+        // The outer member of its 2:1 pair (#1371): the next drawn moon,
+        // which this one places, or an asked moon's partner, not placed.
+        // shortcut: recorded before the Roche and tidal losses, so a pair
+        // member lost later still heats its partner (as `laplace`).
+        let partner = match source {
+            Source::Drawn(k) if links.get(slot + 1) == Some(&true) => {
+                let next = &slots[slot + 1].0;
+                let next_mass = drawn_mass(next, trace)?;
+                let next_a = drawn_axis(
+                    next,
+                    k + 1,
+                    Some((moon_mass, a, e)),
+                    next_mass,
+                    draws,
+                    (giant.host_mass.node(), state.bulk.radius.node()),
+                    trace,
+                )?;
+                outer = Some((next_mass, next_a));
+                outer
+            }
+            Source::Drawn(_) => None,
+            Source::Asked(j) => disc_asked[j]
+                .partner
+                .zip(disc_ranges[j].partner)
+                .map(|(ratio, range)| {
+                    asked_partner(ratio, range, (mass, &giant.host_mass), &a, trace)
+                })
+                .transpose()?,
+        };
         // Never an asked moon: `lasts` checked it against the same bound.
         if moon.mass.0 > bound.value().0 {
             trace.record(
@@ -2126,14 +2245,37 @@ fn of_giant(
         let laplace = in_chain
             .then(|| trace.leaf(Code::of(codes::LAPLACE), true, provenance))
             .transpose()?;
+        let resonance = match (partner, innermost) {
+            (Some((outer_mass, outer_a)), Some((first_mass, first_a))) => {
+                let host = match k2_over_q {
+                    Some(host) => host,
+                    None => *k2_over_q.insert(resonance::host_k2_over_q(
+                        &giant.host_mass,
+                        &state.bulk.radius,
+                        (&first_mass, &first_a),
+                        &age,
+                        trace,
+                    )?),
+                };
+                Some(resonance::pair_heat(
+                    &giant.host_mass,
+                    &state.bulk.radius,
+                    &host,
+                    (&moon_mass, &a),
+                    (&outer_mass, &outer_a),
+                    trace,
+                )?)
+            }
+            _ => None,
+        };
         let number = moons.len() as u32 + 1;
         let (placement, density) = placed_moon(
-            (drawn.designation.system, drawn.seed),
+            (system, system_seed),
             rank,
             number,
             planet,
             (moon_mass, orbit, giant.host_mass, giant.ice_line),
-            (archetype, laplace),
+            (archetype, laplace, resonance),
             trace,
         )?;
         // Numbers stay contiguous: a moon inside the Roche limit takes none.
@@ -2183,12 +2325,16 @@ fn of_giant(
         )?;
         let number = moons.len() as u32 + 1;
         let (placement, density) = placed_moon(
-            (drawn.designation.system, drawn.seed),
+            (system, system_seed),
             rank,
             number,
             planet,
             (nodes.mass, orbit, giant.host_mass, ice_line),
-            (captured.as_ref().map(|(moon, _)| moon.id.clone()), None),
+            (
+                captured.as_ref().map(|(moon, _)| moon.id.clone()),
+                None,
+                None,
+            ),
             trace,
         )?;
         let asked_id = captured.as_ref().map(|(moon, _)| &moon.id);

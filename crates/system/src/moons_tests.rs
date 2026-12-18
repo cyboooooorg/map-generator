@@ -656,6 +656,7 @@ fn asked_at(radii: f64) -> AskedMoon {
         radii,
         e: 0.0,
         longitude: 0.0,
+        partner: None,
     }
 }
 
@@ -1003,4 +1004,127 @@ fn a_replaced_neighbour_breaks_the_link() {
         (resonant, Source::Drawn(2)),
     ];
     assert_eq!(slot_links(&slots), [false, true, true]);
+}
+
+#[test]
+fn an_asked_enceladus_brings_its_dione_mass() {
+    let id = ArchetypeId(Code::of("enceladus-like"));
+    let placement = crate::archetype::moon(&id).unwrap();
+    for seed in 0..50 {
+        let moon = asked_moon(&id, placement, Seed::new(seed));
+        let ratio = moon.partner.expect("an Enceladus has its Dione");
+        assert!((1.85e-6..=2.0e-6).contains(&ratio), "{ratio}");
+        // Drawn after the four uniforms of before #1371, which keep their
+        // values: mass, axis, eccentricity, longitude.
+        let mut r = rng(Seed::new(seed).derive("moons/asked/enceladus-like").get());
+        let u: Vec<f64> = (0..4).map(|_| uniform(&mut r)).collect();
+        assert_eq!(moon.mass.0, between((1.6e-5, 2.0e-5), u[0]));
+        assert_eq!(moon.radii, between(placement.axis_radii, u[1]));
+        assert_eq!(moon.e, between(placement.eccentricity, u[2]));
+        assert_eq!(moon.longitude, u[3]);
+    }
+    // A moon with no partner draws none.
+    let titan = ArchetypeId(Code::of("titan-like"));
+    let ranges = crate::archetype::moon(&titan).unwrap();
+    assert_eq!(asked_moon(&titan, ranges, Seed::new(3)).partner, None);
+}
+
+/// Definition: a Jupiter (318 M⊕ at 5.2 au) with two drawn moons, the
+/// pair between them in 2:1 when `resonant`, and the moons `asked`: its
+/// regular moons and the trace that holds them.
+fn jupiter_moons(resonant: bool, asked: &[ArchetypeId]) -> (Vec<Placement>, Trace) {
+    let mut trace = Trace::new();
+    let trial = crate::families::tests::placed(&mut trace, 318.0, 5.2, 0.0, false).trial;
+    let outcome = crate::planet::class_of(&trial, &trace).unwrap();
+    let spin = crate::draw::placed_spin(
+        outcome.class,
+        &trial,
+        outcome.radius,
+        None,
+        None,
+        &mut trace,
+    )
+    .unwrap();
+    let system = SystemNumber::new(10_000).unwrap();
+    let planet = Placement {
+        designation: Designation::planet(system, 0).unwrap(),
+        seed: trial.seed.derive("body"),
+        spin,
+        trial,
+        chain: None,
+    };
+    let state = crate::planet::model(&planet, &mut trace).unwrap();
+    let disc = Disc {
+        kind: DiscType::Cavity,
+        ratio: 2e-4,
+        dominant: None,
+        weights: vec![1.0; 2],
+        resonant: vec![resonant],
+    };
+    let draws = OrbitDraws {
+        first: 0.5,
+        eccentricity: vec![0.5; 2],
+        longitude: vec![0.25; 2],
+        spacing: vec![0.5],
+    };
+    let moons = of_giant_with(
+        (system, Seed::new(1), planet.trial.age),
+        0,
+        &planet,
+        &state,
+        (&disc, &draws),
+        asked,
+        &mut trace,
+    )
+    .unwrap();
+    (moons, trace)
+}
+
+/// The nodes of `trace` under `code`.
+fn count_of(trace: &Trace, code: &str) -> usize {
+    (0..trace.len())
+        .map(|i| serde_json::from_value::<NodeId>(i.into()).unwrap())
+        .filter(|&id| trace.node(id).unwrap().code.as_str() == code)
+        .count()
+}
+
+#[test]
+fn a_drawn_pairs_inner_moon_carries_its_resonance_heat() {
+    let (moons, trace) = jupiter_moons(true, &[]);
+    assert_eq!(moons.len(), 2);
+    assert!(moons[0].trial.resonance.is_some());
+    assert!(moons[1].trial.resonance.is_none());
+    assert_eq!(count_of(&trace, "system.moons.host-k2-over-q"), 1);
+}
+
+/// Review Focus 1: a giant with no pair records no new node.
+#[test]
+fn moons_with_no_pair_record_no_resonance() {
+    let (moons, trace) = jupiter_moons(false, &[]);
+    assert_eq!(moons.len(), 2);
+    assert!(moons.iter().all(|moon| moon.trial.resonance.is_none()));
+    assert_eq!(count_of(&trace, "system.moons.host-k2-over-q"), 0);
+    assert_eq!(count_of(&trace, "system.moons.resonance-heat"), 0);
+}
+
+/// An asked Europa brings its Ganymede: its trial carries the pair's heat;
+/// the partner is not placed.
+#[test]
+fn an_asked_europa_is_heated_with_its_partner() {
+    let europa = ArchetypeId(Code::of("europa-like"));
+    let (moons, trace) = jupiter_moons(false, std::slice::from_ref(&europa));
+    let asked = moons
+        .iter()
+        .find(|moon| moon.trial.archetype.as_ref() == Some(&europa))
+        .unwrap();
+    assert!(asked.trial.resonance.is_some());
+    assert_eq!(count_of(&trace, "system.moons.partner-mass"), 1);
+    assert_eq!(count_of(&trace, "system.moons.host-k2-over-q"), 1);
+    assert_eq!(
+        moons
+            .iter()
+            .filter(|moon| moon.trial.resonance.is_some())
+            .count(),
+        1
+    );
 }

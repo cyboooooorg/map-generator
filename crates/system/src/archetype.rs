@@ -45,8 +45,9 @@
 //! ([`with_moon_hosts`]), and [`moons_for`] lists the moons of a copy of
 //! a host. Not ported: `age_gyr` (the host carries the age), Titan's
 //! `ch4` and `n2` factors (the rewrite derives its air, D4) and
-//! the partners of `[moon.resonance]` (the resonances come from the drawn
-//! chain, D2): only its `laplace` flag is ported.
+//! the partners of `[moon.resonance]` beyond their mass ratio: the
+//! `laplace` flag and the outer 2:1 partner's mass (#1371) are ported,
+//! the partner itself is not placed (the drawn chain's resonances, D2).
 //!
 //! The backward search (`planet::chain`) moves only the planet's own
 //! volatile factors and records each target's outcome, reached or not,
@@ -443,6 +444,10 @@ pub(crate) struct MoonPlacement {
     /// resonant partners inside and around it (legacy-final
     /// `[moon.resonance]`).
     pub laplace: bool,
+    /// The outer partner of its 2:1 pair, its mass over the host's
+    /// `(lo, hi)` (legacy-final `[moon.resonance]`, #1371): it heats the
+    /// moon; the partner itself is not placed.
+    pub partner: Option<(f64, f64)>,
 }
 
 const fn moon_at(
@@ -451,7 +456,7 @@ const fn moon_at(
     m: (f64, f64),
     axis_radii: (f64, f64),
     eccentricity: (f64, f64),
-    laplace: bool,
+    (laplace, partner): (bool, Option<(f64, f64)>),
 ) -> MoonPlacement {
     MoonPlacement {
         host,
@@ -460,6 +465,7 @@ const fn moon_at(
         axis_radii,
         eccentricity,
         laplace,
+        partner,
     }
 }
 
@@ -473,7 +479,9 @@ static MOONS: [(&str, MoonPlacement); 7] = [
         // parameters), +-7 %. Axis: 421 800 km over Jupiter's equatorial
         // radius 71 492 km, 5.9 radii (JPL mean orbital elements; NASA
         // Jupiter fact sheet). Eccentricity: 0.0041, forced by the
-        // Laplace resonance (JPL mean orbital elements).
+        // Laplace resonance (JPL mean orbital elements). Partner: Europa,
+        // 4.80e22 / 1.8982e27 kg = 2.53e-5 of Jupiter's mass
+        // (legacy io-like.toml; same sources, NASA Jupiter fact sheet).
         "io-like",
         moon_at(
             "jupiter-like",
@@ -481,14 +489,16 @@ static MOONS: [(&str, MoonPlacement); 7] = [
             (0.014, 0.016),
             (5.8, 6.0),
             (0.004, 0.005),
-            false,
+            (false, Some((2.4e-5, 2.6e-5))),
         ),
     ),
     (
         // Source: legacy-final archetypes/europa-like.toml. Mass:
         // 4.7998e22 kg = 0.0080 Earth masses (same sources), +-10 %.
         // Axis: 671 100 km over 71 492 km, 9.4 radii. Eccentricity:
-        // 0.009, forced by the Laplace resonance.
+        // 0.009, forced by the Laplace resonance. Partner: Ganymede,
+        // 1.4819e23 / 1.8982e27 kg = 7.80e-5 of Jupiter's mass
+        // (legacy europa-like.toml; same sources).
         "europa-like",
         moon_at(
             "jupiter-like",
@@ -496,7 +506,7 @@ static MOONS: [(&str, MoonPlacement); 7] = [
             (0.007, 0.009),
             (9.0, 10.0),
             (0.008, 0.01),
-            true,
+            (true, Some((7.5e-5, 8.1e-5))),
         ),
     ),
     (
@@ -511,7 +521,7 @@ static MOONS: [(&str, MoonPlacement); 7] = [
             (0.022, 0.027),
             (14.0, 16.0),
             (0.001, 0.002),
-            true,
+            (true, None),
         ),
     ),
     (
@@ -526,7 +536,7 @@ static MOONS: [(&str, MoonPlacement); 7] = [
             (0.016, 0.020),
             (25.0, 28.0),
             (0.005, 0.01),
-            false,
+            (false, None),
         ),
     ),
     (
@@ -545,7 +555,7 @@ static MOONS: [(&str, MoonPlacement); 7] = [
             (0.0225, 0.0225),
             (18.0, 22.0),
             (0.02, 0.03),
-            false,
+            (false, None),
         ),
     ),
     (
@@ -564,7 +574,7 @@ static MOONS: [(&str, MoonPlacement); 7] = [
             (0.003, 0.004),
             (13.0, 15.0),
             (0.0, 0.0001),
-            false,
+            (false, None),
         ),
     ),
     (
@@ -573,6 +583,9 @@ static MOONS: [(&str, MoonPlacement); 7] = [
         // fact sheet; JPL Solar System Dynamics), +-11 %. Axis: 238 020
         // km over 60 268 km, 3.95 radii. Eccentricity: 0.0047, forced by
         // its 2:1 resonance with Dione (JPL mean orbital elements).
+        // Partner: Dione, 1.095e21 / 5.683e26 kg = 1.93e-6 of Saturn's
+        // mass (legacy-final enceladus-like.toml; JPL satellite
+        // physical parameters; NASA Saturn fact sheet).
         "enceladus-like",
         moon_at(
             "saturn-like",
@@ -580,7 +593,7 @@ static MOONS: [(&str, MoonPlacement); 7] = [
             (1.6e-5, 2.0e-5),
             (3.9, 4.0),
             (0.004, 0.005),
-            false,
+            (false, Some((1.85e-6, 2.0e-6))),
         ),
     ),
 ];
@@ -1411,6 +1424,17 @@ mod tests {
     fn only_europa_and_ganymede_archetypes_are_laplace() {
         for (id, moon) in &super::MOONS {
             assert_eq!(moon.laplace, matches!(*id, "europa-like" | "ganymede-like"));
+        }
+    }
+
+    #[test]
+    fn only_enceladus_io_and_europa_archetypes_have_a_partner() {
+        for (id, moon) in &super::MOONS {
+            assert_eq!(
+                moon.partner.is_some(),
+                matches!(*id, "enceladus-like" | "io-like" | "europa-like"),
+                "{id}"
+            );
         }
     }
 }
