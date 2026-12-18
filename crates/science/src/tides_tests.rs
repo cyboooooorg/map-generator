@@ -454,10 +454,11 @@ fn age() -> Second {
 
 #[test]
 fn enceladus_and_dione_heat_as_observed() {
-    // Saturn's k2/Q measured by Lainey et al. 2012; Howett et al. 2011:
-    // 15.8 +/- 3.1 GW.
+    // Source: the band is Park et al. 2024's 18 GW low end, as quoted by
+    // Miles et al. 2025 (Sci. Adv., PMC12594170), to Miles et al. 2025's
+    // 54 GW bound on the total loss.
     let heat = pair_heat(SATURN.1, SATURN_K2_OVER_Q, enceladus(), dione());
-    assert!((10e9..20e9).contains(&heat.0), "{heat:?}");
+    assert!((18e9..54e9).contains(&heat.0), "{heat:?}");
 }
 
 #[test]
@@ -472,36 +473,28 @@ fn locking_gives_saturn_and_jupiter_their_measured_dissipation() {
 }
 
 #[test]
-fn equal_migration_gives_no_heat() {
-    // da/a = 2T/L with T ~ m^2/a^6 and L ~ m a^(1/2): equal for two moons
-    // when m ~ a^6.5.
-    let inner = Orbiter {
-        mass: Kilogram(1e20),
-        ..enceladus()
-    };
-    let a2 = inner.semi_major_axis.0 * 2f64.powf(2.0 / 3.0);
-    let outer = Orbiter {
-        mass: Kilogram(1e20 * (a2 / inner.semi_major_axis.0).powf(6.5)),
-        semi_major_axis: Metre(a2),
-        period: Second(2.0 * inner.period.0),
-    };
-    let k2q = SATURN_K2_OVER_Q;
-    let heat = pair_heat(SATURN.1, k2q, inner, outer);
-    let pumped: f64 = [inner, outer]
-        .iter()
-        .map(|o| TAU / o.period.0 * torque(SATURN.1, k2q, o))
-        .sum();
-    assert!(heat.0 < 1e-6 * pumped, "{heat:?} against {pumped}");
+fn the_outer_moon_feels_no_host_torque() {
+    let (inner, outer) = (enceladus(), dione());
+    let n = [inner, outer].map(|o| o.mean_motion());
+    let l = [inner, outer].map(|o| o.angular_momentum());
+    let n_bar = (n[0] * l[0] + n[1] * l[1]) / (l[0] + l[1]);
+    let expected = torque(SATURN.1, SATURN_K2_OVER_Q, &inner) * (n[0] - n_bar);
+    let heat = pair_heat(SATURN.1, SATURN_K2_OVER_Q, inner, outer);
+    assert!(
+        (heat.0 - expected).abs() < 1e-9 * expected,
+        "{heat:?} against {expected}"
+    );
 }
 
 #[test]
-fn a_heavier_outer_moon_pumps_nothing() {
+fn a_heavier_outer_moon_takes_more_heat() {
     let heavy = Orbiter {
         mass: Kilogram(1e23),
         ..dione()
     };
-    assert_eq!(
-        pair_heat(SATURN.1, SATURN_K2_OVER_Q, enceladus(), heavy),
-        Watt(0.0)
-    );
+    let heat = pair_heat(SATURN.1, SATURN_K2_OVER_Q, enceladus(), heavy).0;
+    let real = pair_heat(SATURN.1, SATURN_K2_OVER_Q, enceladus(), dione()).0;
+    let n0 = enceladus().mean_motion();
+    let free = torque(SATURN.1, SATURN_K2_OVER_Q, &enceladus()) * (n0 - heavy.mean_motion());
+    assert!(heat > real && heat < free, "{real} < {heat} < {free}");
 }

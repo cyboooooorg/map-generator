@@ -92,7 +92,8 @@ pub(crate) fn host_k2_over_q(
 }
 
 /// The equilibrium heat of the pair `inner`, `outer` under the giant's
-/// `k2_over_q` ([`science::tides::pair_heat`]).
+/// `k2_over_q` ([`science::tides::pair_heat`]): the host's torque on the
+/// inner moon only, none on the outer one.
 ///
 /// # Errors
 ///
