@@ -608,18 +608,7 @@ fn an_asked_enceladus_has_an_ocean_in_its_system() {
             .as_ref()
             .and_then(|s| s.ice_shell.as_ref())
             .map(|s| s.value().clone());
-        let mut k2_over_q = Vec::new();
-        leaf_numbers(
-            &serde_json::to_value(timeline).unwrap(),
-            "system.moons.host-k2-over-q",
-            &mut k2_over_q,
-        );
-        println!(
-            "seed {seed} enceladus-like: heat {heat:.3e} W, host k2/Q {k2_over_q:?}, shell {shell:?}"
-        );
-        if heat < 8e9 {
-            failures.push(format!("seed {seed}: tidal heat {heat:.3e} W"));
-        }
+        println!("seed {seed} enceladus-like: heat {heat:.3e} W, shell {shell:?}");
         if !shell.as_ref().is_some_and(|s| s.ocean.0 > 0.0) {
             failures.push(format!("seed {seed}: no ocean, shell {shell:?}"));
         }

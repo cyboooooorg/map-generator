@@ -1289,7 +1289,8 @@ const TITAN_LIKE: AskedMoon = AskedMoon {
 };
 
 /// Source: NASA Saturnian satellite fact sheet; the partner is Dione,
-/// 1.095e21 kg / 5.972e24 kg = 1.834e-4 M_E (JPL).
+/// 1.095e21 kg / 5.972e24 kg = 1.834e-4 M_E (JPL planetary satellite
+/// physical parameters; Saturn 5.683e26 kg, NASA Saturn fact sheet).
 const ENCELADUS_LIKE: AskedMoon = AskedMoon {
     name: "enceladus-like",
     mass: 1.8e-5,
@@ -1300,8 +1301,10 @@ const ENCELADUS_LIKE: AskedMoon = AskedMoon {
     partner: Some(1.834e-4),
 };
 
-/// Source: NASA Saturn fact sheet, the volumetric mean radius 60 268 km.
+/// Source: NASA Saturn fact sheet, the equatorial radius 60 268 km.
 const SATURN_RADIUS_KM: f64 = 60_268.0;
+/// Source: NASA Jupiter fact sheet, the equatorial radius 71 492 km.
+const JUPITER_RADIUS_KM: f64 = 71_492.0;
 
 /// The published state of the asked `moon` round its planet, lit by the
 /// trial's Sun at its planet's distance, from [`COLD_SEED`].
@@ -1375,10 +1378,15 @@ fn asked_moon_chain(moon: &AskedMoon, trace: &mut Trace) -> (Placement, Chained)
                 .leaf(Code::of(code), value, Provenance::Input)
                 .unwrap()
         }
+        let radius_km = if host == SATURN_SOLAR_MASSES {
+            SATURN_RADIUS_KM
+        } else {
+            JUPITER_RADIUS_KM
+        };
         let radius = leaf(
             trace,
             "test.giant-radius",
-            EarthRadius::from(Metre(SATURN_RADIUS_KM * 1e3)),
+            EarthRadius::from(Metre(radius_km * 1e3)),
         );
         let inner_mass = leaf(trace, "test.inner-mass", EarthMass(moon.mass));
         let outer_mass = leaf(trace, "test.outer-mass", EarthMass(partner));
@@ -1458,11 +1466,12 @@ fn an_asked_enceladus_vents() {
 #[test]
 fn an_asked_enceladus_is_heated_by_its_resonance() {
     let tidal = asked_moon_state(&ENCELADUS_LIKE).heat.tidal;
-    assert!((8e9..20e9).contains(&tidal.value().0), "{tidal:?}");
+    // Source: Howett et al. 2011 (JGR 116, E03003): 15.8 +/- 3.1 GW.
+    assert!((12.7e9..18.9e9).contains(&tidal.value().0), "{tidal:?}");
 }
 
 /// Review Focus 3: a moon whose own tide exceeds its pair's heat keeps
-/// its own tide (an Io's 37 TW against the pair's 18 TW).
+/// its own tide (an Io's 22.4 TW as measured in the model against the pair's 18 TW).
 #[test]
 fn a_moon_keeps_its_own_tide_above_the_pair_heat() {
     let alone = AskedMoon {

@@ -60,7 +60,7 @@ pub struct Trial {
     /// chain; only ever `Some(true)`.
     pub laplace: Option<Traced<bool>>,
     /// The equilibrium heat of the 2:1 pair this moon is the inner member
-    /// of ([`crate::resonance`]); `None` for a planet and a moon in no
+    /// of (the resonance module); `None` for a planet and a moon in no
     /// pair.
     pub resonance: Option<Traced<Watt>>,
 }

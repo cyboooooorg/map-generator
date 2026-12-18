@@ -418,7 +418,8 @@ fn enceladus() -> Orbiter {
     }
 }
 
-/// Source: as [`enceladus`], Dione 1.095e21 kg, a = 3.774e8 m, P = 2.737 d.
+/// Source: as [`enceladus`], Dione 1.095e21 kg (JPL planetary satellite
+/// physical parameters; Saturn 5.683e26 kg, NASA Saturn fact sheet), a = 3.774e8 m, P = 2.737 d.
 fn dione() -> Orbiter {
     Orbiter {
         mass: Kilogram(1.095e21),
@@ -442,6 +443,10 @@ const SATURN: (Kilogram, Metre) = (Kilogram(5.683e26), Metre(6.0268e7));
 /// Source: as [`SATURN`], Jupiter 1.898e27 kg, 7.149e7 m.
 const JUPITER: (Kilogram, Metre) = (Kilogram(1.898e27), Metre(7.149e7));
 
+/// Source: Saturn's k2/Q on Enceladus, (2.3 +/- 0.7)e-4 (Lainey et al. 2012,
+/// arXiv:1204.0895).
+const SATURN_K2_OVER_Q: f64 = 2.3e-4;
+
 /// Source: age of the Solar System, 4.57 Gyr (Connelly et al. 2012).
 fn age() -> Second {
     Second::from(Year::from(Gyr(4.57)))
@@ -451,12 +456,15 @@ fn age() -> Second {
 fn enceladus_and_dione_heat_as_observed() {
     // Saturn's k2/Q measured by Lainey et al. 2012; Howett et al. 2011:
     // 15.8 +/- 3.1 GW.
-    let heat = pair_heat(SATURN.1, 2.3e-4, enceladus(), dione());
+    let heat = pair_heat(SATURN.1, SATURN_K2_OVER_Q, enceladus(), dione());
     assert!((10e9..20e9).contains(&heat.0), "{heat:?}");
 }
 
 #[test]
 fn locking_gives_saturn_and_jupiter_their_measured_dissipation() {
+    // Calibration: the bands are legacy's acceptance bands around the
+    // measured values, Saturn (2.3 +/- 0.7)e-4 (Lainey et al. 2012,
+    // arXiv:1204.0895) and Jupiter (1.102 +/- 0.203)e-5 (Lainey et al. 2009).
     let saturn = locked_k2_over_q(SATURN.0, SATURN.1, enceladus(), age());
     assert!((1.5e-4..3.5e-4).contains(&saturn), "Saturn {saturn}");
     let jupiter = locked_k2_over_q(JUPITER.0, JUPITER.1, io(), age());
@@ -477,9 +485,7 @@ fn equal_migration_gives_no_heat() {
         semi_major_axis: Metre(a2),
         period: Second(2.0 * inner.period.0),
     };
-    /// Source: Saturn's k2/Q on Enceladus, (2.3 +/- 0.7)e-4 (Lainey et al. 2012, arXiv:1204.0895).
-    const K2Q: f64 = 2.3e-4;
-    let k2q = K2Q;
+    let k2q = SATURN_K2_OVER_Q;
     let heat = pair_heat(SATURN.1, k2q, inner, outer);
     let pumped: f64 = [inner, outer]
         .iter()
@@ -494,5 +500,8 @@ fn a_heavier_outer_moon_pumps_nothing() {
         mass: Kilogram(1e23),
         ..dione()
     };
-    assert_eq!(pair_heat(SATURN.1, 2.3e-4, enceladus(), heavy), Watt(0.0));
+    assert_eq!(
+        pair_heat(SATURN.1, SATURN_K2_OVER_Q, enceladus(), heavy),
+        Watt(0.0)
+    );
 }
