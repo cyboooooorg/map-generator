@@ -38,14 +38,14 @@ sections 5 to 7 (decisions of 2026-12-18).
   0.328.
 - Targets: $C/MR^2$ within 2 % of 0.3414 (Iess et al. 2010; the band
   covers 0.341 to 0.344, study 89 § 3); radius within 2 % of 2574.7 km.
-- System engine: bump from 90 to the number mapgen1 gives at the time
-  (94 or later; mapgen1 holds 91 to 93). Update
+- System engine: bump from 90 to 94 (agreed with mapgen1 on 2026-12-18;
+  it holds 91 to 93; if it merges first, take its number plus one). Update
   `crates/regression/data/engine-digests.csv` (mac lines from tier 2,
   Linux from CI), and retake the time reference (`test:heavy` then
   `test:heavy:reference`) in an announced quiet window.
 - Before the first commit touching `crates/system`: tell mapgen1. The
-  new `LayerPhase` variant is a timeline contract change: agreed with
-  mapgen1 and mapgen2 before Task 2 starts.
+  new `LayerPhase` variant is a timeline contract change: agreed by
+  mapgen1 and mapgen2 on 2026-12-18.
 - No build, test or probe while another session's quiet window is open.
 - Any change to `docs/science` updates `docs/science/po/fr.po` in the
   same commit (`mise run docs:po`, fill fuzzy entries with non-breaking
@@ -265,7 +265,9 @@ and mapgen2, then sends "window closed".
   tier-3 asked-moon tests, read for the asked Titan on `origin/main` and
   on the branch: shell and ocean thickness, the heat at the shell's base
   by source (radiogenic, tidal, secular), the base temperature, the
-  ammonia per kilogram of ice.
+  ammonia per kilogram of ice; also the radius and the surface gravity,
+  which mapgen1 needs (its Titan climate work re-measures if it merges
+  second).
 - [ ] **Step 2:** post the table on #534. Over 230 km on the branch, the
   study's part 2 starts from it; under 230 km with an ocean, tighten
   `an_asked_titan_has_an_ocean` to `thickness < 230 km` (its doc cites
