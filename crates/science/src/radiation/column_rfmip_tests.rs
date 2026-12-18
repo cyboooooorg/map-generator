@@ -249,6 +249,7 @@ fn with_site_column<R>(
         ozone: OzoneProfile::NONE,
         n2o: 0.0,
         haze: 0.0,
+        skin_k: 0.0,
         cloud: None,
         ground: None,
     };

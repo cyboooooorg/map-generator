@@ -594,15 +594,16 @@ const ETHANE_FIT: [f64; 6] = [
 /// Source: the same for acetylene's frost, fit `C2H2-1` (Fray and
 /// Schmitt 2009, via Table 2 of Lisse et al. 2021).
 const ACETYLENE_FIT: [f64; 2] = [13.40, -2536.0];
-/// Definition: coldest temperature, 12 K, at which the ethane fit is
-/// read; colder, it holds its value there (the polynomial has its least
-/// near 11.6 K and turns over under it), a pressure of 1e-76 bar,
-/// nothing at any column's scale.
+/// Calibration: coldest temperature, 12 K, at which the ethane fit is
+/// read, a numerical guard and not data: the polynomial has its least
+/// near 11.6 K and turns over under it, rising as the frost cools, so
+/// colder it holds its value at 12 K, 3.0e-77 bar, nothing at any
+/// column's scale.
 const ETHANE_FIT_FLOOR: f64 = 12.0;
 
 /// Ethane's saturation pressure over its frost at `t_k`, bar: Fray and
 /// Schmitt 2009's fit ([`ETHANE_FIT`]), read at and above
-/// [`ETHANE_FIT_FLOOR`]. Past the triple point (90.37 K) the fit is
+/// [`ETHANE_FIT_FLOOR`]. Past the triple point (90.341 K, Atake and Chihara 1976) the fit is
 /// carried on, over the liquid, a declared simplification: there the
 /// solid's curve lies above the liquid's, so that the cold trap lets a
 /// little more through (Wiki study 87).

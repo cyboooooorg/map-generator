@@ -1050,7 +1050,7 @@ const TITAN_BOND_ALBEDO: (f64, f64) = (0.265, 0.03);
 /// below 80 km and at the surface: 0.80, 0.60, 0.40 and 0.11 (Tomasko et
 /// al. 2008c, *Planet. Space Sci.* 56, 648, abstract via HAL
 /// hal-03785599, a diurnal mean at 10°S; McKay, Pollack & Courtin 1989, *Icarus* 80, 23,
-/// p. 34, give about 0.10 at the surface globally).
+/// p. 34, give 10.3 % at the surface globally without clouds, 9.9 % with).
 const TITAN_ABSORBED: [f64; 4] = [0.80, 0.60, 0.40, 0.11];
 
 /// Definition: the pressures, bar, of 150 and 80 km in Titan's profile
@@ -1058,10 +1058,16 @@ const TITAN_ABSORBED: [f64; 4] = [0.80, 0.60, 0.40, 0.11];
 const TITAN_150_80_KM_BAR: (f64, f64) = (2.500e-3, 0.01779);
 
 /// Calibration: how far, as a share of the sunlight, the column's
-/// absorption by height may lie from [`TITAN_ABSORBED`], 0.1: Tomasko et
-/// al.'s is a diurnal mean at the Huygens site, the column's a global one
-/// over the climate's grid; the haze laid by height gave 0.08 below
-/// 150 km, its largest gap (Wiki study 87).
+/// absorption by height may lie from [`TITAN_ABSORBED`], 0.1, fitted on
+/// the measured gaps: Tomasko et al.'s is a diurnal mean at the Huygens
+/// site, the column's a global one over the climate's grid; the haze laid
+/// by height gave 0.76, 0.52, 0.35 and 0.12, its largest gap 0.08 below
+/// 150 km (Wiki study 87 § 4). The surface's share has no tighter
+/// sourced bound: McKay et al.'s 10.3 % (9.9 % with clouds) is a model's,
+/// with no uncertainty, so it shares the 0.1. The first share, the air's
+/// and the ground's, is one minus the upper column's albedo, which the
+/// Bond albedo checks against Li et al. too (on the climate's column):
+/// Tomasko et al.'s 0.80 is a local albedo of 0.20, the 0.1 covers both.
 const TITAN_ABSORBED_TOLERANCE: f64 = 0.1;
 
 /// Titan's haze laid by height (#750): its Bond albedo is Li et al.'s,

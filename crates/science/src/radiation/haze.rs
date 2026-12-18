@@ -416,8 +416,11 @@ const THOLIN_SCALE_CM: f64 = 600.0;
 /// is scaled by a factor linear in the wavenumber from Anderson &
 /// Samuelson's ([`THOLIN_SCALE`]) at 560 cm⁻¹ to the one that gives
 /// Vinatier et al.'s absorption at 1090 cm⁻¹ and 200 km
-/// ([`VINATIER_ABSORPTION`]), held past it, so that the shape is
-/// continuous; past 5549 cm⁻¹ (1.802 µm) the tholin holds its first row.
+/// ([`VINATIER_ABSORPTION`]), held past it. The scale is continuous at
+/// 560 cm⁻¹, the shape is not: the tholin there, scaled at 600 cm⁻¹,
+/// lies 5.8 % above Anderson & Samuelson's last point (1.341 against
+/// 1.267 of the value at 160 cm⁻¹), inside their Fig. 11's error bars;
+/// past 5549 cm⁻¹ (1.802 µm) the tholin holds its first row.
 /// Titan's haze has no measured shape from 600 to 1500 cm⁻¹ in the
 /// sources read (Vinatier et al. 2012's was not reached).
 pub(crate) fn infrared_share(nu_cm: f64) -> f64 {
@@ -452,7 +455,7 @@ fn far_infrared(nu_cm: f64) -> f64 {
 }
 
 /// The small-particle absorption of Khare et al.'s tholin at `nu_cm`, up
-/// to a constant: `ν Im(−(m² − 1)/(m² + 2))`, `6 n k ν / ((n² − k² + 2)² +
+/// to a constant: `ν Im((m² − 1)/(m² + 2))`, `6 n k ν / ((n² − k² + 2)² +
 /// 4 n² k²)` with `m = n + i k` ([`THOLIN`], held at its ends), the
 /// Rayleigh limit of Mie theory (Bohren & Huffman 1983, *Absorption and
 /// Scattering of Light by Small Particles*, ch. 5), the curve Anderson &

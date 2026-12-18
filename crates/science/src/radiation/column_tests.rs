@@ -2811,9 +2811,11 @@ fn a_column_cooling_through_the_critical_point_above_its_pressure_keeps_less() {
 
 #[test]
 fn a_hazy_column_holds_ethane_and_acetylene_under_their_cold_trap() {
-    // Titan's column: Titan's mole fractions times its haze's strength
-    // where the air is warm enough, saturated where it is not (McKay,
-    // Pollack & Courtin 1989); Earth's has none.
+    // Titan's column as McKay, Pollack & Courtin 1989 lay it out (Appendix,
+    // p. 44): Titan's mole fractions times its haze's strength above the
+    // cold trap, the tropopause at the skin temperature; at and under it
+    // the mixing ratio saturation leaves at the trap, never more than the
+    // gas above holds, down to the ground. Earth's has none.
     let levels =
         |air: &PartialPressures, surface: f64, skin_k: Kelvin, gravity: MetrePerSecondSquared| {
             with_column(
@@ -2828,28 +2830,35 @@ fn a_hazy_column_holds_ethane_and_acetylene_under_their_cold_trap() {
             .expect("a column")
         };
     let strength = super::super::veils::haze(&TITAN_SURFACE_AIR);
-    let titan = levels(
-        &TITAN_SURFACE_AIR,
-        TITAN_SURFACE_K,
-        skin(TITAN_EFFECTIVE_K),
-        TITAN,
-    );
-    let mut saturated = 0;
+    let trap = skin(TITAN_EFFECTIVE_K);
+    let titan = levels(&TITAN_SURFACE_AIR, TITAN_SURFACE_K, trap, TITAN);
+    let mut trapped = 0;
     for level in &titan {
-        let (p, t) = (level.pressure_bar(), level.temperature_k);
+        let p = level.pressure_bar();
         for (bar, titan_share, saturation) in [
-            (level.c2h6_bar, TITAN_ETHANE, ethane_saturation_bar(t)),
-            (level.c2h2_bar, TITAN_ACETYLENE, acetylene_saturation_bar(t)),
+            (
+                level.c2h6_bar,
+                TITAN_ETHANE,
+                ethane_saturation_bar as fn(f64) -> f64,
+            ),
+            (level.c2h2_bar, TITAN_ACETYLENE, acetylene_saturation_bar),
         ] {
             let mixed = strength * titan_share * p;
-            assert!(bar > 0.0 && bar <= mixed && bar <= saturation, "{p} bar");
-            assert!(bar == mixed || bar == saturation, "{p} bar");
-            saturated += usize::from(bar < mixed);
+            let expected = if p < TROPOPAUSE_BAR {
+                mixed
+            } else {
+                mixed.min(saturation(trap.0) / TROPOPAUSE_BAR * p)
+            };
+            assert!(
+                bar > 0.0 && bar == expected,
+                "{p} bar: {bar} against {expected}"
+            );
+            trapped += usize::from(bar < mixed);
         }
         assert!(level.haze_per_ln_p > 0.0, "{p} bar");
     }
-    // The cold tropopause traps both.
-    assert!(saturated > 0, "{saturated}");
+    // The cold tropopause traps both under it.
+    assert!(trapped > 0, "{trapped}");
     let earth = levels(&EARTH_AIR, EARTH_SURFACE_K, Kelvin(0.0), EARTH);
     assert!(earth.iter().all(|l| l.c2h6_bar == 0.0
         && l.c2h2_bar == 0.0

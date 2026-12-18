@@ -81,7 +81,7 @@ pub(crate) mod reference;
 
 #[cfg(test)]
 #[path = "spectrum_tests.rs"]
-mod tests;
+pub(super) mod tests;
 
 /// Definition: width of a spectral bin, cm⁻¹, the bin width of
 /// `opacity.bin` (`OPACITY.md`, Grid). A numerical choice with no source,

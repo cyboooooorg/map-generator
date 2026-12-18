@@ -118,6 +118,7 @@ pub(crate) struct Sweep {
     ozone: OzoneProfile,
     n2o: f64,
     haze: f64,
+    skin_k: f64,
     /// How many gases a bin expands ([`KEY_GASES`]; the tests expand
     /// every gas).
     key_gases: usize,
@@ -194,6 +195,7 @@ impl Sweep {
             ozone: column.ozone,
             n2o: column.n2o,
             haze: column.haze,
+            skin_k: column.skin_k,
             key_gases: KEY_GASES,
         };
         sweep.refresh_all();
@@ -335,6 +337,7 @@ impl Sweep {
             ozone: self.ozone,
             n2o: self.n2o,
             haze: self.haze,
+            skin_k: self.skin_k,
             cloud: self.cloud,
             #[cfg(test)]
             ground: None,

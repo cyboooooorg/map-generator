@@ -396,6 +396,23 @@ fn ice_peak_bar() -> f64 {
     (p0.ln() + f * (p1 / p0).ln()).exp() / HPA_PER_BAR
 }
 
+/// Calibration: how far, as a share, a pressure written by hand may lie
+/// from the ice's peak in Titan's profile, a tolerance with no source:
+/// 0.014 bar was rounded from 13.95 hPa.
+const ICE_PEAK_SHARE: f64 = 0.02;
+
+#[test]
+fn the_spectrums_ice_peak_is_the_ices() {
+    // `spectrum_tests.rs` tests the fast spectrum against its reference at
+    // a pressure it writes by hand: it is the ice's peak, within 2 %.
+    let written = super::super::spectrum::tests::ICE_PEAK_BAR;
+    let peak = ice_peak_bar();
+    assert!(
+        (written / peak - 1.0).abs() < ICE_PEAK_SHARE,
+        "{written} against {peak}"
+    );
+}
+
 #[test]
 fn the_nitrile_ice_takes_bezards_depth() {
     // Summed over `ln p`, Titan's ice is Bézard et al.'s 0.0054 at 160 cm⁻¹.

@@ -2732,11 +2732,11 @@ CH₄ and H₂, which warms it by 21 K, while its haze cools it by 9 K
 (McKay, Pollack & Courtin 1991, doi:10.1126/science.11538492, abstract
 checked); the column holds the N₂ and CH₄ pairs, and the anti-greenhouse
 (below) the cooling. Missing: N₂–H₂ pairs (H₂ is not a gas of the model,
-issue #720), methane's lines, the haze's infrared, and the methane the
-cold trap's ratio leaves out of the lower troposphere (issue #744,
-below), which the tier-1 test allows 1.5 K for (`balance_tests.rs`,
-`TITAN_MISSING_WARMING_K`; its floor is 93.65 − 0.25 − 1.5 = 91.90 K,
-0.34 K under the column's 92.239 K once issue #750 laid the haze's
+issue #720) and the methane the cold trap's ratio leaves out of the
+lower troposphere (issue #744, below), which the tier-1 test allows
+1.4 K for (`balance_tests.rs`, `TITAN_MISSING_WARMING_K`; its floor is
+93.65 − 0.25 − 1.4 = 92.00 K, 0.26 K under the column's 92.257 K once
+issue #750 laid the haze's
 infrared, the stratosphere's coolers and the nitrile ice in it; 1.9 K
 and 91.50 K from issue #741, refitted by the user on 2026-11-27; 1.4 K
 and 92.00 K before). The column's troposphere, 4 to
@@ -2798,7 +2798,11 @@ bound the pairs' methane, and the third is gone:
   above the 0.1 bar tropopause that the cold trap lets through
   (`column::stratospheric_methane_bar`); the internal heat is not
   touched, and the stratosphere that absorbs it is not warmed in the
-  column. The maximum, 0.5, is the limit of a layer that absorbs all
+  column. The share is taken only under the skin's stratosphere: under
+  the equilibrium's profile the column's own shortwave absorbs that
+  light in the stratosphere and the column sends it out, so taking the
+  share off as well counted it twice (0.83 W/m² on Titan; issue #1331,
+  fixed by #750, Wiki study 87 § 3). The maximum, 0.5, is the limit of a layer that absorbs all
   the light and radiates half of it down. The half-column is anchored
   on Titan (issue #563): McKay, Pollack & Courtin 1991 (*Science* 253,
   1118, abstract checked) find the anti-greenhouse cools its 94 K
@@ -3360,9 +3364,13 @@ phase. Disc-wide fits through the methane windows give 0.108 ± 0.009 at
 These are spectral and local; a broadband value would need the
 spectrum of the light that reaches Titan's ground, which the model does
 not compute. The model's Titan ground stays the soil's 0.25, above
-every one of them, and the haze refit of #656 stays open: the cover now
-exists (`surface::ground_albedo`), but it has no sourced Titan
-value to take.
+every one of them: the cover now exists (`surface::ground_albedo`), but
+it has no sourced Titan value to take. The haze refit of #656 is closed
+by issue #750: the haze is no longer a slab with a fitted reflectance
+and absorption but Titan's haze laid by height with DISR's measured
+optics ([radiative-transfer.md](radiative-transfer.md#the-haze-by-height)),
+which gives Titan a Bond albedo of 0.251 against Li et al.'s
+0.265 ± 0.03 with no constant fitted on it.
 
 **The air's absorption of starlight** is described in
 [radiative-transfer.md](radiative-transfer.md#the-shortwave-half-the-bond-albedo)
@@ -4039,8 +4047,9 @@ starts from.
 
 The light a surface absorbs depends on its air: the methane
 anti-greenhouse (above, `science::balance::absorbed`) takes a share
-`0.5 m / (m + h)` of it, `m` the methane above the tropopause, which
-falls as the rest of the air dilutes the methane. Legacy took that light
+`0.5 m / (m + h)` of it under the skin's stratosphere (none under the
+equilibrium's profile since #1331), `m` the methane above the
+tropopause, which falls as the rest of the air dilutes the methane. Legacy took that light
 once per solve, on the air it was given, while the solve then varied
 the air: the thermostat varies its CO₂ (`climate.rs` l.2279), the wet
 balance its vapour (`wet_balance`). The rewrite weighs each candidate

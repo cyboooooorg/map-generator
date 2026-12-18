@@ -79,7 +79,8 @@ pub fn sulphuric_deck(surface: Kelvin, so2: Bar) -> Fraction {
 
 /// Strength of a methane haze in `gases`, 0 to 1 ([`HAZE_CH4_BAR`],
 /// [`HAZE_CH4_PER_CO2`]): the factor on Titan's haze laid by height
-/// ([`super::haze`]), 1 for Titan's own (0.996 on its air).
+/// ([`super::haze`]), 1 for Titan's own (0.99975 on its sourced air,
+/// 0.083 bar of methane).
 pub(crate) fn haze(gases: &PartialPressures) -> f64 {
     let ch4 = gases.ch4.max(0.0);
     if ch4 <= 0.0 || ch4.is_nan() {

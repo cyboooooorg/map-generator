@@ -734,7 +734,7 @@ fn the_pairs_are_hitrans_files() {
 
 /// Definition: a pressure, bar, near the nitrile ice's peak in Titan's
 /// profile (87.5 km, 13.95 hPa between HASI's rows at 80 and 90 km).
-const ICE_PEAK_BAR: f64 = 0.014;
+pub(in crate::radiation) const ICE_PEAK_BAR: f64 = 0.014;
 
 #[test]
 fn the_fast_pairs_are_the_reference() {

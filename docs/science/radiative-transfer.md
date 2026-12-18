@@ -2078,8 +2078,9 @@ none.
   every hazy world.
 - *Single scattering albedo and asymmetry factor.* Tomasko & West 2009,
   Figs. 12.19 to 12.21 (digitized within 0.004 for the albedo, 0.03 and
-  0.04 for the asymmetry factor), to 1.59 µm; Hirtzig et al. 2013's
-  adopted curve past it to 5 µm. The albedo takes one value under
+  0.04 for the asymmetry factor), to 1.59 µm; past it the albedo
+  follows Hirtzig et al. 2013's adopted curve to 5 µm, and the
+  asymmetry factor keeps its 1.583 µm value (C2). The albedo takes one value under
   80 km, varies linearly with altitude from 80 to 144 km, and takes
   another above; the asymmetry factor switches at 80 km.
 - *Delta scaling.* The haze is delta-Eddington scaled alone, before it
@@ -2101,14 +2102,22 @@ none.
 
 - *C1, C2.* Outside the tables, each optic keeps its end's value: the
   albedo under 0.43 µm, the asymmetry factor under 0.491 µm and past
-  1.583 µm.
+  1.583 µm. Searched: Tomasko et al. 2008a, Tomasko & West 2009 and
+  Hirtzig et al. 2013 (the albedo only past 1.6 µm); no optic of the
+  haze under the tables' starts, nor an asymmetry factor past
+  1.583 µm, was found.
 - *C3.* The three power laws are taken over the band model's whole
-  range, 0.2 to 5 µm, past DISR's 0.355 to 1.58 µm.
+  range, 0.2 to 5 µm, past DISR's 0.355 to 1.58 µm. Searched: Tomasko
+  et al. 2008a, Tomasko & West 2009, Barnes et al. 2018 (column depths
+  at 0.55 and 1.08 µm only); no depth by height outside DISR's range
+  was found.
 - *C4.* A world whose surface pressure is under Titan's holds only the
   haze above its ground; a thicker air holds none deeper than Titan's
-  surface pressure.
+  surface pressure. Searched: the sources of the model above, all
+  Titan's; none lays a haze on a world of another surface pressure.
 - *C5.* The haze above the column's top lies in its top piece, as the
-  air above it does.
+  air above it does: a numerical choice of the grid, which no source
+  covers.
 
 **Validation** (tier 1, `haze_tests.rs` and `albedo_tests.rs`):
 
@@ -2129,8 +2138,9 @@ none.
 **Limitations.** The haze is Titan's at 10°S in 2005 on every hazy
 world, scaled by one number: no seasonal or latitudinal change, no
 detached layer, no dependence of its shape on the world's gravity or
-temperature. Its optics past 1.6 µm are Hirtzig et al.'s, one value
-for every height.
+temperature. Its albedo past 1.6 µm is Hirtzig et al.'s, one value
+for every height, and its asymmetry factor there is DISR's at
+1.583 µm.
 
 #### Titan's stratospheric coolers
 
@@ -2149,10 +2159,24 @@ continuum (Bézard, Vinatier & Achterberg 2018, § 4.1, Fig. 4).
   sets of `opacity.bin` (`MGOPACK4`; provenance in
   `crates/science/data/OPACITY.md`). The column holds them only on a
   hazy air, so a hazeless air's infrared is unchanged, bit for bit.
-- *Their amounts.* At each level, Titan's stratospheric mole fraction
-  times the haze's strength, capped by the gas's saturation at the
-  level's temperature: constant above the cold trap and saturated
-  below, McKay, Pollack & Courtin 1989's layout (Appendix, p. 44).
+- *Their amounts.* McKay, Pollack & Courtin 1989's layout (Appendix,
+  p. 44): constant mixing ratios in the stratosphere; "near the cold
+  trap the mixing ratios of these gases are set by saturation and in
+  the troposphere the minimum value of the mixing ratio is extended to
+  the ground", a stratospheric source. Above the tropopause (0.1 bar,
+  methane's), Titan's stratospheric mole fraction times the haze's
+  strength; at and under it, at most the mixing ratio the gas's
+  saturation at the skin temperature leaves at the tropopause. The trap
+  is methane's (`radiating_methane_bar`), at the skin rather than at the
+  column's coldest level, so the amounts do not move with the
+  temperatures the equilibrium iterates on: they were first capped by
+  each level's own saturation, frozen at the temperatures the
+  equilibrium's sweep was built with, a stratosphere at the skin, which
+  held Titan's ethane 7 to 70 times and its acetylene 55 to 550 times
+  under its fractions between 1.5 and 15 hPa (the review's estimate);
+  a cap that followed each level's temperature in the sweep left the
+  equilibrium unconverged on Titan (a residual of 6e-4 W/m² after its
+  60 steps).
   Titan's fractions are ethane 1.0e-5 and acetylene 2.6e-6 (Coustenis
   et al. 2013, Table 2; Lombardo et al. 2019 for ethane). Saturation:
   Fray & Schmitt 2009's frost fits (`C2H6-1`, `C2H2-1`, as Lisse et al.
@@ -2202,9 +2226,13 @@ continuum (Bézard, Vinatier & Achterberg 2018, § 4.1, Fig. 4).
 - *C6.* The shape past 560 cm⁻¹ is the tholin's, not a measurement of
   Titan's haze, and its scale is ramped between the two anchors.
 - *C7.* Under 30 km the absorption follows DISR's extinction with the
-  ratio measured at 77.5 km.
+  ratio measured at 77.5 km. Searched: Anderson & Samuelson 2011 and
+  Bézard et al. 2018; no measured far-infrared absorption of the haze
+  under 30 km was found.
 - *C8.* On another hazy world, ethane and acetylene are Titan's times the
-  haze's strength.
+  haze's strength. Searched: Coustenis et al. 2013, Lombardo et al.
+  2019, McKay et al. 1989, Bézard et al. 2018 and Hörst 2017, all
+  Titan's; no source gives the two gases on a world of other methane.
 - *C9.* The ice's shape stops at 323 cm⁻¹, its curve's minimum, nothing
   past it: Bézard et al. find it "significant in the range 90-290
   cm⁻¹"; Anderson & Samuelson's Fig. 11 carries about 0.1 × 10⁻⁹ cm⁻¹
@@ -2214,7 +2242,8 @@ continuum (Bézard, Vinatier & Achterberg 2018, § 4.1, Fig. 4).
   15°S, 58°S, and 62°N relative to 15°S, about three times more ice
   there), Bézard et al. 2018; no global mean was found.
 - *C11.* The ice scales linearly with the haze's strength, as the
-  aerosol does. No source ties the nitrile ice to the methane: it needs
+  aerosol does. Searched: Anderson & Samuelson 2011, Bézard et al.
+  2018; no source ties the nitrile ice to the methane: it needs
   HCN and HC₃N, which the model does not carry, and a stratosphere cold
   enough to condense them.
 
@@ -2238,28 +2267,40 @@ scaled by one number. Bézard et al.'s radiative-only model, with these
 same coolers, is warmer than the measured stratosphere: Titan needs an
 upwelling (about −1.3 Pa per Titan day at 6°N) that the column, which
 has no dynamics, does not hold. Ethane's frost fit is carried past its
-triple point (90.34 K) over the liquid, acetylene's past 192.4 K. The
+triple point (90.341 K) over the liquid, acetylene's past 192.4 K. The
 haze above the column's top is taken as growing like $p^2$, which
-underestimates it (negligible at the top's pressure).
+underestimates it (negligible at the top's pressure). Under the
+tropopause the trap's mixing ratio of ethane and acetylene is carried
+down where the column's troposphere is colder than Huygens's: between
+0.1 and 0.5 bar it exceeds the gases' saturation at the column's own
+temperatures, by up to 3.2 times near 0.32 bar on Titan's settled
+column (about $6\times10^{-9}$ bar of ethane), where Huygens's warmer
+troposphere would hold it.
 
-**Departures** (Wiki study 87 § 10):
+**Departures** (Wiki study 87 §§ 9 and 10):
 
 - *Titan's loop ends failed* (issue #1403). With the coolers and the
   nitrile ice, the equilibrium's first pass over the settled surface
-  (92.73 K) is 5 to 11 K warmer than Huygens's between 1.5 and 15 hPa:
-  138.3 K at 14.7 hPa, 166.4 K at 5 hPa and 179.0 K at 1.47 hPa against
-  132.8, 155.4 and 173.2 K (146.5 K at 14.7 hPa without the ice); its
-  cold point is 66.7 K at 0.080 bar against Huygens's 70.4 K near
-  0.1 bar. The profile sends out 3.387 W/m² against the 2.711 the column
-  absorbs, which the surface alone cannot shed: the loop stops at its
-  first pass with the balance unconverged. Tomasko et al. 2008c found
-  the day-averaged heating above the cooling by up to 0.5 K per Titan
-  day near 5.5 mbar at the Huygens site, carried away by the
-  circulation, which the column does not hold.
+  (92.73 K) is within 4 K of Huygens's between 0.2 and 15 hPa, though
+  13 K warmer at 30 hPa (106.6 against 93.5 K):
+  131.5 K at 14.7 hPa, 157.2 K at 5 hPa, 172.4 K at 1.47 hPa,
+  181.1 K at 0.5 hPa and 186.3 K at 0.2 hPa against HASI's 132.5,
+  155.5, 172.9, 184.6 and 187.3 K (its readings interpolated in
+  $\ln p$: the descent's at 14.7 and 5 hPa, the entry's above); its cold
+  point is 67.0 K at 0.101 bar against HASI's 70.3 K at 0.093 bar. The
+  profile sends out 3.072 W/m² against the 2.711 the column absorbs,
+  which the surface alone cannot shed: the loop stops at its first
+  pass with the balance unconverged. Huygens's own temperatures send
+  out 3.148 W/m² from the same column: the column absorbs less than
+  even the measured profile emits, which is the light a hazy disc
+  intercepts (below). Tomasko et al. 2008c found the day-averaged
+  heating above the cooling by up to 0.5 K per Titan day near 5.5 mbar
+  at the Huygens site, carried away by the circulation, which the
+  column does not hold.
 - *The light a hazy disc intercepts* (issue #1402). Titan's books (Li et
   al. 2011) count the sunlight over the limb's disc, 2825 km in radius,
   250 km above the surface; the column counts it over its own area.
-  With Huygens's temperatures the column sends out 3.118 W/m² and
+  With Huygens's temperatures the column sends out 3.148 W/m² and
   absorbs 2.711: scaling the light by the square of the limb's radius
   over the column's emission-weighted one (2653 km, measured) would
   close the books within 2 %, but the limb's criterion is not settled
@@ -2431,18 +2472,21 @@ the Bond albedo are there too (change 2b-2).
   anti-greenhouse), `clouds` (the cloud cover), `gases` (the partial
   pressures and the heat capacities) and `fast_math` (the
   single-precision exponential of the sum).
-- The shortwave, in the same directory: `starlight` (the 240 bands and
-  the star's weights from the table of spectra), `shortwave` (the reader of
-  `data/shortwave.bin`, the two-stream layers, their stacks and `Paths`,
-  the light's paths through an air), `rayleigh` (the per-gas refractive
-  indices and King factors), `veils` (the sulphuric deck and the methane
-  haze), `ozone` (`ozone_column` and the cross-sections of
-  `data/ozone.tsv`, which the shortwave lays in every layer), `albedo` (`Underneath`,
-  `ShortwaveBudget`, `ShortwaveCache` and `shortwave_budget`, with
-  `CLOUD_ALBEDO`), and `methane`'s
-  `stratospheric_share` (the anti-greenhouse of the methane haze).
+- The shortwave, in the same directory: `starlight` (the 240 bands and the
+  star's weights from the table of spectra), `shortwave` (the reader of
+  `data/shortwave.bin`, the two-stream layers, their stacks and `Paths`, the
+  light's paths through an air), `rayleigh` (the per-gas refractive indices and
+  King factors), `veils` (the sulphuric deck and the methane haze's strength),
+  `haze` (the haze by height: its shortwave optics, its infrared absorption and
+  the nitrile ice), `ozone` (`ozone_column` and the cross-sections of
+  `data/ozone.tsv`, which the shortwave lays in every layer), `albedo`
+  (`Underneath`, `ShortwaveBudget`, `ShortwaveCache` and `shortwave_budget`,
+  with `CLOUD_ALBEDO`), and `methane`'s `stratospheric_share` (the
+  anti-greenhouse of the methane haze).
 - `crates/science/src/water.rs` (the IAPWS saturation curve and latent
-  heat) and `crates/science/src/volatiles.rs` (the CO₂ and methane ones).
+  heat) and `crates/science/src/volatiles.rs` (the CO₂ and methane ones,
+  and the ethane and acetylene frost fits, `ethane_saturation_bar` and
+  `acetylene_saturation_bar`).
 - **The cache belongs to the caller.** `ColumnCache` holds the memo of the
   last 1 024 columns solved and the single-precision workspace of the sum
   (some 270 kB), and `outgoing_longwave` takes it by `&mut`. It replaces
@@ -2670,36 +2714,33 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   1987), not a fitted curve: neither CoolProp nor Setzmann & Wagner give
   one. thermopack carries a sublimation equation credited to Lemmon 2002,
   not read at its source and not adopted.
-- **Titan's greenhouse is its pairs only.** Since study 36 (issue #703)
-  methane's infrared is HITRAN's N₂–CH₄ and CH₄–CH₄ pairs, with N₂–N₂,
-  which settled the sourced Titan (1.467 bar, 5.65 % of methane at the
-  surface, Niemann et al. 2010) at 92.30 K against the measured
-  93.65 ± 0.25 K (Fulchignoni et al. 2005), without a fitted constant;
-  since N₂ condenses in its column (issue #741, below) it settles at
-  91.81 K.
-  The column misses N₂–H₂ pairs (Titan's H₂ is not a gas of the model,
-  issue #720), methane's own lines and the haze's infrared, and it holds
-  too little methane low down: it applies the cold trap's mixing ratio
-  (`radiating_methane_bar`) at every level, so its lower troposphere
-  holds about 40 % of the sourced surface CH₄ (a review's estimate,
-  derived, issue #744), likely a large share of the gap since N₂–CH₄ is
-  linear in CH₄. The tier-1 test allows the column 1.5 K under the
-  measurement (`TITAN_MISSING_WARMING_K`, a calibration on the measured
-  gap): its floor is 93.65 − 0.25 − 1.5 = 91.90 K, 0.34 K under the
-  column's 92.239 K with the haze's infrared, the stratosphere's
-  coolers and the nitrile ice (issue #750; 1.9 K and 91.50 K before,
-  1.4 K and 92.00 K before 2026-11-27). The
-  column's troposphere, 4 to 8 K colder than Huygens's between 0.3 and
-  0.9 bar (issue #750), hides 1.2 to 2.3 K more of the missing warming
-  and would cool the column once fixed (study 39,
-  [Nitrogen phases](nitrogen-phases.md#titans-column-against-huygens)),
-  so the bound is one-sided only for the missing absorbers. The
-  grey stand-in it replaced (`CH4_OPACITY` 15.1, `CH4_SATURATION_BAR`
-  0.01 bar, two calibrations on Titan, see `planet-atmospheres.md`,
-  "Calibration of `CH4_OPACITY`") put it at 93.60 K. The cold-trap
-  construction that sets how much methane radiates (the saturation
-  pressure at the skin temperature, over the tropopause pressure) is the
-  app's own model: each ingredient is sourced, the combination is not.
+- **Titan's greenhouse lacks its N₂–H₂ pairs.** Since study 36 (issue #703)
+  methane's infrared is HITRAN's N₂–CH₄ and CH₄–CH₄ pairs, with N₂–N₂, which
+  settled the sourced Titan (1.467 bar, 5.65 % of methane at the surface,
+  Niemann et al. 2010) at 92.30 K against the measured 93.65 ± 0.25 K
+  (Fulchignoni et al. 2005), without a fitted constant; since N₂ condenses in
+  its column (issue #741, below) it settles at 91.81 K. The column misses N₂–H₂
+  pairs (Titan's H₂ is not a gas of the model, issue #720), and it holds too
+  little methane low down: it applies the cold trap's mixing ratio
+  (`radiating_methane_bar`) at every level, so its lower troposphere holds about
+  40 % of the sourced surface CH₄ (a review's estimate, derived, issue #744),
+  likely a large share of the gap since N₂–CH₄ is linear in CH₄. The tier-1 test
+  allows the column 1.4 K under the measurement (`TITAN_MISSING_WARMING_K`, a
+  calibration on the measured gap): its floor is 93.65 − 0.25 − 1.4 = 92.00 K,
+  0.26 K under the column's 92.257 K with methane's lines, the haze's infrared,
+  the stratosphere's coolers and the nitrile ice (issue #750; 1.5 K and 91.90 K
+  before the stratosphere's ethane and acetylene took their cold trap, 1.9 K and
+  91.50 K before #750, 1.4 K and 92.00 K before 2026-11-27). The column's
+  troposphere, 4 to 8 K colder than Huygens's between 0.3 and 0.9 bar (issue
+  #750), hides 1.2 to 2.3 K more of the missing warming and would cool the
+  column once fixed (study 39, [Nitrogen
+  phases](nitrogen-phases.md#titans-column-against-huygens)), so the bound is
+  one-sided only for the missing absorbers. The grey stand-in it replaced
+  (`CH4_OPACITY` 15.1, `CH4_SATURATION_BAR` 0.01 bar, two calibrations on Titan,
+  see `planet-atmospheres.md`, "Calibration of `CH4_OPACITY`") put it at 93.60
+  K. The cold-trap construction that sets how much methane radiates (the
+  saturation pressure at the skin temperature, over the tropopause pressure) is
+  the app's own model: each ingredient is sourced, the combination is not.
 - **N₂'s and O₂'s pairs take more than the line-by-line sources** on
   Earth: 0.41 W/m² of the clear sky at 288 K, against 0.25 (Hogan &
   Matricardi 2020) to 0.28 (Höpfner et al. 2012), most of the excess in
@@ -3001,7 +3042,12 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   lies within 15 % of the split of 0.2885 (0.5 × 1.5/2.6). Before the
   refit the sourced Titan gave 0.2516, −17.9 % on McKay's value. The
   saturated methane amount of that Titan, 2.03e-3 bar, is the cold-trap
-  construction of Titan's greenhouse above.
+  construction of Titan's greenhouse above. The share is taken only
+  under the skin's stratosphere: under the equilibrium's profile the
+  column's own shortwave absorbs that light in the stratosphere, so
+  taking the share off as well counted it twice (0.83 W/m² on Titan;
+  issue #1331, Wiki study 87 § 3), and `balance::absorbed` takes none
+  there since issue #750.
 - **Numerical choices with no source.** The $g$-split of eight intervals
   (edges 0, 0.3, 0.6, 0.8, 0.9, 0.96, 0.99, 0.998, 1, narrow where the line
   cores make $k(g)$ steep: Lacis & Oinas 1991 describe the method, not
@@ -3327,14 +3373,15 @@ a literature check of every number and citation (the full audit is in the
   LBLRTM on RFMIP's field instead, not "about 70". The observed 72-73
   W/m² (Kim & Ramanathan; CERES 73.0) holds the O₂ and aerosols the
   shortwave does not, and the ozone it holds over an oxygen air.
-- **The haze's reflection and absorption** (`HAZE_ALBEDO`,
-  `HAZE_ABSORPTION`) are the legacy values, fitted on Titan's Bond albedo
-  taken as 0.27 under the legacy Rayleigh law; they are not refitted in
-  this port, which changed the Rayleigh law and the reference (0.265).
-  The cover now exists (`science::surface::ground_albedo`), but
-  no sourced broadband Titan ground albedo does (study 24, Wiki page
-  `24-surface-cover-audit`; the Huygens spectra are local and
-  spectral), so the refit stays open (issue #656).
+- **The haze's reflection and absorption** were the legacy values
+  (`HAZE_ALBEDO`, `HAZE_ABSORPTION`), fitted on Titan's Bond albedo taken
+  as 0.27 under the legacy Rayleigh law. Since issue #750 the haze is
+  laid by height with DISR's measured optics ("Titan's haze by height"
+  above), so no constant of it is fitted on the albedo and the refit of
+  issue #656 is closed: Titan's Bond albedo comes out at 0.251 against
+  Li et al.'s 0.265 ± 0.03. Titan's ground still has no sourced
+  broadband albedo (study 24, Wiki page `24-surface-cover-audit`; the
+  Huygens spectra are local and spectral).
 - **Citations** are corrected where they were wrong: the DOIs of Meador &
   Weaver 1980, Haus et al. 2016 and Li et al. 2011; the sections of
   Pierrehumbert 2010 (the skin temperature is §3.6, phase change §2.6);
@@ -4165,12 +4212,16 @@ on system engine 65 (#1229) and 68 (#999).
      `radiation/radiation_two_stream.F90` (`calc_two_stream_gammas_sw`,
      `calc_reflectance_transmittance_sw`) and
      `radiation/radiation_adding_ica_sw.F90` (`adding_ica_sw`), branch
-     `master` read 2026-11-30.
+     `master` read 2026-11-30; `radiation/radiation_delta_eddington.h`
+     (`delta_eddington_extensive`) and
+     `radiation/radiation_aerosol_optics.F90` (the aerosols' scaling
+     before mixing), read 2026-12-18.
 126. Zdunkowski, W. et al. 1980, *Contrib. Atmos. Phys.* 53, 147–166, as
      `ecRad`'s `calc_two_stream_gammas_sw` cites it for the PIFM closure,
      $\gamma_1 = 2 - \omega(1.25 + 0.75 g)$, $\gamma_2 = 0.75\,\omega(1 - g)$,
      $\gamma_3 = 1/2 - \tfrac34 g\mu_0$ (not read; the shortwave's layers
-     take $g$ = 0, Rayleigh light).
+     take these with the layer's $g$, the haze's scattering, since issue
+     #750).
 127. Wiki study 46, "The column's upper atmosphere, per-level sunlight
      and a radiative-convective equilibrium",
      <https://github.com/cyboooooorg/map-generator/wiki/46-column-upper-atmosphere>
@@ -4353,6 +4404,9 @@ on system engine 65 (#1229) and 68 (#999).
 175. Vinatier, S. et al. 2015, *Icarus* 250, 95,
      doi:10.1016/j.icarus.2014.11.019 (not opened; its haze absorption at
      1090 cm⁻¹ and 200 km read in Bézard et al. 2018, source 163, § 3.2).
+176. Hörst, S. M. 2017, "Titan's atmosphere and climate", *J. Geophys.
+     Res. Planets* 122, 432, doi:10.1002/2016JE005240 (arXiv:1702.08611;
+     a review, searched for ethane and acetylene beyond Titan, C8).
 
 ## See also
 

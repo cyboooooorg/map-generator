@@ -172,8 +172,8 @@ is git-ignored.
 | Shortwave (`shortwave.bin` of 2026-12-05), 1975-16 897 cm⁻¹: H₂O (ids 1-4) 285 203 records (182 820, 34 511, 22 911, 44 961 by isotopologue), 285 196 lines read by the tool; CO₂ (ids 7-10) 316 987 records (132 152, 50 225, 84 881, 49 729), 314 233 read; CH₄ (ids 32-35) 338 555 records (243 154, 43 512, 51 889, none of ¹³CH₃D), 338 284 read; O₃ (ids 16-20) 216 256 records (173 475, 29 921, 9 905, 2 135, 820), 209 882 read | HITRAN2024, as served | same API, pieces of 250 cm⁻¹ from 0 to 17 000 cm⁻¹ | 2026-12-05 |
 | O₂ lines: ¹⁶O₂, ¹⁶O¹⁸O, ¹⁶O¹⁷O (ids 36-38; abundances 0.995262, 3.99141e-3, 7.42235e-4 and molar masses 31.989830, 33.994076, 32.994045 g/mol of HITRAN's isotopologue table), 1750-17 000 cm⁻¹ in 61 pieces (35 empty), 3 225 records, 3 223 of them over 1975-16 897 cm⁻¹ (2 017, 678, 528), 3 223 lines read | HITRAN2024, as served | same API, `iso_ids_list=36,37,38` | 2026-12-05 |
 | Partition sums of ids 36-38 | TIPS, as HITRAN serves it | `https://hitran.org/data/Q/q<id>.txt` | 2026-12-05 |
-| C₂H₆ lines: ¹²C₂H₆, ¹²CH₃¹³CH₃ (ids 78, 106), 0-5250 cm⁻¹, 70 623 records, 70 095 lines read by the tool | HITRAN2024, as served | same API, `iso_ids_list=78,106` | 2026-12-18 |
-| C₂H₂ lines: ¹²C₂H₂, H¹²C¹³CH, H¹²C¹²CD (ids 76, 77, 105), 0-5250 cm⁻¹, 72 615 records, 72 359 lines read by the tool | HITRAN2024, as served | same API, `iso_ids_list=76,77,105` | 2026-12-18 |
+| C₂H₆ lines: ¹²C₂H₆, ¹²CH₃¹³CH₃ (ids 78, 106), 0-5250 cm⁻¹, 70 623 records (all under 5025 cm⁻¹), 70 095 lines read by the tool | HITRAN2024, as served | same API, `iso_ids_list=78,106` | 2026-12-18 |
+| C₂H₂ lines: ¹²C₂H₂, H¹²C¹³CH, H¹²C¹²CD (ids 76, 77, 105), 0-5250 cm⁻¹, 72 615 records (72 362 under 5025 cm⁻¹), 72 359 lines read by the tool | HITRAN2024, as served | same API, `iso_ids_list=76,77,105` | 2026-12-18 |
 | Partition sums of ids 76-78, 105, 106 | TIPS, as HITRAN serves it | `https://hitran.org/data/Q/q<id>.txt` | 2026-12-18 |
 
 The downloads of 2026-12-18: `cat raw/lines/c2h6_*`

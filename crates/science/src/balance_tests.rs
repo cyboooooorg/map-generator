@@ -108,9 +108,9 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 /// `docs/science/nitrogen-phases.md`, "Titan's column against Huygens").
 /// Since #750 the column holds the haze's infrared absorption and its
 /// ethane and acetylene and its nitrile ice (Wiki study 87), and
-/// settles at 92.239 K, 1.411 K under the measurement (91.901 K before,
-/// on main at 07ed7051; 92.236 K before the ice): the bound was refitted
-/// by its rule, 1.411 K rounded up to 1.5 K. The
+/// settles at 92.257 K, 1.393 K under the measurement (91.901 K before,
+/// on main at 07ed7051): the bound was refitted by its rule, 1.393 K
+/// rounded up to 1.4 K. The
 /// column still misses N₂–H₂ pairs (Titan's H₂ is not a gas of the model,
 /// issue #720), and it holds too little methane low down: it applies the cold trap's
 /// mixing ratio (`radiating_methane_bar`, `column.rs`) at every level, so
@@ -128,14 +128,14 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 /// column's 1.841 K, the cold troposphere hides 1.2 to 2.3 K of the
 /// missing warming, and would cool the column once fixed. So the test is
 /// one-sided only for the missing absorbers (#720, #744): no warmer than
-/// the measurement, no colder than 93.65 − 0.25 − 1.5 = 91.90 K, a
-/// margin of 0.34 K under the column's 92.239 K. The bound is the
+/// the measurement, no colder than 93.65 − 0.25 − 1.4 = 92.00 K, a
+/// margin of 0.26 K under the column's 92.257 K. The bound is the
 /// measured gap rounded up to the next 0.1 K, and is re-fitted by the
 /// same rule (not only re-checked) when the troposphere of #750 is
 /// fixed, since that fix moves the column colder. What was searched and not found: a split of Titan's
 /// greenhouse that gives each missing term in kelvin (study 36, "What we
 /// do not know").
-const TITAN_MISSING_WARMING_K: f64 = 1.5;
+const TITAN_MISSING_WARMING_K: f64 = 1.4;
 
 /// Definition: the tolerance of `steam_share(1 bar)` against `1 − e⁻¹`,
 /// the rounding of an exponential.
@@ -921,20 +921,24 @@ const CO2_PLATEAU_GRAVITY: MetrePerSecondSquared = MetrePerSecondSquared(9.87415
 
 /// Calibration: how far the balance's root on
 /// [`CO2_PLATEAU_LEVELS_PER_DECADE`] may sit from the root on twice as
-/// many levels, K: Wiki study 81 § 7's criterion, 0.1 K (its 13 cases
-/// within 0.099 K of 160 levels).
+/// many levels, K, the latter linearised from the first (its outgoing
+/// flux at the first root over the slope, `T − ΔF / (dF/dT)`, not solved
+/// again): Wiki study 81 § 7's criterion, 0.1 K (its 13 cases within
+/// 0.099 K of 160 levels, solved).
 const CO2_PLATEAU_ROOT_K: f64 = 0.1;
 
 /// Calibration: the least the climate's own grid
-/// ([`Profile::CLIMATE`]) leaves the same root too cold, K, so that the
-/// test reads a plateau where the grid matters: study 81 § 3 (a) measured
-/// 0.68 to 2.04 K over its 13 cases (1.51 K on this one).
+/// ([`Profile::CLIMATE`]) leaves the same root too cold, K, its root
+/// linearised as [`CO2_PLATEAU_ROOT_K`]'s, so that the test reads a
+/// plateau where the grid matters: study 81 § 3 (a) measured 0.68 to
+/// 2.04 K over its 13 cases (1.51 K on this one, solved).
 const CO2_PLATEAU_COARSE_K: f64 = 0.5;
 
-/// Definition: the step, K, of the finite difference that turns a change
-/// of the outgoing flux at the root into a change of the root: the slope
-/// of the flux is smooth over a kelvin, and the shifts it converts are
-/// 0.06 to 1.3 K.
+/// Calibration: the step, K, of the finite difference that turns a change
+/// of the outgoing flux at the root into a change of the root, a
+/// numerical choice with no source: the slope of the flux is smooth over
+/// a kelvin, and the shifts it converts are of that order (0.062 K to
+/// the finer grid, 1.290 K to the climate's, measured 2026-12-18).
 const CO2_PLATEAU_SLOPE_STEP_K: f64 = 1.0;
 
 #[test]

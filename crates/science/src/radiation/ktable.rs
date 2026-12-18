@@ -354,7 +354,10 @@ mod tests {
     const WEIGHT_SUM_TOLERANCE: f64 = 1e-12;
 
     /// Source: `crates/science/data/OPACITY.md`, Grid: 15 pressures, 16
-    /// temperatures and 10 sets.
+    /// temperatures and 10 sets: the eight before #750 (CO₂, water and
+    /// methane each broadened by air and by itself, ozone and N₂O by air)
+    /// and ethane's and acetylene's by air, which `MGOPACK4` appends (Wiki
+    /// study 87 § 6).
     const NODES: usize = 15 * 16 * 10;
 
     /// Source: `OPACITY.md` (Layout), the temperature of the CO₂

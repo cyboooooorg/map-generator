@@ -310,12 +310,23 @@ const TITAN_ETHANE: f64 = 1.0e-5;
 /// [`TITAN_ETHANE`]).
 const TITAN_ACETYLENE: f64 = 2.6e-6;
 
-/// A hazy air's ethane or acetylene at a level at `p_bar` and `t_k`, bar:
-/// Titan's mole fraction `titan` times the haze's `strength`
-/// ([`super::veils`]'s, 1 for Titan's own), capped by the gas's
-/// saturation `saturation` there. As McKay, Pollack & Courtin 1989
-/// (*Icarus* 80, 23, doi:10.1016/0019-1035(89)90155-3, Appendix, p. 44)
-/// lay them out: constant above their cold trap, saturated below it.
+/// A hazy air's ethane or acetylene at a level at `p_bar`, bar, in a
+/// column of `surface_bar` under a stratosphere at `skin_k`: Titan's mole
+/// fraction `titan` times the haze's `strength` ([`super::veils`]'s, 1
+/// for Titan's own) above the cold trap, the tropopause
+/// ([`TROPOPAUSE_BAR`]); at and under it, at most the mixing ratio that
+/// the gas's saturation `saturation` at the skin temperature leaves
+/// there. McKay, Pollack & Courtin 1989 (*Icarus* 80, 23,
+/// doi:10.1016/0019-1035(89)90155-3, Appendix, p. 44) lay them out so:
+/// constant mixing ratios in the stratosphere, "near the cold trap the
+/// mixing ratios of these gases are set by saturation and in the
+/// troposphere the minimum value of the mixing ratio is extended to the
+/// ground", a stratospheric source. The trap is at the skin temperature,
+/// as methane's ([`radiating_methane_bar`]), not at the column's own
+/// coldest level: the layout does not move with the temperatures the
+/// equilibrium iterates on, whose first guess holds the whole
+/// stratosphere at the skin. Without a stratosphere (`skin_k` 0) the
+/// whole amount.
 ///
 /// Calibration (C8 of Wiki study 87): on another hazy world, Titan's
 /// mole fractions times the haze's strength, the photochemistry that
@@ -325,12 +336,18 @@ fn hydrocarbon_bar(
     titan: f64,
     saturation: fn(f64) -> f64,
     p_bar: f64,
-    t_k: f64,
+    surface_bar: f64,
+    skin_k: f64,
 ) -> f64 {
     if strength <= 0.0 {
         return 0.0;
     }
-    (strength * titan * p_bar).min(saturation(t_k))
+    let mixed = strength * titan * p_bar;
+    let tropopause = TROPOPAUSE_BAR.min(surface_bar);
+    if skin_k <= 0.0 || p_bar < tropopause {
+        return mixed;
+    }
+    mixed.min(saturation(skin_k) / tropopause * p_bar)
 }
 
 /// The methane, bar, above the tropopause of a uniform air of `gases`
@@ -1973,6 +1990,7 @@ fn built_column<R>(
         ozone: OzoneProfile::NONE,
         n2o: 0.0,
         haze,
+        skin_k,
         cloud,
         #[cfg(test)]
         ground: None,
@@ -2054,6 +2072,10 @@ struct Column<'a> {
     /// ([`super::haze::infrared_per_ln_p`]) and its ethane and acetylene
     /// ([`hydrocarbon_bar`]); 0 in a hazeless air, which then has none.
     haze: f64,
+    /// The skin temperature its stratosphere was laid out under, K (0
+    /// without one): the cold trap of its ethane and acetylene
+    /// ([`hydrocarbon_bar`]).
+    skin_k: f64,
     /// Its water clouds, if any.
     cloud: Option<Cloud>,
     /// A grey ground of its own ([`Ground`]), for tests only; `None`, and
@@ -2076,7 +2098,10 @@ impl Column<'_> {
 
     fn level(&self, i: usize) -> spectrum::Level {
         let (p, t) = (self.levels[i].total(), self.temperature[i]);
-        let hydrocarbon = |titan, saturation| hydrocarbon_bar(self.haze, titan, saturation, p, t);
+        let surface = self.levels[0].total();
+        let hydrocarbon = |titan, saturation| {
+            hydrocarbon_bar(self.haze, titan, saturation, p, surface, self.skin_k)
+        };
         spectrum::Level {
             temperature_k: t,
             gases: self.levels[i],
