@@ -117,10 +117,7 @@ pub(super) fn fill(
 ) -> Option<Held> {
     let mut floor = Floor::new(grid, drainage, height, cells, d, place);
     let floor_cells = &drainage.floors()[d];
-    let poured: BTreeMap<u32, f64> = floor_cells
-        .iter()
-        .map(|&k| (floor.place[k], water[k][0]))
-        .collect();
+    let poured: Vec<f64> = floor_cells.iter().map(|&k| water[k][0]).collect();
     let at_pits = floor.descend(poured);
     for x in 0..floor.nodes.len() {
         if floor.nodes[x].children.is_empty() {
@@ -271,19 +268,21 @@ impl<'a> Floor<'a> {
     /// to the pits by Freeman's partition on the floor's heights: each
     /// leaf's share. A cell's lower neighbours are on its floor, below it
     /// in the floor's order, so the highest place goes first.
-    fn descend(&mut self, mut poured: BTreeMap<u32, f64>) -> BTreeMap<usize, f64> {
+    fn descend(&mut self, mut poured: Vec<f64>) -> BTreeMap<usize, f64> {
         let floor = &self.drainage.floors()[self.d];
         let mut at_pits = BTreeMap::new();
-        while let Some((i, w)) = poured.pop_last() {
-            let k = floor[i as usize];
-            self.drainage.descent(k, self.height, &mut self.buffer);
+        for i in (0..poured.len()).rev() {
+            let w = poured[i];
+            if w == 0.0 {
+                continue;
+            }
+            self.drainage
+                .descent(floor[i], self.height, &mut self.buffer);
             if self.buffer.is_empty() {
-                *at_pits
-                    .entry(self.leaf(self.node_of[i as usize]))
-                    .or_insert(0.0) += w;
+                *at_pits.entry(self.leaf(self.node_of[i])).or_insert(0.0) += w;
             }
             for &(j, s) in &self.buffer {
-                *poured.entry(self.place[j]).or_insert(0.0) += w * s;
+                poured[self.place[j] as usize] += w * s;
             }
         }
         at_pits
@@ -393,16 +392,23 @@ impl<'a> Floor<'a> {
 
     /// Pours `amount` from parent `x`'s outlet into its children `open`, by
     /// the outlet's shares towards each (all to the lowest when it has
-    /// none), down to their pits; each pit's lake takes it, and spills on
+    /// none); each child's share runs down its steepest descent to one pit
+    /// (Barnes et al. 2021's geolink), whose lake takes it and spills on
     /// within its child when full.
     fn spill(&mut self, x: usize, open: &[usize], amount: f64) {
         let outlet = self.nodes[x].cells[0];
         self.drainage.descent(outlet, self.height, &mut self.buffer);
-        let mut poured: BTreeMap<u32, f64> = BTreeMap::new();
+        // Per open child: its summed share, and its steepest entry cell.
+        let mut entry: BTreeMap<usize, (f64, usize, f64)> = BTreeMap::new();
         let mut total = 0.0;
         for &(j, s) in &self.buffer {
-            if open.contains(&self.child_of(x, self.node_of[self.place[j] as usize])) {
-                *poured.entry(self.place[j]).or_insert(0.0) += s;
+            let c = self.child_of(x, self.node_of[self.place[j] as usize]);
+            if open.contains(&c) {
+                let e = entry.entry(c).or_insert((0.0, j, s));
+                e.0 += s;
+                if s > e.2 {
+                    (e.1, e.2) = (j, s);
+                }
                 total += s;
             }
         }
@@ -424,12 +430,25 @@ impl<'a> Floor<'a> {
             self.receive(pit, amount, lowest);
             return;
         }
-        for w in poured.values_mut() {
-            *w *= amount / total;
+        for (c, (share, j, _)) in entry {
+            let leaf = self.steepest(j);
+            self.receive(leaf, amount * share / total, c);
         }
-        for (leaf, w) in self.descend(poured) {
-            let child = self.child_of(x, leaf);
-            self.receive(leaf, w, child);
+    }
+
+    /// The leaf whose pit the steepest descent from floor cell `k` on the
+    /// floor's heights ends at.
+    fn steepest(&mut self, mut k: usize) -> usize {
+        loop {
+            self.drainage.descent(k, self.height, &mut self.buffer);
+            match self
+                .buffer
+                .iter()
+                .max_by(|a, b| a.1.total_cmp(&b.1).then(b.0.cmp(&a.0)))
+            {
+                Some(&(j, _)) => k = j,
+                None => return self.leaf(self.node_of[self.place[k] as usize]),
+            }
         }
     }
 
