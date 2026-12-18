@@ -1254,13 +1254,8 @@ the abstract through a search result, not in the paper.
 
 **Moons in resonance.** Neighbouring moons locked in a 2:1 resonance
 form a chain, as Io, Europa and Ganymede, or Enceladus and Dione
-(`planet::resonance`). A locked pair sits at the commensurability, off
-it only by the precession of the pericentres the resonance forces and
-by its libration (Io–Europa 2.007, Europa–Ganymede 2.015,
-Enceladus–Dione 1.997): the chains are the runs of neighbours whose
-period ratio lies within 1 % of 2. A pair merely near it is not locked:
-Dione and Rhea, at 1.67, are not. The host's tides push each moon
-outward with a torque
+(`system::resonance`, #1371). The host's tides push each moon outward
+with a torque
 
 $$
 T_i = \frac{3}{2}\,\frac{k_2}{Q}\bigg|_h\,\frac{G m_i^2 R_h^5}{a_i^6}
@@ -1270,7 +1265,8 @@ and the resonance locks each pair of neighbours together: they migrate
 as one, at the mean motion $\bar n = \sum n_i L_i / \sum L_i$ weighted by
 their orbits' angular momenta $L_i = m_i n_i a_i^2$. What the torques
 pump into the two orbits and the orbits do not keep is dissipated by the
-eccentricity the resonance forces (Meyer & Wisdom 2007):
+eccentricity the resonance forces (the method of Meyer & Wisdom 2007,
+`science::tides::pair_heat`):
 
 $$
 \dot E = \sum_{i \in \text{pair}} n_i T_i -
@@ -1281,84 +1277,83 @@ Each pair's heat goes to its inner moon, as Meyer & Wisdom put all of
 the Enceladus–Dione pair's heat in Enceladus: the inner moon, closer to
 the host, carries the larger forced tide (Io over Europa). The pair, not
 the whole chain, so that a moon's heat depends on its own orbit and its
-outer neighbour's, not on the drawn moons further out or on any drawn
+outer neighbour's, not on the moons further out or on any drawn
 eccentricity. The outermost moon of a chain, and a moon whose pair pumps
 nothing (the outer moon pushed out faster than the inner one), get none.
 
 A moon's heat today is the larger of that equilibrium and its own tide
-at its drawn eccentricity: the eccentricity is drawn, not evolved, and a
-moon dissipating more than the equilibrium is caught on its way down,
-as Io dissipates faster than its resonance resupplies (Lainey et al.
-2009), while one dissipating less would have its eccentricity pumped up
-until it reaches the equilibrium.
+at its drawn eccentricity (`Trial::resonance`, read by the planet
+chain's heat): the eccentricity is drawn, not evolved, and a moon
+dissipating more than the equilibrium is caught on its way down, as Io
+dissipates faster than its resonance resupplies (Lainey et al. 2009),
+while one dissipating less would have its eccentricity pumped up until
+it reaches the equilibrium.
 
 The host's $k_2/Q$ is not one value per planet but follows from
-resonance locking (Fuller, Luan & Quataert 2016): the host dissipates so
-that its innermost round moon migrates outward over the system's age,
+resonance locking (Fuller, Luan & Quataert 2016,
+`science::tides::locked_k2_over_q`): the host dissipates so that its
+innermost regular moon migrates outward over the system's age,
 $a/\dot a = t$, which gives
 
 $$
 \frac{k_2}{Q}\bigg|_h = \frac{n a^8}{3\,t\,G m R_h^5}
 $$
 
-for that moon's $m$, $a$ and $n$, at most the $3 \times 10^{-3}$ measured
-for Saturn at Titan's frequency (Lainey et al. 2020). One value per host,
-taken at its innermost round moon's frequency as the measured ones are
-(Jupiter's at Io's, Lainey et al. 2009; Saturn's from its inner moons,
-Lainey et al. 2012), so that a moon of the chain does not set the
-dissipation that heats it. The round moons of a drawn planet that grew
-in its disk, on prograde orbits, form chains among themselves (the moons
-too small to be round take no part, nor do captured or retrograde ones,
-which keep the heat of their own tide and do not set the host's `k₂/Q`); the
-world a request asks around a giant forms one with the giant's round
-regular moons, spaced 1:2 around it. A moon asked by archetype
-brings no partner: its eccentricity is pinned by its archetype, and the
-resonances of a giant's moons come from its drawn chain (#1095).
+for that moon's $m$, $a$ and $n$. Two calibrations set it: the migration
+time is one age of the system (`MIGRATION_AGES`, from Fuller, Luan &
+Quataert's eq. 1 and 12, a migration "comparable to the age of the solar
+system"), and $k_2/Q$ is at most $3 \times 10^{-3}$
+(`MAX_HOST_K2_OVER_Q`, a calibration kept from legacy, of the order of
+Saturn's dissipation at Titan's frequency, $Q \sim 100$, Lainey et al.
+2020: that $Q$ with a $k_2$ of 0.3; Saturn's own $k_2$ was not checked,
+and legacy's $Q$ of 124 and $k_2$ of 0.38 were not found in a source).
+One value per giant, taken at its innermost regular
+moon, drawn or asked (never a captured one), as the measured ones are
+taken at their inner moons' frequencies (Jupiter's at Io's, Lainey et
+al. 2009; Saturn's from its inner moons, Lainey et al. 2012). It is
+recorded only round a giant with a pair, and used for this heat alone:
+the tidal bound on the moons' masses keeps Jupiter's constant.
 
-**Which drawn moons are locked.** A giant draws its regular moons near
-a 2:1 chain, each orbit 5 % either way of its step; that scatter is not
-a resonance. The draw decides which neighbours the host's tides drove
-into one (`resonance::capture`): each moon migrates out at
-$\dot a / a = 2T/L$, which goes as $m\,a^{-13/2}$, so a pair converges
-when the inner moon migrates faster than the outer one. A convergent
-pair meeting a first-order resonance slowly, at the small eccentricities
-of regular moons, is captured (Goldreich 1965; Peale 1976; Murray &
-Dermott 1999, §8.12); a divergent one never is. Its period ratio falls
-by $\tfrac{3}{2}\,\Delta(\dot a/a)$ times the age: a pair formed wide of
-2 by less than that reaches it and locks; one formed inside 2 moves away
-from it. The locked moons then migrate together, at $2\sum T / \sum L$,
-and may catch the next one out, as Io drove Europa and the two Ganymede
-into the Laplace resonance (Yoder 1979). A captured moon is moved onto
-the commensurability (period exactly twice its inner neighbour's), one
-left free just out of the 1 % band, so that the stored orbits say which
-pairs are locked. A moon asked by archetype is never
-moved, and is locked to no partner (#1095). A moon of a chain of three or
-more, not its innermost (`system::moons::laplace_members`), went through
-Laplace-like resonances,
-whose tidal episode an ice crust keeps (see
-[impact-craters.md](impact-craters.md), "A past tidal episode renews part of a
-resonant moon"). Over 300 drawn systems, 227 of the
-353 neighbouring
-pairs of round disk-born moons are locked (64 %; 322, 91 %, when any
-pair 1.8 to 2.2 apart counted): inner pairs converge fast and lock in
-cascade, outer ones too slowly to close a gap of a few percent. The
-heavy neighbour drawn just outside a Dione-mass partner is captured all
-the same (the partner, locked with its Enceladus, still migrates fast
-enough); a chain drawn near 2:1 at every step locks more often than the
-Solar System's moons, most of whose neighbours are not near a 2:1.
+**Which drawn moons are locked.** The disc decides (`system::moons`,
+[how-many-moons.md](how-many-moons.md)): a disc with an inner cavity
+traps its inner three moons in 2:1 and its fourth in half the discs, an
+open disc with no dominant moon each pair with odds of 8.5 %, a dominant
+or an impact disc none (sources on that page). A locked moon is placed
+at exactly twice its inner neighbour's period. No capture model is
+ported: legacy judged which pairs converge and lock from their migration
+rates (a convergent pair meeting a first-order resonance slowly is
+captured, Goldreich 1965; Peale 1976; Murray & Dermott 1999, §8.12; as
+Io drove Europa and the two Ganymede into the Laplace resonance, Yoder
+1979). A moon of a chain of three or more, not its innermost
+(`system::moons::laplace_members`), went through Laplace-like
+resonances, whose tidal episode an ice crust keeps (see
+[impact-craters.md](impact-craters.md), "A past tidal episode renews
+part of a resonant moon").
+
+**Asked moons.** A moon asked by archetype is never moved and links to
+no drawn neighbour (#1095): it breaks the chain at its place. Its
+archetype names its outer partner instead, by its mass over the host's,
+drawn in a range from legacy's archetypes and the JPL masses: Dione for
+`enceladus-like` ($1.85$ to $2.0 \times 10^{-6}$), Europa for `io-like`
+($2.4$ to $2.6 \times 10^{-5}$), Ganymede for `europa-like` ($7.5$ to
+$8.1 \times 10^{-5}$). The partner sits at the commensurability,
+$2^{2/3}$ times the moon's axis, and heats the moon without being placed
+in the system, as the Laplace flag of an asked moon is (#566).
 
 **Orders of magnitude.** At 4.57 Gyr, locking gives Jupiter (with Io)
-$8.5 \times 10^{-6}$, against the $1.1 \times 10^{-5}$ measured (Lainey et
-al. 2009), and Saturn (with Enceladus) $2.2 \times 10^{-4}$, against the
-$2.3 \times 10^{-4}$ measured (Lainey et al. 2012): Saturn's 20-fold
-stronger dissipation comes out of its moon's closer orbit and smaller
-mass, with no value of its own. Enceladus and Dione under Saturn's
-measured $k_2/Q$ dissipate 14 GW, all of it in Enceladus, of the
-15.8 GW it radiates (Howett et al. 2011); an asked Enceladus gets 11 to
-16 GW over ten seeds. In the Laplace chain the Io–Europa pair gives Io
-$1.8 \times 10^{13}$ W, under its own tide's $9 \times 10^{13}$, which
-stands (an asked Io: 62 to 143 TW, a heat-pipe world); Europa keeps its
-own tide (an asked Europa: 27 to 52 mW/m²).
+$8.5 \times 10^{-6}$, against the $1.1 \times 10^{-5}$ measured (Lainey
+et al. 2009), and Saturn (with Enceladus) $2.2 \times 10^{-4}$, against
+the $(2.3 \pm 0.7) \times 10^{-4}$ measured (Lainey et al. 2012):
+Saturn's about 20-fold (21-fold measured: 2.3e-4 over 1.1e-5) stronger
+dissipation comes out of its moon's closer orbit and smaller mass, with
+no value of its own. Under it Enceladus and Dione dissipate 13.6 GW, all
+of it in Enceladus, of the 15.8 GW it radiates (Howett et al. 2011);
+Jupiter's constant would give them 0.7 GW. Measured on the asked moon in
+the chain tests, one seed: an asked Enceladus gets 13.63 GW. The
+Io–Europa pair gives Io $1.8 \times 10^{13}$ W, under its own tide (22.4
+TW on the asked moon in the chain tests, one seed), which stands. The
+Europa–Ganymede pair gives Europa 0.28 TW, a quarter of its own tide's
+1.06 TW: Europa keeps its own tide.
 
 ### The ice shell and the ocean beneath
 
@@ -1564,10 +1559,13 @@ system engine 82, one seed: Europa 22.2 km of shell over 137 km of
 ocean, Titan 246 km, Ganymede 236 km, Callisto 281 km, and Enceladus
 freezes through (83 km of ice, no ocean, its base at the eutectic's
 176.6 K). No asked moon's shell convects, so the viscosity factor of 42
-rather than 84 leaves these thicknesses as they were. Gaps: the rewrite lacks the
-tidal heat that the resonance equilibrium gives (#1371), so Enceladus has
-no ocean and Europa's shell, with about 28 mW/m², is thicker than the 10
-to 20 km that 45 mW/m² gives; Enceladus's thickness is #536,
+rather than 84 leaves these thicknesses as they were. Since system
+engine 86 the resonance equilibrium heats Enceladus (#1371): measured on
+the asked moon in the chain tests, one seed, its 13.63 GW give it a
+shell of 40.7 km, 9.5 km at the poles, over 41.8 km of ocean, venting
+over a cap of 16°. Gaps: Europa's shell, with about 28 mW/m², is
+thicker than the 10 to 20 km that 45 mW/m² gives, its own tide being
+four times its pair's heat (#1394); Enceladus's thickness is #536,
 convection #535 and Titan's interior #534.
 
 **In words.** The more heat comes up from inside, the thinner the ice and
@@ -2188,6 +2186,15 @@ measurement; this is what was searched and not found.
   water-rich planets that formed beyond the ice line and migrated in was
   searched: none found (Luque & Pallé 2022 say they exist, with no
   fraction in the main text; heat study, section B7).
+- **Migration time of one age and a host $k_2/Q$ cap of
+  $3 \times 10^{-3}$** (`MIGRATION_AGES`, `MAX_HOST_K2_OVER_Q`) of the
+  resonance heat of moon pairs. Neither is a measurement of a body: the migration
+  time is read from Fuller, Luan & Quataert (2016, "comparable to the
+  age of the solar system"), the cap is of the order of Saturn's
+  $Q \sim 100$ at Titan's frequency (Lainey et al. 2020), that $Q$ with
+  a $k_2$ of 0.3 (Saturn's own $k_2$ not checked); legacy's $Q$ of 124
+  and $k_2$ of 0.38 were searched and not found. The locking checks and the orders
+  of magnitude are in the section on moons' resonance heat, above.
 - **Twenty steps per layer.** Fitted on a $10^{-4}$ accuracy goal; ten
   steps give $1.03 \times 10^{-4}$ against a 1280-step reference.
 - **Test tolerances against PREM.** 1 % for the core (the study gives no
@@ -2319,28 +2326,24 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
   few small ones (Porco et al. 2006); its size, twice the fractures'
   reach, is a calibration on that one body. The stripes' profile is the
   same on every body, whatever its gravity or shell.
-- **Resonances are captured on today's migration rates.** Whether a
-  drawn pair locks is judged from the rates its tides give today over
-  the whole age, a rough measure of a history the model does not
-  evolve, and only 2:1 resonances are looked for (not Mimas–Tethys's
-  4:2 or Titan–Hyperion's 4:3). A drawn chain sits near 2:1 at every
-  step, closer than the Solar System's spacing, so its neighbours lock
-  more often than real moons'. Each pair's heat goes wholly to its
-  inner moon, and a moon dissipates the larger of that and its own
-  tide at its drawn eccentricity, rather than an eccentricity evolved
-  to equilibrium.
-  The host's $k_2/Q$ comes from its innermost round moon alone, with a
-  migration time of exactly the system's age, capped at
-  $3 \times 10^{-3}$, the strongest dissipation measured in a giant
-  (Saturn's at Titan's frequency, Lainey et al. 2020): a light or
-  distant innermost moon gives its host a strong dissipation, and a
-  moon that is itself the innermost sets the dissipation that heats it
-  (an asked Europa brings Io inside it for that reason). The heat
-  grows with the moons' masses: round a ten-Jupiter giant, a lone
-  world's chain dissipates up to about $10^{15}$ W. The giant's regular
-  moons beside the world of a request take their pair's heat with the
-  $k_2/Q$ of their composition (icy or rocky) and their drawn radius,
-  not their model's.
+- **Resonances are drawn, not captured.** Which drawn neighbours are
+  locked comes from the disc's draw, with no history of their migration,
+  and only 2:1 resonances are looked for (not Mimas–Tethys's 4:2 or
+  Titan–Hyperion's 4:3). An asked moon's partner is not placed in the
+  system, and an asked moon links to no drawn neighbour. Each pair's
+  heat goes wholly to its inner moon, and a moon dissipates the larger
+  of that and its own tide at its drawn eccentricity, rather than an
+  eccentricity evolved to equilibrium; a pair member that the Roche
+  limit or the tides remove later still heats its partner. The host's
+  $k_2/Q$ comes from the moon in its innermost slot alone, read before
+  the Roche limit and the tidal bound can remove it, as the pair members
+  are, with a migration time of exactly the system's age, capped at
+  $3 \times 10^{-3}$, of the order of the strongest dissipation
+  measured in a giant (Saturn's at Titan's frequency, Lainey et al.
+  2020): a light or
+  distant innermost moon gives its host a strong dissipation, and a moon
+  in that slot, drawn or asked, that is the inner member of a pair sets
+  the dissipation that heats it.
 - **Differentiation** follows the two arguments of Barr & Canup in
   their simplest form, not their models: the accretion heat kept is one
   share for every moon, and the impacts count their number, not their
@@ -2634,10 +2637,14 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
     Lainey 2016; Saturn's $2.3 \times 10^{-4}$, the planetary $Q$ of
     $10^{6.5}$ of Jackson et al. and Kimura's 10 to 50 mW/m² match their
     abstracts; Howett's 15.8 GW and Wahr's $k_2$ of 0.25 were not checked in
-    the papers themselves. The resonance sources (Fuller, Luan & Quataert
-    2016; Meyer & Wisdom 2007; Lainey et al. 2020) are cited for their method,
-    from their
-    abstracts; their DOIs and page ranges were not checked. Rudolph &
+    the papers themselves. Of the resonance sources (#1371), Fuller, Luan &
+    Quataert 2016's migration "comparable to the age of the solar system"
+    was read in its eq. 1 and 12 (arXiv:1601.05804), and Lainey et al.
+    2012's $(2.3 \pm 0.7) \times 10^{-4}$ and Lainey et al. 2020's
+    $Q \sim 100$ match their arXiv abstracts; Meyer & Wisdom 2007 (the pair
+    heat's method) and Lainey et al. 2009's Jupiter at $1.1 \times 10^{-5}$
+    were not checked in the papers themselves, and the resonance sources'
+    DOIs and page ranges were not checked. Rudolph &
     Manga's limits (2.5 km for Europa, 25 km for Enceladus, under 1 to
     3 MPa of tension) match their abstract; Manga & Wang 2007 is cited for
     its mechanism, its DOI and pages not checked. Of the

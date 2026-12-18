@@ -4,7 +4,7 @@ use crate::constants::{
 };
 use crate::giants::JUPITER_RADIUS;
 use crate::heat::{ENVELOPED_K2_OVER_Q, ICY_K2_OVER_Q, ROCKY_K2_OVER_Q};
-use crate::units::{Degree, Gyr, Year};
+use crate::units::{Degree, Gyr, Watt, Year};
 
 /// Definition: relative tolerance of a law checked against its own
 /// formula rearranged by hand (round-off only).
@@ -406,4 +406,102 @@ fn a_heavy_moon_corotates() {
     let spin = (3.5e34 - moon.0 * (gm * a.0).sqrt()) / inertia;
     let n = (gm / a.0.powi(3)).sqrt();
     assert!((spin / n - 1.0).abs() < 1e-9, "{}", spin / n - 1.0);
+}
+
+/// Source: JPL satellite physical parameters and mean elements (ssd.jpl.nasa.gov):
+/// Enceladus 1.08e20 kg, a = 2.3802e8 m, P = 1.370 d.
+fn enceladus() -> Orbiter {
+    Orbiter {
+        mass: Kilogram(1.08e20),
+        semi_major_axis: Metre(2.3802e8),
+        period: Second(1.370 * DAY.0),
+    }
+}
+
+/// Source: as [`enceladus`], Dione 1.095e21 kg (JPL planetary satellite
+/// physical parameters; Saturn 5.683e26 kg, NASA Saturn fact sheet), a = 3.774e8 m, P = 2.737 d.
+fn dione() -> Orbiter {
+    Orbiter {
+        mass: Kilogram(1.095e21),
+        semi_major_axis: Metre(3.774e8),
+        period: Second(2.737 * DAY.0),
+    }
+}
+
+/// Source: as [`enceladus`], Io 8.93e22 kg, a = 4.217e8 m, P = 1.769 d.
+fn io() -> Orbiter {
+    Orbiter {
+        mass: Kilogram(8.93e22),
+        semi_major_axis: Metre(4.217e8),
+        period: Second(1.769 * DAY.0),
+    }
+}
+
+/// Source: NASA NSSDCA fact sheets: Saturn 5.683e26 kg, equatorial
+/// radius 6.0268e7 m.
+const SATURN: (Kilogram, Metre) = (Kilogram(5.683e26), Metre(6.0268e7));
+/// Source: as [`SATURN`], Jupiter 1.898e27 kg, 7.149e7 m.
+const JUPITER: (Kilogram, Metre) = (Kilogram(1.898e27), Metre(7.149e7));
+
+/// Source: Saturn's k2/Q on Enceladus, (2.3 +/- 0.7)e-4 (Lainey et al. 2012,
+/// arXiv:1204.0895).
+const SATURN_K2_OVER_Q: f64 = 2.3e-4;
+
+/// Source: age of the Solar System, 4.57 Gyr (Connelly et al. 2012).
+fn age() -> Second {
+    Second::from(Year::from(Gyr(4.57)))
+}
+
+#[test]
+fn enceladus_and_dione_heat_as_observed() {
+    // Saturn's k2/Q measured by Lainey et al. 2012; Howett et al. 2011:
+    // 15.8 +/- 3.1 GW.
+    let heat = pair_heat(SATURN.1, SATURN_K2_OVER_Q, enceladus(), dione());
+    assert!((10e9..20e9).contains(&heat.0), "{heat:?}");
+}
+
+#[test]
+fn locking_gives_saturn_and_jupiter_their_measured_dissipation() {
+    // Calibration: the bands are legacy's acceptance bands around the
+    // measured values, Saturn (2.3 +/- 0.7)e-4 (Lainey et al. 2012,
+    // arXiv:1204.0895) and Jupiter (1.102 +/- 0.203)e-5 (Lainey et al. 2009).
+    let saturn = locked_k2_over_q(SATURN.0, SATURN.1, enceladus(), age());
+    assert!((1.5e-4..3.5e-4).contains(&saturn), "Saturn {saturn}");
+    let jupiter = locked_k2_over_q(JUPITER.0, JUPITER.1, io(), age());
+    assert!((0.6e-5..1.6e-5).contains(&jupiter), "Jupiter {jupiter}");
+}
+
+#[test]
+fn equal_migration_gives_no_heat() {
+    // da/a = 2T/L with T ~ m^2/a^6 and L ~ m a^(1/2): equal for two moons
+    // when m ~ a^6.5.
+    let inner = Orbiter {
+        mass: Kilogram(1e20),
+        ..enceladus()
+    };
+    let a2 = inner.semi_major_axis.0 * 2f64.powf(2.0 / 3.0);
+    let outer = Orbiter {
+        mass: Kilogram(1e20 * (a2 / inner.semi_major_axis.0).powf(6.5)),
+        semi_major_axis: Metre(a2),
+        period: Second(2.0 * inner.period.0),
+    };
+    let k2q = SATURN_K2_OVER_Q;
+    let heat = pair_heat(SATURN.1, k2q, inner, outer);
+    let pumped: f64 = [inner, outer]
+        .iter()
+        .map(|o| TAU / o.period.0 * torque(SATURN.1, k2q, o))
+        .sum();
+    assert!(heat.0 < 1e-6 * pumped, "{heat:?} against {pumped}");
+}
+
+#[test]
+fn a_heavier_outer_moon_pumps_nothing() {
+    let heavy = Orbiter {
+        mass: Kilogram(1e23),
+        ..dione()
+    };
+    assert_eq!(
+        pair_heat(SATURN.1, SATURN_K2_OVER_Q, enceladus(), heavy),
+        Watt(0.0)
+    );
 }

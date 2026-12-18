@@ -61,7 +61,9 @@ const GIANT_RADIOGENIC: Watt = Watt(0.0);
 ///
 /// The tide comes from the primary star on the trial's orbit, with a
 /// response set by the composition and the envelope, on the radius of the
-/// whole planet.
+/// whole planet. A moon in a 2:1 pair records the larger of that tide and
+/// the pair's equilibrium heat ([`Trial::resonance`]), the resonance node
+/// among its sources then.
 ///
 /// # Errors
 ///
@@ -107,17 +109,21 @@ pub(crate) fn heat(
     ];
     from.extend(water);
     from.push(envelope.node());
-    let tidal_power = trace.record(
-        Code::of(codes::HEAT_TIDAL),
-        tidal(
-            Kilogram::from(*primary.value()),
-            Metre::from(*radius.value()),
-            Metre(orbit.semi_major_axis.value().0 * ASTRONOMICAL_UNIT.0),
-            orbit.eccentricity.value().get(),
-            k2_over_q(kind),
-        ),
-        &from,
-    )?;
+    let own = tidal(
+        Kilogram::from(*primary.value()),
+        Metre::from(*radius.value()),
+        Metre(orbit.semi_major_axis.value().0 * ASTRONOMICAL_UNIT.0),
+        orbit.eccentricity.value().get(),
+        k2_over_q(kind),
+    );
+    let power = match &trial.resonance {
+        Some(pair) => {
+            from.push(pair.node());
+            Watt(own.0.max(pair.value().0))
+        }
+        None => own,
+    };
+    let tidal_power = trace.record(Code::of(codes::HEAT_TIDAL), power, &from)?;
     Ok(Heat {
         radiogenic: radiogenic_power,
         tidal: tidal_power,

@@ -26,7 +26,8 @@ use science::habitable::OCEAN_MASS;
 use science::heat::TidalKind;
 use science::surface::ocean_fraction;
 use science::units::{
-    AstronomicalUnit, Bar, Day, Degree, Dex, EarthMass, Fraction, Gyr, SolarMass,
+    AstronomicalUnit, Bar, Day, Degree, Dex, EarthMass, EarthRadius, Fraction, Gyr, Metre,
+    SolarMass,
 };
 use timeline::{
     Biosphere, ClimateState, Code, ContractError, Designation, Layer, Orbit, Origin, PlanetClass,
@@ -244,6 +245,7 @@ fn sun_trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, e: f64) -> Trial 
         host_mass: lit_sources_mass,
         heliocentric: None,
         laplace: None,
+        resonance: None,
     }
 }
 
@@ -423,6 +425,7 @@ fn an_asked_moon_draws_its_water_in_its_range() {
         archetype: Some(ArchetypeId(Code::of("europa-like"))),
         heliocentric: Some(t.orbit.clone()),
         laplace: None,
+        resonance: None,
         ..t
     };
     let drawn = draw(moon.seed, &moon, &mut trace).unwrap();
@@ -1133,6 +1136,7 @@ fn a_moon_draws_no_impact_moon() {
     let moon = Trial {
         heliocentric: Some(t.orbit.clone()),
         laplace: None,
+        resonance: None,
         ..t
     };
     let chained = super::chain::chain(&moon, Spun::Trial, &mut trace).unwrap();
@@ -1230,6 +1234,8 @@ struct AskedMoon {
     orbit: (f64, f64),
     laplace: bool,
     icy: bool,
+    /// The outer partner's mass (M_E) of its 2:1 pair, if any.
+    partner: Option<f64>,
 }
 
 const EUROPA_LIKE: AskedMoon = AskedMoon {
@@ -1239,6 +1245,7 @@ const EUROPA_LIKE: AskedMoon = AskedMoon {
     orbit: (671_100.0, 0.009),
     laplace: true,
     icy: true,
+    partner: None,
 };
 
 const GANYMEDE_LIKE: AskedMoon = AskedMoon {
@@ -1248,6 +1255,7 @@ const GANYMEDE_LIKE: AskedMoon = AskedMoon {
     orbit: (1_070_400.0, 0.0013),
     laplace: true,
     icy: true,
+    partner: None,
 };
 
 const CALLISTO_LIKE: AskedMoon = AskedMoon {
@@ -1257,6 +1265,7 @@ const CALLISTO_LIKE: AskedMoon = AskedMoon {
     orbit: (1_882_700.0, 0.0074),
     laplace: false,
     icy: true,
+    partner: None,
 };
 
 const IO_LIKE: AskedMoon = AskedMoon {
@@ -1266,6 +1275,7 @@ const IO_LIKE: AskedMoon = AskedMoon {
     orbit: (421_800.0, 0.0041),
     laplace: true,
     icy: false,
+    partner: Some(8.04e-3),
 };
 
 const TITAN_LIKE: AskedMoon = AskedMoon {
@@ -1275,7 +1285,26 @@ const TITAN_LIKE: AskedMoon = AskedMoon {
     orbit: (1_221_870.0, 0.0288),
     laplace: false,
     icy: true,
+    partner: None,
 };
+
+/// Source: NASA Saturnian satellite fact sheet; the partner is Dione,
+/// 1.095e21 kg / 5.972e24 kg = 1.834e-4 M_E (JPL planetary satellite
+/// physical parameters; Saturn 5.683e26 kg, NASA Saturn fact sheet).
+const ENCELADUS_LIKE: AskedMoon = AskedMoon {
+    name: "enceladus-like",
+    mass: 1.8e-5,
+    host: (9.5, SATURN_SOLAR_MASSES),
+    orbit: (238_042.0, 0.0047),
+    laplace: false,
+    icy: true,
+    partner: Some(1.834e-4),
+};
+
+/// Source: NASA Saturn fact sheet, the equatorial radius 60 268 km.
+const SATURN_RADIUS_KM: f64 = 60_268.0;
+/// Source: NASA Jupiter fact sheet, the equatorial radius 71 492 km.
+const JUPITER_RADIUS_KM: f64 = 71_492.0;
 
 /// The published state of the asked `moon` round its planet, lit by the
 /// trial's Sun at its planet's distance, from [`COLD_SEED`].
@@ -1338,12 +1367,59 @@ fn asked_moon_chain(moon: &AskedMoon, trace: &mut Trace) -> (Placement, Chained)
             Provenance::Input,
         )
         .unwrap();
+    // The outer partner sits in 2:1, at 2^(2/3) of the moon's axis.
+    let resonance = moon.partner.map(|partner| {
+        fn leaf<T: timeline::NodeValueOf>(
+            trace: &mut Trace,
+            code: &'static str,
+            value: T,
+        ) -> timeline::Traced<T> {
+            trace
+                .leaf(Code::of(code), value, Provenance::Input)
+                .unwrap()
+        }
+        let radius_km = if host == SATURN_SOLAR_MASSES {
+            SATURN_RADIUS_KM
+        } else {
+            JUPITER_RADIUS_KM
+        };
+        let radius = leaf(
+            trace,
+            "test.giant-radius",
+            EarthRadius::from(Metre(radius_km * 1e3)),
+        );
+        let inner_mass = leaf(trace, "test.inner-mass", EarthMass(moon.mass));
+        let outer_mass = leaf(trace, "test.outer-mass", EarthMass(partner));
+        let outer_axis = leaf(
+            trace,
+            "test.outer-axis",
+            AstronomicalUnit(axis.0 * 2f64.powf(2.0 / 3.0)),
+        );
+        let k2 = crate::resonance::host_k2_over_q(
+            &host_mass,
+            &radius,
+            (&inner_mass, &orbit.semi_major_axis),
+            &t.age,
+            trace,
+        )
+        .unwrap();
+        crate::resonance::pair_heat(
+            &host_mass,
+            &radius,
+            &k2,
+            (&inner_mass, &orbit.semi_major_axis),
+            (&outer_mass, &outer_axis),
+            trace,
+        )
+        .unwrap()
+    });
     let trial = Trial {
         archetype: Some(ArchetypeId(Code::of(moon.name))),
         heliocentric: Some(t.orbit.clone()),
         orbit,
         host_mass,
         laplace,
+        resonance,
         ice_line,
         ..t
     };
@@ -1369,6 +1445,43 @@ fn shell_of(state: &PlanetState) -> Option<timeline::IceShell> {
 /// The shell of the asked `moon`, which must have one.
 fn asked_shell(moon: &AskedMoon) -> timeline::IceShell {
     shell_of(&asked_moon_state(moon)).unwrap_or_else(|| panic!("{}: no shell", moon.name))
+}
+
+/// #1371's acceptance targets: an Enceladus has an ocean under a shell
+/// thinner at the pole (legacy's band, mean 15 to 60 km, pole under 14 km).
+#[test]
+fn an_asked_enceladus_has_an_ocean_under_a_thinner_pole() {
+    let shell = asked_shell(&ENCELADUS_LIKE);
+    assert!(shell.ocean.0 > 0.0, "{shell:?}");
+    assert!(shell.polar_thickness.0 < shell.thickness.0, "{shell:?}");
+    assert!((15e3..60e3).contains(&shell.thickness.0), "{shell:?}");
+    assert!(shell.polar_thickness.0 < 14e3, "{shell:?}");
+}
+
+#[test]
+fn an_asked_enceladus_vents() {
+    assert!(asked_shell(&ENCELADUS_LIKE).vent_cap.is_some());
+}
+
+#[test]
+fn an_asked_enceladus_is_heated_by_its_resonance() {
+    let tidal = asked_moon_state(&ENCELADUS_LIKE).heat.tidal;
+    // Source: Howett et al. 2011 (JGR 116, E03003): 15.8 +/- 3.1 GW.
+    assert!((12.7e9..18.9e9).contains(&tidal.value().0), "{tidal:?}");
+}
+
+/// Review Focus 3: a moon whose own tide exceeds its pair's heat keeps
+/// its own tide (an Io's 22.4 TW as measured in the model against the pair's 18 TW).
+#[test]
+fn a_moon_keeps_its_own_tide_above_the_pair_heat() {
+    let alone = AskedMoon {
+        partner: None,
+        ..IO_LIKE
+    };
+    assert_eq!(
+        asked_moon_state(&IO_LIKE).heat.tidal.value(),
+        asked_moon_state(&alone).heat.tidal.value()
+    );
 }
 
 /// Review Focus 3: only a body whose water is a condensed layer under a

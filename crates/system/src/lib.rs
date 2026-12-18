@@ -18,6 +18,7 @@ mod moons;
 mod placement;
 pub mod planet;
 mod random;
+mod resonance;
 mod sources;
 mod spin;
 #[cfg(test)]
@@ -304,4 +305,8 @@ use timeline::EngineVersion;
 /// round each pole where it cracks through and vents
 /// (`IceShell.vent_cap`); a shell whose base is no warmer than the surface
 /// is no shell.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(83);
+/// 86: #1371: the inner moon of a 2:1 pair, drawn or asked with its
+/// archetype's partner, dissipates the larger of its own tide and the
+/// pair's equilibrium heat, under its giant's locked k2/Q. (84 and 85 are
+/// other changes'.)
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(86);

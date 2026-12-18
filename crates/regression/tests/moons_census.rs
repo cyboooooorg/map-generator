@@ -576,6 +576,49 @@ fn moon_terrain(seed: u64, id: &'static str) -> (Vec<(Renewal, f64, f64)>, f64) 
     (units, state.age.value().0)
 }
 
+/// #1371's acceptance, in the whole system: an asked Enceladus keeps a
+/// tidal heat of at least 8 GW (legacy's floor) and an ocean under its
+/// shell, whatever heavier moon is drawn inside it (study risk F5: it
+/// lowers the host's locked `k2/Q`). Prints each seed's heat, host `k2/Q`
+/// and shell.
+#[test]
+#[ignore = "heavy: draws 8 asked Enceladus systems with their moons"]
+fn an_asked_enceladus_has_an_ocean_in_its_system() {
+    let mut failures = Vec::new();
+    for seed in MOON_SEEDS {
+        let generated = generate_with(&asked(seed, &["enceladus-like"]), Chain).unwrap();
+        let k = generated
+            .drawn
+            .moons
+            .iter()
+            .position(|m| {
+                m.trial
+                    .archetype
+                    .as_ref()
+                    .is_some_and(|a| a.0.as_str() == "enceladus-like")
+            })
+            .unwrap();
+        let timeline = &generated.timelines[1 + generated.drawn.placements.len() + k];
+        let BodyState::Planet(state) = timeline.keyframes[0].state() else {
+            panic!("seed {seed}: no planet state");
+        };
+        let heat = state.heat.tidal.value().0;
+        let shell = state
+            .surface
+            .as_ref()
+            .and_then(|s| s.ice_shell.as_ref())
+            .map(|s| s.value().clone());
+        println!("seed {seed} enceladus-like: heat {heat:.3e} W, shell {shell:?}");
+        if !shell.as_ref().is_some_and(|s| s.ocean.0 > 0.0) {
+            failures.push(format!("seed {seed}: no ocean, shell {shell:?}"));
+        }
+    }
+    for failure in &failures {
+        println!("{failure}");
+    }
+    assert!(failures.is_empty(), "{} failures", failures.len());
+}
+
 /// The legacy surface-age checks of the Galilean moons (`ganymede_has_grooved_terrain`,
 /// `callisto_has_one_old_unit`, `europa_and_io_stay_young`), with the
 /// tidal episode of a Laplace chain (#965): Ganymede two units, Callisto

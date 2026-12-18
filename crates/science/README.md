@@ -117,7 +117,7 @@ of a star of 0.08-8 M☉ and [Fe/H] −1 to +0.5, from the tables of `data/`, an
 `science::xuv` (`history`): a star's XUV, Lyman α, Balmer history; see [XUV fluence](../../docs/science/planet-atmospheres.md#xuv-fluence).
 `science::orbit`: Kepler, flux, ice line, Roche period, Hill floors, several
 stars' light (`combined_light`, `combined_equilibrium`). `science::tides`: [spin-down](../../docs/science/tidal-locking.md#how-it-computes-them),
-[heaviest moon](../../docs/science/how-many-moons.md#how-it-computes-them).
+[heaviest moon](../../docs/science/how-many-moons.md#how-it-computes-them), [`pair_heat`/`locked_k2_over_q`](../../docs/science/planet-interiors.md).
 `science::outgassing` also makes the air's argon (`radiogenic_argon`,
 `argon_degassed_share`). `science::{escape, dynamo, outgassing, volatiles,
 habitable, tectonics, photochemistry}`: [planet

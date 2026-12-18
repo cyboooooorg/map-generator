@@ -658,12 +658,15 @@ files, each with its source in
   of prograde captures among regular moons exists, and a prograde capture
   near the moons' plane might merge with them instead. Merging is not
   modelled.
-- **Asked moons have no resonance partners.** Legacy's
+- **Asked moons have no placed resonance partners.** Legacy's
   `[moon.resonance]` named the moons that hold an asked moon in a Laplace
-  or 2:1 resonance. The rewrite draws its chains from the disc, so an asked
-  Io has no pinned partner, and its pinned eccentricity stands where the
-  resonance forced it (#1095). `europa-like` and `ganymede-like` carry the
-  Laplace-chain flag as an input (#566), their partners still undrawn.
+  or 2:1 resonance. The rewrite draws its chains from the disc, so no
+  asked moon has a pinned neighbour in the system. `enceladus-like`, `io-
+  like` and `europa-like` draw the mass ratio of their outer partner
+  (Dione, Europa, Ganymede); the partner heats them at the 2:1
+  commensurability and is not placed (#1371). An asked Io's pinned
+  eccentricity stands where the resonance forced it (#1095). `europa-like`
+  and `ganymede-like` carry the Laplace-chain flag as an input (#566).
 - **Titan's air is not pinned.** Legacy's `titan-like` also set Titan's
   methane and nitrogen factors. The rewrite derives its air, and holds
   Titan's nitrogen within 10 % without them (#692, #1095). The moon's age
