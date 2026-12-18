@@ -18,6 +18,9 @@ mod moons;
 mod placement;
 pub mod planet;
 mod random;
+// shortcut: unused outside the tests until the draw heats its chains (#1371, next task); drop then.
+#[cfg_attr(not(test), allow(dead_code))]
+mod resonance;
 mod sources;
 mod spin;
 #[cfg(test)]

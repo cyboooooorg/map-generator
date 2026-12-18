@@ -477,7 +477,9 @@ fn equal_migration_gives_no_heat() {
         semi_major_axis: Metre(a2),
         period: Second(2.0 * inner.period.0),
     };
-    let k2q = 2.3e-4;
+    /// Source: Saturn's k2/Q on Enceladus, (2.3 +/- 0.7)e-4 (Lainey et al. 2012, arXiv:1204.0895).
+    const K2Q: f64 = 2.3e-4;
+    let k2q = K2Q;
     let heat = pair_heat(SATURN.1, k2q, inner, outer);
     let pumped: f64 = [inner, outer]
         .iter()

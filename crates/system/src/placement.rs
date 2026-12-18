@@ -25,7 +25,7 @@
 //! Neither type is serialised.
 
 use science::units::{
-    AstronomicalUnit, Dex, EarthMass, EarthRadius, Gyr, KilogramPerCubicMetre, SolarMass,
+    AstronomicalUnit, Dex, EarthMass, EarthRadius, Gyr, KilogramPerCubicMetre, SolarMass, Watt,
 };
 use timeline::{Designation, Orbit, PlanetClass, Seed, Spin, StellarSources, Trace, Traced};
 
@@ -59,6 +59,10 @@ pub struct Trial {
     /// Malhotra 1997's scope). `None` for a planet and a moon in no such
     /// chain; only ever `Some(true)`.
     pub laplace: Option<Traced<bool>>,
+    /// The equilibrium heat of the 2:1 pair this moon is the inner member
+    /// of ([`crate::resonance`]); `None` for a planet and a moon in no
+    /// pair.
+    pub resonance: Option<Traced<Watt>>,
 }
 
 impl Trial {

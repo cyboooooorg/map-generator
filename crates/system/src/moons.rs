@@ -1725,6 +1725,7 @@ fn placed_moon(
         host_mass,
         heliocentric: Some(planet.trial.orbit.clone()),
         laplace,
+        resonance: None,
     };
     let Classified { outcome, chain } = chained_in(&trial, trace)?;
     let spin = placed_spin(
