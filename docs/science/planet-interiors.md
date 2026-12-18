@@ -1530,9 +1530,9 @@ grains (about 7 × 10¹⁴ and 6 × 10¹⁵ Pa s at 273 K): measured at system
 engine 86, one seed, the five asked icy moons keep the same shells
 (#535). The thick shells of Ganymede, Callisto and Titan end over thin
 oceans whose concentrated ammonia keeps their bases at 193 to 210 K,
-where the ice is too stiff to convect at any of these grains, and the thin ones of
-Europa and Enceladus stay under their onset (some 35 and 90 km at
-1 mm). Only at 0.3 mm do Europa's and Enceladus's shells convect. A
+where the ice is too stiff to convect at any of these grains, and the
+thin ones of Europa and Enceladus stay under their onset (some 35 and
+90 km at 1 mm). Only at 0.3 mm do Europa's and Enceladus's shells convect. A
 Ganymede of 3 mW/m² without ammonia, a unit test, convects with 1 mm
 grains and freezes its ocean.
 
