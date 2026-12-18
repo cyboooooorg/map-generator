@@ -69,9 +69,11 @@ pub(super) const OCEAN_DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(10
 /// Calibration: the grain size of the shell's ice, 30 mm, within the 30
 /// to 80 mm to which dynamic recrystallisation brings the grains of a
 /// convecting ice shell (Barr & McKinnon 2007, doi:10.1029/2006JE002781,
-/// abstract). The viscosity goes as its square: at 1 mm a Ganymede's and
-/// a Europa's shells would convect from about 30 km and, without ammonia,
-/// freeze their oceans, which both moons keep.
+/// abstract), where pure ice is; impurities may keep them at 1 to 5 mm
+/// (the same abstract). The viscosity goes as its square, yet at 1 or
+/// 3 mm no asked moon's shell changes (#535): the thick shells' bases,
+/// cold under their concentrated ammonia, are too stiff to convect, and
+/// the thin ones stay under their onset.
 pub(super) const GRAIN_SIZE_M: Metre = Metre(0.03);
 
 /// Definition: a numerical resolution, the latitude bands, from the
