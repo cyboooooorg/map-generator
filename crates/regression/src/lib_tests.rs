@@ -19,7 +19,7 @@ fn in_order_raises_a_job_s_panic() {
 #[test]
 fn in_order_runs_nested_rayon_work_on_its_own_workers() {
     let jobs: Vec<u32> = (0..6).collect();
-    for workers in [1, 3] {
+    for workers in [1, 3, 8] {
         let threads = in_order(&jobs, workers, |_| rayon::current_num_threads());
         assert!(threads.iter().all(|&n| n == workers), "{threads:?}");
     }
