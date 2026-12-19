@@ -76,8 +76,10 @@ use timeline::WorldEngine;
 /// deposition between sweeps (ω = 1/2), damping their period-2
 /// oscillation (#1380); 26 cuts the geysers' tiger stripes into the
 /// relief of an icy body whose ice shell vents and keeps the craters out
-/// of the young cap round their pole (#537).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(26);
+/// of the young cap round their pole (#537); 27 fills each depression's
+/// sub-depressions from their own water and merges them when full, a
+/// full one standing as an open lake (#1313).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(27);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

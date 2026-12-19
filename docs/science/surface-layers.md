@@ -677,18 +677,20 @@ The map stores one material per cell, the dominant one:
   world engine 13);
 - **salt** in closed basins: the basins are found by priority-flood
   filling of the height grid with the sea as sink (Barnes et al. 2014).
-  The lake floods from the floor's lowest cell through its neighbours
-  on the floor, lowest first, and a cell joins while the lake of area
-  $A_L = Q_{in}/(E - P)$ given above still covers the cells flooded so
-  far, or while $E \le P$ over them (the lake must still grow). A basin
-  whose flood covers its whole floor overflows, since its lake would
-  rise above its spill level, and gets no salt. In the others, the cells
-  flooded are salt, the lake's bed, with the lake's liquid over them in
-  `surface.liquid` (world engines 22 and 23, #1298, #1302; [Where a
-  lake stands](rivers-and-lakes.md#where-a-lake-stands)). Salt lakes
-  and playas are one class. $Q_{in}$ is the runoff of Fu's curve routed
-  to the floor, the overflow of the basins above included, by the
-  routing of [How does water find its way to the
+  Each hollow of a floor holds its own lake, which floods from its pit
+  through its neighbours, lowest first, and a cell joins while the lake
+  of area $A_L = Q_{in}/(E - P)$ given above still covers the cells
+  flooded so far, or while $E \le P$ over them (the lake must still
+  grow). A hollow whose flood reaches its outlet is full: it spills into
+  its neighbours and gets no salt, and full neighbours merge into one
+  lake; a basin whose top is full overflows and gets no salt. The other
+  lakes are closed: their cells are salt, the lake's bed, with the
+  lake's liquid over them in `surface.liquid` (world engines 22, 23 and
+  27, #1298, #1302, #1313; [Where a lake
+  stands](rivers-and-lakes.md#where-a-lake-stands)). Salt lakes and
+  playas are one class. $Q_{in}$ is the runoff of Fu's curve routed to
+  the lake, the overflow of the basins and hollows above included, by
+  the routing of [How does water find its way to the
   sea?](rivers-and-lakes.md) (world engine 21), less the runoff of the
   cells flooded; E is the potential evaporation of [Plants against
   drought](#plants-against-drought) (the vegetation's, the same annual
@@ -702,8 +704,9 @@ The map stores one material per cell, the dominant one:
   water, there are no plants: a modern biosphere needs a water sea).
 
 Ice has the first claim, then salt, then rock, except on a lake
-without salt (an overflowing depression, or a lake of a world without
-a balance), whose material is 0 like the sea's, ice or not; a world with no water
+without salt (an overflowing depression, a full hollow spilling into
+its neighbour, or a lake of a world without a balance), whose material
+is 0 like the sea's, ice or not; a world with no water
 cycle has neither salt nor snow, and its ice is the land inside the
 edge of the climate's ice sheets: as far as its water reaches, at the
 coldest end of the profile, not the whole region under the ice line

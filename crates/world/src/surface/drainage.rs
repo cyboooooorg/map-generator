@@ -482,19 +482,41 @@ impl<'a> Drainage<'a> {
             return;
         }
         let (level, mask) = (self.level[k], self.mask[k]);
-        for (j, a) in self.around.of(k) {
-            let drop = if mask > 0.0 {
-                if self.level[j] == level && self.mask[j] < mask {
-                    f64::from(mask) - f64::from(self.mask[j])
-                } else {
-                    continue;
-                }
-            } else if self.level[j] < level {
-                f64::from(level - self.level[j])
+        self.partition(k, out, |j| {
+            if mask > 0.0 {
+                (self.level[j] == level && self.mask[j] < mask)
+                    .then(|| f64::from(mask) - f64::from(self.mask[j]))
             } else {
-                continue;
-            };
-            out.push((j, (drop / a).powf(FREEMAN_EXPONENT)));
+                (self.level[j] < level).then(|| f64::from(level - self.level[j]))
+            }
+        });
+    }
+
+    /// The share of cell `k`'s water each neighbour below it on `surface`
+    /// receives, into `out` (cleared first; empty when none is below):
+    /// Freeman's partition of [`Drainage::shares`] on another surface, the
+    /// heights of a depression's floor, down which its water runs to its
+    /// pits (Wiki study 88 § 7, #1313).
+    pub(super) fn descent(&self, k: usize, surface: &[f32], out: &mut Vec<(usize, f64)>) {
+        out.clear();
+        let here = surface[k];
+        self.partition(k, out, |j| {
+            (surface[j] < here).then(|| f64::from(here - surface[j]))
+        });
+    }
+
+    /// Freeman's partition over the neighbours `drop` gives a drop for:
+    /// `S_j^p / Σ S^p`, `S_j` the drop over the great-circle angle.
+    fn partition(
+        &self,
+        k: usize,
+        out: &mut Vec<(usize, f64)>,
+        drop: impl Fn(usize) -> Option<f64>,
+    ) {
+        for (j, a) in self.around.of(k) {
+            if let Some(drop) = drop(j) {
+                out.push((j, (drop / a).powf(FREEMAN_EXPONENT)));
+            }
         }
         let total: f64 = out.iter().map(|s| s.1).sum();
         for s in out.iter_mut() {
@@ -509,14 +531,15 @@ impl<'a> Drainage<'a> {
     ///
     /// A depression's floor keeps what reaches it until the pass leaves
     /// its last cell, when no more can reach it; `holds` then gets the
-    /// depression and the sum of what its floor received (its own source
-    /// included). A floor `holds` accepts keeps it; one it refuses
+    /// depression, the sum of what its floor received (its own source
+    /// included) and what has passed through every cell so far, whose
+    /// floor cells hold what each received. A floor `holds` accepts keeps it; one it refuses
     /// overflows and passes it on by its shares, so the depressions below
     /// receive the overflow of those above before their turn.
     pub fn accumulate<const D: usize>(
         &self,
         source: &[[f64; D]],
-        mut holds: impl FnMut(usize, [f64; D]) -> bool,
+        mut holds: impl FnMut(usize, [f64; D], &[[f64; D]]) -> bool,
     ) -> Vec<[f64; D]> {
         let n = self.order.len();
         assert_eq!(source.len(), n, "one source per cell");
@@ -546,7 +569,7 @@ impl<'a> Drainage<'a> {
                 }
                 sum
             });
-            kept[d] = Some(holds(d, total));
+            kept[d] = Some(holds(d, total, &through));
             if kept[d] == Some(true) {
                 continue;
             }
@@ -559,10 +582,12 @@ impl<'a> Drainage<'a> {
             // the same flat, ranked between this floor's cells) keeps
             // what reaches it without resizing its lake. Measured on the
             // oracle's 26 worlds with lakes (seeds 1-16, world engine 22,
-            // #1302): no water ever reached a floor after its decision.
-            // Re-decide such a floor (it can only flip to overflow) if a
-            // change of the routing or the flats (#1303, #1313, #635)
-            // makes them appear.
+            // #1302), again after #635 and with the hollows' lakes (#1313,
+            // world engine 27, the earth-like reference world at 60 and
+            // 15 km, erosion steps included): no water ever reached a
+            // floor after its decision. Re-decide such a floor (it can
+            // only flip to overflow) if a change of the routing or the
+            // flats makes them appear.
             // The floor's cells come in rank order from `by_rank`, their
             // values taken now; the rare other cells reached go through
             // `extra`. Whichever is lower in rank is carried on first.
