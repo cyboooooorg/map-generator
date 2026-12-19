@@ -49,7 +49,8 @@ volume at equal pressure); `MaterialEos`, phases ordered by pressure, the last
 unbounded, each named by a `PhaseName`, built by `MaterialEos::new` so that a
 run-time material fits. The materials are `core_alloy()` (Valencia et al. 2006),
 `mantle()` (upper and lower, split at 23.83 GPa), `ice_vii()` (Seager et al.
-2007), and for water:
+2007), `hydrated_silicate(density)` (one constant density, Titan's iron-free
+core, Petricca et al. 2025), and for water:
 
 - `water(t)`, for 273.31 K <= t < 355 K: liquid (IAPWS-95), ice VI, ice VII
   along the isotherm. Outside the range, and in the last 0.1 mK below

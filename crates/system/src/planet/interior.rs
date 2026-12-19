@@ -90,6 +90,7 @@ pub(super) fn layer_phase(name: PhaseName) -> LayerPhase {
         PhaseName::IceV => LayerPhase::IceV,
         PhaseName::IceVi => LayerPhase::IceVi,
         PhaseName::IceVii => LayerPhase::IceVii,
+        PhaseName::HydratedSilicate => LayerPhase::HydratedSilicate,
     }
 }
 

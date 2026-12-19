@@ -623,8 +623,8 @@ was found for ices III, V and VI beyond Journaux et al.'s parameters.
 | Moon, $C/MR^2$ | 0.392728 (Williams et al. 2014) | 0.3949 | +0.56 % |
 | Ganymede, radius | 2634.1 km (NASA NSSDC; Gao & Stevenson 2013) | 2631.7 km | −0.09 % |
 | Ganymede, $C/MR^2$ | 0.3115 ± 0.003 (Schubert et al. 2004, via Rodriguez-Mozos & Moya 2022) | 0.3067 | −1.53 % |
-| Titan, radius | 2574.7 km | 2579.8 km | +0.20 % |
-| Titan, $C/MR^2$ | 0.3414 (Iess et al. 2010) | 0.3187 | −6.66 %, not reproduced |
+| Titan, radius | 2574.7 km | 2588.5 km | +0.54 % |
+| Titan, $C/MR^2$ | 0.3414 (Iess et al. 2010) | 0.3394 | −0.58 % |
 | 5 $M_\oplus$ rocky, radius | 9860 km (Zeng et al. 2016 fit) | 9840.6 km | −0.20 % |
 | 5 $M_\oplus$, 50 % water, 300 K | 12 175 km (1.911 $R_\oplus$, Zeng et al. 2019) | 12 059.9 km | −0.95 % |
 
@@ -637,18 +637,19 @@ Table 1), 0.30 (Skinner et al. 2026, citing Shah et al.
 rock and 0.455 ice of Rodriguez-Mozos & Moya (2022), along the melting
 curve. The two super-Earth rows are checked against fits of other
 models, not measurements; the second assumes the prototype's split of
-0.1625, 0.3375 and 0.5 (an assumption, as is Titan's 54.5 % rock and
-45.5 % ice). The prototype came within 1.1 % of both super-Earth curves;
+0.1625, 0.3375 and 0.5 (an assumption). The prototype came within 1.1 % of both super-Earth curves;
 the tests allow 2 % on every body, the super-Earths included. At 20 Earth
 masses the integration is only checked to converge: no published curve is
 compared there (issue #616).
 
-**Titan.** The model is fully differentiated: iron, rock, then water.
-Titan's measured 0.3414 (Iess et al. 2010) is that of a partly
-differentiated body, whose rock and ice are mixed to some depth. No
-water law changes that (every path tried gave −6.5 to −7.1 %); the model
-reproduces Titan's radius only. Ganymede, which is fully differentiated,
-comes out right. Partial differentiation is the moons' track (T2).
+**Titan.** Two layers, as in study 89: an iron-free hydrated silicate
+core of 2026 km and 2591 kg/m³ (Petricca et al. 2025, *Nature* 648,
+556), under water on its melting curve. The core takes
+$1 - w$ of the mass, with $w = 1 - \rho_c \cdot \tfrac{4}{3}\pi r_c^3 / M$,
+about 0.329. The core's density is constant, not compressed: the paper
+describes its layers by average properties. This reproduces Titan's
+radius and its $C/MR^2$, which a fully differentiated iron, rock and
+water body missed by 6.7 %.
 
 **Limits, in short.**
 
@@ -2033,10 +2034,10 @@ four are explained in "From layers to radius".
   Choukroun & Grasset (2007). The ice VI to VII fit is quoted by Haldemann
   et al. (2020) up to the triple point; its lower limit in temperature is
   not stated, and the model uses it from 273.31 K.
-- **Titan.** Its $C/MR^2$ is 6.7 % too low (partial differentiation,
-  moons track T2); the radius is within 0.2 %. The Titan split of the
-  test (no core, 45.5 % ice) is the prototype's assumption: no sourced
-  split was found. Ganymede is reproduced.
+- **Titan.** The core is the hydrated, iron-free one of Petricca et al.
+  2025 (study 89), at a constant density: no compression, no layering
+  inside it. $C/MR^2$ is 0.58 % low and the radius 0.54 % high. Ganymede
+  is reproduced.
 - **Mixing shares.** The 90 % bridgmanite and 10 % periclase of the lower
   mantle are taken as mass shares (the sources do not say). The iron mole
   fraction 0.12 becomes a mass share through molar masses computed from
