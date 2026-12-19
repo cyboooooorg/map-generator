@@ -708,10 +708,13 @@ mod tests {
 
     #[test]
     fn hydrated_silicate_is_constant() {
-        let core = hydrated_silicate(KilogramPerCubicMetre(2591.0));
+        /// Source: Titan's core density, 2591 kg/m3 (Petricca et al. 2025,
+        /// Nature 648, 556, doi:10.1038/s41586-025-09818-x).
+        const DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(2591.0);
+        let core = hydrated_silicate(DENSITY);
         assert_eq!(names(&core), [PhaseName::HydratedSilicate]);
         for p in [0.0, GIGAPASCAL, 10.0 * GIGAPASCAL] {
-            assert_eq!(core.density(Pascal(p)).unwrap().0, 2591.0);
+            assert_eq!(core.density(Pascal(p)).unwrap(), DENSITY);
         }
     }
 

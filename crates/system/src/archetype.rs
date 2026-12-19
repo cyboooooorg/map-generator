@@ -56,9 +56,9 @@
 use std::collections::BTreeMap;
 
 use science::constants::{
-    EARTH_CO2_WEIGHT, EARTH_CORE_MASS_FRACTION, EARTH_N2_WEIGHT, G2V_MASS, K0V_MASS, K2V_MASS,
-    MARS_CORE_MASS_FRACTION, MARS_SURFACE_PRESSURE, MERCURY_CORE_MASS_FRACTION, SOLAR_AGE,
-    VENUS_CORE_MASS_FRACTION, VENUS_SURFACE_PRESSURE,
+    EARTH_CO2_WEIGHT, EARTH_CORE_MASS_FRACTION, EARTH_MASS, EARTH_N2_WEIGHT, G2V_MASS, K0V_MASS,
+    K2V_MASS, MARS_CORE_MASS_FRACTION, MARS_SURFACE_PRESSURE, MERCURY_CORE_MASS_FRACTION,
+    SOLAR_AGE, VENUS_CORE_MASS_FRACTION, VENUS_SURFACE_PRESSURE,
 };
 use science::habitable::{EARTH_BULK_WATER_FRACTION, MARS_BULK_WATER_FRACTION};
 use science::units::{Bar, Day, Degree, EarthFlux, EarthMass, Gyr, SolarMass};
@@ -130,6 +130,10 @@ pub struct ArchetypeComposition {
     /// value, an input; a wider one is drawn within it from the asked
     /// seed.
     pub water_fraction: Option<(f64, f64)>,
+    /// Density of an iron-free hydrated rock core, kg/m3
+    /// (`science::eos::hydrated_silicate`), in place of the drawn mantle's
+    /// rock; the archetype then sets a zero core mass fraction.
+    pub rock_density: Option<f64>,
     /// Primordial hydrogen-helium envelope mass fraction of the planet.
     pub envelope_fraction: Option<f64>,
     /// Lowest primordial envelope fraction of the draw, when
@@ -541,8 +545,7 @@ static MOONS: [(&str, MoonPlacement); 7] = [
     ),
     (
         // Source: legacy-final archetypes/titan-like.toml. Mass:
-        // 1.3452e23 kg = 0.0225 Earth masses (NASA Saturnian satellite
-        // fact sheet; JPL Solar System Dynamics), fixed: the weight of
+        // `TITAN_MASS`, fixed: the weight of
         // its air hangs on it, and a +-10 % drawn mass spread its air
         // over a factor of 1.5. Axis: 1 221 870 km over Saturn's
         // equatorial radius 60 268 km, 20.3 radii (JPL mean orbital
@@ -552,7 +555,7 @@ static MOONS: [(&str, MoonPlacement); 7] = [
         moon_at(
             "saturn-like",
             MoonOrigin::Disc,
-            (0.0225, 0.0225),
+            (TITAN_MASS, TITAN_MASS),
             (18.0, 22.0),
             (0.02, 0.03),
             (false, None),
@@ -597,6 +600,31 @@ static MOONS: [(&str, MoonPlacement); 7] = [
         ),
     ),
 ];
+
+/// Source: Titan's mass, 1.3452e23 kg = 0.0225 Earth masses (NASA
+/// Saturnian satellite fact sheet; JPL Solar System Dynamics): the
+/// `titan-like` placement's pinned mass, which its water share reads.
+const TITAN_MASS: f64 = 0.0225;
+
+/// Source: Titan's core radius, 2026 km (Petricca et al. 2025, Nature
+/// 648, 556, doi:10.1038/s41586-025-09818-x, Results).
+const TITAN_CORE_RADIUS: f64 = 2026e3;
+
+/// Source: Titan's core density, 2591 kg/m3, iron-free hydrated rock
+/// (same paper; Methods, "Modelling Titan's interior": uniform layers,
+/// average properties).
+const TITAN_CORE_DENSITY: f64 = 2591.0;
+
+/// Definition: the water share of `titan-like`, what its core's volume
+/// at its density leaves of its mass, `1 - ρc (4/3) π rc³ / M`, about
+/// 0.328 (study 89).
+const TITAN_WATER_FRACTION: f64 = 1.0
+    - TITAN_CORE_DENSITY * 4.0 / 3.0
+        * std::f64::consts::PI
+        * TITAN_CORE_RADIUS
+        * TITAN_CORE_RADIUS
+        * TITAN_CORE_RADIUS
+        / (TITAN_MASS * EARTH_MASS.0);
 
 /// The placement of a moon archetype; `None` for any other id.
 pub(crate) fn moon(id: &ArchetypeId) -> Option<&'static MoonPlacement> {
@@ -664,6 +692,7 @@ pub struct AirTarget {
 const FREE: ArchetypeComposition = ArchetypeComposition {
     core_mass_fraction: None,
     water_fraction: None,
+    rock_density: None,
     envelope_fraction: None,
     envelope_floor: None,
     radiogenic_abundance: None,
@@ -706,6 +735,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
         ArchetypeComposition {
             core_mass_fraction: Some(EARTH_CORE_MASS_FRACTION),
             water_fraction: Some((EARTH_BULK_WATER_FRACTION, EARTH_BULK_WATER_FRACTION)),
+            rock_density: None,
             envelope_fraction: Some(EARTH_ENVELOPE_FRACTION),
             envelope_floor: None,
             radiogenic_abundance: Some(0.0),
@@ -932,10 +962,13 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
         },
     ),
     (
-        // Ice: water and ices about half its mass, from its 1.88 g/cm3 with
-        // its moment of inertia 0.34 (Iess et al. 2010,
-        // doi:10.1126/science.1182583). Legacy-final archetypes/titan-
-        // like.toml.
+        // Ice: an iron-free hydrated core of `TITAN_CORE_DENSITY` and
+        // `TITAN_CORE_RADIUS` (Petricca et al. 2025) under water and ice,
+        // its share `TITAN_WATER_FRACTION`, about 0.328 (study 89, #534):
+        // the core lands on the moment of inertia 0.3414 (Iess et al.
+        // 2010, doi:10.1126/science.1182583), which legacy-final
+        // archetypes/titan-like.toml's iron core and 0.40 to 0.50 of ice
+        // missed.
         // Its radiogenic abundance is Earth's, 0 dex (D3, #1095): U and Th
         // pinned at Earth's as `earth-like` does; K stays at Earth's (Wiki
         // study 76). Legacy drew [0.9, 1.1], a calibration without a
@@ -945,7 +978,9 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
         "titan-like",
         ArchetypeComposition {
             radiogenic_abundance: Some(0.0),
-            water_fraction: Some((0.40, 0.50)),
+            core_mass_fraction: Some(0.0),
+            water_fraction: Some((TITAN_WATER_FRACTION, TITAN_WATER_FRACTION)),
+            rock_density: Some(TITAN_CORE_DENSITY),
             ..FREE
         },
     ),
@@ -1357,7 +1392,11 @@ mod tests {
         ("europa-like", "jupiter-like", (0.06, 0.10)),
         ("ganymede-like", "jupiter-like", (0.40, 0.50)),
         ("callisto-like", "jupiter-like", (0.45, 0.55)),
-        ("titan-like", "saturn-like", (0.40, 0.50)),
+        (
+            "titan-like",
+            "saturn-like",
+            (TITAN_WATER_FRACTION, TITAN_WATER_FRACTION),
+        ),
         ("triton-like", "neptune-like", (0.25, 0.35)),
         ("enceladus-like", "saturn-like", (0.32, 0.37)),
     ];
@@ -1390,6 +1429,8 @@ mod tests {
             let c = composition(&id(name)).expect(name);
             assert_eq!(c.radiogenic_abundance, Some(0.0), "{name}");
             assert_eq!(c.water_fraction, Some(water), "{name}");
+            let hydrated = (name == "titan-like").then_some(TITAN_CORE_DENSITY);
+            assert_eq!(c.rock_density, hydrated, "{name}");
         }
     }
 

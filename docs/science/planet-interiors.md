@@ -33,7 +33,9 @@ ice. The model reads the system's ice line (see
 [giant planet placement](giant-planet-placement.md)): beyond it, ices make
 10 to 67 % of the mass of the planets that formed there (Marboeuf et al.
 2014; Zeng et al. 2019); the icy moons of the Solar System hold less,
-Ganymede and Titan about 40 to 50 %. Inside it, the water share is
+Ganymede about 40 to 50 %. The asked Titan (`titan-like`) holds about 33 %,
+what its iron-free hydrated core of 2026 km at 2591 kg/m³ (Petricca et al.
+2025) leaves of its mass (study 89). Inside it, the water share is
 between 0.001 % and 1 % of the mass, Earth's bulk (0.27 %, Marty 2012)
 inside that range. One planet in ten inside the line is drawn as if it
 had formed beyond it and migrated in.
@@ -1591,7 +1593,8 @@ asked moon in the chain tests, one seed, its 27.6 GW give it a shell of
 of 16° (13.63 GW gave 40.7 km, 9.5 km and 41.8 km of ocean). Gaps:
 Europa's shell, with about 28 mW/m², is
 thicker than the 10 to 20 km that 45 mW/m² gives, its own tide being
-more than twice its pair's heat (#1394); Titan's interior is #534.
+more than twice its pair's heat (#1394). Since system engine 94 (#534)
+the asked Titan's core is the iron-free hydrated one of study 89.
 
 **In words.** The more heat comes up from inside, the thinner the ice and
 the deeper the ocean; a colder surface thickens the ice, but only through

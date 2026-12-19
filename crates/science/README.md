@@ -48,9 +48,8 @@ maximum of a third-order form with `K0' < 4`); `Mix` (mass shares added by
 volume at equal pressure); `MaterialEos`, phases ordered by pressure, the last
 unbounded, each named by a `PhaseName`, built by `MaterialEos::new` so that a
 run-time material fits. The materials are `core_alloy()` (Valencia et al. 2006),
-`mantle()` (upper and lower, split at 23.83 GPa), `ice_vii()` (Seager et al.
-2007), `hydrated_silicate(density)` (one constant density, Titan's iron-free
-core, Petricca et al. 2025), and for water:
+`mantle()` (upper and lower, at 23.83 GPa), `ice_vii()` (Seager et al. 2007),
+`hydrated_silicate(density)` (Titan's iron-free core, constant), and water:
 
 - `water(t)`, for 273.31 K <= t < 355 K: liquid (IAPWS-95), ice VI, ice VII
   along the isotherm. Outside the range, and in the last 0.1 mK below
