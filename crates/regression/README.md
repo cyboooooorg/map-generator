@@ -6,7 +6,9 @@ tolerances, contracts and determinism asserted on them. No test
 generates a system or a world other than the shared reference requests
 outside tier 3; tier 2 may redraw a reference request (purity, the CLI's
 commands) where reading the shared references would cost more (#1271):
-`generation_is_pure_within_a_run` in `tests/planets.rs` and each test of
+`generation_is_pure_within_a_run` and
+`the_census_path_reads_what_generation_gives` in `tests/planets.rs`
+and each test of
 `tests/cli.rs`, since `regression::references()` costs about 350 s per
 nextest process (#785). The world digest's 240 km world stays an
 exception the user granted (#1177).
@@ -22,7 +24,11 @@ digests of what the engines produce and the purity of the generation
 (reference 1 generated again with `planet::Chain`, same digest and
 timelines; a failure names the first differing body and field, as a
 JSON pointer), one sub-seed per drawn value (reference 1 with its host
-asked for the mass it drew, same digest, #1269), `generate`'s timelines
+asked for the mass it drew, same digest, #1269), the escape census's path
+(every reference drawn again with `draw_with` and each planet modelled,
+without the moons: the same star mass and temperature, and each planet's
+trial mass, orbit and radius, as `generate_with`'s (#1391)), `generate`'s
+timelines
 as `adapters::run_world` reads them (one per
 body, star first, body seeds, one keyframe at the present), every
 placement modelled with a
@@ -84,7 +90,8 @@ none an ice lid (#985).
 (#1151): the 14 archetypes over seeds 1 to 100, plus `super-earth` and
 `mini-neptune` over seeds 101 to 600, about 2 400 systems, each drawn
 with its planets modelled but neither its moons nor its timelines
-(#1387; about 2 920 s on an Apple M1 Pro). It asserts that at most 3 % of the drawn
+(#1387, #1390; about 3 820 s on an Apple M1 Pro within a full
+`mise run test:heavy`). It asserts that at most 3 % of the drawn
 planets of 0.5 to 1.4 M☉ hosts within 30 d fall inside the hot-Neptune desert of
 Castro-González et al. 2024, and that the radius valley's slope and
 centre stay near Petigura et al. 2022's (bounds chosen by the user,
@@ -92,10 +99,14 @@ study 75, Decisions).
 
 `tests/erosion_census.rs` (tier 3, #635) fits the erodibility table on
 the earth-like reference world, then builds the legacy oracle's cases at
-15 km (the archetypes, seeds and cell of `src/oracle/`) on three workers,
+15 km (the archetypes, seeds and cell of `src/oracle/`) on six cores,
 each relief drawn once and eroded on a copy (#1362), and prints the
 hypsometry, lakes and closed basins before and after the pass. It asserts
 that every `earth-like` seed is built and eroded by the pass.
+
+Both censuses run their cases through `regression::in_order`, on a rayon
+pool of six threads that their draws' and worlds' own rayon passes share,
+so neither uses more than six cores (#1390).
 
 `tests/moons_census.rs` (tier 3, #1296) draws free seeds 1 to 32 and
 the `jupiter-like`, `saturn-like` and `uranus-like` archetypes over seeds
