@@ -174,18 +174,45 @@ fn a_lake_fills_in_proportion_to_its_depth_up_to_its_volume() {
     let volume: f64 = floor.iter().map(|&k| depth(k) * area[k]).sum();
 
     let mut half = start.clone();
-    fill_lakes(&drainage, &[true], &[volume / 2.0], &area, 1.0, &mut half);
+    fill_lakes(&drainage, &[volume / 2.0], &[volume], 1.0, &mut half);
     for &k in &floor {
         assert!((half[k] - (start[k] + depth(k) / 2.0)).abs() < 1e-9);
     }
     let mut full = start.clone();
-    fill_lakes(&drainage, &[true], &[volume * 2.0], &area, 1.0, &mut full);
+    fill_lakes(&drainage, &[volume * 2.0], &[volume], 1.0, &mut full);
     for &k in &floor {
         assert!((full[k] - f64::from(level[k])).abs() < 1e-9);
     }
-    let mut open = start.clone();
-    fill_lakes(&drainage, &[false], &[volume], &area, 1.0, &mut open);
-    assert_eq!(open, start, "an overflowing depression keeps no sediment");
+}
+
+#[test]
+fn an_overflowing_lake_fills_with_the_sediment_reaching_it() {
+    // Rain above evaporation: the bowl's lake overflows (Wiki study 90).
+    let (grid, theta) = setup();
+    let (height, sea) = (relief(&theta), sea(&theta));
+    let n = grid.cell_count();
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
+    let floor = drainage.floors()[0].clone();
+    let level = drainage.level().to_vec();
+    let water = Water {
+        precipitation_mm: vec![RAIN_MM; n],
+        pet_mm: vec![PET_MM; n],
+        ice: vec![false; n],
+        year_seconds: YEAR,
+    };
+    let start: Vec<f64> = height.iter().map(|&h| f64::from(h)).collect();
+    let around = Around::new(&grid);
+    let routing = Routing::new(&grid, &around, RADIUS, &start, &sea, &water).unwrap();
+    assert!(!routing.holds[0], "the bowl overflows");
+    let eroded = run(&grid, &height, &sea, &vec![false; n], None).unwrap();
+    let raised = floor.iter().filter(|&&k| eroded[k] > height[k]).count();
+    assert!(raised > 0, "the floor keeps sediment");
+    for &k in &floor {
+        assert!(
+            eroded[k] <= level[k] + 1e-3,
+            "no cell above the spill level"
+        );
+    }
 }
 
 #[test]

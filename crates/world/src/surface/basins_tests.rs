@@ -72,7 +72,7 @@ fn a_bowl_is_one_basin() {
             .sum()
     };
     let cells: Vec<[f64; 1]> = (0..grid.cell_count()).map(|k| [grid.area(k)]).collect();
-    let through = drainage.accumulate(&cells, |_, _, _| true);
+    let through = drainage.accumulate(&cells, |_, _, _| 0.0);
     let catchment: f64 = floor.iter().map(|&k| through[k][0]).sum();
     assert!(catchment > area(&|k| floor.contains(&k)));
     assert!(catchment <= area(&|k| theta[k] <= 2.0 + 0.1));
