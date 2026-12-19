@@ -1610,11 +1610,11 @@ are Titan's, applied to every body that outgasses methane.
 The stock is all the methane the chain gives the climate, so the seas
 form only where the air cannot hold it: at the model's settled
 temperature, the air holds 0.0518 bar of methane at 94 K and all of
-the 0.0569 bar from about 96 K. The reference Titan settles at 96.35 K
-and 1.472 bar, where its seas evaporate and it is classed an ice world;
-its seas wait on the climate's Titan temperature (#750, the haze
-of #1413, which settles it at 92.73 K). `titan_has_its_seas` fails until
-then.
+the 0.0569 bar from about 96 K. Since the haze of #1413 the reference
+Titan settles at 92.97 K and 1.461 bar (1.467 bar measured by Huygens):
+its air cannot hold all 0.0569 bar of methane at that temperature, so
+the rest condenses as seas and it is classed a hydrocarbon world;
+`titan_has_its_seas` passes.
 
 **How the rewrite computes the photolysis** (`science::photochemistry::methane_left`;
 `system::planet::air`). The step reads the methane kept by the shoreline,
@@ -2067,11 +2067,26 @@ The range was 0.18 to 0.36 on the earlier fixture.
 methane pulse of #1070; the bare air before the climate, before and
 after). Titan, on its sourced composition: N₂ 1.422 to 1.415 bar, CH₄
 2.11 to 0.0569 bar (the pulse, *Titan's methane stock* above), 3.54 to
-1.472 bar in all; its climate settles at 96.35 K and 1.472 bar, where it
-settled at 96.11 K and 1.4885 bar, but without its seas until #1413.
+1.472 bar in all; its climate settles at 92.97 K and 1.461 bar with its
+seas since the haze of #1413 (96.35 K and 1.472 bar, without them,
+before; 96.11 K and 1.4885 bar before the refit).
 Callisto: N₂ 0.030 to 0.055 bar. The Triton-like body takes the sourced
 Titan's composition; its climate, set by the N₂ frost, settles at 38.27
 K (38.17 K). Earth, Venus and Mars do not move.
+
+The asked Titan (`titan-like`, drawn in its system, seeds 1 to 8) pins
+its N₂, NH₃ and CH₄ factors at 1: the methane stock is a knife's edge
+under a 0.3 dex scatter on those factors, and fell to zero on about
+half the seeds. Six seeds keep 1.50 to 1.71 bar of air at 92.5 to
+94.6 K with 0.043 to 0.055 bar of methane; seeds 3 and 4 have their
+nitrogen collapsed to frost (0.17 bar, 64.9 K), as they also do on main,
+so that is not this branch's change. On main (b4d2df8b) the same seeds
+gave 0.17 to 2.03 bar, 64.8 to 97.1 K and 0 to 0.074 bar of methane,
+two seeds collapsed. The drawn icy moons take their N₂ from ammonia,
+whose share goes from 0.120 to 0.224 (about ×1.86): Callisto-like
+0.025 to 0.735 bar on main, 0.047 to 1.370 bar here; Ganymede-like 0.105
+to 3.575 bar, 0.193 to 6.669 bar; the Triton-like and Europa-like moons
+do not move.
 
 **Effect on the reference bodies** (#679; the bare air before the
 climate, before and after). Titan: N₂ 2.876 to 1.422 bar, CH₄ unchanged
@@ -3954,7 +3969,7 @@ their measured air (see "Test air and Solar System bounds" below):
 | Earth | 288 K, water, regulated, thermostat CO₂ 0.012919 bar by weight, a partial pressure of 8.316e-3 bar, Bond albedo 0.3103 (no O₂, so no ozone); on the measured air, with its 300 DU of ozone in the light and in the infrared (#704), Bond albedo 0.2921 and 289.18 K at 280 ppm (engine 12, #851, the tier-3 `earth_has_its_climate`; engine 8, #828: 0.013223 bar, 8.513e-3 bar, 0.3108, 0.2919 and 289.21 K; engine 7: 0.013241 bar, 8.524e-3 bar, 0.3108, 0.2919 and 289.20 K; earlier: 0.010605 bar, 6.819e-3 bar, 0.3066, 0.2907 and 289.38 K; before #749, which keeps the air in weights: 6.910e-3 bar read as a partial pressure, 0.3064, 0.2906 and 289.39 K; before #704 and the clouds' infrared emissivity of #705: 4.071e-3 bar, 0.3071, 0.2914 and 288.18 K; before the N₂ and O₂ pairs of #703: 4.206e-3 bar and 288.02 K; on `main` after #655, before #705: 2.058e-3 bar, 0.2961 and 287.27 K under the reference Earth's albedo) | 288 ± 6 K, water, regulated; 286-290 K at 280 ppm, and the thermostat's CO₂ between the CO₂ that gives 286 K and 290 K | 288 K, 280 ppm before industry |
 | Venus | 544.621 K, none (engine 12, #851, unchanged from engine 8, #828: CO₂'s heat capacity at the column's temperature flattens its adiabat; 579.282 K on engine 7) | Bond albedo 0.76 ± 0.05 and no liquid (tier 1); the model's own 544.621 K, its tier-3 output (printed by the tier-3 `venus_prints_its_temperature`, release, #594) is a tier-3 number, not a tier-2 pin | 737 K |
 | Mars | 214.17 K, Bond albedo 0.2481, no liquid, on the imposed 6.36 mbar air (engine 29, #1008, its 0.21 core; engine 12: 214.15 K, 0.2482, #851, the same as engine 8, #828, `mars_sits_at_its_measured_temperature`; engine 7: 214.11 K, 0.2482; earlier 214.06 K, T_eq 209.90 K, 0.2487) | 214 ± 5 K, none | about 214 K |
-| Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 92.42 K and 1.4644 bar on the chain's own air (engine 12, #851, the same as engine 8, #828, `titan_has_its_seas`; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
+| Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 92.97 K and 1.461 bar on the chain's own air (engine 94, #534, after the haze of #1413, `titan_has_its_seas`; 92.42 K and 1.4644 bar on engine 12, #851, the same as engine 8, #828; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
 | Mercury | its equilibrium temperature, dry, temperate | within 1 K of it | airless |
 
 The reference Titan settled at 104.8 K because of its upstream nitrogen
