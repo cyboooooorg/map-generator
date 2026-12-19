@@ -291,6 +291,64 @@ and mapgen2, then sends "window closed".
   (`test:heavy:reference`) in the same window; report any census band
   that breaks (`moons_census.rs`, titan-like).
 
+### Task 6: refit the ammonia share on the sourced Titan
+
+Model: opus (a calibration refit across tests and docs). Added on
+2026-12-19 after the branch review: study 89 § 8, option A, decided by
+the user. Runs after Tasks 1 to 5's fixes (commit 3b9dbade).
+
+**Why:** `AMMONIA_DECOMPOSED` (ξ, 0.120) is a calibration fitted on the
+`TITAN` fixture (water 0.45, an unsourced iron core of 0.20). With the
+sourced composition (water `TITAN_WATER_FRACTION`, about 0.328, inside
+Fortes 2012's 21 to 36 % that the docs already cite; the hydrated
+iron-free core) the asked Titan's N2 falls by about 38 % and half its
+seeds collapse to the N2 frost.
+
+**Files:**
+
+- Modify: `crates/system/src/planet/tests.rs` (`TITAN` fixture) and
+  whatever builds a planet from a fixture (`Drawn::fixed` takes
+  `rock_density: None` today) so the fixture can carry the hydrated core
+- Modify: `crates/science/src/outgassing.rs` (`AMMONIA_DECOMPOSED` and
+  its doc: the new fit and the inputs it absorbs)
+- Modify: tests that pin numbers moved by the refit (air, settled,
+  climate fixtures, ice shell); `docs/science/planet-atmospheres.md`
+  (*Titan's nitrogen*: calibration paragraph, effect on the reference
+  bodies, calibration table), any other doc quoting ξ or the reference
+  Titan's composition (`how-many-moons.md` ~670), `fr.po`;
+  `crates/regression/data/engine-digests.csv` (mac `system,94` lines if
+  the digests move; system engine stays 94, this is the same PR).
+
+- [ ] **Step 1:** the `TITAN` fixture takes the archetype's sourced
+  composition: `core_mass_fraction` 0, water `TITAN_WATER_FRACTION`
+  (shared with `system::archetype`, one constant), rock density
+  `TITAN_CORE_DENSITY` (science constants). Its comments cite study 89
+  and Petricca et al. 2025 instead of "legacy's core fraction".
+- [ ] **Step 2:** refit ξ exactly as #679 did (the calibration
+  paragraph of *Titan's nitrogen*): ξ = (1.418 bar − the fixture's rock
+  N2) / (the N2 its kept NH3 would make at ξ = 1), kept to three
+  digits. Report the new ξ and its inputs. Expect about 0.19, inside the
+  0.18 to 0.36 that Erkaev et al. 2020's loss allows; say so in the doc.
+  If it lands outside 0.1 to 0.4, stop and report.
+- [ ] **Step 3:** `titan_holds_its_nitrogen` passes unchanged (its
+  target is sourced). Every other moved test: a sourced target must
+  still pass (a failure is a finding, report it, do not loosen it); a
+  regression pin (a number recorded from a run) is re-pinned with the
+  new value written in its doc and in the docs' "effect" paragraph.
+  The reference Titan's settled climate (1.467 bar, 94 K window) must
+  still pass.
+- [ ] **Step 4:** `mise run test`, clippy `-D warnings` on the touched
+  crates, `mise run docs:check`; mac digests rewritten if they move
+  (`mise run engine:digests` then fails only on the Linux line).
+- [ ] **Step 5:** commit "fix(science): refit the ammonia share on the
+  sourced Titan", body: study 89 § 8, old and new ξ, `Refs: #534`.
+- [ ] **Step 6 (main session, announced window):** with a temporary
+  probe, measure on main and on the branch the N2, pressure and
+  surface temperature of the asked Titan (8 seeds) and of the drawn
+  icy moons of the moons census' free systems; then tier 3 and the
+  reference again; post the table on #534 and send mapgen1 Titan's
+  range.
+
 ### Task 5: review and pull request
 
 - [ ] `branch-reviewer` once, on the branch against study 89 and this
