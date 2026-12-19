@@ -111,7 +111,7 @@ pub const FIELDS: &[&str] = &[
     surface::DISCHARGE,
 ];
 
-pub use build::{BuildError, Note, build, eroded_relief, erodibility_fit};
+pub use build::{BuildError, Note, build, erode_relief, eroded_relief, erodibility_fit};
 pub use error::WorldError;
 pub use fields::{Field, FieldId, Storage, Values, World};
 pub use grid::{DEFAULT_CELL, Grid, MAX_CELLS, MAX_N};
