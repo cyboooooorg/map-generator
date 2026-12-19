@@ -530,16 +530,23 @@ impl<'a> Drainage<'a> {
     /// bytes on every run.
     ///
     /// A depression's floor keeps what reaches it until the pass leaves
-    /// its last cell, when no more can reach it; `holds` then gets the
+    /// its last cell, when no more can reach it; `passes` then gets the
     /// depression, the sum of what its floor received (its own source
     /// included) and what has passed through every cell so far, whose
-    /// floor cells hold what each received. A floor `holds` accepts keeps it; one it refuses
-    /// overflows and passes it on by its shares, so the depressions below
-    /// receive the overflow of those above before their turn.
+    /// floor cells hold what each received, and returns the share of it
+    /// the floor passes on, from 0 to 1. A floor that passes none keeps
+    /// it all; one that passes a share overflows and sends that share of
+    /// each of its cells' values on by their shares, so the depressions
+    /// below receive the overflow of those above before their turn.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `source` does not hold one value per cell, or, in a
+    /// debug build, when `passes` returns a share outside 0 to 1.
     pub fn accumulate<const D: usize>(
         &self,
         source: &[[f64; D]],
-        mut holds: impl FnMut(usize, [f64; D], &[[f64; D]]) -> bool,
+        mut passes: impl FnMut(usize, [f64; D], &[[f64; D]]) -> f64,
     ) -> Vec<[f64; D]> {
         let n = self.order.len();
         assert_eq!(source.len(), n, "one source per cell");
@@ -569,8 +576,10 @@ impl<'a> Drainage<'a> {
                 }
                 sum
             });
-            kept[d] = Some(holds(d, total, &through));
-            if kept[d] == Some(true) {
+            let share = passes(d, total, &through);
+            debug_assert!((0.0..=1.0).contains(&share), "a share from 0 to 1");
+            kept[d] = Some(share == 0.0);
+            if share == 0.0 {
                 continue;
             }
             // Overflow: the floor's water goes on by the shares. The pass
@@ -578,9 +587,11 @@ impl<'a> Drainage<'a> {
             // them is carried on here, in rank order; the later cells
             // pass it with their own. Water reaching a floor that holds
             // stays there.
-            // shortcut: a floor already decided to hold (a second pit of
-            // the same flat, ranked between this floor's cells) keeps
-            // what reaches it without resizing its lake. Measured on the
+            // shortcut: a floor already decided (a second pit of the
+            // same flat, ranked between this floor's cells) treats what
+            // reaches it later by its first decision: a holding floor
+            // keeps it without resizing its lake, a floor that passed a
+            // share passes it whole. Measured on the
             // oracle's 26 worlds with lakes (seeds 1-16, world engine 22,
             // #1302), again after #635 and with the hollows' lakes (#1313,
             // world engine 27, the earth-like reference world at 60 and
@@ -592,7 +603,10 @@ impl<'a> Drainage<'a> {
             // values taken now; the rare other cells reached go through
             // `extra`. Whichever is lower in rank is carried on first.
             let cells = &self.by_rank[d];
-            let mut value: Vec<[f64; D]> = cells.iter().map(|&f| through[f as usize]).collect();
+            let mut value: Vec<[f64; D]> = cells
+                .iter()
+                .map(|&f| through[f as usize].map(|x| x * share))
+                .collect();
             let mut extra: BTreeMap<u32, [f64; D]> = BTreeMap::new();
             let mut next = 0;
             loop {

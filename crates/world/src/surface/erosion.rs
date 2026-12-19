@@ -268,10 +268,12 @@ pub(crate) fn fit(
 /// [`RELATIVE_TOLERANCE`] of the largest plus [`ABSOLUTE_TOLERANCE`], at
 /// most [`MAX_ITERATIONS`] times. Perennial ice receives the deposition
 /// and is not eroded; a depression's floor is neither eroded nor raised
-/// by the deposition. The sediment reaching a depression
-/// that holds a lake fills it in proportion to its depth, up to its spill
-/// level (FastScape); the rest is lost, where FastScape, whose lakes all
-/// spill, passes it on (`docs/science/erosion.md`, "Where it departs").
+/// by the deposition. The sediment reaching a depression's floor fills it
+/// in proportion to its depth, up to its spill level (FastScape; Wiki
+/// study 90, #1415): an overflowing floor passes the rest on with its
+/// water, as FastScape's lakes do; a floor that holds a lake has no
+/// outlet, and the rest is lost (`docs/science/erosion.md`, "Where it
+/// departs").
 pub(crate) fn erode(
     grid: &Grid,
     radius: f64,
@@ -322,6 +324,19 @@ fn step(
 ) -> Vec<f64> {
     let (n, sea) = (start.len(), routing.sea);
     let drainage = &routing.drainage;
+    let level = drainage.level();
+    // Each floor's free volume (m³) under its spill level: the floors are
+    // neither eroded nor raised within the step, so `start` holds them.
+    let room: Vec<f64> = drainage
+        .floors()
+        .iter()
+        .map(|floor| {
+            floor
+                .iter()
+                .map(|&k| (f64::from(level[k]) - start[k]).max(0.0) * area[k])
+                .sum()
+        })
+        .collect();
     let mut held = vec![0.0; drainage.floors().len()];
     let (mut next, mut previous) = (start.to_vec(), start.to_vec());
     let mut sent = vec![[0.0]; n];
@@ -339,15 +354,24 @@ fn step(
             }
             next[k] = (lifted + sum_fh) / (1.0 + sum_f);
         }
-        // The volume each cell sends on (m³ per year), carried down; the
-        // floors that hold a lake keep theirs.
+        // The volume each cell sends on (m³ per year), carried down; a
+        // floor that holds a lake keeps all of it, an overflowing one what
+        // its free volume takes over the step, and passes the rest on.
         for (k, s) in sent.iter_mut().enumerate() {
             *s = [(start[k] - next[k]) * area[k] / dt];
         }
         held.fill(0.0);
         let flux = drainage.accumulate(&sent, |d, [s], _| {
-            held[d] = s;
-            routing.holds[d]
+            let (kept, share) = if routing.holds[d] {
+                (s, 0.0)
+            } else if s > 0.0 {
+                let kept = s.min(room[d] / dt);
+                (kept, 1.0 - kept / s)
+            } else {
+                (0.0, 1.0)
+            };
+            held[d] = kept;
+            share
         });
         let last: &[f64] = raised;
         *raised = (0..n)
@@ -381,33 +405,22 @@ fn step(
             break;
         }
     }
-    fill_lakes(drainage, &routing.holds, &held, area, dt, &mut next);
+    fill_lakes(drainage, &held, &room, dt, &mut next);
     next
 }
 
-/// Raises the floors of the depressions that hold a lake by the sediment
-/// `held` reaching them (m³ per year, over `dt` years): each cell in
-/// proportion to its depth under the filled level, up to the lake's
-/// volume (FastScape).
-fn fill_lakes(
-    drainage: &Drainage,
-    holds: &[bool],
-    held: &[f64],
-    area: &[f64],
-    dt: f64,
-    height: &mut [f64],
-) {
+/// Raises the depressions' floors by the sediment `held` each keeps (m³
+/// per year, over `dt` years): each cell in proportion to its depth under
+/// the filled level, up to the floor's free volume `room` (m³), the
+/// filled level (FastScape).
+fn fill_lakes(drainage: &Drainage, held: &[f64], room: &[f64], dt: f64, height: &mut [f64]) {
     let level = drainage.level();
     for (d, floor) in drainage.floors().iter().enumerate() {
-        if !holds[d] || held[d] <= 0.0 {
+        if held[d] <= 0.0 || room[d] <= 0.0 {
             continue;
         }
         let depth = |k: usize, h: &[f64]| (f64::from(level[k]) - h[k]).max(0.0);
-        let volume: f64 = floor.iter().map(|&k| depth(k, height) * area[k]).sum();
-        if volume <= 0.0 {
-            continue;
-        }
-        let share = (held[d] * dt / volume).min(1.0);
+        let share = (held[d] * dt / room[d]).min(1.0);
         for &k in floor {
             let deeper = share * depth(k, height);
             height[k] += deeper;
