@@ -887,7 +887,7 @@ fn the_depth_above_a_hazy_top_is_the_profiles_columns() {
             gravity_m_s2: TITAN_GRAVITY,
         };
         let smooth = HAZE_SHARE[i] * level.haze_per_ln_p + ICE_SHARE[i] * level.ice_per_ln_p;
-        let depth = smooth_above_bin(smooth, i, haze_above(&level));
+        let depth = smooth_above_bin(smooth, i, haze_above(&level, strength));
         let columns = HAZE_SHARE[i] * infrared_above(strength, TOP_BAR)
             + ICE_SHARE[i] * ice_above(strength, TOP_BAR);
         assert!(columns > 0.0);

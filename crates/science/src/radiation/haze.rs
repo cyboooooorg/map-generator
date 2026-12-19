@@ -497,10 +497,7 @@ pub(crate) fn infrared_per_ln_p(strength: f64, p_bar: f64) -> f64 {
     let at = segment(ln_p);
     let ((z0, p0), (z1, p1)) = (HASI_KM_HPA[at], HASI_KM_HPA[at + 1]);
     let km_per_ln_p = (z1 - z0) / (p0 / p1).ln();
-    // The altitude [`altitude_km`] gives, rounded otherwise: the engines
-    // are pinned on this rounding.
-    let z = z0 + km_per_ln_p * (p0.ln() - ln_p);
-    strength * at_km(z) * km_per_ln_p
+    strength * at_km(altitude_km(p_bar)) * km_per_ln_p
 }
 
 /// Source: the nitrile ice cloud's mass extinction coefficient, a

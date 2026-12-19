@@ -1212,31 +1212,18 @@ pub(crate) fn smooth_above(smooth: f64) -> f64 {
     0.5 * smooth
 }
 
-/// What the haze and the nitrile ice above a column's top level `level`
-/// add at 160 cm⁻¹ to [`smooth_above`]'s half of their rates there: the
-/// columns of Titan's profile above the level (`haze::infrared_above`,
-/// `haze::ice_above`) less those halves, since neither grows as `p²`.
-/// None on a hazeless air.
-pub(crate) fn haze_above(level: &Level) -> [f64; 2] {
-    use super::haze::{ice_above, ice_per_ln_p, infrared_above, infrared_per_ln_p};
+/// What the haze and the nitrile ice of strength `strength` above a
+/// column's top level `level` add at 160 cm⁻¹ to [`smooth_above`]'s half
+/// of their rates there: the columns of Titan's profile above the level
+/// (`haze::infrared_above`, `haze::ice_above`) less those halves, since
+/// neither grows as `p²`. None on a hazeless air.
+pub(crate) fn haze_above(level: &Level, strength: f64) -> [f64; 2] {
+    use super::haze::{ice_above, infrared_above};
     let p = level.pressure_bar();
-    // The strength is the level's rate over Titan's own (1) there; taking
-    // the column's strength instead rounds otherwise for a strength under
-    // 1, and the engines are pinned on this rounding.
-    let excess = |rate: f64, unit_rate: f64, unit_above: f64| {
-        if rate > 0.0 && unit_rate > 0.0 {
-            rate / unit_rate * unit_above - 0.5 * rate
-        } else {
-            0.0
-        }
-    };
+    let excess = |rate: f64, above: f64| if rate > 0.0 { above - 0.5 * rate } else { 0.0 };
     [
-        excess(
-            level.haze_per_ln_p,
-            infrared_per_ln_p(1.0, p),
-            infrared_above(1.0, p),
-        ),
-        excess(level.ice_per_ln_p, ice_per_ln_p(1.0, p), ice_above(1.0, p)),
+        excess(level.haze_per_ln_p, infrared_above(strength, p)),
+        excess(level.ice_per_ln_p, ice_above(strength, p)),
     ]
 }
 

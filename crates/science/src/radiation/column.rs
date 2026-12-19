@@ -2480,7 +2480,7 @@ impl Lane {
                 gas.above(&self.top.lines[k][..len * G]);
             }
         }
-        let haze = spectrum::haze_above(&level);
+        let haze = spectrum::haze_above(&level, column.haze);
         let smooth = self.smooth.iter_mut().zip(&self.top.smooth).take(len);
         for (bin, (depth, rate)) in self.bins.clone().zip(smooth) {
             *depth = (DIFFUSIVITY * spectrum::smooth_above_bin(f64::from(*rate), bin, haze)) as f32;
@@ -2669,7 +2669,7 @@ fn radiate_reference(column: &Column) -> [f64; BANDS] {
     let (mut planck, mut planck_below) = ([0.0; BANDS], [0.0; BANDS]);
     let mut seen = [0.0; BANDS];
     absorption_spectrum(&column.level(n), &mut rate);
-    depth_above(&column.level(n), &rate, &mut rate_below);
+    depth_above(&column.level(n), column.haze, &rate, &mut rate_below);
     planck_spectrum(column.temperature[n], &mut planck);
     let mut out = [0.0; BANDS];
     for k in 0..BANDS {
@@ -2803,7 +2803,7 @@ fn ground_downward(column: &Column) -> ([f64; BANDS], [f64; BANDS]) {
         std::mem::swap(&mut planck, &mut planck_above);
     }
     let mut above = Box::<Spectrum>::default();
-    depth_above(&column.level(n), &rates[n], &mut above);
+    depth_above(&column.level(n), column.haze, &rates[n], &mut above);
     for k in 0..BANDS {
         depth.smooth[k] += above.smooth[k];
         for g in 0..LINE_GASES {

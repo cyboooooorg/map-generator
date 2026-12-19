@@ -259,7 +259,7 @@ impl Sweep {
             self.rest = ground[bins..].iter().sum();
         }
         if i == self.n {
-            self.haze_above = spectrum::haze_above(&self.levels[i]);
+            self.haze_above = spectrum::haze_above(&self.levels[i], self.haze);
             let m = bins * G;
             for (k, gas) in self.above.iter_mut().enumerate() {
                 if self.has[k] {
