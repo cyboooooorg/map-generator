@@ -32,8 +32,8 @@ use science::water::TRIPLE_POINT_PRESSURE;
 use serde_json::{Value, json};
 use system::planet::{ALBEDO_TOLERANCE_K, Chain, STAGNANT_AGE_SHARE, is_giant, model};
 use system::{
-    ArchetypeId, ENGINE_VERSION, Placement, Request, archetype_composition, archetype_placement,
-    generate_with,
+    ArchetypeId, Drawn, ENGINE_VERSION, Placement, Request, archetype_composition,
+    archetype_placement, draw_with, generate_with,
 };
 use timeline::fixtures::earth_like_fixture;
 use timeline::{
@@ -103,6 +103,7 @@ fn reads_of<'a>(reference: &'a Reference, placement: &Placement) -> Vec<&'a Logg
 #[test]
 fn the_reference_planets() {
     generation_is_pure_within_a_run();
+    the_census_path_reads_what_generation_gives();
     pinning_the_drawn_host_keeps_every_draw();
     the_timelines_follow_the_draw();
     every_reference_planet_is_modelled();
@@ -680,6 +681,56 @@ fn generation_is_pure_within_a_run() {
     );
     if let Some(difference) = timelines_difference(&again.timelines, &references()[0].timelines) {
         panic!("purity: {difference}");
+    }
+}
+
+/// The escape census's path (`draw_with` then `model`, without the moons,
+/// #1387) gives every value the census reads as `generate_with` does: the
+/// star's mass and temperature, each planet's trial mass, orbit and
+/// radius. The moons never move them (#1391). Every reference is drawn
+/// again: `moons::draw` rewrites the stored placements (their spin), so
+/// they are not the census's, and a moon gone by the present (tidal
+/// migration) could move a planet of a system left without moons.
+fn the_census_path_reads_what_generation_gives() {
+    let star_reads = |drawn: &Drawn| {
+        (
+            drawn.star.mass.value().0.to_bits(),
+            drawn.star.effective_temperature.value().0.to_bits(),
+        )
+    };
+    let planet_reads = |placement: &Placement, state: &PlanetState| {
+        (
+            placement.trial.mass.value().0.to_bits(),
+            state.orbit.semi_major_axis.value().0.to_bits(),
+            state.orbit.period.value().0.to_bits(),
+            state.bulk.radius.value().0.to_bits(),
+        )
+    };
+    for r in references() {
+        let mut trace = Trace::new();
+        let drawn = draw_with(&r.inputs, &mut trace, Chain).unwrap();
+        assert_eq!(
+            star_reads(&drawn),
+            star_reads(&r.drawn),
+            "census path: the star of seed {:?}",
+            r.inputs.seed
+        );
+        assert_eq!(
+            drawn.placements.len(),
+            r.drawn.placements.len(),
+            "census path: the placements of seed {:?}",
+            r.inputs.seed
+        );
+        let generated = r.drawn.placements.iter().zip(r.planets());
+        for (placement, (stored, (state, _))) in drawn.placements.iter().zip(generated) {
+            let census = model(placement, &mut trace).unwrap();
+            assert_eq!(
+                planet_reads(placement, &census),
+                planet_reads(stored, state),
+                "census path: {} drifts from generate_with",
+                name(r, placement)
+            );
+        }
     }
 }
 

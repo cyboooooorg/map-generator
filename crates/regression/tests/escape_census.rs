@@ -80,7 +80,8 @@ struct Row {
 /// The planets of one system, or `None` when the draw finds no room for
 /// the asked archetype (super-earth 26, for one). Draws the system and
 /// models its planets only, as [`system::generate_with`] does before the moons:
-/// the census reads no moon and no timeline (#1387).
+/// the census reads no moon and no timeline (#1387). `planets.rs` checks
+/// that both paths give the planets the same orbit and radius (#1391).
 fn census_of(archetype: &'static str, seed: u64) -> Option<Vec<Row>> {
     let inputs = Inputs {
         schema: INPUTS_SCHEMA,

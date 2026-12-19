@@ -6,7 +6,9 @@ tolerances, contracts and determinism asserted on them. No test
 generates a system or a world other than the shared reference requests
 outside tier 3; tier 2 may redraw a reference request (purity, the CLI's
 commands) where reading the shared references would cost more (#1271):
-`generation_is_pure_within_a_run` in `tests/planets.rs` and each test of
+`generation_is_pure_within_a_run` and
+`the_census_path_reads_what_generation_gives` in `tests/planets.rs`
+and each test of
 `tests/cli.rs`, since `regression::references()` costs about 350 s per
 nextest process (#785). The world digest's 240 km world stays an
 exception the user granted (#1177).
@@ -22,7 +24,11 @@ digests of what the engines produce and the purity of the generation
 (reference 1 generated again with `planet::Chain`, same digest and
 timelines; a failure names the first differing body and field, as a
 JSON pointer), one sub-seed per drawn value (reference 1 with its host
-asked for the mass it drew, same digest, #1269), `generate`'s timelines
+asked for the mass it drew, same digest, #1269), the escape census's path
+(every reference drawn again with `draw_with` and each planet modelled,
+without the moons: the same star mass and temperature, and each planet's
+trial mass, orbit and radius, as `generate_with`'s (#1391)), `generate`'s
+timelines
 as `adapters::run_world` reads them (one per
 body, star first, body seeds, one keyframe at the present), every
 placement modelled with a
