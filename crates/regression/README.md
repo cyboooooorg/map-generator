@@ -84,10 +84,7 @@ none an ice lid (#985).
 (#1151): the 14 archetypes over seeds 1 to 100, plus `super-earth` and
 `mini-neptune` over seeds 101 to 600, about 2 400 systems, each drawn
 with its planets modelled but neither its moons nor its timelines
-(#1387; about 2 920 s on an Apple M1 Pro). Both censuses run their cases
-through `regression::in_order`, on a rayon pool of six threads that their
-draws' and worlds' own rayon passes share, so neither uses more than six
-cores (#1390). It asserts that at most 3 % of the drawn
+(#1387; about 2 920 s on an Apple M1 Pro). It asserts that at most 3 % of the drawn
 planets of 0.5 to 1.4 M☉ hosts within 30 d fall inside the hot-Neptune desert of
 Castro-González et al. 2024, and that the radius valley's slope and
 centre stay near Petigura et al. 2022's (bounds chosen by the user,
@@ -99,6 +96,10 @@ the earth-like reference world, then builds the legacy oracle's cases at
 each relief drawn once and eroded on a copy (#1362), and prints the
 hypsometry, lakes and closed basins before and after the pass. It asserts
 that every `earth-like` seed is built and eroded by the pass.
+
+Both censuses run their cases through `regression::in_order`, on a rayon
+pool of six threads that their draws' and worlds' own rayon passes share,
+so neither uses more than six cores (#1390).
 
 `tests/moons_census.rs` (tier 3, #1296) draws free seeds 1 to 32 and
 the `jupiter-like`, `saturn-like` and `uranus-like` archetypes over seeds
