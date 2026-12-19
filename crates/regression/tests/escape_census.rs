@@ -9,9 +9,8 @@
 //! Pro in a release build, against 5 274 s through the whole engine.
 
 use std::collections::BTreeSet;
-use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
+use regression::in_order;
 use system::planet::{Chain, model};
 use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemError, SystemRequest, draw_with};
 use timeline::{Code, Seed, Trace};
@@ -125,7 +124,7 @@ fn census_of(archetype: &'static str, seed: u64) -> Option<Vec<Row>> {
 }
 
 /// Every system of the census on [`WORKERS`] threads, gathered in the
-/// jobs' order. The first failure stops every worker.
+/// jobs' order ([`in_order`]).
 fn census() -> Vec<Row> {
     let jobs: Vec<(&'static str, u64)> = ARCHETYPES
         .iter()
@@ -136,35 +135,15 @@ fn census() -> Vec<Row> {
                 .flat_map(|&a| (101..=600).map(move |s| (a, s))),
         )
         .collect();
-    let next = AtomicUsize::new(0);
-    let failed = AtomicBool::new(false);
-    let results: Mutex<Vec<Option<Vec<Row>>>> = Mutex::new((0..jobs.len()).map(|_| None).collect());
-    std::thread::scope(|scope| {
-        for _ in 0..WORKERS {
-            scope.spawn(|| {
-                while !failed.load(Ordering::Relaxed) {
-                    let i = next.fetch_add(1, Ordering::Relaxed);
-                    let Some(&(archetype, seed)) = jobs.get(i) else {
-                        break;
-                    };
-                    let Ok(rows) = std::panic::catch_unwind(|| census_of(archetype, seed)) else {
-                        failed.store(true, Ordering::Relaxed);
-                        panic!("the census stopped at {archetype} {seed}");
-                    };
-                    results.lock().unwrap()[i] = rows;
-                }
-            });
-        }
-    });
     let mut seen = BTreeSet::new();
-    results
-        .into_inner()
-        .unwrap()
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|row| seen.insert(row.key))
-        .collect()
+    in_order(&jobs, WORKERS, |&(archetype, seed)| {
+        census_of(archetype, seed)
+    })
+    .into_iter()
+    .flatten()
+    .flatten()
+    .filter(|row| seen.insert(row.key))
+    .collect()
 }
 
 fn sun_like(row: &Row) -> bool {

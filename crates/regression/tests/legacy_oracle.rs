@@ -18,28 +18,12 @@ use regression::oracle::legacy::{Legacy, run_legacy};
 use regression::oracle::sample::{Sample, legacy_sample, new_sample};
 use regression::oracle::stats::{anderson_darling, cliff_delta, magnitude, quartiles};
 use regression::oracle::timing::{Timed, timed};
+use regression::oracle::{ARCHETYPES, CELL, SEEDS};
 use science::units::Metre;
 use system::planet::Chain;
 use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest, generate_with};
 use timeline::{BodyState, Code, Seed};
 use world::Grid;
-
-/// Definition: the archetypes the oracle compares.
-const ARCHETYPES: [&str; 7] = [
-    "earth-like",
-    "mars-like",
-    "venus-like",
-    "mercury-like",
-    "ocean-world",
-    "lava-world",
-    "super-earth",
-];
-
-/// Definition: the seeds of every archetype.
-const SEEDS: std::ops::RangeInclusive<u32> = 1..=16;
-
-/// Definition: the cell size of the new side, as `map-generator world`.
-const CELL: Metre = Metre(15e3);
 
 /// The first line of an error's text: the reason of a refusal.
 fn reason(e: impl std::fmt::Display) -> String {

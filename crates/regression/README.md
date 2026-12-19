@@ -90,6 +90,13 @@ Castro-González et al. 2024, and that the radius valley's slope and
 centre stay near Petigura et al. 2022's (bounds chosen by the user,
 study 75, Decisions).
 
+`tests/erosion_census.rs` (tier 3, #635) fits the erodibility table on
+the earth-like reference world, then builds the legacy oracle's cases at
+15 km (the archetypes, seeds and cell of `src/oracle/`) on three workers,
+each relief drawn once and eroded on a copy (#1362), and prints the
+hypsometry, lakes and closed basins before and after the pass. It asserts
+that every `earth-like` seed is built and eroded by the pass.
+
 `tests/moons_census.rs` (tier 3, #1296) draws free seeds 1 to 32 and
 the `jupiter-like`, `saturn-like` and `uranus-like` archetypes over seeds
 1 to 8, and prints the giants' moons per class, the share of adjacent
@@ -115,7 +122,8 @@ would cost each test's process the eight systems.
 tier 3). The module has the statistics (quartiles, Cliff's delta,
 Anderson-Darling), the legacy-to-named biome mapping, the runner and
 reader of the `legacy-final` binary, and one per-seed sample builder fed
-by both sides. `the_legacy_oracle` runs seven rocky archetypes over seeds
+by both sides, and the cases (`ARCHETYPES`, `SEEDS`, `CELL`) the erosion
+census shares. `the_legacy_oracle` runs seven rocky archetypes over seeds
 1 to 16 on both sides (the 15 km world of `world::build` against the legacy
 2048x1024 map) and prints the distributions per archetype; it asserts
 nothing on them, and fails only on a legacy crash, an unreadable
