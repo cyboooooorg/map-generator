@@ -349,6 +349,65 @@ seeds collapse to the N2 frost.
   reference again; post the table on #534 and send mapgen1 Titan's
   range.
 
+### Task 7: a young methane pulse (#1070), then Task 6's refit
+
+Model: opus. Decided on 2026-12-19 (study 89 § 10, design E1, τ = 470
+Myr). Task 6 stopped because the sourced `TITAN` fixture outgasses about
+7.7 bar of CH4 over 4.5 Gyr where the photolysis destroys about 11: a
+steady supply sits on a knife's edge. Task 6's edits (the fixture with
+`rock_density`, ξ 0.224) are in the worktree, uncommitted; this task
+finishes them together with the pulse, in this order.
+
+**Design E1.** The CH4 a body outgasses over its life, `S` (today's
+outgassed node), is supplied evenly over its age, except a share
+`METHANE_PULSE_SHARE` (f) released evenly over the last
+`METHANE_PULSE_WINDOW` (τ) on top: the supply rate is
+`(1 − f) S / age`, plus `f S / τ` over `[age − τ, age]`. The stock
+today integrates supply minus the photolysis' destruction (the existing
+Lyman α history, Y unchanged), never below zero. A body younger than τ
+takes the window as its age.
+
+- `METHANE_PULSE_WINDOW` = Gyr(0.47). Source: Mandt et al. 2012, *ApJ*
+  749, 160, Abstract (Titan's methane at most 470 Myr old, from its
+  12C/13C).
+- `METHANE_PULSE_SHARE`: Calibration, fitted on Titan's methane seen,
+  `TITAN_METHANE_SEEN` (about 0.057 bar by weight, air plus seas), on
+  the sourced fixture, kept to two significant digits; expect about
+  0.1. If the fit needs f outside (0, 0.5], stop and report.
+
+**Files:** `crates/science/src/photochemistry.rs` (`methane_left` takes
+the pulse; keep one function, update its callers and doc),
+its tests; `crates/system/src/planet/air.rs` (the photolysed node cites
+what it reads; no new input leaf unless the trace needs it);
+`crates/system/src/planet/air_tests.rs` (`titan_keeps_its_methane`:
+the stock within 10 % of `TITAN_METHANE_SEEN`, replacing "above seen,
+below given"); Task 6's files; `docs/science/planet-atmospheres.md`
+(*Titan's methane stock* rewritten: the pulse replaces the 2.11 bar
+"reservoir" departure; the photolysis section; the steady-supply
+departure; calibration table), `fr.po`; digests (mac `system,94`).
+
+- [ ] **Step 1:** tests first: a science test that a supply below the
+  destruction keeps nothing without a pulse and keeps the pulse's
+  excess with one; `titan_keeps_its_methane` on the new target.
+- [ ] **Step 2:** implement the pulse; fit f on the sourced fixture
+  (report the inputs: S, destroyed over τ, the stock); then refit ξ as
+  Task 6 Step 2 (expect 0.224) and check that the N2 fit still holds.
+- [ ] **Step 3:** every sourced target passes: Titan's N2 1.418 bar
+  ±10 %, its methane, its reducing air, `titan_has_its_seas` (1.467 bar,
+  94 K window), `callisto_loses_its_methane`, Mars's trace. Regression
+  pins re-pinned with their docs. A failing sourced target: stop and
+  report.
+- [ ] **Step 4:** `mise run test`, clippy `-D warnings`, `cargo fmt`,
+  `mise run docs:check` (0 fuzzy), mac digests; remove any temporary
+  probe (`zz_probe_titan` in `air_tests.rs`).
+- [ ] **Step 5:** two commits: "feat(science): release a young methane
+  pulse over the last 470 Myr" (`Closes: #1070` footer, `Refs: #534`),
+  then "fix(science): refit the ammonia share on the sourced Titan"
+  (Task 6, `Refs: #534`). Bodies: study 89 §§ 8 to 10, old and new
+  values.
+- [ ] **Step 6 (main session):** Task 6 Step 6's measurement, with the
+  methane added.
+
 ### Task 5: review and pull request
 
 - [ ] `branch-reviewer` once, on the branch against study 89 and this
