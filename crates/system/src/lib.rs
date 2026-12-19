@@ -312,4 +312,8 @@ use timeline::EngineVersion;
 /// 90: #536: the host raises no torque on the outer moon of a 2:1 pair,
 /// so the pair's heat is the inner moon's torque times its mean motion
 /// less the pair's. (87 to 89 are other changes'.)
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(90);
+/// 91: #750: a hazy air's shortwave lays Titan's haze by height and its
+/// absorption heats the equilibrium; its longwave holds the haze's
+/// infrared, its nitrile ice, and ethane's and acetylene's lines; the
+/// haze grows from none at a methane of 0.1 of the CO₂ to whole at 0.2.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(91);

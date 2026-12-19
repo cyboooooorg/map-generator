@@ -11,11 +11,13 @@
 //! from 8983 cm-1, share no bin)
 //! ([`super::ozone`]) in every piece, as the column lays the air's ozone
 //! out ([`ozone_columns`]), Rayleigh scattering is shared among the
-//! pieces by their mass, and each piece is a two-stream layer (PIFM's
-//! closure, [`pifm`]) under diffuse light and the Sun's beam at each of
-//! [`HEMISPHERE_BEAMS`]' cosines ([`beam_layer`]), stacked by adding
-//! ([`Stack`]). The haze on top and the water clouds at their tops are pairs that pass the beam
-//! on at their transmission ([`Stack::over`]). The same layers give the
+//! pieces by their mass, a methane haze is laid by height in them
+//! ([`super::haze`]), and each piece is a two-stream layer (PIFM's
+//! closure with the asymmetry factor, [`pifm`]) under diffuse light and
+//! the Sun's beam at each of [`HEMISPHERE_BEAMS`]' cosines
+//! ([`beam_layer`]), stacked by adding ([`Stack`]). The water clouds at
+//! their tops are a pair that passes the beam on at its transmission
+//! ([`Stack::over`]). The same layers give the
 //! light reflected and absorbed ([`Paths::budget`], folded into stacks)
 //! and the fluxes at every interface of the column ([`Paths::fluxes_lit`], by
 //! the adding method's recursion), both lit by the sunlit hemisphere's
@@ -41,6 +43,7 @@ use std::sync::LazyLock;
 use super::column::{CLOUD_TOP_SHARE, LANES, Levels};
 use super::fast_math;
 use super::gases::{CH4_MOLAR_MASS, CO2_MOLAR_MASS, H2O_MOLAR_MASS, O2_MOLAR_MASS, O3_MOLAR_MASS};
+use super::haze::haze_pieces;
 use super::ktable::{
     CH4_SELF_SET, CH4_SET, CO2_SELF_SET, CO2_SET, SW_O2_SET, SW_O3_SET, Table, WATER_FOREIGN_SET,
     WATER_SELF_SET,
@@ -298,10 +301,18 @@ const PIFM_GAMMA1_SCATTERING: f64 = 1.25;
 /// `ω` that `γ₂` takes at `g` = 0.
 const PIFM_GAMMA2: f64 = 0.75;
 
+/// Source: ecRad, `calc_two_stream_gammas_sw` (as
+/// [`PIFM_GAMMA1_SCATTERING`]): its `factor = 0.75 g`, by which the
+/// asymmetry factor `g` enters `γ₁ = 2 − ω (1.25 + factor)`,
+/// `γ₂ = ω (0.75 − factor)` and `γ₃ = 0.5 − μ₀ factor`.
+const PIFM_ASYMMETRY: f64 = 0.75;
+
 /// The two-stream coefficients `(γ₁, γ₂)` of a layer of single scattering
-/// albedo `omega` under Rayleigh's phase function (`g` = 0), PIFM's
-/// ([`PIFM_GAMMA1_SCATTERING`], [`PIFM_GAMMA2`]): `γ₁ = 2 − 1.25 ω`,
-/// `γ₂ = 0.75 ω`. A layer that only absorbs takes diffuse light at the
+/// albedo `omega` and asymmetry factor `g`, PIFM's
+/// ([`PIFM_GAMMA1_SCATTERING`], [`PIFM_GAMMA2`], [`PIFM_ASYMMETRY`]):
+/// `γ₁ = 2 − ω (1.25 + 0.75 g)`, `γ₂ = ω (0.75 − 0.75 g)`; under
+/// Rayleigh's phase function (`g` = 0) `γ₁ = 2 − 1.25 ω`, `γ₂ = 0.75 ω`,
+/// the same bits. `γ₁ − γ₂ = 2 (1 − ω)` whatever `g`. A layer that only absorbs takes diffuse light at the
 /// slant 2, the exact mean of isotropic light through a thin layer
 /// (`2 E₃(τ) ≈ 1 − 2τ`). The shortwave took the hemispheric coefficients
 /// at the longwave's diffusivity 1.66 until issues #989 and #727: Wiki
@@ -309,13 +320,18 @@ const PIFM_GAMMA2: f64 = 0.75;
 /// column among five published closures
 /// (`docs/science/radiative-transfer.md`, "The shortwave half", why PIFM
 /// under the beams).
-fn pifm(omega: f64) -> (f64, f64) {
-    (2.0 - PIFM_GAMMA1_SCATTERING * omega, PIFM_GAMMA2 * omega)
+fn pifm(omega: f64, g: f64) -> (f64, f64) {
+    let factor = PIFM_ASYMMETRY * g;
+    (
+        2.0 - omega * (PIFM_GAMMA1_SCATTERING + factor),
+        omega * (PIFM_GAMMA2 - factor),
+    )
 }
 
 /// Reflectance and transmission of a homogeneous layer of absorption
-/// optical depth `absorption` and Rayleigh scattering optical depth
-/// `scattering` (vertical), under diffuse light: the two-stream solution
+/// optical depth `absorption` and scattering optical depth `scattering`
+/// (vertical) of asymmetry factor `g` (0 for Rayleigh's, the haze's
+/// delta-scaled one mixed in, [`super::haze`]), under diffuse light: the two-stream solution
 /// of Meador & Weaver 1980 (*J. Atmos. Sci.* 37, 630,
 /// doi:10.1175/1520-0469(1980)037<0630:TSATRT>2.0.CO;2, eqs. 18, 25 and
 /// 26, quoted from the ECMWF ecRad code that implements them; the article
@@ -327,13 +343,13 @@ fn pifm(omega: f64) -> (f64, f64) {
 /// "The shortwave half"). Since `γ₁ − γ₂ = 2 (1 − ω)`,
 /// `λ² = 2 (1 − ω)(γ₁ + γ₂)`, taken from the absorption so as not to lose
 /// it to rounding when the scattering dominates.
-pub(crate) fn layer(absorption: f64, scattering: f64) -> (f64, f64) {
+pub(crate) fn layer(absorption: f64, scattering: f64, g: f64) -> (f64, f64) {
     let tau = absorption.max(0.0) + scattering.max(0.0);
     if tau <= 0.0 {
         return (0.0, 1.0);
     }
     let omega = scattering.max(0.0) / tau;
-    let (g1, g2) = pifm(omega);
+    let (g1, g2) = pifm(omega, g);
     let lambda = (2.0 * (absorption.max(0.0) / tau) * (g1 + g2)).sqrt();
     let x = lambda * tau;
     // cosh and sinh / λ, both times 2 e^{−x}, so that a thick layer does
@@ -357,15 +373,16 @@ pub(crate) fn layer(absorption: f64, scattering: f64) -> (f64, f64) {
 /// [`layer`] in single precision with [`fast_math::exp`], for the many
 /// layers of the shortwave paths (within 1e-6 of it).
 #[inline]
-pub(crate) fn layer_fast(absorption: f32, scattering: f32) -> (f32, f32) {
+pub(crate) fn layer_fast(absorption: f32, scattering: f32, g: f32) -> (f32, f32) {
     let tau = absorption.max(0.0) + scattering.max(0.0);
     if tau <= 0.0 {
         return (0.0, 1.0);
     }
     let omega = scattering.max(0.0) / tau;
+    let factor = PIFM_ASYMMETRY as f32 * g;
     let (g1, g2) = (
-        2.0 - PIFM_GAMMA1_SCATTERING as f32 * omega,
-        PIFM_GAMMA2 as f32 * omega,
+        2.0 - omega * (PIFM_GAMMA1_SCATTERING as f32 + factor),
+        omega * (PIFM_GAMMA2 as f32 - factor),
     );
     let lambda = (2.0 * (absorption.max(0.0) / tau) * (g1 + g2)).sqrt();
     let x = lambda * tau;
@@ -419,7 +436,8 @@ pub(crate) const HEMISPHERE_BEAMS: [(f64, f64); 4] = [
 /// share of the scattered beam sent upward in Meador & Weaver 1980's
 /// equations, which is `1/2` for a phase function symmetric forward and
 /// backward (`g` = 0, Rayleigh's): such a function scatters as much light
-/// into each hemisphere, whatever the beam's angle.
+/// into each hemisphere, whatever the beam's angle. A forward-peaked
+/// one (`g` > 0) sends less up ([`PIFM_ASYMMETRY`]).
 const RAYLEIGH_GAMMA3: f64 = 0.5;
 
 /// Source: ECMWF's ecRad, `calc_reflectance_transmittance_sw`
@@ -460,7 +478,8 @@ pub(crate) struct Beam {
 /// against overflow and per unit of flux on a plane facing the Sun,
 /// i.e. times `μ₀`, divided out here; the article itself was not
 /// opened), with `γ₁`, `γ₂` those of [`layer`] (PIFM's, [`pifm`]),
-/// `γ₃` = 1/2 (Rayleigh, [`RAYLEIGH_GAMMA3`]), `γ₄ = 1 − γ₃`,
+/// `γ₃ = 1/2 − ¾ g μ₀` ([`RAYLEIGH_GAMMA3`], [`PIFM_ASYMMETRY`]; 1/2 at
+/// Rayleigh's `g` = 0), `γ₄ = 1 − γ₃`,
 /// `α₁ = γ₁γ₄ + γ₂γ₃`, `α₂ = γ₁γ₃ + γ₂γ₄`, `k = √(γ₁² − γ₂²)`,
 /// `E = e^{−kτ}`, `E₀ = e^{−τ/μ₀}`:
 ///
@@ -476,9 +495,9 @@ pub(crate) struct Beam {
 /// (`docs/science/radiative-transfer.md`, "The direct beam"). There the
 /// layer is the one of a `μ₀` a few machine epsilons off, not the exact
 /// limit: continuous across it, but not exact at it.
-pub(crate) fn beam_layer(absorption: f64, scattering: f64, mu0: f64) -> Beam {
-    let (ref_diff, trans_diff) = layer(absorption, scattering);
-    let (ref_dir, trans_dir_dir, trans_dir_diff) = direct(absorption, scattering, mu0);
+pub(crate) fn beam_layer(absorption: f64, scattering: f64, g: f64, mu0: f64) -> Beam {
+    let (ref_diff, trans_diff) = layer(absorption, scattering, g);
+    let (ref_dir, trans_dir_dir, trans_dir_diff) = direct(absorption, scattering, g, mu0);
     Beam {
         ref_diff,
         trans_diff,
@@ -499,11 +518,16 @@ pub(crate) fn beam_layer(absorption: f64, scattering: f64, mu0: f64) -> Beam {
 pub(crate) fn beam_layer_fast(
     absorption: f32,
     scattering: f32,
+    g: f32,
     (ref_diff, trans_diff): (f32, f32),
     mu0: f32,
 ) -> Beam {
-    let (ref_dir, trans_dir_dir, trans_dir_diff) =
-        direct(f64::from(absorption), f64::from(scattering), f64::from(mu0));
+    let (ref_dir, trans_dir_dir, trans_dir_diff) = direct(
+        f64::from(absorption),
+        f64::from(scattering),
+        f64::from(g),
+        f64::from(mu0),
+    );
     Beam {
         ref_diff: f64::from(ref_diff),
         trans_diff: f64::from(trans_diff),
@@ -515,15 +539,15 @@ pub(crate) fn beam_layer_fast(
 
 /// The beam's fractions of [`beam_layer`]: `(R_dir, T_dir,dir,
 /// T_dir,diff)`, per unit of the beam's flux on a horizontal plane.
-fn direct(absorption: f64, scattering: f64, mu0: f64) -> (f64, f64, f64) {
+fn direct(absorption: f64, scattering: f64, g: f64, mu0: f64) -> (f64, f64, f64) {
     let (absorption, scattering) = (absorption.max(0.0), scattering.max(0.0));
     let tau = absorption + scattering;
     if tau <= 0.0 {
         return (0.0, 1.0, 0.0);
     }
     let omega = scattering / tau;
-    let (g1, g2) = pifm(omega);
-    let g3 = RAYLEIGH_GAMMA3;
+    let (g1, g2) = pifm(omega, g);
+    let g3 = RAYLEIGH_GAMMA3 - mu0 * (PIFM_ASYMMETRY * g);
     let g4 = 1.0 - g3;
     let alpha1 = g1 * g4 + g2 * g3;
     let alpha2 = g1 * g3 + g2 * g4;
@@ -611,7 +635,7 @@ impl Stack {
 
     /// The stack with a symmetric layer of reflectance `r` and
     /// transmission `t` under it, a pair that says nothing of angles
-    /// (the haze, the water clouds): it reflects the beam into the
+    /// (the water clouds): it reflects the beam into the
     /// diffuse stream at `r` and passes it on as a beam at `t`, with no
     /// slant of its own, so that the stack is continuous as the pair
     /// vanishes (`docs/science/radiative-transfer.md`, "The direct beam",
@@ -783,13 +807,13 @@ fn piece_depth_fast(piece: &Piece, lower: f32, upper: f32) -> f64 {
     f64::from(span * mean)
 }
 
-/// What the air alone sets of the light's way: its methane haze (its
-/// reflectance and transmission), its Rayleigh depth at 550 nm, its
-/// column ([`super::column::levels`], with its ozone; `None` without air)
-/// and the Sun's angle; the ground and the clouds under it are the
-/// cover's ([`Paths::budget`]).
+/// What the air alone sets of the light's way: the strength of its
+/// methane haze ([`super::veils`], laid by height in its column,
+/// [`super::haze`]), its Rayleigh depth at 550 nm and its column
+/// ([`super::column::levels`], with its ozone; `None` without air); the
+/// ground and the clouds under it are the cover's ([`Paths::budget`]).
 pub(crate) struct Air<'a> {
-    pub(crate) haze: (f64, f64),
+    pub(crate) haze: f64,
     pub(crate) rayleigh_550: f64,
     pub(crate) column: Option<&'a Levels>,
 }
@@ -889,7 +913,10 @@ trait Walker {
 }
 
 /// The layers of each path of `bands` (as [`Paths::through`] takes them)
-/// through `air`, from the top down, the haze and the clouds left out,
+/// through `air`, from the top down, its haze in them (each piece's
+/// [`super::haze::haze_pieces`], mixed with the gases: the absorption
+/// and the scattering add, the asymmetry factor is the haze's scattering
+/// times its own over the whole scattering), the clouds left out,
 /// handed to a walker under each of `beams` (a cosine and a weight, the
 /// path's weight times the beam's): a path's depths and its diffuse pair
 /// are made once, its beam fractions once per beam. The bands are split
@@ -927,7 +954,7 @@ fn walk<W: Walker + Send>(
         let walkers = in_lanes(&|range, walker| {
             for &(scale, weight) in &bands[range] {
                 for &(mu0, w) in beams {
-                    walker.layer(0, beam_layer(0.0, air.rayleigh_550 * scale, mu0), 1);
+                    walker.layer(0, beam_layer(0.0, air.rayleigh_550 * scale, 0.0, mu0), 1);
                     walker.path(weight * w);
                 }
             }
@@ -940,7 +967,7 @@ fn walk<W: Walker + Send>(
     };
     let table = &*SHORTWAVE;
     let (pieces, cloud_at) = pieces(levels);
-    let bases = pieces
+    let bases: Vec<f64> = pieces
         .iter()
         .map(|piece| {
             levels.levels[piece.lower].pressure_bar()
@@ -953,6 +980,11 @@ fn walk<W: Walker + Send>(
         .map(|level| LevelAbsorption::of(table, level))
         .collect();
     let ozone_cm2 = ozone_columns(levels, &pieces);
+    // The haze of each band's pieces, none without one.
+    let haze = (air.haze > 0.0).then(|| {
+        let bounds: Vec<f64> = std::iter::once(0.0).chain(bases.iter().copied()).collect();
+        haze_pieces(air.haze, bands, &bounds)
+    });
     let first_absorbed = bands.len() - table.bins;
     // Each piece's ozone at its own temperature, under an upper profile:
     // the mean of its two levels' (the top piece, which holds the air
@@ -981,25 +1013,38 @@ fn walk<W: Walker + Send>(
         let mut smooth = vec![0.0; pieces.len()];
         let mut sum = vec![0.0; pieces.len()];
         let mut at = [0usize; LINE_GAS_COUNT + 1];
-        // Each piece's absorption, scattering and diffuse pair on the path.
-        let mut optics = vec![(0.0_f32, 0.0_f32, (0.0_f32, 1.0_f32)); pieces.len()];
-        let mut emit = |weight: f64, depths: &dyn Fn(usize) -> f64, scale: f64| {
+        // Each piece's absorption, scattering, asymmetry factor and
+        // diffuse pair on the path.
+        let mut optics = vec![(0.0_f32, 0.0_f32, 0.0_f32, (0.0_f32, 1.0_f32)); pieces.len()];
+        let mut emit = |weight: f64, depths: &dyn Fn(usize) -> f64, band: usize| {
+            let scale = bands[band].0;
+            let hazy = haze
+                .as_deref()
+                .map(|h| &h[band * pieces.len()..(band + 1) * pieces.len()]);
             for (k, (piece, o)) in pieces.iter().zip(optics.iter_mut()).enumerate() {
-                let (a, s) = (
+                let (mut a, mut s) = (
                     depths(k) as f32,
                     (air.rayleigh_550 * scale * piece.mass) as f32,
                 );
-                *o = (a, s, layer_fast(a, s));
+                let mut g = 0.0;
+                if let Some(&[ha, hs, hg]) = hazy.map(|h| &h[k]) {
+                    a += ha;
+                    s += hs;
+                    if s > 0.0 {
+                        g = hg / s;
+                    }
+                }
+                *o = (a, s, g, layer_fast(a, s, g));
             }
             for &(mu0, w) in beams {
-                for (k, &(a, s, diffuse)) in optics.iter().enumerate() {
-                    walker.layer(k, beam_layer_fast(a, s, diffuse, mu0 as f32), cloud_at);
+                for (k, &(a, s, g, diffuse)) in optics.iter().enumerate() {
+                    walker.layer(k, beam_layer_fast(a, s, g, diffuse, mu0 as f32), cloud_at);
                 }
                 walker.path(weight * w);
             }
         };
         for i in range {
-            let (scale, weight) = bands[i];
+            let weight = bands[i].1;
             // A band without light lights no path.
             if weight == 0.0 {
                 continue;
@@ -1008,7 +1053,7 @@ fn walk<W: Walker + Send>(
             ozone.ozone(i, &ozone_cm2.pieces, temperatures.as_deref());
             if i < first_absorbed {
                 for (wo, d_o) in ozone.points() {
-                    emit(weight * wo, &|k| d_o[k], scale);
+                    emit(weight * wo, &|k| d_o[k], i);
                 }
                 continue;
             }
@@ -1047,7 +1092,7 @@ fn walk<W: Walker + Send>(
                         *s += d;
                     }
                 }
-                emit(w, &|k| sum[k], scale);
+                emit(w, &|k| sum[k], i);
                 let Some(next) = (0..at.len()).find(|&j| at[j] + 1 < gases[j].count) else {
                     break;
                 };
@@ -1161,9 +1206,8 @@ impl Adding {
 }
 
 /// [`Paths::through`]'s [`Walker`]: each path's layers folded into its
-/// stacks above the cloud tops (under the haze, `top`) and below them.
+/// stacks above the cloud tops and below them.
 struct Folding {
-    top: Stack,
     above: Stack,
     below: Stack,
     paths: Vec<(f64, Stack, Stack)>,
@@ -1173,7 +1217,7 @@ impl Walker for Folding {
     #[inline]
     fn layer(&mut self, i: usize, layer: Beam, cloud_at: usize) {
         if i == 0 {
-            (self.above, self.below) = (self.top, Stack::EMPTY);
+            (self.above, self.below) = (Stack::EMPTY, Stack::EMPTY);
         }
         if i < cloud_at {
             self.above = self.above.over_beam(layer);
@@ -1187,14 +1231,13 @@ impl Walker for Folding {
     }
 }
 
-/// [`Paths::fluxes_lit`]'s [`Walker`]: each path's column (the `haze`, the
-/// layers above the cloud tops, the `cloud`, the layers below them) over
+/// [`Paths::fluxes_lit`]'s [`Walker`]: each path's column (the layers
+/// above the cloud tops, the `cloud`, the layers below them) over
 /// a ground of albedo `ground`, its fluxes at the interfaces `at` (the
 /// top, then the base of each layer, above the clouds' pair at the cloud
 /// tops) times the path's weight, kept in `fluxes` path after path, for
 /// [`Paths::fluxes_lit`] to sum in the paths' order.
 struct Summing {
-    haze: Beam,
     cloud: Beam,
     ground: f64,
     column: Vec<Beam>,
@@ -1212,7 +1255,6 @@ impl Walker for Summing {
     fn layer(&mut self, i: usize, layer: Beam, cloud_at: usize) {
         if i == 0 {
             self.column.clear();
-            self.column.push(self.haze);
         }
         if i == cloud_at {
             self.column.push(self.cloud);
@@ -1224,7 +1266,7 @@ impl Walker for Summing {
             if i == 0 {
                 self.at.push(0);
             }
-            self.at.push(i + 2 + usize::from(i >= cloud_at));
+            self.at.push(i + 1 + usize::from(i >= cloud_at));
         }
         self.under_clouds = i >= cloud_at;
     }
@@ -1271,12 +1313,9 @@ impl Paths {
     /// and a weight summing to 1, walked in `lanes` lanes ([`walk`]) and
     /// laid end to end in band order.
     fn lit(air: &Air, bands: &[(f64, f64)], beams: &[(f64, f64)], lanes: usize) -> Paths {
-        let (hr, ht) = air.haze;
-        let top = Stack::EMPTY.over(hr, ht);
         let share = bands.len().div_ceil(lanes);
         let (_, lanes) = walk(air, bands, beams, lanes, || Folding {
-            top,
-            above: top,
+            above: Stack::EMPTY,
             below: Stack::EMPTY,
             paths: Vec::with_capacity(share * 4 * beams.len()),
         });
@@ -1309,7 +1348,7 @@ impl Paths {
     /// weights summing to 1) and weighted, in one walk of the paths: the
     /// interfaces are the top and the base of each piece of the column
     /// ([`Levels`], cut at the cloud tops), or, with no air, the top and
-    /// the ground. The haze on top counts in the top piece. At the cloud
+    /// the ground. At the cloud
     /// tops, the fluxes are those above the clouds' layer, which absorbs
     /// nothing, so that the net flux is the same under it. Under
     /// [`HEMISPHERE_BEAMS`] they close on [`Paths::budget`].
@@ -1335,9 +1374,7 @@ impl Paths {
         lanes: usize,
     ) -> Fluxes {
         let cloud = cloud.clamp(0.0, 1.0);
-        let (hr, ht) = air.haze;
         let (bases, lanes) = walk(air, bands, beams, lanes, || Summing {
-            haze: pair(hr, ht),
             cloud: pair(cloud, 1.0 - cloud),
             ground,
             column: Vec::new(),

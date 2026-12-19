@@ -1,7 +1,7 @@
 # Opacity table
 
 `opacity.bin` holds the absorption of the spectral lines of CO₂, water,
-methane, ozone and N₂O that the climate column integrates (`crates/science/src/radiation/spectrum.rs`,
+methane, ozone, N₂O, ethane and acetylene that the climate column integrates (`crates/science/src/radiation/spectrum.rs`,
 issue #523; read by `crates/science/src/radiation/ktable.rs`), and MT_CKD's
 CO₂ continuum on the same bins. The lines form a correlated-k table: within
 each 20 cm⁻¹ bin from 0 to 5000 cm⁻¹
@@ -22,6 +22,16 @@ collision-induced pairs (`mt-ckd-water.tsv`, `co2-cia.tsv`,
 `pairs-cia.tsv`, see [Continua](#continua)) and of ozone (`ozone.tsv`).
 
 ## Provenance
+
+`opacity.bin` and `opacity-halved.bin` were rebuilt on 2026-12-18 with
+ethane's and acetylene's sets, broadened by air (issue #750, Wiki study
+87; magic `MGOPACK4`, ten sets), by `tools/opacity-table` on the branch
+`feat/titan-haze-by-height`, from the downloads of that day (below; the
+other gases' lines fetched again one piece at a time, see the tool's
+README). Compared code by code with the files they replace (the
+eight-set tables of 2026-11-27, SHA-256 below), in both files the first
+eight sets, the header but for its magic and its number of sets, and
+the CO₂ continuum are equal; only the two new sets are new.
 
 `opacity.bin` and `opacity-halved.bin` were rebuilt on 2026-11-27 with
 methane's, ozone's and N₂O's sets (issue #704, study 36's second pull
@@ -89,6 +99,8 @@ SHA-256 of the files:
 
 | File | SHA-256 |
 | --- | --- |
+| `opacity.bin` (2026-12-18, ten sets, `MGOPACK4`) | `fd5bafc682685887a470b9ec5e1737ee42dc4663cc9a00c6faf8c3e987b34e0b` |
+| `opacity-halved.bin` (2026-12-18, ten sets, `MGOPACK4`) | `cd677b99cdca72058af4b9941701a8e909994154acea9e73b3eb67dee7fea485` |
 | `opacity.bin` (2026-11-27, eight sets) | `47c5515032225c2892fefc201b5d4da76df1fc9b3c5b212f2561504ca235643f` |
 | `opacity-halved.bin` (2026-11-27, eight sets) | `52f1b627feccca549ab4f9114116cc58f13437b0c8f01894054cd7b57774bd66` |
 | `opacity.bin` (`legacy-final`, four sets, the reference) | `d5645512b269292e752745056643c0a4faf1e4dd658cb0ddc8c141cdaaee2ae7` |
@@ -160,6 +172,20 @@ is git-ignored.
 | Shortwave (`shortwave.bin` of 2026-12-05), 1975-16 897 cm⁻¹: H₂O (ids 1-4) 285 203 records (182 820, 34 511, 22 911, 44 961 by isotopologue), 285 196 lines read by the tool; CO₂ (ids 7-10) 316 987 records (132 152, 50 225, 84 881, 49 729), 314 233 read; CH₄ (ids 32-35) 338 555 records (243 154, 43 512, 51 889, none of ¹³CH₃D), 338 284 read; O₃ (ids 16-20) 216 256 records (173 475, 29 921, 9 905, 2 135, 820), 209 882 read | HITRAN2024, as served | same API, pieces of 250 cm⁻¹ from 0 to 17 000 cm⁻¹ | 2026-12-05 |
 | O₂ lines: ¹⁶O₂, ¹⁶O¹⁸O, ¹⁶O¹⁷O (ids 36-38; abundances 0.995262, 3.99141e-3, 7.42235e-4 and molar masses 31.989830, 33.994076, 32.994045 g/mol of HITRAN's isotopologue table), 1750-17 000 cm⁻¹ in 61 pieces (35 empty), 3 225 records, 3 223 of them over 1975-16 897 cm⁻¹ (2 017, 678, 528), 3 223 lines read | HITRAN2024, as served | same API, `iso_ids_list=36,37,38` | 2026-12-05 |
 | Partition sums of ids 36-38 | TIPS, as HITRAN serves it | `https://hitran.org/data/Q/q<id>.txt` | 2026-12-05 |
+| C₂H₆ lines: ¹²C₂H₆, ¹²CH₃¹³CH₃ (ids 78, 106), 0-5250 cm⁻¹, 70 623 records (all under 5025 cm⁻¹), 70 095 lines read by the tool | HITRAN2024, as served | same API, `iso_ids_list=78,106` | 2026-12-18 |
+| C₂H₂ lines: ¹²C₂H₂, H¹²C¹³CH, H¹²C¹²CD (ids 76, 77, 105), 0-5250 cm⁻¹, 72 615 records (72 362 under 5025 cm⁻¹), 72 359 lines read by the tool | HITRAN2024, as served | same API, `iso_ids_list=76,77,105` | 2026-12-18 |
+| Partition sums of ids 76-78, 105, 106 | TIPS, as HITRAN serves it | `https://hitran.org/data/Q/q<id>.txt` | 2026-12-18 |
+
+The downloads of 2026-12-18: `cat raw/lines/c2h6_*`
+`a43db89b9fc4d636845a884a72e5fdabc2c0e81aaa56d4b65b15b76fef342c69`
+(11 370 303 bytes), `cat raw/lines/c2h2_*`
+`c0560c74444377d31e421bd4dd5aee5b3a014236e337aa86fa2d1decdfc5e58e`
+(11 691 015 bytes); partition sums `q76.txt`
+`4a3c3ef6ce7bf921e51c0af703042d6df0e58d1cef7c27d3d8632ebb013a477a`,
+`q77.txt` `3d0e6f4fd94b4d503aa5c791ce93301154cce0c0f6ac4086f7bde31ba060df06`,
+`q78.txt` `6e128ee585006db0ea4a4da8544dded9268dff2f0907923f904e1f2aaaf050f8`,
+`q105.txt` `3a49c04a5733fe9e83d93ef1ad83b5e671a24cc7ac3b5dce6f669ce4e29697b1`,
+`q106.txt` `865ea9a8e5f7debe97e02ec9e27d9cd84f893731770032e5866ea6004bcb0061`.
 
 The design named HITRAN2020 (Gordon et al. 2022); HITRAN's server now
 serves only its successor, HITRAN2024, so the table is built from it.
@@ -355,11 +381,12 @@ Partition sums: `q36.txt`
 - Pressures: 15, every half decade from 1e-5 to 100 bar (total pressure).
 - Temperatures: 16, 100 to 350 K every 25 K, then 400, 500, 600, 800 and
   900 K (450 and 700 K were dropped with the fourth set, to keep the file
-  under 4 MB; the eight sets make 7.7 MB).
+  under 4 MB; the eight sets made 7.7 MB, the ten make 9.6 MB).
 - Sets: CO₂ broadened by air; water broadened by air; water broadened by
   itself; CO₂ broadened by itself; methane broadened by air; methane
   broadened by itself; ozone broadened by air; N₂O broadened by air
-  (#704). The column mixes
+  (#704); ethane and acetylene broadened by air (#750, held only on a
+  hazy air). The column mixes
   each gas's two sets by its share of the pressure, so that pure CO₂
   (Venus, Mars, a thick CO₂ air at the outer edge of the habitable zone)
   takes its self-broadened lines, some 1.3 times as wide as in air, and a
@@ -377,7 +404,7 @@ Little-endian:
 
 | Field | Type |
 | --- | --- |
-| magic `MGOPACK3` (`MGOPACK2` for the four sets before #704; eight sets) | 8 bytes |
+| magic `MGOPACK4` (`MGOPACK3` for the eight sets before #750, `MGOPACK2` for the four before #704; ten sets) | 8 bytes |
 | bins, g-points, pressures, temperatures, sets | 5 × u32 |
 | bin width, cm⁻¹ | f64 |
 | g-interval edges | (g-points + 1) × f64 |
@@ -390,9 +417,9 @@ Little-endian:
 
 A code `q` ≥ 1 stands for `ln k = −30 + (q − 1) × 48/65534` (k from
 9.4e-14 to 6.6e7 m²/kg, a step of 0.07 %); code 0 is a coefficient under
-9.4e-14 m²/kg, taken as nothing. `opacity.bin` is 7 684 380 bytes
-(250 bins × 8 g-points × 15 pressures × 16 temperatures × 8 sets, then
-the continuum's 250 bins); `opacity-halved.bin` 2 404 292 bytes. The
+9.4e-14 m²/kg, taken as nothing. `opacity.bin` is 9 604 380 bytes
+(250 bins × 8 g-points × 15 pressures × 16 temperatures × 10 sets, then
+the continuum's 250 bins); `opacity-halved.bin` 3 004 292 bytes. The
 shortwave table has its own eight sets (magic `MGSWCK02`, below).
 `crates/science/src/radiation/ktable.rs` decodes and interpolates both this
 layout and the shortwave one below.

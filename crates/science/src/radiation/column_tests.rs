@@ -2808,3 +2808,101 @@ fn a_column_cooling_through_the_critical_point_above_its_pressure_keeps_less() {
     let critical = CO2_CRITICAL_PRESSURE_PA / PASCALS_PER_BAR;
     assert!(kept < gases.co2 && kept > critical, "{kept} bar");
 }
+
+#[test]
+fn a_hazy_column_holds_ethane_and_acetylene_under_their_cold_trap() {
+    // Titan's column as McKay, Pollack & Courtin 1989 lay it out (Appendix,
+    // p. 44): Titan's mole fractions times its haze's strength above the
+    // cold trap, the tropopause at the skin temperature; at and under it
+    // the mixing ratio saturation leaves at the trap, never more than the
+    // gas above holds, down to the ground. Earth's has none.
+    let levels =
+        |air: &PartialPressures, surface: f64, skin_k: Kelvin, gravity: MetrePerSecondSquared| {
+            with_column(
+                air,
+                surface,
+                skin_k.0,
+                gravity.0,
+                Profile::CLIMATE,
+                None,
+                |c| (0..=c.top()).map(|i| c.level(i)).collect::<Vec<_>>(),
+            )
+            .expect("a column")
+        };
+    let strength = super::super::veils::haze(&TITAN_SURFACE_AIR);
+    let trap = skin(TITAN_EFFECTIVE_K);
+    let titan = levels(&TITAN_SURFACE_AIR, TITAN_SURFACE_K, trap, TITAN);
+    let mut trapped = 0;
+    for level in &titan {
+        let p = level.pressure_bar();
+        for (bar, titan_share, saturation) in [
+            (
+                level.c2h6_bar,
+                TITAN_ETHANE,
+                ethane_saturation_bar as fn(f64) -> f64,
+            ),
+            (level.c2h2_bar, TITAN_ACETYLENE, acetylene_saturation_bar),
+        ] {
+            let mixed = strength * titan_share * p;
+            let expected = if p < TROPOPAUSE_BAR {
+                mixed
+            } else {
+                mixed.min(saturation(trap.0) / TROPOPAUSE_BAR * p)
+            };
+            assert!(
+                bar > 0.0 && bar == expected,
+                "{p} bar: {bar} against {expected}"
+            );
+            trapped += usize::from(bar < mixed);
+        }
+        assert!(level.haze_per_ln_p > 0.0, "{p} bar");
+    }
+    // The cold tropopause traps both under it.
+    assert!(trapped > 0, "{trapped}");
+    let earth = levels(&EARTH_AIR, EARTH_SURFACE_K, Kelvin(0.0), EARTH);
+    assert!(earth.iter().all(|l| l.c2h6_bar == 0.0
+        && l.c2h2_bar == 0.0
+        && l.haze_per_ln_p == 0.0
+        && l.ice_per_ln_p == 0.0));
+}
+
+/// Definition: an Archean-like air for the haze ramp's check: 1 bar of
+/// N₂ and 0.01 bar of CO₂ under a 288 K surface and a 255 K equilibrium
+/// (Earth's), its methane set by the ratio.
+const RAMP_AIR: (f64, f64, f64) = (0.01, 288.0, 255.0);
+
+/// Definition: the relative step, either side of a bound of the haze's
+/// ramp, at which the outgoing radiation is read.
+const RAMP_STEP: f64 = 1e-9;
+
+/// Definition: how far, W/m², the outgoing radiation may move across a
+/// bound of the ramp over [`RAMP_STEP`]: a jump would be the haze's
+/// whole effect, tenths of a W/m².
+const RAMP_JUMP_W_M2: f64 = 1e-6;
+
+#[test]
+fn the_haze_ramp_keeps_the_infrared_continuous() {
+    // The carbon thermostat's root (`system`'s `gain_at`) reads the haze
+    // only through the column's outgoing radiation: across both bounds of
+    // `veils::haze`'s ramp the haze, its ethane and acetylene and its ice
+    // grow from nothing, so the radiation moves continuously.
+    use super::super::veils::{HAZE_ONSET_CH4_PER_CO2, HAZE_THICK_CH4_PER_CO2};
+    let cache = &mut ColumnCache::default();
+    let (co2, surface, t_eq) = RAMP_AIR;
+    let mut at = |r: f64| {
+        let air = PartialPressures {
+            n2: 1.0,
+            co2,
+            ch4: r * co2,
+            ..PartialPressures::default()
+        };
+        olr(&air, surface, skin(t_eq), EARTH, Profile::CLIMATE, cache)
+    };
+    for bound in [HAZE_ONSET_CH4_PER_CO2, HAZE_THICK_CH4_PER_CO2] {
+        let (under, over) = (at(bound * (1.0 - RAMP_STEP)), at(bound * (1.0 + RAMP_STEP)));
+        assert!(
+            (over - under).abs() < RAMP_JUMP_W_M2,
+            "{bound}: {under} against {over}"
+        );
+    }
+}

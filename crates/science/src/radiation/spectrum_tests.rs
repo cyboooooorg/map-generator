@@ -265,6 +265,10 @@ fn olr_bins(
             gases: g,
             ozone_bar: 0.0,
             n2o_bar: 0.0,
+            c2h6_bar: 0.0,
+            c2h2_bar: 0.0,
+            haze_per_ln_p: 0.0,
+            ice_per_ln_p: 0.0,
             gravity_m_s2: EARTH_GRAVITY,
         }
     };
@@ -323,6 +327,10 @@ fn venus_level() -> Level {
         },
         ozone_bar: 0.0,
         n2o_bar: 0.0,
+        c2h6_bar: 0.0,
+        c2h2_bar: 0.0,
+        haze_per_ln_p: 0.0,
+        ice_per_ln_p: 0.0,
         gravity_m_s2: VENUS_GRAVITY,
     }
 }
@@ -351,6 +359,10 @@ fn water_mixes_its_two_broadenings_by_its_share() {
         },
         ozone_bar: 0.0,
         n2o_bar: 0.0,
+        c2h6_bar: 0.0,
+        c2h2_bar: 0.0,
+        haze_per_ln_p: 0.0,
+        ice_per_ln_p: 0.0,
         gravity_m_s2: EARTH_GRAVITY,
     };
     let per_kg = |l: &Level| {
@@ -476,6 +488,10 @@ fn the_spectrum_of_a_level_is_its_bins() {
             },
             ozone_bar: 0.0,
             n2o_bar: 0.0,
+            c2h6_bar: 0.0,
+            c2h2_bar: 0.0,
+            haze_per_ln_p: 0.0,
+            ice_per_ln_p: 0.0,
             gravity_m_s2: EARTH_GRAVITY,
         },
         venus,
@@ -488,6 +504,10 @@ fn the_spectrum_of_a_level_is_its_bins() {
             },
             ozone_bar: 0.0,
             n2o_bar: 0.0,
+            c2h6_bar: 0.0,
+            c2h2_bar: 0.0,
+            haze_per_ln_p: 0.0,
+            ice_per_ln_p: 0.0,
             gravity_m_s2: TITAN_GRAVITY,
         },
         Level {
@@ -500,6 +520,10 @@ fn the_spectrum_of_a_level_is_its_bins() {
             },
             ozone_bar: 0.0,
             n2o_bar: 0.0,
+            c2h6_bar: 0.0,
+            c2h2_bar: 0.0,
+            haze_per_ln_p: 0.0,
+            ice_per_ln_p: 0.0,
             gravity_m_s2: EARTH_GRAVITY,
         },
     ];
@@ -600,6 +624,10 @@ fn a_level_weighs_its_argon() {
         gases,
         ozone_bar: 0.0,
         n2o_bar: 0.0,
+        c2h6_bar: 0.0,
+        c2h2_bar: 0.0,
+        haze_per_ln_p: 0.0,
+        ice_per_ln_p: 0.0,
         gravity_m_s2: EARTH_GRAVITY,
     };
     let air = crate::radiation::test_points::EARTH_DRY_AIR_BY_VOLUME;
@@ -692,6 +720,10 @@ fn the_pairs_are_hitrans_files() {
         },
         ozone_bar: 0.0,
         n2o_bar: 0.0,
+        c2h6_bar: 0.0,
+        c2h2_bar: 0.0,
+        haze_per_ln_p: 0.0,
+        ice_per_ln_p: 0.0,
         gravity_m_s2: TITAN_GRAVITY,
     };
     let one = pair(N2, Ch4).depth(110.0, &level(1.0, 0.05));
@@ -700,11 +732,16 @@ fn the_pairs_are_hitrans_files() {
     assert_eq!(pair(N2, Ch4).depth(110.0, &level(1.0, 0.0)), 0.0);
 }
 
+/// Definition: a pressure, bar, near the nitrile ice's peak in Titan's
+/// profile (87.5 km, 13.95 hPa between HASI's rows at 80 and 90 km).
+pub(in crate::radiation) const ICE_PEAK_BAR: f64 = 0.014;
+
 #[test]
 fn the_fast_pairs_are_the_reference() {
     // The fast path's smooth part against the reference's, on dry airs
     // whose smooth part is all pairs: Earth's N₂ and O₂ at 288 K, and
-    // Titan's N₂ and methane at 93.7 K.
+    // Titan's N₂ and methane at 93.7 K; then Titan's with the haze's and
+    // the nitrile ice's infrared at the ice's peak.
     let [titan_k, titan_n2, titan_ch4] = TITAN_LEVEL;
     let earth = Level {
         temperature_k: EARTH_SURFACE_K,
@@ -714,6 +751,10 @@ fn the_fast_pairs_are_the_reference() {
         },
         ozone_bar: 0.0,
         n2o_bar: 0.0,
+        c2h6_bar: 0.0,
+        c2h2_bar: 0.0,
+        haze_per_ln_p: 0.0,
+        ice_per_ln_p: 0.0,
         gravity_m_s2: EARTH_GRAVITY,
     };
     let titan = Level {
@@ -725,11 +766,21 @@ fn the_fast_pairs_are_the_reference() {
         },
         ozone_bar: 0.0,
         n2o_bar: 0.0,
+        c2h6_bar: 0.0,
+        c2h2_bar: 0.0,
+        haze_per_ln_p: 0.0,
+        ice_per_ln_p: 0.0,
         gravity_m_s2: TITAN_GRAVITY,
     };
+    let hazy = Level {
+        haze_per_ln_p: super::super::haze::infrared_per_ln_p(1.0, ICE_PEAK_BAR),
+        ice_per_ln_p: super::super::haze::ice_per_ln_p(1.0, ICE_PEAK_BAR),
+        ..titan
+    };
+    assert!(hazy.haze_per_ln_p > 0.0 && hazy.ice_per_ln_p > 0.0);
     let mut fast = FastLevel::default();
     let mut reference = Spectrum::default();
-    for level in [earth, titan] {
+    for level in [earth, titan, hazy] {
         fast_level(&level, BINS, &mut fast);
         absorption_spectrum(&level, &mut reference);
         let mut absorbing = 0;
@@ -763,6 +814,10 @@ fn a_share_of_the_bins_is_the_whole_spectrums() {
         },
         ozone_bar: 0.0,
         n2o_bar: 0.0,
+        c2h6_bar: 0.0,
+        c2h2_bar: 0.0,
+        haze_per_ln_p: 0.0,
+        ice_per_ln_p: 0.0,
         gravity_m_s2: EARTH_GRAVITY,
     };
     let mut whole = FastLevel::default();
@@ -794,5 +849,51 @@ fn a_share_of_the_bins_is_the_whole_spectrums() {
         assert_eq!(bits(&share.smooth), bits(&whole.smooth[bins.clone()]));
         assert_eq!(bits(&share.smooth_ln), bits(&whole.smooth_ln[bins.clone()]));
         assert_eq!(bits_64(&planck), bits_64(&whole_planck[bins]));
+    }
+}
+
+/// Definition: the relative tolerance of an identity between two orders
+/// of the same sums, rounding only.
+const ROUNDING: f64 = 1e-12;
+
+#[test]
+fn the_depth_above_a_hazy_top_is_the_profiles_columns() {
+    // At Titan's climate column top, a smooth part that is all haze and
+    // ice: half its rate (`smooth_above`) plus `haze_above`'s excess is
+    // the columns of Titan's profile above the top, spread on the bin.
+    use super::super::column::TOP_BAR;
+    use super::super::haze::{
+        INFRARED_REFERENCE_CM, ice_above, ice_per_ln_p, infrared_above, infrared_per_ln_p,
+    };
+    let i = (0..BINS)
+        .min_by(|&a, &b| {
+            let off = |j: usize| (BIN_TABLE.centre_cm[j] - INFRARED_REFERENCE_CM).abs();
+            off(a).total_cmp(&off(b))
+        })
+        .expect("bins");
+    for strength in [1.0, 0.5] {
+        let level = Level {
+            temperature_k: TITAN_LEVEL[0],
+            gases: PartialPressures {
+                n2: TOP_BAR,
+                ..PartialPressures::default()
+            },
+            ozone_bar: 0.0,
+            n2o_bar: 0.0,
+            c2h6_bar: 0.0,
+            c2h2_bar: 0.0,
+            haze_per_ln_p: infrared_per_ln_p(strength, TOP_BAR),
+            ice_per_ln_p: ice_per_ln_p(strength, TOP_BAR),
+            gravity_m_s2: TITAN_GRAVITY,
+        };
+        let smooth = HAZE_SHARE[i] * level.haze_per_ln_p + ICE_SHARE[i] * level.ice_per_ln_p;
+        let depth = smooth_above_bin(smooth, i, haze_above(&level, strength));
+        let columns = HAZE_SHARE[i] * infrared_above(strength, TOP_BAR)
+            + ICE_SHARE[i] * ice_above(strength, TOP_BAR);
+        assert!(columns > 0.0);
+        assert!(
+            (depth / columns - 1.0).abs() < ROUNDING,
+            "strength {strength}: {depth} against {columns}"
+        );
     }
 }

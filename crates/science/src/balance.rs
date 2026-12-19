@@ -216,20 +216,30 @@ pub fn skin(starlight: WattPerSquareMetre) -> Kelvin {
     skin_temperature(Kelvin((starlight.0.max(0.0) / STEFAN_BOLTZMANN).powf(0.25)))
 }
 
-/// What the surface of a body under `gases` absorbs, W/m², from
-/// `starlight` (after its albedo) and `heat` of internal heat: the light
-/// less the share the stratosphere's methane takes and radiates to space
-/// ([`stratospheric_share`] under the [`skin`] of the light, the
-/// anti-greenhouse of McKay, Pollack & Courtin 1991,
-/// doi:10.1126/science.11538492), plus the heat. A negative light or
-/// heat reads as none.
+/// What the column of a body under `gases` must send out, W/m², from
+/// `starlight` (after its albedo) and `heat` of internal heat. Under the
+/// skin (`upper` `None`), the light less the share the stratosphere's
+/// methane and haze take and radiate to space ([`stratospheric_share`]
+/// under the [`skin`] of the light, the anti-greenhouse of McKay, Pollack
+/// & Courtin 1991, doi:10.1126/science.11538492), plus the heat: the
+/// skin's stratosphere knows nothing of that light. Under an `upper`
+/// profile, all the light plus the heat: the equilibrium that made the
+/// profile took the light each layer absorbs, the stratosphere's methane
+/// and haze included ([`crate::radiation::albedo::UpperLight`]), and
+/// sends it out in the column's own outgoing radiation, so the share
+/// taken off as well would count it twice (issue #1331, Wiki study 87).
+/// A negative light or heat reads as none.
 pub fn absorbed(
     starlight: WattPerSquareMetre,
     gases: &PartialPressures,
     heat: WattPerSquareMetre,
+    upper: Option<&UpperProfile>,
 ) -> WattPerSquareMetre {
     let light = starlight.0.max(0.0);
-    let share = stratospheric_share(gases, skin(starlight)).get();
+    let share = match upper {
+        Some(_) => 0.0,
+        None => stratospheric_share(gases, skin(starlight)).get(),
+    };
     WattPerSquareMetre(light * (1.0 - share) + heat.0.max(0.0))
 }
 
@@ -320,7 +330,7 @@ pub(crate) fn surface_root(
     upper: Option<&UpperProfile>,
     cache: &mut ColumnCache,
 ) -> Result<Root, Unbalanced> {
-    let absorbed = absorbed(starlight, gases, heat).0;
+    let absorbed = absorbed(starlight, gases, heat, upper).0;
     let e = emissivity.get().clamp(LEAST_EMISSIVITY, 1.0);
     let bare = (absorbed / (e * STEFAN_BOLTZMANN)).powf(0.25);
     if gases.total() <= 0.0 || bare <= 0.0 {

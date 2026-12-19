@@ -95,7 +95,7 @@ pub(crate) fn thermostat(
     // `surface_temperature` reads the same air.
     let mut gain_at = |co2: f64| {
         let gases = Weights { co2, ..at_target }.partial_pressures();
-        absorbed(starlight, &gases, i.heat_flux).0
+        absorbed(starlight, &gases, i.heat_flux, upper).0
             - e * outgoing_longwave(
                 &gases,
                 ozone,
@@ -189,18 +189,23 @@ pub(crate) fn maximum_greenhouse(body: &mut ClimateBody, air: &Weights) -> Bar {
         let albedo = body.derived_albedo(THERMOSTAT_K, &gases, ice);
         let light = body.starlight(albedo);
         let partial = gases.partial_pressures();
-        absorbed(light, &partial, WattPerSquareMetre(0.0)).0
-            - outgoing_longwave(
-                &partial,
-                ozone,
-                THERMOSTAT_K,
-                skin(light),
-                i.gravity,
-                body.grid(Path::Thermostat),
-                body.upper.as_ref(),
-                &mut body.columns,
-            )
-            .0
+        absorbed(
+            light,
+            &partial,
+            WattPerSquareMetre(0.0),
+            body.upper.as_ref(),
+        )
+        .0 - outgoing_longwave(
+            &partial,
+            ozone,
+            THERMOSTAT_K,
+            skin(light),
+            i.gravity,
+            body.grid(Path::Thermostat),
+            body.upper.as_ref(),
+            &mut body.columns,
+        )
+        .0
     };
     // Definition: the golden section's ratio, (√5 − 1) / 2.
     let ratio = (5f64.sqrt() - 1.0) / 2.0;

@@ -42,7 +42,7 @@ pub(crate) const TO_M: f64 = 5.0e-6;
 
 /// Definition: wavelength at which the Rayleigh scale is 1, m (550 nm, the
 /// reference of the Rayleigh cross sections).
-const REFERENCE_M: f64 = 0.55e-6;
+pub(crate) const REFERENCE_M: f64 = 0.55e-6;
 
 /// Definition: the Sun's metallicity, dex: [M/H] is the logarithm of a
 /// star's metal abundance relative to the Sun's.
