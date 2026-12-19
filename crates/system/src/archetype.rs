@@ -58,7 +58,8 @@ use std::collections::BTreeMap;
 use science::constants::{
     EARTH_CO2_WEIGHT, EARTH_CORE_MASS_FRACTION, EARTH_MASS, EARTH_N2_WEIGHT, G2V_MASS, K0V_MASS,
     K2V_MASS, MARS_CORE_MASS_FRACTION, MARS_SURFACE_PRESSURE, MERCURY_CORE_MASS_FRACTION,
-    SOLAR_AGE, VENUS_CORE_MASS_FRACTION, VENUS_SURFACE_PRESSURE,
+    SOLAR_AGE, TITAN_CORE_DENSITY, TITAN_CORE_RADIUS, TITAN_MASS, VENUS_CORE_MASS_FRACTION,
+    VENUS_SURFACE_PRESSURE,
 };
 use science::habitable::{EARTH_BULK_WATER_FRACTION, MARS_BULK_WATER_FRACTION};
 use science::units::{Bar, Day, Degree, EarthFlux, EarthMass, Gyr, SolarMass};
@@ -555,7 +556,7 @@ static MOONS: [(&str, MoonPlacement); 7] = [
         moon_at(
             "saturn-like",
             MoonOrigin::Disc,
-            (TITAN_MASS, TITAN_MASS),
+            (TITAN_MASS.0, TITAN_MASS.0),
             (18.0, 22.0),
             (0.02, 0.03),
             (false, None),
@@ -601,30 +602,16 @@ static MOONS: [(&str, MoonPlacement); 7] = [
     ),
 ];
 
-/// Source: Titan's mass, 1.3452e23 kg = 0.0225 Earth masses (NASA
-/// Saturnian satellite fact sheet; JPL Solar System Dynamics): the
-/// `titan-like` placement's pinned mass, which its water share reads.
-const TITAN_MASS: f64 = 0.0225;
-
-/// Source: Titan's core radius, 2026 km (Petricca et al. 2025, Nature
-/// 648, 556, doi:10.1038/s41586-025-09818-x, Results).
-const TITAN_CORE_RADIUS: f64 = 2026e3;
-
-/// Source: Titan's core density, 2591 kg/m3, iron-free hydrated rock
-/// (same paper; Methods, "Modelling Titan's interior": uniform layers,
-/// average properties).
-const TITAN_CORE_DENSITY: f64 = 2591.0;
-
 /// Definition: the water share of `titan-like`, what its core's volume
 /// at its density leaves of its mass, `1 - ρc (4/3) π rc³ / M`, about
 /// 0.328 (study 89).
 const TITAN_WATER_FRACTION: f64 = 1.0
-    - TITAN_CORE_DENSITY * 4.0 / 3.0
+    - TITAN_CORE_DENSITY.0 * 4.0 / 3.0
         * std::f64::consts::PI
-        * TITAN_CORE_RADIUS
-        * TITAN_CORE_RADIUS
-        * TITAN_CORE_RADIUS
-        / (TITAN_MASS * EARTH_MASS.0);
+        * TITAN_CORE_RADIUS.0
+        * TITAN_CORE_RADIUS.0
+        * TITAN_CORE_RADIUS.0
+        / (TITAN_MASS.0 * EARTH_MASS.0);
 
 /// The placement of a moon archetype; `None` for any other id.
 pub(crate) fn moon(id: &ArchetypeId) -> Option<&'static MoonPlacement> {
@@ -980,7 +967,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
             radiogenic_abundance: Some(0.0),
             core_mass_fraction: Some(0.0),
             water_fraction: Some((TITAN_WATER_FRACTION, TITAN_WATER_FRACTION)),
-            rock_density: Some(TITAN_CORE_DENSITY),
+            rock_density: Some(TITAN_CORE_DENSITY.0),
             ..FREE
         },
     ),
@@ -1429,8 +1416,12 @@ mod tests {
             let c = composition(&id(name)).expect(name);
             assert_eq!(c.radiogenic_abundance, Some(0.0), "{name}");
             assert_eq!(c.water_fraction, Some(water), "{name}");
-            let hydrated = (name == "titan-like").then_some(TITAN_CORE_DENSITY);
+            let hydrated = (name == "titan-like").then_some(TITAN_CORE_DENSITY.0);
             assert_eq!(c.rock_density, hydrated, "{name}");
+            // The `rock_density` doc: a hydrated core holds no iron.
+            if c.rock_density.is_some() {
+                assert_eq!(c.core_mass_fraction, Some(0.0), "{name}");
+            }
         }
     }
 

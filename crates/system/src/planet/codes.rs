@@ -183,7 +183,8 @@ pub(crate) const LAYER_STATE_BY_PRESSURE: &str = "planet.layer.state-by-pressure
 /// Phase of the equation of state a shell is cut from, which pressure
 /// alone selects in its layer's table: the core's liquid outer and solid
 /// inner alloy, the upper (olivine, pyroxene) and lower (bridgmanite,
-/// periclase) mantle, the water's liquid and ices.
+/// periclase) mantle, the iron-free hydrated silicate of a moon's core
+/// (Titan's), the water's liquid and ices.
 pub(crate) const LAYER_PHASE: &str = "planet.layer.phase";
 /// State of the matter of a water shell the ice shell cuts (C-IS2 of
 /// #537): solid ice from the surface to the shell's base, liquid water

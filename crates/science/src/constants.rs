@@ -2,7 +2,7 @@
 //! stars (`G2V_MASS`, `K0V_MASS`, `K2V_MASS`, `SOLAR_AGE`).
 
 use crate::units::{
-    Bar, Gyr, Kelvin, Kilogram, KilogramPerCubicMetre, Metre, MetrePerSecond,
+    Bar, EarthMass, Gyr, Kelvin, Kilogram, KilogramPerCubicMetre, Metre, MetrePerSecond,
     MetrePerSecondSquared, Pascal, Second, SolarMass, Watt, WattPerSquareMetre,
 };
 
@@ -101,6 +101,19 @@ pub const EARTH_CORE_MASS_FRACTION: f64 = 0.325;
 /// (doi:10.1126/science.abi7730), without that layer, gave 0.24, the
 /// value legacy-final pinned (#1008).
 pub const MARS_CORE_MASS_FRACTION: f64 = 0.21;
+
+/// Source: Titan's mass, 1.3452e23 kg = 0.0225 Earth masses (NASA
+/// Saturnian satellite fact sheet; JPL Solar System Dynamics).
+pub const TITAN_MASS: EarthMass = EarthMass(0.0225);
+
+/// Source: Titan's core radius, 2026 km (Petricca et al. 2025, Nature
+/// 648, 556, doi:10.1038/s41586-025-09818-x, Results).
+pub const TITAN_CORE_RADIUS: Metre = Metre(2026e3);
+
+/// Source: Titan's core density, 2591 kg/m3, iron-free hydrated rock
+/// (same paper; Methods, "Modelling Titan's interior": uniform layers,
+/// average properties).
+pub const TITAN_CORE_DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(2591.0);
 
 /// Source: Mercury's core mass fraction, 0.7136 (Skinner, Pudritz &
 /// Cloutier 2026, arXiv:2604.15304, from the 1975 km core radius of

@@ -561,7 +561,7 @@ fn brent<E>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::constants::{EARTH_MASS, EARTH_MEAN_RADIUS};
+    use crate::constants::{EARTH_MASS, EARTH_MEAN_RADIUS, TITAN_CORE_DENSITY, TITAN_CORE_RADIUS};
     use crate::eos::{
         DensityLaw, Eos, MaterialEos, Phase, core_alloy, hydrated_silicate, mantle, water,
         water_on_melting_curve,
@@ -682,12 +682,6 @@ mod tests {
     /// Source: Titan radius 2574.7 km (study section 2.7.6 target; the NASA
     /// sheet gives 2575 km).
     const TITAN_RADIUS: Metre = Metre(2574.7e3);
-    /// Source: Titan core radius 2026 km (Petricca et al. 2025, Nature 648,
-    /// 556, doi:10.1038/s41586-025-09818-x, Results).
-    const TITAN_CORE_RADIUS: f64 = 2026e3;
-    /// Source: Titan core density 2591 kg/m3 (same paper; Methods, "Modelling
-    /// Titan's interior": uniform layers, average properties).
-    const TITAN_CORE_DENSITY: f64 = 2591.0;
     /// Source: Titan C/MR^2 0.3414 (Iess et al. 2010, Science 327, 1367).
     const TITAN_MOMENT: f64 = 0.3414;
 
@@ -888,9 +882,9 @@ mod tests {
         // Titan: an iron-free hydrated core under the ice (Petricca et al.
         // 2025). Definition: the water share is what the core's volume at
         // its density leaves of the mass.
-        let core_mass = TITAN_CORE_DENSITY * 4.0 / 3.0 * PI * TITAN_CORE_RADIUS.powi(3);
+        let core_mass = TITAN_CORE_DENSITY.0 * 4.0 / 3.0 * PI * TITAN_CORE_RADIUS.0.powi(3);
         let water_share = 1.0 - core_mass / TITAN_MASS.0;
-        let core = hydrated_silicate(KilogramPerCubicMetre(TITAN_CORE_DENSITY));
+        let core = hydrated_silicate(TITAN_CORE_DENSITY);
         let titan = integrate_with_steps(
             &[
                 LayerSpec {
