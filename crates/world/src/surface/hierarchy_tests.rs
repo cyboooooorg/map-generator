@@ -95,7 +95,7 @@ fn a_floor_with_two_hollows_has_two_leaves_under_one_parent() {
     let (height, sea) = twins(&ta, &tb);
     let drainage = Drainage::new(&grid, &height, &sea).unwrap();
     assert_eq!(drainage.floors().len(), 1, "one depression");
-    let runoff = vec![0.0; grid.cell_count()];
+    let runoff = vec![[0.0]; grid.cell_count()];
     let rain = vec![0.0_f32; grid.cell_count()];
     let cells = Cells {
         runoff: &runoff,
@@ -254,7 +254,7 @@ fn a_full_hollow_spills_into_a_pair_not_yet_merged() {
     let drainage = Drainage::new(&grid, &height, &sea).unwrap();
     assert_eq!(drainage.floors().len(), 1, "one depression");
     let n = grid.cell_count();
-    let runoff = vec![0.0; n];
+    let runoff = vec![[0.0]; n];
     let rain = vec![0.0_f32; n];
     let cells = Cells {
         runoff: &runoff,
@@ -347,7 +347,7 @@ fn a_spill_runs_down_one_steepest_path_in_each_child() {
     let (height, sea) = fork(&grid, a, b, &ta);
     let drainage = Drainage::new(&grid, &height, &sea).unwrap();
     let n = grid.cell_count();
-    let runoff = vec![0.0; n];
+    let runoff = vec![[0.0]; n];
     let rain = vec![0.0_f32; n];
     // Definition: dry ground, so a small spill fills no hollow.
     let pet = vec![1000.0_f32; n];
@@ -370,7 +370,9 @@ fn a_spill_runs_down_one_steepest_path_in_each_child() {
     let mut poured = vec![0.0; drainage.floors()[0].len()];
     poured[floor.place[outlet] as usize] = 1.0;
     let freeman = floor.descend(poured);
-    let reached = freeman.keys().filter(|&&l| in_pair(&floor, l)).count();
+    let reached = (0..freeman.len())
+        .filter(|&l| freeman[l] > 0.0 && in_pair(&floor, l))
+        .count();
     let amount = grid.area(outlet);
     floor.spill(top, &[pair], amount);
     let fed: Vec<usize> = (0..floor.nodes.len())

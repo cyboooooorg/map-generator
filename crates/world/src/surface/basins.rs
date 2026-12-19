@@ -50,13 +50,12 @@ pub fn lakes(
     assert_eq!(height.len(), n, "one height per cell");
     assert_eq!(precipitation_mm.len(), n, "one precipitation per cell");
     assert_eq!(pet_mm.len(), n, "one evaporation per cell");
-    let runoff: Vec<f64> = (0..n)
+    let runoff: Vec<[f64; 1]> = (0..n)
         .map(|k| {
             let (p, pet) = (f64::from(precipitation_mm[k]), f64::from(pet_mm[k]));
-            runoff_mm(p, pet) * grid.area(k)
+            [runoff_mm(p, pet) * grid.area(k)]
         })
         .collect();
-    let source: Vec<[f64; 1]> = runoff.iter().map(|&r| [r]).collect();
     let cells = Cells {
         runoff: &runoff,
         precipitation_mm,
@@ -65,7 +64,7 @@ pub fn lakes(
     let mut lakes = vec![None; drainage.floors().len()];
     // The floors' places, shared by every floor: the floors are disjoint.
     let mut place = vec![u32::MAX; n];
-    let through = drainage.accumulate(&source, |d, _, water| {
+    let through = drainage.accumulate(&runoff, |d, _, water| {
         lakes[d] = hierarchy::fill(grid, drainage, height, &cells, d, water, &mut place);
         lakes[d].is_some()
     });

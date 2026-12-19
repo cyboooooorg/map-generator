@@ -61,7 +61,7 @@ impl Lake {
 /// The per-cell inputs of the balance: each cell's runoff (its water,
 /// a depth times an area), area, precipitation and evaporation (mm).
 pub(super) struct Cells<'a> {
-    pub runoff: &'a [f64],
+    pub runoff: &'a [[f64; 1]],
     pub precipitation_mm: &'a [f32],
     pub pet_mm: &'a [f32],
 }
@@ -104,8 +104,9 @@ struct Floor<'a> {
 /// its own net evaporation into its siblings, from its outlet down one
 /// steepest path to a pit in each; once all of a parent's children are
 /// full, the parent's lake floods on from theirs with their pooled
-/// balance. The floor overflows when its top node is full. `place` holds one entry per cell
-/// of the grid, `u32::MAX` off the floors already built.
+/// balance. The floor overflows when its top node is full. `place`
+/// holds one entry per cell of the grid, `u32::MAX` off the floors
+/// already built.
 pub(super) fn fill(
     grid: &Grid,
     drainage: &Drainage,
@@ -119,9 +120,9 @@ pub(super) fn fill(
     let floor_cells = &drainage.floors()[d];
     let poured: Vec<f64> = floor_cells.iter().map(|&k| water[k][0]).collect();
     let at_pits = floor.descend(poured);
-    for x in 0..floor.nodes.len() {
+    for (x, &supply) in at_pits.iter().enumerate() {
         if floor.nodes[x].children.is_empty() {
-            floor.lakes[x].supply = at_pits.get(&x).copied().unwrap_or(0.0);
+            floor.lakes[x].supply = supply;
             floor.lakes[x].formed = true;
             floor.grow(x);
         } else {
@@ -268,9 +269,9 @@ impl<'a> Floor<'a> {
     /// to the pits by Freeman's partition on the floor's heights: each
     /// leaf's share. A cell's lower neighbours are on its floor, below it
     /// in the floor's order, so the highest place goes first.
-    fn descend(&mut self, mut poured: Vec<f64>) -> BTreeMap<usize, f64> {
+    fn descend(&mut self, mut poured: Vec<f64>) -> Vec<f64> {
         let floor = &self.drainage.floors()[self.d];
-        let mut at_pits = BTreeMap::new();
+        let mut at_pits = vec![0.0; self.nodes.len()];
         for i in (0..poured.len()).rev() {
             let w = poured[i];
             if w == 0.0 {
@@ -279,7 +280,7 @@ impl<'a> Floor<'a> {
             self.drainage
                 .descent(floor[i], self.height, &mut self.buffer);
             if self.buffer.is_empty() {
-                *at_pits.entry(self.leaf(self.node_of[i])).or_insert(0.0) += w;
+                at_pits[self.leaf(self.node_of[i])] += w;
             }
             for &(j, s) in &self.buffer {
                 poured[self.place[j] as usize] += w * s;
@@ -315,7 +316,7 @@ impl<'a> Floor<'a> {
         for &k in &self.nodes[x].cells[lake.taken..] {
             let a = self.grid.area(k);
             let next = (
-                lake.supply - self.cells.runoff[k],
+                lake.supply - self.cells.runoff[k][0],
                 lake.area + a,
                 lake.rain + a * f64::from(self.cells.precipitation_mm[k]),
                 lake.evaporation + a * f64::from(self.cells.pet_mm[k]),
