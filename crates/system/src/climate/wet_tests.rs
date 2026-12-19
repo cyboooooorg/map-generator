@@ -213,7 +213,7 @@ fn a_wet_methane_balance_is_its_own_airs() {
                 &mut body.columns,
             )
             .0
-            - absorbed(light, &air, inputs.heat_flux).0
+            - absorbed(light, &air, inputs.heat_flux, None).0
     };
     let (at, below) = (excess(t.0), excess(t.0 - TOLERANCE.0));
     assert!(

@@ -212,13 +212,20 @@ fn smooth_spectrum(level: &Level, out: &mut [f64; BANDS]) {
 /// column, through a uniform air at its temperature and composition
 /// above it: half its rate per `ln p` ([`absorption_spectrum`], in
 /// `rate`), since every absorber grows as `p²` there (lines broadened by
-/// the pressure, the continua, the pairs).
-pub(crate) fn depth_above(rate: &Spectrum, out: &mut Spectrum) {
+/// the pressure, the continua, the pairs); the haze and the nitrile ice,
+/// which do not, take their columns above `level` for a haze of strength
+/// `strength` ([`haze_above`]).
+pub(crate) fn depth_above(level: &Level, strength: f64, rate: &Spectrum, out: &mut Spectrum) {
+    let haze = super::haze_above(level, strength);
     for i in 0..BANDS {
         for (o, r) in out.lines.iter_mut().zip(&rate.lines) {
             o[i] = r[i].map(|k| 0.5 * k);
         }
-        out.smooth[i] = smooth_above(rate.smooth[i]);
+        out.smooth[i] = if i < BINS {
+            super::smooth_above_bin(rate.smooth[i], i, haze)
+        } else {
+            smooth_above(rate.smooth[i])
+        };
     }
 }
 
@@ -299,6 +306,12 @@ impl super::SmoothRates {
         if let Some((ln_t, scale)) = self.co2_continuum {
             let coefficient = OPACITY.co2_continuum[i];
             o += co2_continuum_per_molecule(coefficient, table.centre_cm[i], self.t, ln_t) * scale;
+        }
+        if let Some(haze) = self.haze {
+            o += super::super::haze::infrared_share(table.centre_cm[i]) * haze;
+        }
+        if let Some(ice) = self.ice {
+            o += super::super::haze::ice_share(table.centre_cm[i]) * ice;
         }
         o
     }

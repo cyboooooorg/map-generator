@@ -870,3 +870,43 @@ fn argon_saturation_joins_its_liquid() {
         t += 0.25;
     }
 }
+
+/// Source: ethane's triple point, 90.341 K (Atake and Chihara 1976) and
+/// 1.1e-5 bar (Younglove and Ely 1987), both via the NIST Chemistry
+/// WebBook (C74840, phase change data, read 2026-12-18).
+const ETHANE_TRIPLE: (f64, f64) = (90.341, 1.1e-5);
+
+/// Definition: the rounding of the WebBook's two digits, 0.05e-5 of
+/// 1.1e-5 bar.
+const ETHANE_TRIPLE_SHARE: f64 = 0.05 / 1.1;
+
+/// Source: acetylene's triple point, 192.4 K and 1.2825 bar (Clark and
+/// Din 1950, via the NIST Chemistry WebBook, C74862, read 2026-12-18).
+const ACETYLENE_TRIPLE: (f64, f64) = (192.4, 1.2825);
+
+/// Source: TRC's uncertainty on that triple temperature, 0.5 K (the
+/// WebBook), as a share of the pressure through the fit's slope
+/// `2536 K / T²`: 3.4 %.
+const ACETYLENE_TRIPLE_SHARE: f64 = 0.5 * 2536.0 / (192.4 * 192.4);
+
+#[test]
+fn ethane_and_acetylene_frosts_meet_their_triple_points() {
+    let (t, p) = ETHANE_TRIPLE;
+    let ethane = ethane_saturation_bar(t);
+    assert!((ethane / p - 1.0).abs() < ETHANE_TRIPLE_SHARE, "{ethane:e}");
+    let (t, p) = ACETYLENE_TRIPLE;
+    let acetylene = acetylene_saturation_bar(t);
+    assert!(
+        (acetylene / p - 1.0).abs() < ACETYLENE_TRIPLE_SHARE,
+        "{acetylene}"
+    );
+    // Both rise with the temperature down to the ethane fit's floor.
+    let mut last = (0.0, 0.0);
+    let mut t = 1.0;
+    while t < 200.0 {
+        let now = (ethane_saturation_bar(t), acetylene_saturation_bar(t));
+        assert!(now.0 >= last.0 && now.1 >= last.1, "{t} K");
+        last = now;
+        t += 0.25;
+    }
+}

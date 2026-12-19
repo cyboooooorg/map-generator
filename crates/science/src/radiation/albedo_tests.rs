@@ -308,7 +308,7 @@ fn clear_sky_through(
     light: &[(f64, f64)],
 ) -> Budget {
     let through = Air {
-        haze: (0.0, 1.0),
+        haze: 0.0,
         rayleigh_550: rayleigh_depth_550(air, STANDARD_GRAVITY.0),
         column,
     };
@@ -419,7 +419,7 @@ fn earths_ozone_takes_its_share_of_the_measured_sun() {
             Profile::SHORTWAVE,
         );
         let through = Air {
-            haze: (0.0, 1.0),
+            haze: 0.0,
             rayleigh_550: rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
             column: column.as_ref(),
         };
@@ -463,7 +463,7 @@ fn an_m_stars_albedo_drops_more_than_a_g_stars() {
             );
             let budget = |column: Option<&Levels>| -> Budget {
                 let through = Air {
-                    haze: (0.0, 1.0),
+                    haze: 0.0,
                     rayleigh_550: rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
                     column,
                 };
@@ -690,7 +690,7 @@ fn the_shortwave_column_is_converged() {
             profile,
         );
         let through = Air {
-            haze: (0.0, 1.0),
+            haze: 0.0,
             rayleigh_550: rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
             column: column.as_ref(),
         };
@@ -1036,15 +1036,60 @@ fn the_upper_light_closes_on_its_budget() {
     assert!(light.absorbed.iter().all(|a| *a >= -1e-12), "{light:?}");
     let sum: f64 = light.absorbed.iter().sum();
     let air = light.budget.absorbed_by_air.get();
-    assert!((sum + light.haze - air).abs() < 1e-9, "{sum} against {air}");
+    assert!((sum - air).abs() < 1e-9, "{sum} against {air}");
     assert!(air > 0.0 && light.budget.bond_albedo.get() > 0.0);
 }
 
-/// Titan's haze slab absorbs at least its share of the light coming down
-/// (`1 − r − t` of a unit of diffuse light, more with the light going back
-/// up), counted in the budget and left out of the layers (#750).
+/// Source: Titan's Bond albedo, 0.265 ± 0.03 (Li et al. 2011, *Geophys.
+/// Res. Lett.* 38, L23201, doi:10.1029/2011GL050053, read in the NASA
+/// NTRS preprint 20110023012: "average value of Bond albedo is 0.265
+/// with an average uncertainty of Bond albedo of 0.03").
+const TITAN_BOND_ALBEDO: (f64, f64) = (0.265, 0.03);
+
+/// Source: the share of the sunlight Titan absorbs, in all, below 150 km,
+/// below 80 km and at the surface: 0.80, 0.60, 0.40 and 0.11 (Tomasko et
+/// al. 2008c, *Planet. Space Sci.* 56, 648, abstract via HAL
+/// hal-03785599, a diurnal mean at 10°S; McKay, Pollack & Courtin 1989, *Icarus* 80, 23,
+/// p. 34, give 10.3 % at the surface globally without clouds, 9.9 % with).
+const TITAN_ABSORBED: [f64; 4] = [0.80, 0.60, 0.40, 0.11];
+
+/// Definition: the pressures, bar, of 150 and 80 km in Titan's profile
+/// (`haze::HASI_KM_HPA`, `ln p` linear between 140 and 160 km).
+const TITAN_150_80_KM_BAR: (f64, f64) = (2.500e-3, 0.01779);
+
+/// Calibration: how far, as a share of the sunlight, the column's
+/// absorption by height may lie from [`TITAN_ABSORBED`], 0.1, fitted on
+/// the measured gaps: Tomasko et al.'s is a diurnal mean at the Huygens
+/// site, the column's a global one over the climate's grid; the haze laid
+/// by height gave 0.76, 0.52, 0.35 and 0.12, its largest gap 0.08 below
+/// 150 km (Wiki study 87 § 4). The surface's share has no tighter
+/// sourced bound: McKay et al.'s 10.3 % (9.9 % with clouds) is a model's,
+/// with no uncertainty, so it shares the 0.1. The first share, the air's
+/// and the ground's, is one minus the upper column's albedo, which the
+/// Bond albedo checks against Li et al. too (on the climate's column):
+/// Tomasko et al.'s 0.80 is a local albedo of 0.20, the 0.1 covers both.
+const TITAN_ABSORBED_TOLERANCE: f64 = 0.1;
+
+/// Titan's haze laid by height (#750): its Bond albedo is Li et al.'s,
+/// and the light it absorbs by height Tomasko et al.'s, its absorption
+/// summed into the layers.
 #[test]
-fn titans_haze_stays_out_of_the_layers() {
+fn titans_haze_takes_its_light_by_height() {
+    let star = SOLAR_EFFECTIVE_TEMPERATURE;
+    let ozone = ozone_of(&TITAN_SURFACE_AIR, star);
+    let budget = shortwave_budget(
+        &TITAN_SURFACE_AIR,
+        ozone,
+        Kelvin(TITAN_SURFACE_K),
+        TITAN_GRAVITY,
+        star,
+        Dex(SOLAR_METALLICITY),
+        clear(),
+        &mut ShortwaveCache::default(),
+    );
+    let (albedo, spread) = TITAN_BOND_ALBEDO;
+    let bond = budget.bond_albedo.get();
+    assert!((bond - albedo).abs() < spread, "{bond}");
     let upper = skin_profile(
         &TITAN_SURFACE_AIR,
         Kelvin(TITAN_SURFACE_K),
@@ -1055,30 +1100,40 @@ fn titans_haze_stays_out_of_the_layers() {
     .expect("Titan's column reaches the skin");
     let light = upper_shortwave(
         &TITAN_SURFACE_AIR,
-        ozone_of(&TITAN_SURFACE_AIR, SOLAR_EFFECTIVE_TEMPERATURE),
+        ozone,
         Kelvin(TITAN_SURFACE_K),
         TITAN_GRAVITY,
-        SOLAR_EFFECTIVE_TEMPERATURE,
+        star,
         Dex(SOLAR_METALLICITY),
         clear(),
         &upper,
     );
-    let slab = haze(&TITAN_SURFACE_AIR) * HAZE_ABSORPTION;
-    assert!(
-        slab > 0.0 && light.haze >= slab,
-        "{} against {slab}",
-        light.haze
-    );
-    // The rounding of the fluxes' differences, up to 3.3e-9 a layer here:
-    // the haze taken off the top layer leaves it no more negative.
-    assert!(light.absorbed.iter().all(|a| *a >= -1e-8), "{light:?}");
-    let sum: f64 = light.absorbed.iter().sum();
     let air = light.budget.absorbed_by_air.get();
-    assert!(
-        (sum + light.haze - air).abs() < 1e-9,
-        "{sum} + {} against {air}",
-        light.haze
-    );
+    let ground = 1.0 - light.budget.bond_albedo.get() - air;
+    // The light absorbed under `p_bar`: the ground's and the layers'
+    // under it, a layer cut by it shared in `ln p`.
+    let below = |p_bar: f64| -> f64 {
+        let mut sum = ground;
+        for (i, a) in light.absorbed.iter().enumerate() {
+            let (base, top) = (light.pressure_bar[i], light.pressure_bar[i + 1]);
+            if top >= p_bar {
+                sum += a;
+            } else if base > p_bar {
+                sum += a * (base / p_bar).ln() / (base / top.max(f64::MIN_POSITIVE)).ln();
+            }
+        }
+        sum
+    };
+    let (at_150, at_80) = TITAN_150_80_KM_BAR;
+    let model = [air + ground, below(at_150), below(at_80), ground];
+    for (model, source) in model.iter().zip(TITAN_ABSORBED) {
+        assert!(
+            (model - source).abs() < TITAN_ABSORBED_TOLERANCE,
+            "{model:?} against {TITAN_ABSORBED:?}"
+        );
+    }
+    let sum: f64 = light.absorbed.iter().sum();
+    assert!((sum - air).abs() < 1e-9, "{sum} against {air}");
 }
 
 #[test]

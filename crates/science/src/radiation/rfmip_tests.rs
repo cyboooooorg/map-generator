@@ -344,6 +344,10 @@ impl Field {
                             temperature_k: row[t],
                             ozone_bar: 0.0,
                             n2o_bar: 0.0,
+                            c2h6_bar: 0.0,
+                            c2h2_bar: 0.0,
+                            haze_per_ln_p: 0.0,
+                            ice_per_ln_p: 0.0,
                             gravity_m_s2: STANDARD_GRAVITY.0,
                             gases: PartialPressures {
                                 n2: rest * EARTH_AIR.n2 / others,
@@ -367,7 +371,7 @@ impl Field {
                     real_temperatures: true,
                 };
                 let air = Air {
-                    haze: (0.0, 1.0),
+                    haze: 0.0,
                     rayleigh_550: rayleigh_depth_550(&column.levels[0].gases, STANDARD_GRAVITY.0),
                     column: Some(&column),
                 };
@@ -565,6 +569,10 @@ fn net_fluxes(field: &Field) -> Vec<f64> {
                     temperature_k: row[T_PRESENT],
                     ozone_bar: o3 * dry,
                     n2o_bar: 0.0,
+                    c2h6_bar: 0.0,
+                    c2h2_bar: 0.0,
+                    haze_per_ln_p: 0.0,
+                    ice_per_ln_p: 0.0,
                     gravity_m_s2: STANDARD_GRAVITY.0,
                     gases: PartialPressures {
                         n2: rest * EARTH_AIR.n2 / others,
@@ -596,7 +604,7 @@ fn net_fluxes(field: &Field) -> Vec<f64> {
             real_temperatures: true,
         };
         let air = Air {
-            haze: (0.0, 1.0),
+            haze: 0.0,
             rayleigh_550: rayleigh_depth_550(&column.levels[0].gases, STANDARD_GRAVITY.0),
             column: Some(&column),
         };

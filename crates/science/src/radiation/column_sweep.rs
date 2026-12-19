@@ -117,6 +117,11 @@ pub(crate) struct Sweep {
     gravity_m_s2: f64,
     ozone: OzoneProfile,
     n2o: f64,
+    haze: f64,
+    skin_k: f64,
+    /// What the haze and the ice above the top add to half the top
+    /// level's rate ([`spectrum::haze_above`]).
+    haze_above: [f64; 2],
     /// How many gases a bin expands ([`KEY_GASES`]; the tests expand
     /// every gas).
     key_gases: usize,
@@ -138,8 +143,9 @@ pub(crate) struct LevelFluxes {
     pub(crate) lambda: Vec<f64>,
 }
 
-/// The work buffers of [`Sweep::fluxes`], over the product of up to every
-/// gas's g-points.
+/// The work buffers of [`Sweep::fluxes`], over the product of the key
+/// gases' g-points: sized for [`KEY_GASES`], grown when a sweep expands
+/// more (the tests that expand every gas).
 pub(crate) struct SweepWork {
     weight: Vec<f64>,
     above: Vec<f64>,
@@ -151,7 +157,7 @@ pub(crate) struct SweepWork {
 
 impl SweepWork {
     pub(crate) fn new() -> SweepWork {
-        let points = G.pow(LINE_GASES as u32);
+        let points = G.pow(KEY_GASES as u32);
         SweepWork {
             weight: vec![0.0; points],
             above: vec![0.0; points],
@@ -191,6 +197,9 @@ impl Sweep {
             gravity_m_s2: column.gravity_m_s2,
             ozone: column.ozone,
             n2o: column.n2o,
+            haze: column.haze,
+            skin_k: column.skin_k,
+            haze_above: [0.0; 2],
             key_gases: KEY_GASES,
         };
         sweep.refresh_all();
@@ -250,6 +259,7 @@ impl Sweep {
             self.rest = ground[bins..].iter().sum();
         }
         if i == self.n {
+            self.haze_above = spectrum::haze_above(&self.levels[i], self.haze);
             let m = bins * G;
             for (k, gas) in self.above.iter_mut().enumerate() {
                 if self.has[k] {
@@ -331,6 +341,8 @@ impl Sweep {
             has_lines: self.has,
             ozone: self.ozone,
             n2o: self.n2o,
+            haze: self.haze,
+            skin_k: self.skin_k,
             cloud: self.cloud,
             #[cfg(test)]
             ground: None,
@@ -379,6 +391,10 @@ impl Sweep {
         let ((key, keys), (weak, weaks)) = self.gases_of(b);
         let (key, weak) = (&key[..keys], &weak[..weaks]);
         let points = G.pow(keys as u32);
+        if work.weight.len() < points {
+            work.weight.resize(points, 0.0);
+            work.above.resize(points, 0.0);
+        }
         // The weights of the product of the key gases' g-points, the first
         // key gas the slowest index.
         work.weight[0] = 1.0;
@@ -432,8 +448,9 @@ impl Sweep {
             *mean = transmit(self.smooth[j][b], &|k, p| layer[k][p], through);
         }
         // The uniform air above the top level.
-        let smooth_above =
-            (DIFFUSIVITY * spectrum::smooth_above(f64::from(self.fast[n].smooth[b]))) as f32;
+        let smooth_above = (DIFFUSIVITY
+            * spectrum::smooth_above_bin(f64::from(self.fast[n].smooth[b]), b, self.haze_above))
+            as f32;
         let above = &self.above;
         let above_mean = transmit(
             smooth_above,
@@ -493,6 +510,20 @@ impl StreamWork {
             down_cloud: vec![0.0; points],
         }
     }
+
+    /// Grows each buffer to `points` if it is shorter.
+    fn fit(&mut self, points: usize) {
+        for v in [
+            &mut self.up,
+            &mut self.down,
+            &mut self.up_cloud,
+            &mut self.down_cloud,
+        ] {
+            if v.len() < points {
+                v.resize(points, 0.0);
+            }
+        }
+    }
 }
 
 /// Sweeps `s` down from space, then up from a grey ground at the lowest
@@ -505,6 +536,7 @@ impl StreamWork {
 /// study 86).
 pub(super) fn sweep_streams(s: &Streams, work: &mut StreamWork, out: &mut LevelFluxes) -> f64 {
     let points = s.weight.len();
+    work.fit(points);
     let n = s.layers.len() / points;
     let (weight, cloud) = (s.weight, s.cloud);
     // Down from space, through the uniform air above the top level.

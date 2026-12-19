@@ -2,7 +2,7 @@
 # Downloads the raw inputs of the opacity table into raw/ (git-ignored):
 # HITRAN line lists of H2O, CO2, CH4 and O3 (0-17000 cm-1: the longwave
 # table's 0-5000 and the shortwave table's 2000-16872), of O2 (1750-17000
-# cm-1, the shortwave table's only) and of N2O (0-5250 cm-1, the
+# cm-1, the shortwave table's only) and of N2O, C2H2 and C2H6 (0-5250 cm-1, the
 # longwave table's only) through HITRAN's public line-by-line API, the
 # HITRAN partition sums (TIPS),
 # MT_CKD 4.3's water continuum coefficients, HITRAN's CO2-CO2, N2-N2,
@@ -18,13 +18,15 @@ agent="opacity-table-builder"
 # HITRAN global isotopologue ids: H2O 161, 181, 171, 162 (1-4);
 # CO2 626, 636, 628, 627 (7-10); O3 666, 668, 686, 667, 676 (16-20);
 # CH4 211, 311, 212, 312 (32-35); N2O 446, 456, 546, 448, 447 (21-25);
-# O2 66, 68, 67 (36-38). N2O enters the longwave table only, whose
+# O2 66, 68, 67 (36-38); C2H2 1221, 1231, 1222 (76, 77, 105); C2H6
+# 1221, 1231 (78, 106). N2O, C2H2 and C2H6 enter the longwave table only, whose
 # lines reach 5000 cm-1 plus the 25 cm-1 cutoff; H2O, CO2, CH4 and O3
 # reach the shortwave table's top too (16872 cm-1, 0.6 um, plus the
 # cutoff: the piece from 16750), and O2 enters the shortwave table only
 # (from 2000 cm-1 minus the cutoff: the piece from 1750).
 for gas in h2o:1,2,3,4:0:16750 co2:7,8,9,10:0:16750 o3:16,17,18,19,20:0:16750 \
-  ch4:32,33,34,35:0:16750 n2o:21,22,23,24,25:0:5000 o2:36,37,38:1750:16750; do
+  ch4:32,33,34,35:0:16750 n2o:21,22,23,24,25:0:5000 o2:36,37,38:1750:16750 \
+  c2h2:76,77,105:0:5000 c2h6:78,106:0:5000; do
   name="${gas%%:*}"
   rest="${gas#*:}"
   ids="${rest%%:*}"
@@ -49,7 +51,7 @@ for gas in h2o:1,2,3,4:0:16750 co2:7,8,9,10:0:16750 o3:16,17,18,19,20:0:16750 \
   done
 done
 
-for id in 1 2 3 4 7 8 9 10 16 17 18 19 20 21 22 23 24 25 32 33 34 35 36 37 38; do
+for id in 1 2 3 4 7 8 9 10 16 17 18 19 20 21 22 23 24 25 32 33 34 35 36 37 38 76 77 105 78 106; do
   [[ -s "raw/q/q${id}.txt" ]] || curl -sS -A "$agent" -o "raw/q/q${id}.txt" "https://hitran.org/data/Q/q${id}.txt"
 done
 

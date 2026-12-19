@@ -11,7 +11,8 @@ with `--ozone` ozone's shortwave cross-sections on the same bands,
 `ozone.tsv`.
 
 `opacity.bin` is the correlated-k table of the line absorption of CO₂,
-water, methane, ozone and N₂O, with MT_CKD's CO₂ continuum, that the climate
+water, methane, ozone, N₂O, ethane and acetylene, with MT_CKD's CO₂
+continuum, that the climate
 column of the
 `science` crate reads. The generator never runs this tool: the tables are
 committed, and this tool only regenerates them. Their provenance, layout
@@ -22,8 +23,9 @@ and citations are in `crates/science/data/OPACITY.md`.
 For each absorber set (CO₂ broadened by air, water broadened by air, water
 broadened by itself, CO₂ broadened by itself, methane broadened by air,
 methane broadened by itself, ozone broadened by air, N₂O broadened by
-air; the shortwave table keeps all but N₂O's and adds O₂ broadened by
-air), each pressure and each
+air, ethane broadened by air, acetylene broadened by air; the shortwave
+table keeps all but N₂O's, ethane's and acetylene's and adds O₂
+broadened by air), each pressure and each
 temperature of the grid, the tool sums the HITRAN lines of every 20 cm⁻¹
 bin from 0 to 5000 cm⁻¹ line by line (Voigt profiles cut at 25 cm⁻¹, less
 the pedestal LBLRTM removes: water's, methane's, ozone's and N₂O's flat one at
@@ -55,25 +57,31 @@ It fetches:
 
 - HITRAN line lists through HITRAN's public line-by-line API, in pieces of
   250 cm⁻¹ from 0 to 17 000 cm⁻¹ for water, CO₂, methane and ozone, from
-  0 to 5250 cm⁻¹ for N₂O, and from 1750 to 17 000 cm⁻¹ for O₂ (a
+  0 to 5250 cm⁻¹ for N₂O, ethane and acetylene, and from 1750 to
+  17 000 cm⁻¹ for O₂ (a
   piece without lines is answered 404 and kept as an empty file), for
   the main isotopologues (global ids 1-4:
   H₂¹⁶O, H₂¹⁸O, H₂¹⁷O, HD¹⁶O; 7-10: ¹²C¹⁶O₂, ¹³C¹⁶O₂, ¹⁶O¹²C¹⁸O,
   ¹⁶O¹²C¹⁷O; 16-20: ¹⁶O₃ and its four ¹⁸O and ¹⁷O isotopologues
   (666, 668, 686, 667, 676); 21-25: N₂O 446, 456, 546, 448, 447;
   32-35: ¹²CH₄, ¹³CH₄, ¹²CH₃D, ¹³CH₃D; 36-38: ¹⁶O₂, ¹⁶O¹⁸O,
-  ¹⁶O¹⁷O), as
+  ¹⁶O¹⁷O; 76, 77, 105: ¹²C₂H₂, H¹²C¹³CH, H¹²C¹²CD; 78, 106: ¹²C₂H₆,
+  ¹²CH₃¹³CH₃), as
   160-character `.par` records:
   `https://hitran.org/lbl/api?iso_ids_list=1,2,3,4&numin=0&numax=250&head=False&fixwidth=0&sep=[comma]&request_params=par_line`
   (and so on for each piece, `iso_ids_list=7,8,9,10` for CO₂,
   `16,17,18,19,20` for ozone, `21,22,23,24,25` for N₂O,
-  `32,33,34,35` for methane, `36,37,38` for O₂). The
+  `32,33,34,35` for methane, `36,37,38` for O₂, `76,77,105` for
+  acetylene, `78,106` for ethane). The
   server's `Content-Length` overstates each body by one byte per line, so
   `curl` reports exit code 18 on complete files; the script accepts it.
   Check the pieces before building: on 2026-11-27 three water pieces came
   back mixed with another molecule's records (CO₂ and CO lines, some cut
   short), and on 2026-12-05 `co2_1750_2000.par` came back with 27 498
-  water records among its 12 115 CO₂ ones; the tool refuses a malformed
+  water records among its 12 115 CO₂ ones, and on 2026-12-18 eleven of
+  the CO₂, ozone, methane and N₂O pieces, fetched seven gases at a time,
+  came back mixed (fetched again one at a time, they were clean: fetch
+  one piece at a time); the tool refuses a malformed
   record but keeps going on a well-formed one of another molecule,
   which it drops. A piece whose
   records are not all 160 characters, or whose first two characters are

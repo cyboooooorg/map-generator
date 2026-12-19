@@ -186,19 +186,19 @@ moist plateau of Earth's air and the runaway albedo, for `system::climate`.
 ## Radiation
 
 `science::radiation::column`: `outgoing_longwave` (a column's infrared: the
-lines of CO₂, water, methane, ozone and N₂O from `data/opacity.bin`, the ozone
-column laid out on Earth's global-mean shape, continua, pairs, clouds; past
-5000 cm⁻¹ `data/shortwave.bin`'s gases, continua and pairs to 0.6 µm and
+lines of CO₂, water, methane, ozone, N₂O, C₂H₆ and C₂H₂ from `data/opacity.bin`,
+the ozone column laid out on Earth's global-mean shape, continua, pairs, clouds;
+past 5000 cm⁻¹ `data/shortwave.bin`'s gases, continua and pairs to 0.6 µm and
 Rayleigh scattering past it; the caller owns the `ColumnCache`),
 `skin_temperature`, `co2_kept` (#1368); `radiation::clouds::cloud_cover`;
-`volatiles`: CO₂, N₂, CH₄, Ar saturation. Shortwave: `albedo::shortwave_budget`
-(Bond albedo and absorbed light, for a star's temperature and metallicity,
-lit by the sunlit hemisphere's four beams, the set-up of a Bond albedo; the
-caller owns the `ShortwaveCache`), `starlight` (the star's spectrum, from
-`data/stellar-spectra.tsv`, `data/balmer-share.tsv`), `shortwave`
-(`data/shortwave.bin`), `ozone` (`ozone_column`, an oxygen air's ozone under
-its star, and its cross-sections from `data/ozone.tsv`, in every layer of
-the shortwave column since #851), `rayleigh`, `veils`,
+`volatiles`: CO₂, N₂, CH₄, Ar, C₂H₆, C₂H₂ saturation. Shortwave:
+`albedo::shortwave_budget` (Bond albedo and absorbed light, for a star's
+temperature and metallicity, lit by the sunlit hemisphere's four beams, the
+set-up of a Bond albedo; the caller owns the `ShortwaveCache`), `starlight` (the
+star's spectrum, from `data/stellar-spectra.tsv`, `data/balmer-share.tsv`),
+`shortwave` (`data/shortwave.bin`), `ozone` (`ozone_column`, an oxygen air's
+ozone under its star, and its cross-sections from `data/ozone.tsv`, in every
+layer of the shortwave column since #851), `rayleigh`, `veils`, `haze` (#750),
 `methane::stratospheric_share`. The upper atmosphere (#852, [radiative transfer](../../docs/science/radiative-transfer.md),
 "The upper atmosphere's equilibrium"): `radiation::rce::solve_rce` turns a `Heating`
 into a `radiation::upper::UpperProfile`, the steps it took and the temperature it
@@ -206,8 +206,8 @@ resolves at each level (or an `RceFailure`) from `column::skin_profile`; `rce_fr
 frees the surface (`FreeEquilibrium`, `RceFailure::NoSurfaceRoot`); `UpperProfile::relaxed`
 pulls a profile toward the previous one at the same σ = p / p_s, and `UpperProfile::moves`
 says how far each level moved; `albedo::upper_shortwave` gives the heating at every
-level (`UpperLight`, the haze's slab apart until #750); `outgoing_longwave` and
-`surface_temperature` take an `upper: Option<&UpperProfile>`, `None` the skin.
+level (`UpperLight`); `outgoing_longwave` and `surface_temperature` take an
+`upper: Option<&UpperProfile>`, `None` the skin.
 `radiation::gases::PartialPressures` holds the eight gases of a column (N₂,
 CO₂, H₂O, CH₄, NH₃, SO₂, O₂, Ar) as partial pressures, shares of the moles
 times the pressure; argon absorbs nothing, weighs, scatters, has a monatomic
