@@ -8,6 +8,7 @@ mod drainage;
 mod erosion;
 mod fields;
 mod forcing;
+mod hierarchy;
 mod rock;
 
 use std::error::Error;
@@ -27,6 +28,7 @@ pub use fields::{
 pub(crate) use fields::{detached, liquid, water};
 pub use forcing::Forcing;
 pub(crate) use forcing::notes;
+pub use hierarchy::Held;
 pub(crate) use rock::rock;
 
 /// Why the surface of a body cannot be laid on the map.

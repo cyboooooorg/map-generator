@@ -305,9 +305,11 @@ pub(crate) fn water(
 /// lakes, the snow season,
 /// the material and the vegetation, and the notes of what is missing.
 ///
-/// A lake (Wiki study 80 § 8) stands in each depression of the drainage
-/// that holds its water, on its lowest cells, with its salt as its bed,
-/// and fills each depression that overflows; without that balance (no
+/// Lakes (Wiki studies 80 § 8 and 88) stand in the hollows of each
+/// depression of the drainage that holds its water: a closed one on its
+/// hollow's lowest cells, with its salt as its bed, an open one, without
+/// salt, filling a hollow that spills into its neighbour; a lake fills
+/// each depression that overflows; without that balance (no
 /// `rain`, or no liquid water) the [`detached`] cells are the lakes.
 /// Lakes have no vegetation, and no material but their salt or ice.
 ///
@@ -367,7 +369,7 @@ pub fn layers(
             && let Some(drainage) = Drainage::new(grid, height, sea)
         {
             let (p, pet) = (per(|y| y.precipitation), per(|y| y.pet));
-            let (lakes, through) = lakes(grid, &drainage, &p, &pet);
+            let (lakes, through) = lakes(grid, &drainage, height, &p, &pet);
             let (closed, open) = lake_cells(grid, &drainage, &lakes);
             lake = Some(closed.iter().zip(&open).map(|(&c, &o)| c || o).collect());
             salty = closed;
