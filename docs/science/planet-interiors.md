@@ -1594,7 +1594,10 @@ of 16° (13.63 GW gave 40.7 km, 9.5 km and 41.8 km of ocean). Gaps:
 Europa's shell, with about 28 mW/m², is
 thicker than the 10 to 20 km that 45 mW/m² gives, its own tide being
 more than twice its pair's heat (#1394). Since system engine 94 (#534)
-the asked Titan's core is the iron-free hydrated one of study 89.
+the asked Titan's core is the iron-free hydrated one of study 89: drawn
+in its system over eight seeds, its shell is 67 to 141 km thick over
+130 to 197 km of ocean (84 to 249 km before, one seed frozen through),
+under #534's bound of 230 km.
 
 **In words.** The more heat comes up from inside, the thinner the ice and
 the deeper the ocean; a colder surface thickens the ice, but only through
