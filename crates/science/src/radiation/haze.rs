@@ -264,7 +264,7 @@ const INFRARED_REFERENCE_M: f64 = 1.583e-6;
 
 /// Source: the wavenumber, cm⁻¹, of the absorption [`INFRARED_RATIO`] is
 /// to, 160 (62.5 µm; Anderson & Samuelson 2011, § 6).
-const INFRARED_REFERENCE_CM: f64 = 160.0;
+pub(super) const INFRARED_REFERENCE_CM: f64 = 160.0;
 
 /// Source: the haze's volume absorption coefficient at 77.5 km and
 /// 15°S, 10⁻⁹ cm⁻¹, against the wavenumber, cm⁻¹ (Anderson & Samuelson

@@ -397,9 +397,9 @@ fn ice_peak_bar() -> f64 {
 }
 
 /// Definition: pressures, bar, at which the columns above are checked:
-/// the climate's column top on Titan (1e-3 of its surface), near the
-/// ice's peak, inside the haze, and deep down.
-const ABOVE_CHECKS_BAR: [f64; 4] = [1.4665e-3, 0.014, INSIDE_BAR, 1.0];
+/// the climate's column top on Titan (`column`'s `TOP_BAR`, under 1e-3
+/// of its surface), near the ice's peak, inside the haze, and deep down.
+const ABOVE_CHECKS_BAR: [f64; 4] = [super::super::column::TOP_BAR, 0.014, INSIDE_BAR, 1.0];
 
 #[test]
 fn the_columns_above_are_the_profiles() {

@@ -1120,3 +1120,21 @@ fn a_column_too_thin_to_radiate_balances_at_its_grey_body_under_an_upper_profile
     let bare = EARTH_EQUILIBRIUM.0;
     assert!((t.0 - bare).abs() < 1e-9 * bare, "{t:?} against {bare} K");
 }
+
+#[test]
+fn an_upper_profile_takes_no_stratospheric_share_off_the_light() {
+    // Issue #1331, Wiki study 87 § 3: under an upper profile the
+    // equilibrium already took the light the stratosphere's methane and
+    // haze absorb, so all of it and the heat are absorbed; under the skin
+    // the stratosphere's share of Titan's light is taken off.
+    let adiabat = vec![HOT_ALOFT_K[0]; HOT_ALOFT_BAR.len()];
+    let upper = UpperProfile::new(HOT_ALOFT_BAR.to_vec(), HOT_ALOFT_K.to_vec(), adiabat)
+        .expect("a valid profile");
+    let light = starlight_of(Kelvin(TITAN_EFFECTIVE_K));
+    let heat = WattPerSquareMetre(1.0);
+    let all = light.0 + heat.0;
+    let profiled = absorbed(light, &TITAN_SURFACE_AIR, heat, Some(&upper));
+    assert_eq!(profiled.0, all);
+    let skin = absorbed(light, &TITAN_SURFACE_AIR, heat, None);
+    assert!(skin.0 < all, "{skin:?}");
+}

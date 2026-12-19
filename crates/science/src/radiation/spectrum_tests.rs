@@ -851,3 +851,49 @@ fn a_share_of_the_bins_is_the_whole_spectrums() {
         assert_eq!(bits_64(&planck), bits_64(&whole_planck[bins]));
     }
 }
+
+/// Definition: the relative tolerance of an identity between two orders
+/// of the same sums, rounding only.
+const ROUNDING: f64 = 1e-12;
+
+#[test]
+fn the_depth_above_a_hazy_top_is_the_profiles_columns() {
+    // At Titan's climate column top, a smooth part that is all haze and
+    // ice: half its rate (`smooth_above`) plus `haze_above`'s excess is
+    // the columns of Titan's profile above the top, spread on the bin.
+    use super::super::column::TOP_BAR;
+    use super::super::haze::{
+        INFRARED_REFERENCE_CM, ice_above, ice_per_ln_p, infrared_above, infrared_per_ln_p,
+    };
+    let i = (0..BINS)
+        .min_by(|&a, &b| {
+            let off = |j: usize| (BIN_TABLE.centre_cm[j] - INFRARED_REFERENCE_CM).abs();
+            off(a).total_cmp(&off(b))
+        })
+        .expect("bins");
+    for strength in [1.0, 0.5] {
+        let level = Level {
+            temperature_k: TITAN_LEVEL[0],
+            gases: PartialPressures {
+                n2: TOP_BAR,
+                ..PartialPressures::default()
+            },
+            ozone_bar: 0.0,
+            n2o_bar: 0.0,
+            c2h6_bar: 0.0,
+            c2h2_bar: 0.0,
+            haze_per_ln_p: infrared_per_ln_p(strength, TOP_BAR),
+            ice_per_ln_p: ice_per_ln_p(strength, TOP_BAR),
+            gravity_m_s2: TITAN_GRAVITY,
+        };
+        let smooth = HAZE_SHARE[i] * level.haze_per_ln_p + ICE_SHARE[i] * level.ice_per_ln_p;
+        let depth = smooth_above_bin(smooth, i, haze_above(&level));
+        let columns = HAZE_SHARE[i] * infrared_above(strength, TOP_BAR)
+            + ICE_SHARE[i] * ice_above(strength, TOP_BAR);
+        assert!(columns > 0.0);
+        assert!(
+            (depth / columns - 1.0).abs() < ROUNDING,
+            "strength {strength}: {depth} against {columns}"
+        );
+    }
+}

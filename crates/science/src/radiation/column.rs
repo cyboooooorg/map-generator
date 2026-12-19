@@ -185,7 +185,7 @@ const TOP_SHARE: f64 = 1e-3;
 
 /// Calibration: the column's top is never above this pressure, bar, the
 /// companion of [`TOP_SHARE`], a numerical choice with no source.
-const TOP_BAR: f64 = 1e-4;
+pub(super) const TOP_BAR: f64 = 1e-4;
 
 /// Source: pressure of the water clouds' tops, as a share of the surface
 /// pressure: ISCCP's global annual mean cloud-top pressure, 580 mb
