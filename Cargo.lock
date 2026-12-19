@@ -659,6 +659,7 @@ dependencies = [
  "cpu-time",
  "map-generator",
  "png",
+ "rayon",
  "science",
  "serde_json",
  "system",

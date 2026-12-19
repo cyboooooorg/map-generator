@@ -62,11 +62,11 @@ const VALLEY_SLOPE: (f64, f64) = (-0.25, -0.03);
 /// 1.66 to 1.76, a known 8 % departure.
 const VALLEY_CENTRE: (f64, f64) = (1.60, 1.95);
 
-/// Definition: the census's worker threads, few enough to leave the
-/// shared machine and the oracle's timed draws some of their cores. Each
-/// draw's radiation still runs on rayon's global pool (`science`), so the
-/// census uses more than [`WORKERS`] cores at times (#1387).
-const WORKERS: usize = 3;
+/// Definition: the census's cores, its draws' radiation included
+/// ([`in_order`]'s pool, #1390). Six of the M1 Pro's eight performance
+/// cores keep about the wall time of the uncapped census (7 cores on
+/// average, #1387) and leave the oracle's timed draws the rest.
+const WORKERS: usize = 6;
 
 /// One planet of the census.
 struct Row {

@@ -10,8 +10,9 @@ pub mod oracle;
 use std::cell::RefCell;
 use std::collections::BTreeMap;
 use std::panic::AssertUnwindSafe;
-use std::sync::atomic::{AtomicUsize, Ordering};
-use std::sync::{Mutex, OnceLock};
+use std::sync::OnceLock;
+
+use rayon::prelude::*;
 
 use science::units::{Dex, Metre, SolarMass};
 use serde_json::Value;
@@ -25,45 +26,48 @@ use timeline::{
 };
 use world::Grid;
 
-/// `f` of every job on `workers` threads, the results in the jobs' order
-/// whatever the threads (the tier-3 censuses, #1362). The first panic
-/// stops every worker and is raised again with its job.
+/// `f` of every job on a rayon pool of `workers` threads, the results in
+/// the jobs' order whatever the threads (the tier-3 censuses, #1362). The
+/// rayon passes `f` runs (radiation, world) share that pool instead of the
+/// global one, so the jobs never use more than `workers` cores (#1390).
+/// The first panic stops the jobs not yet started and is raised again with
+/// its job.
 ///
 /// # Panics
 ///
-/// When `f` panics on a job.
+/// When `f` panics on a job, or the pool cannot be built.
 pub fn in_order<J, R>(jobs: &[J], workers: usize, f: impl Fn(&J) -> R + Sync) -> Vec<R>
 where
     J: std::fmt::Debug + Sync,
     R: Send,
 {
-    let next = AtomicUsize::new(0);
     let failed = OnceLock::new();
-    let results: Mutex<Vec<Option<R>>> = Mutex::new((0..jobs.len()).map(|_| None).collect());
-    std::thread::scope(|scope| {
-        for _ in 0..workers {
-            scope.spawn(|| {
-                while failed.get().is_none() {
-                    let i = next.fetch_add(1, Ordering::Relaxed);
-                    let Some(job) = jobs.get(i) else {
-                        break;
-                    };
-                    let Ok(result) = std::panic::catch_unwind(AssertUnwindSafe(|| f(job))) else {
-                        // A panic inside the scope would surface as "a scoped thread panicked".
-                        let _ = failed.set(i);
-                        break;
-                    };
-                    results.lock().unwrap()[i] = Some(result);
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(workers)
+        .build()
+        .expect("a pool of the census's workers");
+    let results: Vec<Option<R>> = pool.install(|| {
+        jobs.par_iter()
+            .enumerate()
+            // One job per split, so an idle thread steals whole jobs.
+            .with_max_len(1)
+            .map(|(i, job)| {
+                if failed.get().is_some() {
+                    return None;
                 }
-            });
-        }
+                let Ok(result) = std::panic::catch_unwind(AssertUnwindSafe(|| f(job))) else {
+                    // A panic inside the pool would surface without its job.
+                    let _ = failed.set(i);
+                    return None;
+                };
+                Some(result)
+            })
+            .collect()
     });
     if let Some(&i) = failed.get() {
         panic!("stopped at {:?}", jobs[i]);
     }
     results
-        .into_inner()
-        .unwrap()
         .into_iter()
         .map(|result| result.expect("every job ran"))
         .collect()
