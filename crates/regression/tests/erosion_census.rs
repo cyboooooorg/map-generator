@@ -24,11 +24,11 @@ const TABLE_CELLS: [f64; 3] = [15e3, 60e3, 240e3];
 /// and its sizes are the grids' nominal ones.
 const TABLE_TOLERANCE: f64 = 0.01;
 
-/// Definition: the census's worker threads, as the escape census's: few
-/// enough to leave the shared machine and the oracle's timed draws some
-/// of their cores. The world's passes still run on rayon's global pool,
-/// so the census uses more than [`WORKERS`] cores at times (#1390).
-const WORKERS: usize = 3;
+/// Definition: the census's cores, the world's passes included
+/// ([`in_order`]'s pool, #1390), as the escape census's: six, about the
+/// uncapped census's 5.4 cores on average (#1362), the rest left to the
+/// oracle's timed draws.
+const WORKERS: usize = 6;
 
 /// Definition: the hypsometry's thresholds, m above the sea (study 84's
 /// ETOPO comparison, `docs/science/erosion.md`).
