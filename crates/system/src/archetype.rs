@@ -605,7 +605,7 @@ static MOONS: [(&str, MoonPlacement); 7] = [
 /// Definition: the water share of `titan-like`, what its core's volume
 /// at its density leaves of its mass, `1 - ρc (4/3) π rc³ / M`, about
 /// 0.328 (study 89).
-const TITAN_WATER_FRACTION: f64 = 1.0
+pub(crate) const TITAN_WATER_FRACTION: f64 = 1.0
     - TITAN_CORE_DENSITY.0 * 4.0 / 3.0
         * std::f64::consts::PI
         * TITAN_CORE_RADIUS.0

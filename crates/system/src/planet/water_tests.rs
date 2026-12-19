@@ -28,6 +28,7 @@ const IO: ReferenceBody = ReferenceBody {
     mass: 0.0150,
     core_mass_fraction: 0.20,
     water_fraction: 0.0,
+    rock_density: None,
     orbit: 5.2,
     eccentricity: 0.0,
 };
@@ -47,6 +48,7 @@ const DRY_SUPER_EARTH: ReferenceBody = ReferenceBody {
     mass: 5.0,
     core_mass_fraction: EARTH_CORE_MASS_FRACTION,
     water_fraction: 0.0,
+    rock_density: None,
     orbit: 1.5,
     eccentricity: 0.0,
 };

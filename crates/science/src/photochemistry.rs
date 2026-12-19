@@ -4,9 +4,9 @@
 //! The destruction is photon-limited: any column worth counting absorbs
 //! all the Lyman α a star sends, so the rate is set by the light, not by
 //! the methane. A planet outgasses its methane at a steady rate over its
-//! age; while the summed destruction outruns that supply nothing builds
-//! up, and from the age at which the falling destruction meets it methane
-//! gathers. Ported from the tag `legacy-final` (`planet/atmosphere.rs`,
+//! age, plus a young pulse over its last 470 Myr; while the summed
+//! destruction outruns that supply nothing builds up, and from the age at
+//! which the falling destruction meets the rising supply methane gathers. Ported from the tag `legacy-final` (`planet/atmosphere.rs`,
 //! `methane_photolysis`), which had one star; the law, its calibration and
 //! its departures are on the page `docs/science/planet-atmospheres.md`,
 //! *Methane photolysis*.
@@ -125,20 +125,43 @@ pub fn methane_destroyed(
         .sum())
 }
 
+/// Source: the window of the young methane pulse, 470 Myr: Titan's
+/// methane is at most that old, from its 12C/13C (Mandt et al. 2012, ApJ
+/// 749, 160, doi:10.1088/0004-637X/749/2/160, Abstract; study 89 § 10).
+pub const METHANE_PULSE_WINDOW: Gyr = Gyr(0.47);
+
+/// Calibration: share `f` of a body's outgassed methane released as a
+/// young pulse, evenly over the last [`METHANE_PULSE_WINDOW`] of its age,
+/// the rest supplied evenly over the whole age (design E1, study 89
+/// § 10, #1070). Fitted on Titan's methane seen, air plus seas, 0.0567
+/// bar as a weight, on the reference Titan of the `titan-like`
+/// archetype's sourced composition: of its 7.656 bar of methane past
+/// the shoreline over 4.567 Gyr, the Sun destroys 0.834 bar over the
+/// window, where the stock starts to gather, so
+/// `f = (0.0567 − 7.656 τ/age + 0.834) / (7.656 (1 − τ/age)) = 0.0150`,
+/// kept to two digits (0.0569 bar). The stock moves by 6.9 bar per unit
+/// of `f`: see the calibration on the page
+/// `docs/science/planet-atmospheres.md` (*Titan's methane stock*).
+pub const METHANE_PULSE_SHARE: f64 = 0.015;
+
 /// The methane left, bar, once the `sources`' ultraviolet has worked on
 /// the methane a body of surface `gravity` `outgassed` over its `age`.
 ///
-/// The supply is steady, `outgassed / age`. The summed destruction
-/// ([`methane_destroyed`]) is constant while the stars are saturated and
-/// only falls after, so the supply overtakes it once, at an onset found by
-/// bisection on `[0, age]` (the age itself if it never does). Before the
-/// onset nothing gathers; after it the stock is `supply · (age − onset)`
-/// less what the stars destroy over that span, at least 0. Destroyed
-/// methane is gone: its hydrogen escapes and its carbon ends in heavier
+/// The supply is `(1 − pulse) · outgassed / age` over the whole age, plus
+/// `pulse · outgassed / τ` over the last `τ` of it, `τ` the
+/// [`METHANE_PULSE_WINDOW`] or the age if the body is younger. The
+/// summed destruction ([`methane_destroyed`]) is constant while the
+/// stars are saturated and only falls after, and the supply only rises,
+/// so the supply overtakes it once, at an onset found by bisection on
+/// `[0, age]` (the age itself if it never does). Before the onset nothing
+/// gathers; after it the stock is the supply over `[onset, age]` less
+/// what the stars destroy over that span, at least 0. Destroyed methane
+/// is gone: its hydrogen escapes and its carbon ends in heavier
 /// hydrocarbons on the ground. Returns `outgassed` unchanged when it or
 /// `age` is 0.
 pub fn methane_left(
     outgassed: Bar,
+    pulse: f64,
     gravity: MetrePerSecondSquared,
     sources: &[LymanSource],
     age: Gyr,
@@ -146,21 +169,21 @@ pub fn methane_left(
     if outgassed.0 <= 0.0 || age.0 <= 0.0 {
         return outgassed;
     }
-    let supply = outgassed.0 / age.0;
-    let onset = onset(gravity, sources, supply, age);
-    let destroyed = methane_destroyed(gravity, sources, onset, age).0;
-    Bar((supply * (age.0 - onset.0) - destroyed).max(0.0))
-}
-
-/// The age from which the summed destruction rate is at most `supply`,
-/// by bisection on `[0, age]`: `age` if it stays above it.
-fn onset(gravity: MetrePerSecondSquared, sources: &[LymanSource], supply: f64, age: Gyr) -> Gyr {
-    if destruction_rate(gravity, sources, age) > supply {
-        return age;
-    }
-    Gyr(bisect(0.0, age.0, ONSET_BISECTION_STEPS, |mid| {
-        destruction_rate(gravity, sources, Gyr(mid)) > supply
-    }))
+    let steady = (1.0 - pulse) * outgassed.0 / age.0;
+    let window = METHANE_PULSE_WINDOW.0.min(age.0);
+    let start = age.0 - window;
+    let burst = pulse * outgassed.0 / window;
+    let supply = |t: f64| steady + if t >= start { burst } else { 0.0 };
+    let onset = if destruction_rate(gravity, sources, age) > supply(age.0) {
+        age.0
+    } else {
+        bisect(0.0, age.0, ONSET_BISECTION_STEPS, |mid| {
+            destruction_rate(gravity, sources, Gyr(mid)) > supply(mid)
+        })
+    };
+    let supplied = steady * (age.0 - onset) + burst * (age.0 - onset.max(start));
+    let destroyed = methane_destroyed(gravity, sources, Gyr(onset), age).0;
+    Bar((supplied - destroyed).max(0.0))
 }
 
 /// Whether methane survives the OH of water vapour on a body of this

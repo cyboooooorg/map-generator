@@ -26,6 +26,7 @@ const MOON: ReferenceBody = ReferenceBody {
     mass: 0.0123,
     core_mass_fraction: 0.02,
     water_fraction: 0.0,
+    rock_density: None,
     orbit: 1.0,
     eccentricity: 0.0,
 };

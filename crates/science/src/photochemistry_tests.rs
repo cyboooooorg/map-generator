@@ -87,8 +87,9 @@ fn titan_loses_methane_at_the_rate_of_yung_1984() {
 #[test]
 fn photolysis_matches_a_stepwise_budget() {
     // The bisected onset and the band integral against a step-by-step
-    // budget: a steady supply, a destruction that follows the Lyman α
-    // history, and a stock that never goes below zero.
+    // budget: a steady supply with or without the young pulse, a
+    // destruction that follows the Lyman α history, and a stock that
+    // never goes below zero.
     let g = titan_gravity();
     for (orbit, mass, age, ch4) in [
         (TITAN_ORBIT, 1.0, 4.6, 19.0),
@@ -100,25 +101,64 @@ fn photolysis_matches_a_stepwise_budget() {
         let h = history(SolarMass(mass), Dex(0.0), Gyr(age)).unwrap();
         let flux = flux_at(orbit);
         let source = [LymanSource { flux, history: &h }];
-        let exact = methane_left(Bar(ch4), g, &source, Gyr(age)).0;
         // Bar destroyed per Gyr per unit of the Lyman α share.
         let per_share = CH4_PER_LYMAN_ALPHA_PHOTON * flux.0 / 4.0 / LYMAN_ALPHA_PHOTON_ENERGY
             * CH4_MOLECULE_MASS.0
             * g.0
             / PASCALS_PER_BAR
             * Second::from(Year::from(Gyr(1.0))).0;
-        let dt = age / f64::from(BUDGET_STEPS);
-        let mut stock = 0.0_f64;
-        for i in 0..BUDGET_STEPS {
-            let t = (f64::from(i) + 0.5) * dt;
-            let rate = per_share * h.ratio_at(LYMAN_ALPHA, Gyr(t));
-            stock = (stock + (ch4 / age - rate) * dt).max(0.0);
+        let window = METHANE_PULSE_WINDOW.0.min(age);
+        for pulse in [0.0, METHANE_PULSE_SHARE, LARGE_PULSE] {
+            let exact = methane_left(Bar(ch4), pulse, g, &source, Gyr(age)).0;
+            let dt = age / f64::from(BUDGET_STEPS);
+            let mut stock = 0.0_f64;
+            for i in 0..BUDGET_STEPS {
+                let t = (f64::from(i) + 0.5) * dt;
+                let rate = per_share * h.ratio_at(LYMAN_ALPHA, Gyr(t));
+                let young = if t >= age - window {
+                    pulse * ch4 / window
+                } else {
+                    0.0
+                };
+                let supply = (1.0 - pulse) * ch4 / age + young;
+                stock = (stock + (supply - rate) * dt).max(0.0);
+            }
+            assert!(
+                (exact - stock).abs() <= 1e-3 * ch4,
+                "{orbit} AU, {mass} M☉, {age} Gyr, {ch4} bar, pulse {pulse}: {exact} {stock}"
+            );
         }
-        assert!(
-            (exact - stock).abs() <= 1e-3 * ch4,
-            "{orbit} AU, {mass} M☉, {age} Gyr, {ch4} bar: {exact} {stock}"
-        );
     }
+}
+
+/// Definition: methane outgassed over the Sun's age at Titan that the
+/// photolysis outruns at every age when supplied evenly, bar (a test
+/// input; the destruction over the age is about 21 bar).
+const SHORT_SUPPLY: Bar = Bar(5.0);
+
+/// Definition: a pulse share large enough to outrun the destruction of
+/// its window on [`SHORT_SUPPLY`] (a test input).
+const LARGE_PULSE: f64 = 0.5;
+
+#[test]
+fn a_pulse_keeps_what_a_steady_supply_cannot() {
+    // A supply that the Sun's photolysis at Titan outruns at every age
+    // keeps nothing; released partly as a young pulse it keeps the
+    // pulse's excess over the destruction of its window.
+    let h = sun(NOW);
+    let g = titan_gravity();
+    let source = [LymanSource {
+        flux: flux_at(TITAN_ORBIT),
+        history: &h,
+    }];
+    let (outgassed, pulse) = (SHORT_SUPPLY, LARGE_PULSE);
+    assert_eq!(methane_left(outgassed, 0.0, g, &source, NOW), Bar(0.0));
+    let start = NOW - METHANE_PULSE_WINDOW;
+    let supplied = outgassed.0 * ((1.0 - pulse) * METHANE_PULSE_WINDOW.0 / NOW.0 + pulse);
+    let excess = supplied - methane_destroyed(g, &source, start, NOW).0;
+    assert!(excess > 0.0, "{excess}");
+    let left = methane_left(outgassed, pulse, g, &source, NOW).0;
+    assert!(relative(left, excess) < 1e-9, "{left} {excess}");
 }
 
 #[test]
@@ -148,9 +188,12 @@ fn no_methane_or_no_age_changes_nothing() {
         flux: flux_at(TITAN_ORBIT),
         history: &h,
     }];
-    assert_eq!(methane_left(Bar(0.0), g, &source, NOW), Bar(0.0));
+    assert_eq!(methane_left(Bar(0.0), 0.0, g, &source, NOW), Bar(0.0));
     let outgassed = TITAN_CH4;
-    assert_eq!(methane_left(outgassed, g, &source, Gyr(0.0)), outgassed);
+    assert_eq!(
+        methane_left(outgassed, 0.0, g, &source, Gyr(0.0)),
+        outgassed
+    );
 }
 
 #[test]
@@ -161,7 +204,7 @@ fn a_close_planet_keeps_no_methane() {
         history: &h,
     }];
     assert_eq!(
-        methane_left(Bar(1.0), titan_gravity(), &source, NOW),
+        methane_left(Bar(1.0), METHANE_PULSE_SHARE, titan_gravity(), &source, NOW),
         Bar(0.0)
     );
 }
@@ -184,8 +227,8 @@ fn two_half_sources_photolyse_like_one() {
     assert!(relative(halves, whole) < ROUNDING, "{whole} {halves}");
     let outgassed = TITAN_CH4;
     let (whole, halves) = (
-        methane_left(outgassed, g, &one, NOW).0,
-        methane_left(outgassed, g, &two, NOW).0,
+        methane_left(outgassed, 0.0, g, &one, NOW).0,
+        methane_left(outgassed, 0.0, g, &two, NOW).0,
     );
     assert!(whole > 0.0, "{whole}");
     assert!(relative(halves, whole) < ROUNDING, "{whole} {halves}");

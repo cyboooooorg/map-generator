@@ -7,11 +7,13 @@ use super::enveloped::{Body, Exposed};
 use super::heat::{self, ENVELOPED_MIN_ENVELOPE};
 use super::interior::{Interior, Water, interior};
 use crate::Trial;
-use crate::archetype::ArchetypeId;
+use crate::archetype::{ArchetypeId, TITAN_WATER_FRACTION};
 use science::constants::EARTH_MEAN_RADIUS;
+use science::constants::TITAN_CORE_DENSITY;
 use science::heat::TidalKind;
 use science::units::{
     AstronomicalUnit, Day, Degree, Dex, EarthMass, EarthRadius, Fraction, Gyr, Kelvin,
+    KilogramPerCubicMetre,
 };
 use science::units::{
     EarthFlux, JoulePerSquareMetre, SolarLuminosity, SolarMass, WattPerSquareMetre,
@@ -1364,6 +1366,9 @@ pub(crate) struct ReferenceBody {
     pub core_mass_fraction: f64,
     /// Share of the mass in water.
     pub water_fraction: f64,
+    /// Density of an iron-free hydrated core taking the mantle's place
+    /// (`Drawn::rock_density`); `None` for a dry silicate mantle.
+    pub rock_density: Option<KilogramPerCubicMetre>,
     /// Semi-major axis, au.
     pub orbit: f64,
     /// Orbital eccentricity.
@@ -1378,6 +1383,7 @@ pub(super) const MERCURY: ReferenceBody = ReferenceBody {
     mass: 0.0553,
     core_mass_fraction: 0.70,
     water_fraction: 0.0,
+    rock_density: None,
     orbit: 0.387,
     eccentricity: 0.2056,
 };
@@ -1389,6 +1395,7 @@ pub(super) const VENUS: ReferenceBody = ReferenceBody {
     mass: 0.815,
     core_mass_fraction: 0.31,
     water_fraction: 0.0,
+    rock_density: None,
     orbit: 0.723,
     eccentricity: 0.0068,
 };
@@ -1402,6 +1409,7 @@ pub(crate) const EARTH: ReferenceBody = ReferenceBody {
     mass: 1.0,
     core_mass_fraction: EARTH_CORE_MASS_FRACTION,
     water_fraction: EARTH_WATER_FRACTION,
+    rock_density: None,
     orbit: 1.0,
     eccentricity: 0.0167,
 };
@@ -1419,6 +1427,7 @@ pub(crate) const MARS: ReferenceBody = ReferenceBody {
     mass: 0.107,
     core_mass_fraction: science::constants::MARS_CORE_MASS_FRACTION,
     water_fraction: 0.0,
+    rock_density: None,
     orbit: 1.524,
     eccentricity: 0.0934,
 };
@@ -1426,19 +1435,18 @@ pub(crate) const MARS: ReferenceBody = ReferenceBody {
 /// Source: Titan, 0.0225 M_E (JPL satellite physical parameters, GM
 /// 8978.1371 km^3/s^2, over the IAU nominal Earth GM 3.986004e14 m^3/s^2:
 /// 0.022524) at Saturn's 9.57 au, eccentricity 0.052 (NASA planetary fact
-/// sheet: 1432.0e6 km over 149.6e6, Saturn's orbit); 45 % water by mass
-/// (Sohl et al. 2003, doi:10.1029/2003JE002044: 50 to 60 wt % rock and
-/// iron, via Mosqueira 2026, arXiv:2610.34081, Table A1). Its core,
-/// 0.20 of the rock, is not sourced: see the field. Study 23 of the Wiki.
+/// sheet: 1432.0e6 km over 149.6e6, Saturn's orbit); the `titan-like`
+/// archetype's sourced composition (study 89, #534): an iron-free
+/// hydrated core of `TITAN_CORE_DENSITY` and `TITAN_CORE_RADIUS`
+/// (Petricca et al. 2025, doi:10.1038/s41586-025-09818-x) under
+/// [`TITAN_WATER_FRACTION`] of water and ice, about 0.328.
 pub(crate) const TITAN: ReferenceBody = ReferenceBody {
     mass: 0.0225,
-    // Definition: legacy's core fraction, kept by analogy as a test
-    // input. The rock is chondritic (Kuskov & Kronrod, COSPAR 2006
-    // abstract: L/LL chondrite, Fe/Si 0.9 to 1.3), but the Si content
-    // that would turn that Fe/Si into an iron share was not read (study
-    // 23, part 6).
-    core_mass_fraction: 0.20,
-    water_fraction: 0.45,
+    // Source: no iron core, the hydrated core holds none (Petricca et
+    // al. 2025, study 89).
+    core_mass_fraction: 0.0,
+    water_fraction: TITAN_WATER_FRACTION,
+    rock_density: Some(TITAN_CORE_DENSITY),
     orbit: 9.57,
     eccentricity: 0.052,
 };
@@ -1452,10 +1460,14 @@ pub(crate) const TITAN: ReferenceBody = ReferenceBody {
 /// Study 23 of the Wiki.
 pub(super) const CALLISTO: ReferenceBody = ReferenceBody {
     mass: 0.0180,
-    // Definition: legacy's core fraction, as [`TITAN`]'s, kept by
-    // analogy as a test input, not derived from a source.
+    // Definition: legacy's core fraction, kept by analogy as a test
+    // input, not derived from a source. The rock is chondritic (Kuskov &
+    // Kronrod, COSPAR 2006 abstract: L/LL chondrite, Fe/Si 0.9 to 1.3),
+    // but the Si content that would turn that Fe/Si into an iron share
+    // was not read (study 23, part 6).
     core_mass_fraction: 0.20,
     water_fraction: 0.50,
+    rock_density: None,
     orbit: 5.20,
     eccentricity: 0.049,
 };
@@ -1528,7 +1540,7 @@ pub(crate) fn with_fluence(trace: &mut Trace, t: &Trial, fluence: f64) -> Trial 
 pub(crate) fn reference_trial(trace: &mut Trace, body: &ReferenceBody) -> (Trial, Drawn) {
     let t = trial(trace, 1, body.mass, body.orbit, body.eccentricity);
     let inside = t.orbit.semi_major_axis.value().0 < t.ice_line.value().0;
-    let drawn = Drawn::fixed(
+    let mut drawn = Drawn::fixed(
         &t,
         trace,
         body.core_mass_fraction,
@@ -1539,6 +1551,12 @@ pub(crate) fn reference_trial(trace: &mut Trace, body: &ReferenceBody) -> (Trial
         None,
         None,
     );
+    // An asked input, as `draws::record` traces an archetype's.
+    drawn.rock_density = body.rock_density.map(|d| {
+        trace
+            .leaf(Code::of(codes::ROCK_DENSITY), d, Provenance::Input)
+            .unwrap()
+    });
     (t, drawn)
 }
 
