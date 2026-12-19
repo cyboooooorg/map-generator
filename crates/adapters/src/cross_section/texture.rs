@@ -56,7 +56,7 @@ pub(super) fn kind(layer: &Layer) -> Kind {
         && let Some(phase) = &layer.phase
     {
         let by_phase = match phase.value() {
-            LayerPhase::OlivinePyroxene => Some(Kind::UpperMantle),
+            LayerPhase::OlivinePyroxene | LayerPhase::HydratedSilicate => Some(Kind::UpperMantle),
             LayerPhase::BridgmanitePericlase => Some(Kind::LowerMantle),
             LayerPhase::IceIh => Some(Kind::IceIh),
             LayerPhase::IceIii => Some(Kind::IceIii),
