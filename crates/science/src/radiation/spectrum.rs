@@ -1220,7 +1220,9 @@ pub(crate) fn smooth_above(smooth: f64) -> f64 {
 pub(crate) fn haze_above(level: &Level) -> [f64; 2] {
     use super::haze::{ice_above, ice_per_ln_p, infrared_above, infrared_per_ln_p};
     let p = level.pressure_bar();
-    // The strength is the level's rate over Titan's own (1) there.
+    // The strength is the level's rate over Titan's own (1) there; taking
+    // the column's strength instead rounds otherwise for a strength under
+    // 1, and the engines are pinned on this rounding.
     let excess = |rate: f64, unit_rate: f64, unit_above: f64| {
         if rate > 0.0 && unit_rate > 0.0 {
             rate / unit_rate * unit_above - 0.5 * rate

@@ -15,6 +15,7 @@
 use std::sync::LazyLock;
 
 use super::starlight::{FROM_M, REFERENCE_M, TO_M};
+use crate::numeric::{bracket_clamped, lerp};
 
 #[cfg(test)]
 #[path = "haze_tests.rs"]
@@ -439,6 +440,9 @@ pub(crate) fn infrared_share(nu_cm: f64) -> f64 {
 /// [`FAR_INFRARED`] at `nu_cm`, linear between two points, its end
 /// points held past them.
 fn far_infrared(nu_cm: f64) -> f64 {
+    // Not `numeric::bracket_clamped`: on a node (50 cm⁻¹, a bin's centre)
+    // it takes the node's value where this takes the segment below at
+    // weight 1, one rounding apart, and the engines are pinned on this one.
     let (first, last) = (FAR_INFRARED[0], FAR_INFRARED[FAR_INFRARED.len() - 1]);
     if nu_cm <= first.0 {
         return first.1;
@@ -463,17 +467,17 @@ fn far_infrared(nu_cm: f64) -> f64 {
 /// [`THOLIN_SCALE`]).
 fn tholin(nu_cm: f64) -> f64 {
     let um = 1e4 / nu_cm; // Definition: µm from cm⁻¹, 10⁴ µm in a cm.
-    let (first, last) = (THOLIN[0], THOLIN[THOLIN.len() - 1]);
-    let (n, k) = if um <= first.0 {
-        (first.1, first.2)
-    } else if um >= last.0 {
-        (last.1, last.2)
+    let at = bracket_clamped(THOLIN.len(), |i| THOLIN[i].0, um, |x| x);
+    let (a, b) = (THOLIN[at.lo], THOLIN[at.hi]);
+    // Linear in `ln um`, written `ln(um / a) / ln(b / a)` rather than as
+    // `numeric::bracket_log`'s difference of logarithms: the rounding the
+    // engines are pinned on.
+    let f = if at.lo == at.hi {
+        0.0
     } else {
-        let at = THOLIN.windows(2).position(|w| um <= w[1].0).unwrap_or(0);
-        let (a, b) = (THOLIN[at], THOLIN[at + 1]);
-        let f = (um / a.0).ln() / (b.0 / a.0).ln();
-        (a.1 + f * (b.1 - a.1), a.2 + f * (b.2 - a.2))
+        (um / a.0).ln() / (b.0 / a.0).ln()
     };
+    let (n, k) = (lerp(a.1, b.1, f), lerp(a.2, b.2, f));
     let real = n * n - k * k + 2.0;
     let imaginary = 2.0 * n * k;
     3.0 * imaginary * nu_cm / (real * real + imaginary * imaginary)
@@ -493,6 +497,8 @@ pub(crate) fn infrared_per_ln_p(strength: f64, p_bar: f64) -> f64 {
     let at = segment(ln_p);
     let ((z0, p0), (z1, p1)) = (HASI_KM_HPA[at], HASI_KM_HPA[at + 1]);
     let km_per_ln_p = (z1 - z0) / (p0 / p1).ln();
+    // The altitude [`altitude_km`] gives, rounded otherwise: the engines
+    // are pinned on this rounding.
     let z = z0 + km_per_ln_p * (p0.ln() - ln_p);
     strength * at_km(z) * km_per_ln_p
 }
@@ -571,7 +577,8 @@ pub(crate) fn ice_per_ln_p(strength: f64, p_bar: f64) -> f64 {
     if strength <= 0.0 || p_bar <= 0.0 || p_bar * HPA_PER_BAR >= HASI_KM_HPA[0].1 {
         return 0.0;
     }
-    strength * ICE_DEPTH * ice_kernel(p_bar) / *ICE_SUM
+    let whole = *ICE_ABOVE.1.last().expect("a node");
+    strength * ICE_DEPTH * ice_kernel(p_bar) / whole
 }
 
 /// The ice's mass extinction at `p_bar` (a Gaussian of Titan's height,
@@ -583,19 +590,6 @@ fn ice_kernel(p_bar: f64) -> f64 {
     let x = (altitude_km(p_bar) - peak) / sigma;
     (-x * x / 2.0).exp() * p_bar
 }
-
-/// Definition: `∫ ice_kernel d ln p` over Titan's profile, from its surface to its
-/// last point ([`HASI_KM_HPA`]), a midpoint sum of
-/// `GRID_TOP_KM / STEP_KM` steps.
-static ICE_SUM: LazyLock<f64> = LazyLock::new(|| {
-    let (bottom, top) = (HASI_KM_HPA[0].1, HASI_KM_HPA[HASI_KM_HPA.len() - 1].1);
-    let steps = (GRID_TOP_KM / STEP_KM) as usize;
-    let h = (bottom / top).ln() / steps as f64;
-    (0..steps)
-        .map(|i| bottom / HPA_PER_BAR * (-(i as f64 + 0.5) * h).exp())
-        .map(|p| ice_kernel(p) * h)
-        .sum()
-});
 
 /// The haze's absorption at 160 cm⁻¹ above `p_bar`, times `strength`: the
 /// column of [`infrared_per_ln_p`] over every level higher in Titan's
@@ -638,12 +632,14 @@ pub(crate) fn ice_above(strength: f64, p_bar: f64) -> f64 {
         let j = x.floor() as usize;
         above[j] + (x - j as f64) * (above[j + 1] - above[j])
     };
-    strength * ICE_DEPTH * sum / *ICE_SUM
+    strength * ICE_DEPTH * sum / above[last]
 }
 
 /// Definition: `∫ ice_kernel d ln p` from the top of Titan's profile
-/// ([`HASI_KM_HPA`]) down to each node of [`ICE_SUM`]'s grid, the
-/// midpoint sum of its steps from the top, with the step in `ln p`.
+/// ([`HASI_KM_HPA`]) down to each node of a grid of
+/// `GRID_TOP_KM / STEP_KM` steps even in `ln p` down to its surface, the
+/// midpoint sum of its steps from the top, with the step in `ln p`; its
+/// last value is the whole profile's.
 static ICE_ABOVE: LazyLock<(f64, Vec<f64>)> = LazyLock::new(|| {
     let (bottom, top) = (HASI_KM_HPA[0].1, HASI_KM_HPA[HASI_KM_HPA.len() - 1].1);
     let steps = (GRID_TOP_KM / STEP_KM) as usize;
@@ -854,17 +850,9 @@ impl Band {
 /// at 0.43 µm, the asymmetry factor under 0.491 µm its value at
 /// 0.491 µm and past 1.583 µm its value at 1.583 µm.
 fn table(rows: &[(f64, f64, f64)], um: f64) -> (f64, f64) {
-    let (first, last) = (rows[0], rows[rows.len() - 1]);
-    if um <= first.0 {
-        return (first.1, first.2);
-    }
-    if um >= last.0 {
-        return (last.1, last.2);
-    }
-    let at = rows.windows(2).position(|w| um <= w[1].0).unwrap_or(0);
-    let (a, b) = (rows[at], rows[at + 1]);
-    let f = (um - a.0) / (b.0 - a.0);
-    (a.1 + f * (b.1 - a.1), a.2 + f * (b.2 - a.2))
+    let at = bracket_clamped(rows.len(), |i| rows[i].0, um, |x| x);
+    let (a, b) = (rows[at.lo], rows[at.hi]);
+    (lerp(a.1, b.1, at.weight), lerp(a.2, b.2, at.weight))
 }
 
 /// Per unit of optical depth of a haze of single scattering albedo
