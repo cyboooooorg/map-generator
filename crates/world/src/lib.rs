@@ -78,8 +78,10 @@ use timeline::WorldEngine;
 /// relief of an icy body whose ice shell vents and keeps the craters out
 /// of the young cap round their pole (#537); 27 fills each depression's
 /// sub-depressions from their own water and merges them when full, a
-/// full one standing as an open lake (#1313).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(27);
+/// full one standing as an open lake (#1313); 28 fills an overflowing
+/// depression's floor with the sediment reaching it, up to its spill
+/// level, and passes the rest on, as FastScape's lakes do (#1415).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(28);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

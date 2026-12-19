@@ -42,7 +42,7 @@ fn width(grid: &Grid, k: usize) -> f64 {
 fn specific(drainage: &Drainage, grid: &Grid) -> Vec<f64> {
     let area: Vec<[f64; 1]> = (0..grid.cell_count()).map(|k| [grid.area(k)]).collect();
     drainage
-        .accumulate(&area, |_, _, _| false)
+        .accumulate(&area, |_, _, _| 1.0)
         .iter()
         .enumerate()
         .map(|(k, a)| a[0] / width(grid, k))
@@ -281,4 +281,41 @@ fn the_neighbour_table_holds_each_cells_neighbours_and_angles() {
             .collect();
         assert_eq!(table.of(k).collect::<Vec<_>>(), expected, "cell {k}");
     }
+}
+
+#[test]
+fn an_overflowing_floor_passes_its_share_of_what_reaches_it() {
+    // A dome falling to the sea with a bowl at its top: one floor.
+    let (grid, _, theta) = setup(16);
+    let sea: Vec<u8> = theta.iter().map(|&t| u8::from(t > 2.5)).collect();
+    let height: Vec<f32> = theta
+        .iter()
+        .map(|&t| match t {
+            t if t > 2.5 => -1000.0,
+            t if t < 0.4 => (2000.0 + 1000.0 * t) as f32,
+            t => (3000.0 * (2.5 - t) / 2.1 + 100.0) as f32,
+        })
+        .collect();
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
+    assert_eq!(drainage.floors().len(), 1);
+    let area: Vec<[f64; 1]> = (0..grid.cell_count()).map(|k| [grid.area(k)]).collect();
+    // What the sea receives from the land, and what reached the floor.
+    let to_sea = |share: f64| {
+        let mut floor = 0.0;
+        let through = drainage.accumulate(&area, |_, [total], _| {
+            floor = total;
+            share
+        });
+        let sea_in: f64 = (0..grid.cell_count())
+            .filter(|&k| sea[k] != 0)
+            .map(|k| through[k][0] - area[k][0])
+            .sum();
+        (sea_in, floor)
+    };
+    let (all, floor) = to_sea(1.0);
+    let (quarter, same) = to_sea(0.25);
+    let (none, _) = to_sea(0.0);
+    assert_eq!(floor, same, "the floor receives the same either way");
+    assert!(((all - quarter) - 0.75 * floor).abs() < 1e-9 * all);
+    assert!(((all - none) - floor).abs() < 1e-9 * all);
 }

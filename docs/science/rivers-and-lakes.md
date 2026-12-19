@@ -369,11 +369,27 @@ cell to the sea, each through at least two neighbours.
   so the connected sea covers a little less than that share (#773).
 - The relief is eroded by its rivers before the lakes are found
   ([how rivers wear the land down](erosion.md#in-the-app), #635), but
-  over 2.5 million years only: the pass fills or breaches some pits, and
-  an `earth-like` keeps lakes on about 7.5 % of its land at 15 km (9.4 %
-  before the pass; the census's medians at world engine 24). HydroLAKES'
-  1.8 % of the land is a yardstick for the oracle's report, not a
-  target.
+  over 2.5 million years only: the pass breaches some pits and fills
+  others with its sediment, overflowing lakes included (#1415). An
+  `earth-like` keeps lakes on about 5.6 % of its land at 15 km
+  (9.4 % before the pass, 7.5 % when the overflowing lakes lost their
+  sediment; the census's medians at world engines 28 and 27).
+  HydroLAKES' 1.8 % of the land is a yardstick for the oracle's report,
+  not a target.
+- Most of the excess comes from the relief, not from the lake map
+  ([study
+  90](https://github.com/cyboooooorg/map-generator/wiki/90-open-lakes-and-the-reliefs-depressions)).
+  Before any erosion the fill raises 19 % of an `earth-like`'s land at
+  15 km (12 % at 60 km) and 53 % of a `super-earth`'s. On `earth-like` worlds at
+  15 km the overflowing floors were about 450 m deep on average (world
+  engine 27), where Earth's
+  lakes average about 68 m by area (Messager et al. 2016's volume over
+  their area). Real DEMs keep few natural sinks: HydroSHEDS flagged those
+  deeper than 10 m and larger than 10 km² as potential sinks and checked
+  them by hand (Lehner 2022, § 3.3), MERIT Hydro kept those above
+  2.5 × 10⁶ m³ (Yamazaki et al. 2019). Such a threshold
+  would remove a tenth of a point of the map's open lakes, so the map
+  keeps none. The relief's depressions are #1420.
 
 ## Sources
 
@@ -382,6 +398,10 @@ cell to the sea, each through at least two neighbours.
 - Study [88](https://github.com/cyboooooorg/map-generator/wiki/88-depression-hierarchy-for-lakes)
   of the Wiki, "A depression hierarchy for the lakes": the
   sub-depressions and their fill (#1313).
+- Study [90](https://github.com/cyboooooorg/map-generator/wiki/90-open-lakes-and-the-reliefs-depressions)
+  of the Wiki, "Open lakes, the relief's depressions and the lakes'
+  sediment": the depressions' share, depth and cause, and the
+  overflowing lakes' sediment (#1415).
 - Barnes, R., Callaghan, K. L., Wickert, A. D. (2020). Computing water
   flow through complex landscapes – Part 2: Finding hierarchies in
   depressions and morphological segmentations. *Earth Surface Dynamics*
@@ -433,7 +453,7 @@ cell to the sea, each through at least two neighbours.
   routing. *Hydrological Processes* 27, 2171-2186.
   [doi:10.1002/hyp.9740](https://doi.org/10.1002/hyp.9740).
 - Lehner, B. (2022). HydroSHEDS Technical Documentation v1.4. Read in
-  study 80, § 6.
+  study 80, § 6, and study 90, § 2.
 - Messager, M. L., Lehner, B., Grill, G., Nedeva, I., Schmitt, O.
   (2016). Estimating the volume and age of water stored in global lakes
   using a geo-statistical approach. *Nature Communications* 7, 13603.
@@ -471,6 +491,12 @@ cell to the sea, each through at least two neighbours.
   extraction of channel networks from digital elevation data.
   *Hydrological Processes* 5, 81-100.
   [doi:10.1002/hyp.3360050107](https://doi.org/10.1002/hyp.3360050107).
+- Yamazaki, D., Ikeshima, D., Sosa, J., Bates, P. D., Allen, G. H.,
+  Pavelsky, T. M. (2019). MERIT Hydro: a high-resolution global
+  hydrography map based on latest topography dataset. *Water Resources
+  Research* 55, 5053-5073.
+  [doi:10.1029/2019WR024873](https://doi.org/10.1029/2019WR024873).
+  Read via study 90, § 3.
 - Zhang, L., Hickel, K., Dawes, W. R., Chiew, F. H. S., Western, A. W.,
   Briggs, P. R. (2004). A rational function approach for estimating
   mean annual evapotranspiration. *Water Resources Research* 40,

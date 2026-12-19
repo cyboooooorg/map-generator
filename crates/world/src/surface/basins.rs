@@ -66,7 +66,7 @@ pub fn lakes(
     let mut place = vec![u32::MAX; n];
     let through = drainage.accumulate(&runoff, |d, _, water| {
         lakes[d] = hierarchy::fill(grid, drainage, height, &cells, d, water, &mut place);
-        lakes[d].is_some()
+        if lakes[d].is_some() { 0.0 } else { 1.0 }
     });
     (lakes, through.into_iter().map(|[q]| q).collect())
 }
