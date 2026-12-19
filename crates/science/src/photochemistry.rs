@@ -6,7 +6,8 @@
 //! the methane. A planet outgasses its methane at a steady rate over its
 //! age, plus a young pulse over its last 470 Myr; while the summed
 //! destruction outruns that supply nothing builds up, and from the age at
-//! which the falling destruction meets the rising supply methane gathers. Ported from the tag `legacy-final` (`planet/atmosphere.rs`,
+//! which the falling destruction meets the rising supply methane gathers.
+//! Ported from the tag `legacy-final` (`planet/atmosphere.rs`,
 //! `methane_photolysis`), which had one star; the law, its calibration and
 //! its departures are on the page `docs/science/planet-atmospheres.md`,
 //! *Methane photolysis*.

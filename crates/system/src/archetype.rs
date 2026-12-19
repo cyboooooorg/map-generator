@@ -44,10 +44,10 @@
 //! their ice share and Earth's U and Th. Asking one asks its host
 //! ([`with_moon_hosts`]), and [`moons_for`] lists the moons of a copy of
 //! a host. Not ported: `age_gyr` (the host carries the age), Titan's
-//! `ch4` and `n2` factors (the rewrite derives its air, D4) and
-//! the partners of `[moon.resonance]` beyond their mass ratio: the
-//! `laplace` flag and the outer 2:1 partner's mass (#1371) are ported,
-//! the partner itself is not placed (the drawn chain's resonances, D2).
+//! legacy `ch4` and `n2` values (the rewrite pins its factors at the rule
+//! itself, #534) and the partners of `[moon.resonance]` beyond their mass
+//! ratio: the `laplace` flag and the outer 2:1 partner's mass (#1371) are
+//! ported, the partner itself is not placed (the drawn chain's resonances, D2).
 //!
 //! The backward search (`planet::chain`) moves only the planet's own
 //! volatile factors and records each target's outcome, reached or not,
@@ -161,6 +161,9 @@ pub struct ArchetypeComposition {
     pub n2: Option<f64>,
     /// Factor on the NH3 formation rule, as [`Self::co2`] (legacy `nh3`).
     pub nh3: Option<f64>,
+    /// Factor on the CH4 formation rule, as [`Self::co2`] (legacy `ch4`,
+    /// Titan's).
+    pub ch4: Option<f64>,
     /// Whether a bistable planet takes its frozen state: `Some(false)`
     /// keeps the temperate one wherever its climate also has a frozen
     /// one, `Some(true)` the frozen one wherever it exists. Sets the
@@ -687,6 +690,7 @@ const FREE: ArchetypeComposition = ArchetypeComposition {
     co2: None,
     n2: None,
     nh3: None,
+    ch4: None,
     snowball: None,
     targets: &[],
 };
@@ -730,6 +734,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
             co2: None,
             n2: Some(1.0),
             nh3: Some(1.0),
+            ch4: None,
             snowball: Some(false),
             targets: &[
                 AirTarget {
@@ -962,12 +967,21 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
         // source for its 10 %. Chondritic rock holds less U and Th than the
         // bulk silicate Earth (its refractory lithophiles are 2.5 to 2.7
         // times CI, McDonough 2025, arXiv:2505.02641): left to #1354.
+        // Its N2, NH3 and CH4 factors are pinned at the rule itself, as
+        // the reference Titan of `science` is fitted (ammonia share and
+        // methane pulse, study 89 sections 8 to 10): with a drawn 0.3 dex
+        // scatter the methane stock (supply less destruction over the
+        // 470 Myr pulse window) is zero on about half the seeds (#534
+        // review). Its CO2 stays drawn.
         "titan-like",
         ArchetypeComposition {
             radiogenic_abundance: Some(0.0),
             core_mass_fraction: Some(0.0),
             water_fraction: Some((TITAN_WATER_FRACTION, TITAN_WATER_FRACTION)),
             rock_density: Some(TITAN_CORE_DENSITY.0),
+            n2: Some(1.0),
+            nh3: Some(1.0),
+            ch4: Some(1.0),
             ..FREE
         },
     ),
@@ -1237,6 +1251,12 @@ mod tests {
         assert_eq!(pins(ocean), (None, None, None, Some(false)));
         let venus = composition(&id("venus-like")).unwrap();
         assert_eq!(pins(venus), (Some(1.0), Some(1.0), None, None));
+        // #534: the asked Titan pins its N2, NH3 and CH4 at the rule.
+        let titan = composition(&id("titan-like")).unwrap();
+        assert_eq!(
+            (titan.n2, titan.nh3, titan.ch4),
+            (Some(1.0), Some(1.0), Some(1.0))
+        );
         // Study 74: each target's factors are ones the archetype sets.
         for (name, c) in &COMPOSITIONS {
             for target in c.targets {

@@ -2059,9 +2059,9 @@ al. 2020 (Table 3) find Titan lost 0.48 to 0.62 times its present air
 for a slowly rotating young Sun and 0.48 to 2.02 for a moderate or fast
 one (2.22 and 15.73 are their losses for an air present from the
 start), where the model's shoreline takes 0.4 % of it; with that loss `ξ`
-would be 0.33 to 0.68 on the sourced fixture (0.18 to 0.36 on the
-earlier one, a range the fitted 0.224 lies in). The non-thermal loss
-waits for #658.
+would be 0.33 to 0.68 on the sourced fixture the fit is made on, so the
+fitted 0.224 lies below that range: the fit leaves escape out (#658).
+The range was 0.18 to 0.36 on the earlier fixture.
 
 **Effect of the refit on the reference bodies** (#534, with the
 methane pulse of #1070; the bare air before the climate, before and
@@ -6755,6 +6755,9 @@ another paper, from memory) is said where it is used.
 - Mahaffy, Webster, Atreya, Franz et al. 2013, *Science* 341, 263,
   doi:10.1126/science.1237966, Mars's air from Curiosity (abstract
   read).
+- Mandt, Waite, Teolis et al. 2012, *ApJ* 749, 160,
+  doi:10.1088/0004-637X/749/2/160, Titan's methane ¹²C/¹³C from Cassini
+  INMS and the age of its present methane.
 - Mandt, Mousis, Lunine and Gautier 2014, *ApJ Letters*
   788, L24, doi:10.1088/2041-8205/788/2/L24.
 - Manabe and Wetherald 1967, *J. Atmos. Sci.* 24, 241,

@@ -125,8 +125,9 @@ pub const NITROGEN_RECYCLED_UNDER_PLATES: f64 = 0.7965;
 /// in the fit: for an atmosphere outgassed after formation, 0.48 to 0.62
 /// times its present air for a slowly rotating young Sun, 0.48 to 2.02
 /// for a moderate or fast one (Erkaev et al. 2020, Table 3). With that
-/// loss `ξ` would be 0.33 to 0.68 on this fixture (0.18 to 0.36 on the
-/// earlier one, a range the fitted 0.224 lies in). See the calibration on
+/// loss `ξ` would be 0.33 to 0.68 on this fixture, which the fit is made
+/// on: the fitted 0.224 lies below that range, as the fit leaves escape
+/// out (#658). The range was 0.18 to 0.36 on the earlier fixture. See the calibration on
 /// the page
 /// `docs/science/planet-atmospheres.md` (*Titan's nitrogen*) and study 28.
 pub const AMMONIA_DECOMPOSED: f64 = 0.224;

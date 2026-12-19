@@ -315,7 +315,7 @@ fn asked_scatter(
     scatter: [f64; 5],
     shift: &[f64; 5],
 ) -> [Leaf<f64>; 5] {
-    let factors = asked.map_or([None; 5], |a| [a.co2, a.n2, None, None, a.nh3]);
+    let factors = asked.map_or([None; 5], |a| [a.co2, a.n2, None, a.ch4, a.nh3]);
     std::array::from_fn(|i| {
         factors[i].map_or((scatter[i], Provenance::Drawn), |f| {
             (f.log10() + shift[i], Provenance::Input)

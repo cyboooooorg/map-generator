@@ -318,5 +318,10 @@ use timeline::EngineVersion;
 /// haze grows from none at a methane of 0.1 of the CO₂ to whole at 0.2.
 /// 94: #534: the asked Titan (`titan-like`) has an iron-free hydrated core
 /// of 2591 kg/m3 under its water, its water share what the core's volume
-/// leaves of its mass (study 89). (92 and 93 are other changes'.)
+/// leaves of its mass (study 89). The ammonia share `AMMONIA_DECOMPOSED`
+/// goes from 0.120 to 0.224, so every body makes more N2 from its
+/// ammonia (Callisto's 0.030 bar becomes 0.055); every body that
+/// outgasses methane gets the young pulse over its last 470 Myr (#1070);
+/// and `titan-like` pins its N2, NH3 and CH4 factors at 1.
+/// (92 and 93 are other changes'.)
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(94);
