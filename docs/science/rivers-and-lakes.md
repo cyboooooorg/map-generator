@@ -30,7 +30,9 @@ The sea is the one body of water under the waterline that is connected
 and largest; any other pit under the waterline is a depression like
 the others. A depression whose water evaporates as fast as it arrives
 holds a lake at its bottom; one that receives more spills over and is
-full to its rim (Barnes, Callaghan & Wickert 2021).
+full to its rim (Barnes, Callaghan & Wickert 2021). A depression with
+several hollows fills each from its own water: a full hollow spills into
+its neighbour, and two full hollows merge into one lake.
 
 ## The science
 
@@ -157,6 +159,21 @@ closed lake's size comes from its balance, Huybers, Rupper & Roe
 (2015)'s $A_L = Q_{in} / (E - P)$ ([Salt in closed
 basins](surface-layers.md#salt-in-closed-basins)).
 
+The depressions nest. Barnes, Callaghan & Wickert (2020) build "a
+forest of binary trees" whose "leaves [...] are the smallest, most
+deeply nested depressions", joined where two meet at their lowest
+outlet. Fill–Spill–Merge fills the leaves first: "When a depression
+spills, its water passes into the subtree rooted by its sibling", and a
+parent holds water "only if both of its children are completely full"
+(Barnes et al. 2021, § 2.1). Gauvain et al. (2026) run the same
+hierarchy with evaporation to a steady state: "For a system of open
+lakes connected by overflow pathways, there is always a closed lake
+located downstream of the system"; the open lakes stand at their
+largest area and the closed one balances what is left (their Eq. 11).
+A chain of real basins behaves the same way: Owens Lake overflowed into
+China Lake, and China and Searles Lakes "coalesced" once both reached
+their common sill (Menking & Anderson, Fig. 3.2).
+
 **Orders of magnitude.** HydroLAKES maps "1.42 million individual
 polygons of natural lakes with a total surface area of
 2.67 × 10⁶ km² (1.8% of global land area)" (Messager et al. 2016,
@@ -170,10 +187,11 @@ from their sources; the rest are definitions.
 
 ## In the app
 
-The rules #408, #1298 and #1302 implement, decided on 2026-12-12 and
-2026-12-13 (track T1, #603; world engines 21 to 23), in
-`world::relief::sea_mask`,
-`world::surface::Drainage` and `world::surface::layers`:
+The rules #408, #1298, #1302 and #1313 implement, decided on
+2026-12-12, 2026-12-13 and 2026-12-18 (track T1, #603; world engines
+21 to 23 and 27), in `world::relief::sea_mask`,
+`world::surface::Drainage`, the hierarchy of `world::surface` and
+`world::surface::layers`:
 
 - **sea**: the largest connected set, by area, of the cells at or
   under the waterline, through the grid's neighbours (eight, seven at
@@ -209,18 +227,33 @@ The rules #408, #1298 and #1302 implement, decided on 2026-12-12 and
 - **basins**: the runoff is carried down in the order above, so a
   depression's floor has received all its water, the overflow of the
   depressions above included, when the pass leaves its last cell. Its
-  lake then floods from its lowest cell (Barnes et al. 2021's
+  sub-depressions (Barnes et al. 2020's hierarchy) are its cells taken
+  lowest first and joined with their neighbours: a cell none of whose
+  neighbours is taken yet starts one, a cell that joins two or more is their
+  outlet and starts their parent, and hollows that meet at their own
+  height are one flat. The water each floor cell received runs down to
+  the hollows' pits by Freeman's partition on the floor's heights. Each
+  sub-depression's lake floods from its pit (Barnes et al. 2021's
   traversal, below), and a cell joins while the steady lake
   $A_L = Q_{in} / (E - P)$ still covers the cells flooded so far, or
   while $E \le P$ over them (the lake must still grow), with
-  $Q_{in}$ the water reaching the floor less the runoff of the lake's
-  own cells, and $P$ and $E$ (the PET) the lake cells' area means
+  $Q_{in}$ the water reaching the lake (its hollow's share of the
+  floor's water, and what full neighbours spill into it) less the
+  runoff of the lake's own cells, and $P$ and $E$ (the PET) the lake
+  cells' area means
   ([Salt in closed basins](surface-layers.md#salt-in-closed-basins)):
   the rain on the lake enters its balance once, as rain, as in Huybers,
   Rupper & Roe (2015), whose inflow comes from the basin outside the
-  lake. A floor the flood covers whole overflows and passes its water
-  on by its shares; the others keep it (#1302, world engine 23; Wiki
-  study 80 § 8.4). A cell is in a closed catchment when at least half
+  lake. A sub-depression whose flood covers its cells is full: what is
+  left over its net evaporation spills from its outlet, shared among
+  its unfull siblings by the outlet's partition, and runs down each
+  one's steepest descent to a single pit (Barnes et al. 2021's
+  geolink), and once all the children of a parent are full, the
+  parent floods on from their lakes with their pooled balance (Gauvain
+  et al. 2026; #1313, world engine 27; Wiki study 88). A floor whose top
+  is full overflows and passes its water on by its shares; the others
+  keep it (#1302, world engine 23; Wiki study 80 § 8.4). A cell is in
+  a closed catchment when at least half
   of its water ends on a floor that keeps it, the water stopping only
   there and passing every overflowing floor by its shares, as in the
   discharge. Half is a
@@ -229,12 +262,14 @@ The rules #408, #1298 and #1302 implement, decided on 2026-12-12 and
   cell, the floors that keep their water keeping what reaches them.
   Stored as `hydrology.discharge`, exact `f32`, 0 on the sea, only with
   a water cycle, a sea and liquid water at the surface;
-- **lakes**: a floor that keeps its water floods from its lowest cell,
-  the lowest neighbour on the floor first (Barnes et al. 2021's
-  traversal), as long as its balance closes (**basins**, above); the
-  flood stops at the first cell that would not fit. Its salt takes the
-  same cells, as the lake's bed. A floor that overflows is
-  lake over its whole floor, filled to its spill level. Without that
+- **lakes**: on a floor that keeps its water, each lake floods from its
+  pit, the lowest neighbour first (Barnes et al. 2021's traversal), as
+  long as its balance closes (**basins**, above); the flood stops at the
+  first cell that would not fit. A lake that does not reach its outlet
+  is closed: its salt takes the same cells, as the lake's bed. A full
+  sub-depression spilling into its sibling is an open lake standing at
+  its outlet, without salt, like a floor that overflows, which is lake
+  over its whole floor, filled to its spill level. Without that
   balance (no water cycle, or no liquid water) every cell at or under
   the waterline off the sea is lake, filled to the waterline as the
   relief left it. A lake is a cell of `surface.liquid` off the sea: the
@@ -289,14 +324,40 @@ cell to the sea, each through at least two neighbours.
   level) are decided one after the other: water the second sends to the
   first, after the first was found to hold its water, would stay there
   without resizing its lake. Measured on the oracle's 26 worlds with
-  lakes (seeds 1-16, world engine 22): no water ever reached a floor
-  after its decision (#1302). A change of the routing or the flats
-  (#1396, #1313, #635) reopens it.
-- One lake per depression of the fill, sized from all the water its
-  floor receives and grown from its single lowest cell. Barnes et al.
-  (2021) fill each sub-depression from its own water and merge them
-  when both are full; water reaching a second sub-pit behind a saddle
-  the lake does not reach is counted in the one lake (#1313).
+  lakes (seeds 1-16, world engine 22), again after the erosion (#635)
+  and with the hollows' lakes (world engine 27, the earth-like
+  reference world at 60 and 15 km, the erosion's steps included): no
+  water ever reached a floor after its decision (#1302, #1313). A
+  change of the routing or the flats (#1396) reopens it.
+- The sub-depressions' lakes are steady: a lake's area, not its volume,
+  follows its balance, and a full one spills only what is left over
+  its net evaporation (Gauvain et al. 2026's steady state, not their
+  time steps). Each lake rounds down by less than one cell, so a row of
+  shallow hollows, such as a ring-shaped valley's floor on the grid,
+  keeps ponds smaller than a cell that the map does not show.
+- A floor whose top is full passes on all the water it received, by its
+  shares, where a full hollow inside it passes only what is left over
+  its net evaporation: the open lake at the floor's outlet does not
+  evaporate from the water it passes (as in #1302). Gauvain et al.
+  (2026)'s steady state takes it off at every level (#1408).
+- The water runs down to the pits by Freeman's partition, the map's
+  routing, where Barnes et al. (2021) and Gauvain et al. (2026) follow
+  the single steepest descent: a cell on a divide between two hollows
+  shares its water between them. A full hollow's spill follows their
+  steepest descent past its outlet: spread by Freeman's partition, it
+  reached hundreds of pits at once, each filling and spilling again,
+  up to 6.8 million spills on one floor of the oracle's super-earths
+  (8 to 11 s a floor, two such floors at every step of the erosion);
+  the lakes of the earth-like reference world at 60 and 15 km did not
+  change (#1313).
+  A cell can join three hollows or more;
+  their parent then has as many children, a tree Barnes et al. (2021,
+  § 2.1) suggest, where theirs are binary. A cell of a parent with no
+  neighbour below it (a bench exactly at its outlet's height) sends its
+  water to the parent's lowest hollow, and an outlet that touches an
+  unfull hollow only at its own height spills into the lowest one;
+  neither ran on the earth-like reference world at 60 and 15 km
+  (#1313).
 - The climate reads the connected sea only: a lake neither tempers its
   shores' seasons nor counts in the distance to the sea, because the
   lakes are found after the climate whose rain they need (#1312). Its
@@ -310,13 +371,33 @@ cell to the sea, each through at least two neighbours.
   ([how rivers wear the land down](erosion.md#in-the-app), #635), but
   over 2.5 million years only: the pass fills or breaches some pits, and
   an `earth-like` keeps lakes on about 7.5 % of its land at 15 km (9.4 %
-  before the pass). HydroLAKES' 1.8 % of the land is a yardstick for
-  the oracle's report, not a target.
+  before the pass; the census's medians at world engine 24). HydroLAKES'
+  1.8 % of the land is a yardstick for the oracle's report, not a
+  target.
 
 ## Sources
 
 - Study [80](https://github.com/cyboooooorg/map-generator/wiki/80-flow-routing-and-runoff)
   of the Wiki, "Flow routing and runoff": the study behind this page.
+- Study [88](https://github.com/cyboooooorg/map-generator/wiki/88-depression-hierarchy-for-lakes)
+  of the Wiki, "A depression hierarchy for the lakes": the
+  sub-depressions and their fill (#1313).
+- Barnes, R., Callaghan, K. L., Wickert, A. D. (2020). Computing water
+  flow through complex landscapes – Part 2: Finding hierarchies in
+  depressions and morphological segmentations. *Earth Surface Dynamics*
+  8, 431-445.
+  [doi:10.5194/esurf-8-431-2020](https://doi.org/10.5194/esurf-8-431-2020).
+- Gauvain, A., Forget, F., Turbet, M., Clément, J.-B., Lange, L.,
+  Vandemeulebrouck, R. (2026). A global high-resolution hydrological
+  model to simulate the dynamics of surface liquid reservoirs:
+  application on Mars. Preprint,
+  [arXiv:2603.04206](https://arxiv.org/abs/2603.04206);
+  [doi:10.5194/egusphere-2025-4992](https://doi.org/10.5194/egusphere-2025-4992).
+- Menking, K. M., Anderson, R. S. A model of runoff, evaporation, and
+  overspill in the Owens River system of lakes, eastern California.
+  Chapter 3 of K. M. Menking's PhD dissertation, University of
+  California, Santa Cruz; read in the
+  [copy hosted by SERC](https://d32ogoqmya1dw8.cloudfront.net/files/quantskills/activities/lake_chapter.pdf).
 - Barnes, R., Lehman, C., Mulla, D. (2014a). An efficient assignment of
   drainage direction over flat surfaces in raster digital elevation
   models. *Computers & Geosciences* 62, 128-135.

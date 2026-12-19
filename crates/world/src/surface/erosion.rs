@@ -121,7 +121,13 @@ impl<'g> Routing<'g> {
     ) -> Option<Routing<'g>> {
         let height: Vec<f32> = height.iter().map(|&h| h as f32).collect();
         let drainage = Drainage::with(around, &height, sea)?;
-        let (lakes, through) = lakes(grid, &drainage, &water.precipitation_mm, &water.pet_mm);
+        let (lakes, through) = lakes(
+            grid,
+            &drainage,
+            &height,
+            &water.precipitation_mm,
+            &water.pet_mm,
+        );
         // Unlike the `hydrology.discharge` field, which zeroes the cells
         // without a climate year (the sea) for the map, the routing keeps
         // every cell's value and floors it at 0: `Q^m` with a fractional
@@ -339,7 +345,7 @@ fn step(
             *s = [(start[k] - next[k]) * area[k] / dt];
         }
         held.fill(0.0);
-        let flux = drainage.accumulate(&sent, |d, [s]| {
+        let flux = drainage.accumulate(&sent, |d, [s], _| {
             held[d] = s;
             routing.holds[d]
         });
