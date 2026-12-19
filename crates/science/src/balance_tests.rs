@@ -106,10 +106,13 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 /// 1.841 K under the measurement: the user kept the condensation and
 /// refitted the bound by its rule on 2026-11-27 (study 39,
 /// `docs/science/nitrogen-phases.md`, "Titan's column against Huygens").
-/// The column misses N₂–H₂ pairs (Titan's H₂ is not a gas of the model,
-/// issue #720), methane's own lines (its rotational lines at 70 to
-/// 160 cm⁻¹, Bézard & Vinatier 2019), and the haze's infrared opacity;
-/// and it holds too little methane low down: it applies the cold trap's
+/// Since #750 the column holds the haze's infrared absorption and its
+/// ethane and acetylene and its nitrile ice (Wiki study 87), and
+/// settles at 92.259 K, 1.391 K under the measurement (91.901 K before,
+/// on main at 07ed7051): the bound was refitted by its rule, 1.391 K
+/// rounded up to 1.4 K. The
+/// column still misses N₂–H₂ pairs (Titan's H₂ is not a gas of the model,
+/// issue #720), and it holds too little methane low down: it applies the cold trap's
 /// mixing ratio (`radiating_methane_bar`, `column.rs`) at every level, so
 /// its lower troposphere holds about 40 % of the sourced surface CH₄ (a
 /// review's estimate, derived, issue #744). N₂–CH₄ absorption is linear
@@ -124,15 +127,15 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 /// the profile's own lowest point, 93.50 K; study 39): against the
 /// column's 1.841 K, the cold troposphere hides 1.2 to 2.3 K of the
 /// missing warming, and would cool the column once fixed. So the test is
-/// one-sided only for the missing absorbers (#720, #744, the haze): no
-/// warmer than the measurement, no colder than 93.65 − 0.25 − 1.9 =
-/// 91.50 K, a margin of 0.31 K under the column's 91.809 K. The bound is
-/// the measured gap rounded up, and is re-fitted by the same rule (not
-/// only re-checked) when #750 lands, since that fix moves the column
-/// colder. What was searched and not found: a split of Titan's
+/// one-sided only for the missing absorbers (#720, #744): no warmer than
+/// the measurement, no colder than 93.65 − 0.25 − 1.4 = 92.00 K, a
+/// margin of 0.26 K under the column's 92.259 K. The bound is the
+/// measured gap rounded up to the next 0.1 K, and is re-fitted by the
+/// same rule (not only re-checked) when the troposphere of #750 is
+/// fixed, since that fix moves the column colder. What was searched and not found: a split of Titan's
 /// greenhouse that gives each missing term in kelvin (study 36, "What we
 /// do not know").
-const TITAN_MISSING_WARMING_K: f64 = 1.9;
+const TITAN_MISSING_WARMING_K: f64 = 1.4;
 
 /// Definition: the tolerance of `steam_share(1 bar)` against `1 − e⁻¹`,
 /// the rounding of an exponential.
@@ -341,8 +344,8 @@ fn titans_pairs_hold_its_column_just_under_its_measured_surface() {
     // gravity, no heat, a black surface) under the anti-greenhouse of its
     // stratosphere, warmed by its nitrogen and methane pairs alone, sits
     // at most `TITAN_MISSING_WARMING_K` under Titan's measured surface:
-    // what it lacks (N₂–H₂ pairs, #720; methane's lines; the haze's
-    // infrared) would warm it. Its troposphere is too cold aloft (#750),
+    // what it lacks (N₂–H₂ pairs, #720; methane low down, #744) would
+    // warm it. Its troposphere is too cold aloft (#750),
     // which hides 1.2 to 2.3 K more of the missing warming: fixing it
     // cools the column, and the bound is re-fitted then.
     let t = surface_temperature(
@@ -486,7 +489,7 @@ const FINE_SOLVER: Solver = Solver {
 /// clouds).
 fn wet_earth(dry: &PartialPressures) -> f64 {
     let light = earth_light();
-    let absorbed = absorbed(light, dry, WattPerSquareMetre(0.0)).0;
+    let absorbed = absorbed(light, dry, WattPerSquareMetre(0.0), None).0;
     let sky = skin(light);
     let mut cache = ColumnCache::default();
     let mut excess = |t: f64| {
@@ -918,44 +921,74 @@ const CO2_PLATEAU_GRAVITY: MetrePerSecondSquared = MetrePerSecondSquared(9.87415
 
 /// Calibration: how far the balance's root on
 /// [`CO2_PLATEAU_LEVELS_PER_DECADE`] may sit from the root on twice as
-/// many levels, K: Wiki study 81 § 7's criterion, 0.1 K (its 13 cases
-/// within 0.099 K of 160 levels).
+/// many levels, K, the latter linearised from the first (its outgoing
+/// flux at the first root over the slope, `T − ΔF / (dF/dT)`, not solved
+/// again): Wiki study 81 § 7's criterion, 0.1 K (its 13 cases within
+/// 0.099 K of 160 levels, solved).
 const CO2_PLATEAU_ROOT_K: f64 = 0.1;
 
 /// Calibration: the least the climate's own grid
-/// ([`Profile::CLIMATE`]) leaves the same root too cold, K, so that the
-/// test reads a plateau where the grid matters: study 81 § 3 (a) measured
-/// 0.68 to 2.04 K over its 13 cases (1.51 K on this one).
+/// ([`Profile::CLIMATE`]) leaves the same root too cold, K, its root
+/// linearised as [`CO2_PLATEAU_ROOT_K`]'s, so that the test reads a
+/// plateau where the grid matters: study 81 § 3 (a) measured 0.68 to
+/// 2.04 K over its 13 cases (1.51 K on this one, solved).
 const CO2_PLATEAU_COARSE_K: f64 = 0.5;
+
+/// Calibration: the step, K, of the finite difference that turns a change
+/// of the outgoing flux at the root into a change of the root, a
+/// numerical choice with no source: the slope of the flux is smooth over
+/// a kelvin, and the shifts it converts are of that order (0.062 K to
+/// the finer grid, 1.290 K to the climate's, measured 2026-12-18).
+const CO2_PLATEAU_SLOPE_STEP_K: f64 = 1.0;
 
 #[test]
 fn the_co2_plateaus_grid_is_converged() {
     // Study 81's base case, its albedo held: the root of the balance on
     // the CO₂ plateau's grid against twice as many levels, and against
-    // the climate's own grid, which leaves it too cold.
-    let root = |profile: Profile| {
-        surface_temperature(
-            CO2_PLATEAU_LIGHT,
+    // the climate's own grid, which leaves it too cold. Each other grid's
+    // root is read from its outgoing flux at the plateau grid's root,
+    // `T − ΔF / (dF/dT)`, rather than solved again: the balance absorbs
+    // the same light on every grid, so a grid that sends out ΔF less at
+    // the root balances ΔF / (dF/dT) warmer.
+    let mut cache = ColumnCache::default();
+    let plateau = surface_temperature(
+        CO2_PLATEAU_LIGHT,
+        &CO2_PLATEAU_AIR,
+        NO_OZONE,
+        CO2_PLATEAU_HEAT,
+        black(),
+        CO2_PLATEAU_GRAVITY,
+        SOLVER,
+        HOTTEST,
+        Profile::CO2_PLATEAU,
+        None,
+        &mut cache,
+    )
+    .expect("a column under its skin balances")
+    .0;
+    let mut flux = |t: f64, profile: Profile| {
+        outgoing_longwave(
             &CO2_PLATEAU_AIR,
             NO_OZONE,
-            CO2_PLATEAU_HEAT,
-            black(),
+            Kelvin(t),
+            skin(CO2_PLATEAU_LIGHT),
             CO2_PLATEAU_GRAVITY,
-            FINE_SOLVER,
-            HOTTEST,
             profile,
             None,
-            &mut ColumnCache::default(),
+            &mut cache,
         )
-        .expect("a column under its skin balances")
         .0
     };
-    let plateau = root(Profile::CO2_PLATEAU);
+    let at_root = flux(plateau, Profile::CO2_PLATEAU);
+    let slope = (flux(plateau + CO2_PLATEAU_SLOPE_STEP_K, Profile::CO2_PLATEAU) - at_root)
+        / CO2_PLATEAU_SLOPE_STEP_K;
+    let mut root = |profile: Profile| plateau + (at_root - flux(plateau, profile)) / slope;
     let fine = root(Profile::CO2_PLATEAU.on(2.0 * CO2_PLATEAU_LEVELS_PER_DECADE));
     let coarse = root(Profile::CLIMATE);
     println!(
         "CO₂ plateau's root: {plateau:.4} K, twice as fine {fine:.4} K, climate's grid {coarse:.4} K"
     );
+    assert!(slope > 0.0, "{slope}");
     assert!(
         (plateau - fine).abs() < CO2_PLATEAU_ROOT_K,
         "{plateau} vs {fine}"
@@ -978,7 +1011,7 @@ fn co2_saturates_in_a_thick_co2_air_and_not_in_earths() {
     // at its grey body under no albedo, the hottest the balance's lowest
     // end reaches; Earth's never does from there up.
     let light = WattPerSquareMetre(CO2_PLATEAU_LIGHT.0 / (1.0 - CO2_PLATEAU_ALBEDO));
-    let held = absorbed(light, &CO2_PLATEAU_AIR, CO2_PLATEAU_HEAT);
+    let held = absorbed(light, &CO2_PLATEAU_AIR, CO2_PLATEAU_HEAT, None);
     let grey = Kelvin((held.0 / STEFAN_BOLTZMANN).powf(0.25));
     assert!(co2_saturates(
         &CO2_PLATEAU_AIR,
@@ -1086,4 +1119,22 @@ fn a_column_too_thin_to_radiate_balances_at_its_grey_body_under_an_upper_profile
     .expect("the grey body balances");
     let bare = EARTH_EQUILIBRIUM.0;
     assert!((t.0 - bare).abs() < 1e-9 * bare, "{t:?} against {bare} K");
+}
+
+#[test]
+fn an_upper_profile_takes_no_stratospheric_share_off_the_light() {
+    // Issue #1331, Wiki study 87 § 3: under an upper profile the
+    // equilibrium already took the light the stratosphere's methane and
+    // haze absorb, so all of it and the heat are absorbed; under the skin
+    // the stratosphere's share of Titan's light is taken off.
+    let adiabat = vec![HOT_ALOFT_K[0]; HOT_ALOFT_BAR.len()];
+    let upper = UpperProfile::new(HOT_ALOFT_BAR.to_vec(), HOT_ALOFT_K.to_vec(), adiabat)
+        .expect("a valid profile");
+    let light = starlight_of(Kelvin(TITAN_EFFECTIVE_K));
+    let heat = WattPerSquareMetre(1.0);
+    let all = light.0 + heat.0;
+    let profiled = absorbed(light, &TITAN_SURFACE_AIR, heat, Some(&upper));
+    assert_eq!(profiled.0, all);
+    let skin = absorbed(light, &TITAN_SURFACE_AIR, heat, None);
+    assert!(skin.0 < all, "{skin:?}");
 }

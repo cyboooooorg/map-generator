@@ -9,9 +9,8 @@
 //! Pro in a release build, against 5 274 s through the whole engine.
 
 use std::collections::BTreeSet;
-use std::sync::Mutex;
-use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 
+use regression::in_order;
 use system::planet::{Chain, model};
 use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemError, SystemRequest, draw_with};
 use timeline::{Code, Seed, Trace};
@@ -63,11 +62,11 @@ const VALLEY_SLOPE: (f64, f64) = (-0.25, -0.03);
 /// 1.66 to 1.76, a known 8 % departure.
 const VALLEY_CENTRE: (f64, f64) = (1.60, 1.95);
 
-/// Definition: the census's worker threads, few enough to leave the
-/// shared machine and the oracle's timed draws some of their cores. Each
-/// draw's radiation still runs on rayon's global pool (`science`), so the
-/// census uses more than [`WORKERS`] cores at times (#1387).
-const WORKERS: usize = 3;
+/// Definition: the census's cores, its draws' radiation included
+/// ([`in_order`]'s pool, #1390). Six of the M1 Pro's eight performance
+/// cores keep about the wall time of the uncapped census (7 cores on
+/// average, #1387) and leave the oracle's timed draws the rest.
+const WORKERS: usize = 6;
 
 /// One planet of the census.
 struct Row {
@@ -81,7 +80,8 @@ struct Row {
 /// The planets of one system, or `None` when the draw finds no room for
 /// the asked archetype (super-earth 26, for one). Draws the system and
 /// models its planets only, as [`system::generate_with`] does before the moons:
-/// the census reads no moon and no timeline (#1387).
+/// the census reads no moon and no timeline (#1387). `planets.rs` checks
+/// that both paths give the planets the same orbit and radius (#1391).
 fn census_of(archetype: &'static str, seed: u64) -> Option<Vec<Row>> {
     let inputs = Inputs {
         schema: INPUTS_SCHEMA,
@@ -125,7 +125,7 @@ fn census_of(archetype: &'static str, seed: u64) -> Option<Vec<Row>> {
 }
 
 /// Every system of the census on [`WORKERS`] threads, gathered in the
-/// jobs' order. The first failure stops every worker.
+/// jobs' order ([`in_order`]).
 fn census() -> Vec<Row> {
     let jobs: Vec<(&'static str, u64)> = ARCHETYPES
         .iter()
@@ -136,35 +136,15 @@ fn census() -> Vec<Row> {
                 .flat_map(|&a| (101..=600).map(move |s| (a, s))),
         )
         .collect();
-    let next = AtomicUsize::new(0);
-    let failed = AtomicBool::new(false);
-    let results: Mutex<Vec<Option<Vec<Row>>>> = Mutex::new((0..jobs.len()).map(|_| None).collect());
-    std::thread::scope(|scope| {
-        for _ in 0..WORKERS {
-            scope.spawn(|| {
-                while !failed.load(Ordering::Relaxed) {
-                    let i = next.fetch_add(1, Ordering::Relaxed);
-                    let Some(&(archetype, seed)) = jobs.get(i) else {
-                        break;
-                    };
-                    let Ok(rows) = std::panic::catch_unwind(|| census_of(archetype, seed)) else {
-                        failed.store(true, Ordering::Relaxed);
-                        panic!("the census stopped at {archetype} {seed}");
-                    };
-                    results.lock().unwrap()[i] = rows;
-                }
-            });
-        }
-    });
     let mut seen = BTreeSet::new();
-    results
-        .into_inner()
-        .unwrap()
-        .into_iter()
-        .flatten()
-        .flatten()
-        .filter(|row| seen.insert(row.key))
-        .collect()
+    in_order(&jobs, WORKERS, |&(archetype, seed)| {
+        census_of(archetype, seed)
+    })
+    .into_iter()
+    .flatten()
+    .flatten()
+    .filter(|row| seen.insert(row.key))
+    .collect()
 }
 
 fn sun_like(row: &Row) -> bool {

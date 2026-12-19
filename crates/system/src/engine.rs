@@ -82,7 +82,8 @@ pub fn generate_with(inputs: &Inputs, classify: impl Classify) -> Result<Generat
     }
     // The escape census (crates/regression/tests/escape_census.rs) reads
     // its planets from `draw_with` and `model` alone: the moons must not
-    // move a planet's orbit or radius (#1387).
+    // move a planet's orbit or radius (#1387); `the_reference_planets`
+    // (crates/regression/tests/planets.rs) fails if they do (#1391).
     // Every keyframe after the last model call: each freezes the whole
     // trace's subgraph its state holds.
     let present = *drawn.age.value();

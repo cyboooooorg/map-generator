@@ -174,22 +174,38 @@ pub fn build(
 ///
 /// As [`build`].
 pub fn eroded_relief(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, BuildError> {
-    let surface = surface_forcing(state)?;
     let mut relief = relief::generate(state, seed, grid)?;
+    erode_relief(state, grid, &mut relief)?;
+    Ok(relief)
+}
+
+/// Erodes `relief`, drawn by [`relief::generate`] for `state` on `grid`,
+/// as [`eroded_relief`] does: a census that keeps the relief before and
+/// after the pass draws it once (#1362).
+///
+/// # Errors
+///
+/// As [`eroded_relief`].
+pub fn erode_relief(
+    state: &PlanetState,
+    grid: &Grid,
+    relief: &mut Relief,
+) -> Result<(), BuildError> {
+    let surface = surface_forcing(state)?;
     let radius = Metre::from(*state.bulk.radius.value());
     if let Some((water, gravity)) = erosion_water(
         &Forcing::read(state),
         surface.as_ref(),
         grid,
         radius,
-        &relief,
+        relief,
     )? {
         let erodibility = surface::erodibility(relief::cell_length(grid, radius))
             * gravity_factor(LIQUID_WATER_DENSITY.0, gravity);
         let ocean_share = relief::Forcing::read(state)?.ocean_share;
-        erode(&mut relief, grid, radius, &water, erodibility, ocean_share);
+        erode(relief, grid, radius, &water, erodibility, ocean_share);
     }
-    Ok(relief)
+    Ok(())
 }
 
 /// The surface's forcing of `state`; `None` for a body without a

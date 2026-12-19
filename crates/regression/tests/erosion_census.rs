@@ -5,7 +5,8 @@
 //!
 //! Tier 3: it builds worlds at 15 km.
 
-use regression::references;
+use regression::oracle::{ARCHETYPES, CELL, SEEDS};
+use regression::{in_order, references};
 use science::units::Metre;
 use system::planet::Chain;
 use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest, generate_with};
@@ -13,7 +14,7 @@ use timeline::{BodyState, Code, PlanetState, Seed};
 use world::climate::{Forcing, precipitation, sea_distance, steps};
 use world::relief::{Relief, generate};
 use world::surface::{self, LIQUID};
-use world::{Grid, Values, eroded_relief, erodibility_fit};
+use world::{Grid, Values, erode_relief, erodibility_fit};
 
 /// Definition: the cell sizes of the erodibility table, m (#635).
 const TABLE_CELLS: [f64; 3] = [15e3, 60e3, 240e3];
@@ -23,21 +24,11 @@ const TABLE_CELLS: [f64; 3] = [15e3, 60e3, 240e3];
 /// and its sizes are the grids' nominal ones.
 const TABLE_TOLERANCE: f64 = 0.01;
 
-/// Definition: the legacy oracle's archetypes and seeds
-/// (`legacy_oracle.rs`).
-const ARCHETYPES: [&str; 7] = [
-    "earth-like",
-    "mars-like",
-    "venus-like",
-    "mercury-like",
-    "ocean-world",
-    "lava-world",
-    "super-earth",
-];
-const SEEDS: std::ops::RangeInclusive<u32> = 1..=16;
-
-/// Definition: the census's cell, the oracle's.
-const CELL: Metre = Metre(15e3);
+/// Definition: the census's cores, the world's passes included
+/// ([`in_order`]'s pool, #1390), as the escape census's: six, about the
+/// uncapped census's 5.4 cores on average (#1362), the rest left to the
+/// oracle's timed draws.
+const WORKERS: usize = 6;
 
 /// Definition: the hypsometry's thresholds, m above the sea (study 84's
 /// ETOPO comparison, `docs/science/erosion.md`).
@@ -184,51 +175,78 @@ fn median(mut values: Vec<f64>) -> f64 {
     }
 }
 
+/// A case's outcome: whether the pass changed the relief, then the census
+/// of the relief alone and of the eroded relief.
+type Row = (bool, Census, Census);
+
+/// One case of the census: the archetype's planet of `seed`, its relief
+/// alone and eroded, whether the pass changed it, and their census; `None`
+/// when the system, the planet, the relief or a census is not built.
+fn case(archetype: &'static str, seed: u32) -> Option<Row> {
+    let id = ArchetypeId(Code::of(archetype));
+    let inputs = Inputs {
+        schema: INPUTS_SCHEMA,
+        seed: Seed::new(u64::from(seed)),
+        present: None,
+        request: Request::System(SystemRequest {
+            host_mass: None,
+            metallicity: None,
+            archetypes: [(id.clone(), 1)].into(),
+        }),
+    };
+    let generated = generate_with(&inputs, Chain).ok()?;
+    let i = generated
+        .drawn
+        .placements
+        .iter()
+        .position(|p| p.trial.archetype.as_ref() == Some(&id))?;
+    let timeline = &generated.timelines[i + 1];
+    let BodyState::Planet(state) = timeline.keyframes[0].state() else {
+        return None;
+    };
+    let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), CELL);
+    let before = generate(state, timeline.seed, &grid).ok()?;
+    let mut after = before.clone();
+    erode_relief(state, &grid, &mut after).ok()?;
+    let eroded = before != after;
+    let b = census(state, &grid, &before)?;
+    let a = census(state, &grid, &after)?;
+    Some((eroded, b, a))
+}
+
+/// Every case of the census on [`WORKERS`] threads, in the archetypes'
+/// and the seeds' order ([`in_order`]).
+fn cases() -> Vec<(&'static str, u32, Option<Row>)> {
+    let jobs: Vec<(&'static str, u32)> = ARCHETYPES
+        .iter()
+        .flat_map(|&a| SEEDS.map(move |s| (a, s)))
+        .collect();
+    let rows = in_order(&jobs, WORKERS, |&(archetype, seed)| case(archetype, seed));
+    jobs.into_iter()
+        .zip(rows)
+        .map(|((archetype, seed), row)| (archetype, seed, row))
+        .collect()
+}
+
 /// Prints, per archetype and seed of the oracle, the hypsometry, the
 /// lakes and the closed basins of the relief alone and of the eroded
-/// relief, then the medians; it asserts nothing (a report, #635).
+/// relief, then the medians. It asserts only that every `earth-like` is
+/// built and that the pass erodes it: that archetype sets Earth's
+/// bulk water and keeps its temperate state (`system::archetype`), so a
+/// sea, land and liquid water at the surface, the pass's conditions
+/// (#1362); the rest is a report (#635).
 #[test]
-#[ignore = "heavy: builds the oracle's worlds at 15 km twice"]
+#[ignore = "heavy: builds the oracle's worlds at 15 km"]
 fn the_erosion_census() {
+    let cases = cases();
+    let mut uneroded = Vec::new();
     for archetype in ARCHETYPES {
-        let id = ArchetypeId(Code::of(archetype));
         let mut rows: [Vec<Census>; 2] = Default::default();
-        for seed in SEEDS {
-            let inputs = Inputs {
-                schema: INPUTS_SCHEMA,
-                seed: Seed::new(u64::from(seed)),
-                present: None,
-                request: Request::System(SystemRequest {
-                    host_mass: None,
-                    metallicity: None,
-                    archetypes: [(id.clone(), 1)].into(),
-                }),
-            };
-            let Ok(generated) = generate_with(&inputs, Chain) else {
-                continue;
-            };
-            let Some(i) = generated
-                .drawn
-                .placements
-                .iter()
-                .position(|p| p.trial.archetype.as_ref() == Some(&id))
-            else {
-                continue;
-            };
-            let timeline = &generated.timelines[i + 1];
-            let BodyState::Planet(state) = timeline.keyframes[0].state() else {
-                continue;
-            };
-            let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), CELL);
-            let (Ok(before), Ok(after)) = (
-                generate(state, timeline.seed, &grid),
-                eroded_relief(state, timeline.seed, &grid),
-            ) else {
-                continue;
-            };
-            let eroded = before != after;
-            let (Some(b), Some(a)) = (census(state, &grid, &before), census(state, &grid, &after))
-            else {
+        for (_, seed, row) in cases.iter().filter(|(a, _, _)| *a == archetype) {
+            if archetype == "earth-like" && !matches!(row, Some((true, _, _))) {
+                uneroded.push(*seed);
+            }
+            let Some((eroded, b, a)) = row else {
                 continue;
             };
             println!(
@@ -248,8 +266,8 @@ fn the_erosion_census() {
                 b.closed,
                 a.closed
             );
-            rows[0].push(b);
-            rows[1].push(a);
+            rows[0].push(*b);
+            rows[1].push(*a);
         }
         for (label, row) in ["relief alone", "eroded"].iter().zip(&rows) {
             let m = |f: fn(&Census) -> f64| median(row.iter().map(f).collect());
@@ -266,4 +284,8 @@ fn the_erosion_census() {
             );
         }
     }
+    assert!(
+        uneroded.is_empty(),
+        "earth-like not built or not eroded on seeds {uneroded:?}"
+    );
 }

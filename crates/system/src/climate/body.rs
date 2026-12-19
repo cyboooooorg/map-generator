@@ -375,7 +375,7 @@ impl<'a> ClimateBody<'a> {
         let i = self.inputs;
         let light = self.starlight(Fraction::new(0.0).expect("zero is a fraction"));
         let dry = Weights { h2o: 0.0, ..*air };
-        let grey = equilibrium(absorbed(light, &dry.partial_pressures(), i.heat_flux));
+        let grey = equilibrium(absorbed(light, &dry.partial_pressures(), i.heat_flux, None));
         let gases = if self.wet() {
             with_vapour(air, grey.0, self.water_column())
         } else {
@@ -480,9 +480,9 @@ impl<'a> ClimateBody<'a> {
     /// same [`Underneath`] with the climate's own ice) and the
     /// [`Heating`] it gives the column, each layer's share of each star's
     /// light times that star's global-mean insolation at the top (its
-    /// flux in W/m² over 4, as [`ClimateBody::starlight`]), the haze's
-    /// slab left out (`UpperLight::haze`, #750). The stars
-    /// share the profile's interfaces. `None` when no light heats the
+    /// flux in W/m² over 4, as [`ClimateBody::starlight`]), the haze laid
+    /// by height in the layers (#750). The stars share the profile's
+    /// interfaces. `None` when no light heats the
     /// air (a whole deck, no air).
     pub(crate) fn upper_light(
         &mut self,

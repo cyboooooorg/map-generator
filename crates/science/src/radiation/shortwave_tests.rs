@@ -32,6 +32,18 @@ const SHORTWAVE_G_POINTS: usize = 9;
 /// 15 pressures and 13 temperatures.
 const SHORTWAVE_NODES: usize = 15 * 13;
 
+/// Definition: a haze strength of the tests ([`Air::haze`]), a tenth of
+/// Titan's: some 0.86 of optical depth at 531 nm over Titan's surface
+/// pressure.
+const TEST_HAZE: f64 = 0.1;
+
+/// Definition: the asymmetry factors the layer tests take: Rayleigh's
+/// none and a forward-peaked haze's once delta-scaled, `g / (1 + g)` of
+/// about Titan's 0.8 (Tomasko & West 2009, Figs. 12.20 and 12.21), the
+/// largest a layer of the shortwave meets ([`super::super::haze`]).
+/// Unscaled, PIFM's `γ₃ = 1/2 − ¾ g μ₀` is negative past `g μ₀ = 2/3`.
+const ASYMMETRIES: [f64; 2] = [0.0, 0.8 / 1.8];
+
 #[test]
 fn the_table_is_on_the_albedo_bands() {
     let table = &*SHORTWAVE;
@@ -54,47 +66,70 @@ fn the_table_is_on_the_albedo_bands() {
 }
 
 /// The limits of PIFM's two-stream (the reference page, "The shortwave
-/// half", "In words"; `γ₁ = 2 − 1.25 ω`, `γ₂ = 0.75 ω`, ecRad's
-/// `calc_two_stream_gammas_sw` at `g` = 0): a pure absorber transmits
-/// `e^{-2 tau}` and reflects nothing; a pure scatterer (`omega` = 1,
-/// `lambda` = 0 in Meador & Weaver 1980, eqs. 25 and 26) reflects
-/// `0.75 tau / (1 + 0.75 tau)` and loses nothing. With both, some of
-/// the light is lost, the solution is continuous as the absorption
-/// vanishes, and a thick layer neither overflows nor transmits.
+/// half", "In words"; `γ₁ = 2 − ω (1.25 + 0.75 g)`, `γ₂ = ω (0.75 −
+/// 0.75 g)`, ecRad's `calc_two_stream_gammas_sw`): a pure absorber
+/// transmits `e^{-2 tau}` and reflects nothing, whatever `g`; a pure
+/// scatterer (`omega` = 1, `γ₁ = γ₂ = 0.75 (1 − g)`, `lambda` = 0 in
+/// Meador & Weaver 1980, eqs. 25 and 26) reflects `γ₂ tau / (1 + γ₂
+/// tau)` and loses nothing, less the more forward it scatters. With
+/// both, some of the light is lost, the solution is continuous as the
+/// absorption vanishes, and a thick layer neither overflows nor
+/// transmits.
 #[test]
 fn a_layer_absorbs_or_scatters_as_the_two_stream_limits_say() {
-    // Pure absorption: e^{-2 tau}, nothing reflected.
-    let (r, t) = layer(0.7, 0.0);
-    assert!(r.abs() < 1e-15, "{r}");
-    assert!((t - (-2.0 * 0.7_f64).exp()).abs() < 1e-12, "{t}");
-    // Pure scattering: 0.75 tau / (1 + 0.75 tau), and nothing lost.
-    for tau in [1e-6, 0.1, 3.0, 300.0] {
-        let (r, t) = layer(0.0, tau);
-        let a = 0.75 * tau;
-        assert!((r - a / (1.0 + a)).abs() < 1e-12, "{tau}: {r}");
-        assert!((r + t - 1.0).abs() < 1e-12, "{tau}: {r} {t}");
+    for g in ASYMMETRIES {
+        // Pure absorption: e^{-2 tau}, nothing reflected.
+        let (r, t) = layer(0.7, 0.0, g);
+        assert!(r.abs() < 1e-15, "{r}");
+        assert!((t - (-2.0 * 0.7_f64).exp()).abs() < 1e-12, "{t}");
+        // Pure scattering: γ₂ tau / (1 + γ₂ tau), and nothing lost.
+        for tau in [1e-6, 0.1, 3.0, 300.0] {
+            let (r, t) = layer(0.0, tau, g);
+            let a = 0.75 * (1.0 - g) * tau;
+            assert!((r - a / (1.0 + a)).abs() < 1e-12, "{g} {tau}: {r}");
+            assert!((r + t - 1.0).abs() < 1e-12, "{g} {tau}: {r} {t}");
+        }
+        // Both: some of each lost, continuous as the absorption vanishes,
+        // and a thick layer neither overflows nor transmits.
+        let (r, t) = layer(0.05, 1.0, g);
+        assert!(r + t < 1.0 && r > 0.0 && t > 0.0, "{r} {t}");
+        let (r0, t0) = layer(1e-13, 1.0, g);
+        let (r1, t1) = layer(0.0, 1.0, g);
+        assert!((r0 - r1).abs() < 1e-9 && (t0 - t1).abs() < 1e-9);
+        let (r, t) = layer(1e3, 1e3, g);
+        assert!(r.is_finite() && t < 1e-300 && r < 1.0, "{r} {t}");
     }
-    // Both: some of each lost, continuous as the absorption vanishes,
-    // and a thick layer neither overflows nor transmits.
-    let (r, t) = layer(0.05, 1.0);
-    assert!(r + t < 1.0 && r > 0.0 && t > 0.0, "{r} {t}");
-    let (r0, t0) = layer(1e-13, 1.0);
-    let (r1, t1) = layer(0.0, 1.0);
-    assert!((r0 - r1).abs() < 1e-9 && (t0 - t1).abs() < 1e-9);
-    let (r, t) = layer(1e3, 1e3);
-    assert!(r.is_finite() && t < 1e-300 && r < 1.0, "{r} {t}");
+    // A forward-peaked scatterer reflects less than Rayleigh's.
+    assert!(layer(0.05, 1.0, ASYMMETRIES[1]).0 < layer(0.05, 1.0, 0.0).0);
+}
+
+/// Rayleigh's phase function (`g` = 0) gives PIFM's coefficients of
+/// before the asymmetry factor came in, bit for bit, so that a hazeless
+/// air's shortwave is unchanged by it (issue #750).
+#[test]
+fn rayleigh_keeps_the_coefficients_bit_for_bit() {
+    for omega in [0.0, 1e-9, 0.3, 0.999, 1.0] {
+        let (g1, g2) = pifm(omega, 0.0);
+        assert_eq!(
+            g1.to_bits(),
+            (2.0 - PIFM_GAMMA1_SCATTERING * omega).to_bits()
+        );
+        assert_eq!(g2.to_bits(), (PIFM_GAMMA2 * omega).to_bits());
+    }
 }
 
 /// [`layer_fast`] is [`layer`] in single precision, within 1e-6 of it
 /// over the depths the shortwave paths meet.
 #[test]
 fn the_fast_layer_is_the_layer() {
-    for a in [0.0, 1e-7, 1e-4, 3e-3, 0.02, 0.5, 4.0, 80.0] {
-        for sc in [0.0, 1e-6, 1e-3, 0.05, 1.0, 20.0] {
-            let (r, t) = layer(a, sc);
-            let (rf, tf) = layer_fast(a as f32, sc as f32);
-            assert!((f64::from(rf) - r).abs() < 1e-6, "{a} {sc}: {rf} {r}");
-            assert!((f64::from(tf) - t).abs() < 1e-6, "{a} {sc}: {tf} {t}");
+    for g in ASYMMETRIES {
+        for a in [0.0, 1e-7, 1e-4, 3e-3, 0.02, 0.5, 4.0, 80.0] {
+            for sc in [0.0, 1e-6, 1e-3, 0.05, 1.0, 20.0] {
+                let (r, t) = layer(a, sc, g);
+                let (rf, tf) = layer_fast(a as f32, sc as f32, g as f32);
+                assert!((f64::from(rf) - r).abs() < 1e-6, "{g} {a} {sc}: {rf} {r}");
+                assert!((f64::from(tf) - t).abs() < 1e-6, "{g} {a} {sc}: {tf} {t}");
+            }
         }
     }
 }
@@ -104,13 +139,15 @@ fn the_fast_layer_is_the_layer() {
 /// 1980 eqs. 25 and 26 applied to each half and stacked).
 #[test]
 fn stacking_two_halves_gives_the_whole_layer() {
-    for (a, s) in [(0.0, 0.8), (0.3, 0.0), (0.2, 0.5), (2.0, 0.1)] {
-        let (r, t) = layer(a, s);
-        let (rh, th) = layer(0.5 * a, 0.5 * s);
-        let stack = Stack::EMPTY.over(rh, th).over(rh, th);
-        assert!((stack.down - r).abs() < 1e-12, "{a} {s}");
-        assert!((stack.up - r).abs() < 1e-12, "{a} {s}");
-        assert!((stack.through - t).abs() < 1e-12, "{a} {s}");
+    for g in ASYMMETRIES {
+        for (a, s) in [(0.0, 0.8), (0.3, 0.0), (0.2, 0.5), (2.0, 0.1)] {
+            let (r, t) = layer(a, s, g);
+            let (rh, th) = layer(0.5 * a, 0.5 * s, g);
+            let stack = Stack::EMPTY.over(rh, th).over(rh, th);
+            assert!((stack.down - r).abs() < 1e-12, "{g} {a} {s}");
+            assert!((stack.up - r).abs() < 1e-12, "{g} {a} {s}");
+            assert!((stack.through - t).abs() < 1e-12, "{g} {a} {s}");
+        }
     }
 }
 
@@ -121,13 +158,16 @@ fn stacking_two_halves_gives_the_whole_layer() {
 /// ecRad; `docs/science/radiative-transfer.md`, "The direct beam").
 #[test]
 fn stacking_two_halves_gives_the_whole_beam_layer() {
-    for mu0 in [INSOLATION_WEIGHTED_COS, 0.2, 1.0] {
+    for (g, mu0) in ASYMMETRIES
+        .into_iter()
+        .flat_map(|g| [INSOLATION_WEIGHTED_COS, 0.2, 1.0].map(|mu0| (g, mu0)))
+    {
         for (a, s) in [(0.0, 0.8), (0.3, 0.0), (0.2, 0.5), (2.0, 0.1)] {
-            let whole = beam_layer(a, s, mu0);
-            let half = beam_layer(0.5 * a, 0.5 * s, mu0);
+            let whole = beam_layer(a, s, g, mu0);
+            let half = beam_layer(0.5 * a, 0.5 * s, g, mu0);
             let one = Stack::EMPTY.over_beam(half);
             for stack in [one.over_beam(half), one.then(one)] {
-                let at = format!("{mu0} {a} {s}: {stack:?} {whole:?}");
+                let at = format!("{g} {mu0} {a} {s}: {stack:?} {whole:?}");
                 assert!((stack.down - whole.ref_diff).abs() < 1e-9, "{at}");
                 assert!((stack.up - whole.ref_diff).abs() < 1e-9, "{at}");
                 assert!((stack.through - whole.trans_diff).abs() < 1e-9, "{at}");
@@ -146,14 +186,15 @@ fn stacking_two_halves_gives_the_whole_beam_layer() {
 }
 
 /// Review Focus 3 of the plan: over a white ground, an air that absorbs
-/// nothing (Rayleigh and a haze that only scatter, clouds up to a white
-/// deck that lets nothing through) sends all the light back: the albedo
-/// is 1 and the air absorbs nothing, with no NaN where the bounces'
-/// denominators `1 − R·R_below` reach zero.
+/// nothing (Rayleigh that only scatters, clouds up to a white deck that
+/// lets nothing through; a haze, which lies in a column, has none to lie
+/// in) sends all the light back: the albedo is 1 and the air absorbs
+/// nothing, with no NaN where the bounces' denominators `1 − R·R_below`
+/// reach zero.
 #[test]
 fn a_white_ground_under_a_conservative_air_reflects_everything() {
     let bands = [(1.0, 0.5), (0.3, 0.5)];
-    for haze in [(0.0, 1.0), (0.3, 0.7)] {
+    for haze in [0.0, TEST_HAZE] {
         let paths = Paths::through(
             &Air {
                 haze,
@@ -184,14 +225,14 @@ fn a_white_ground_under_a_conservative_air_reflects_everything() {
 fn the_albedo_is_lit_by_the_hemispheres_beams() {
     for tau in [0.1, 1.0] {
         let air = Air {
-            haze: (0.0, 1.0),
+            haze: 0.0,
             rayleigh_550: tau,
             column: None,
         };
         let hemisphere = Paths::through(&air, &[(1.0, 1.0)]).budget(0.0, 0.0);
         let mean: f64 = HEMISPHERE_BEAMS
             .iter()
-            .map(|&(mu0, w)| w * beam_layer(0.0, tau, mu0).ref_dir)
+            .map(|&(mu0, w)| w * beam_layer(0.0, tau, 0.0, mu0).ref_dir)
             .sum();
         assert!((hemisphere.albedo - mean).abs() < 1e-12, "{hemisphere:?}");
         // A layer that only scatters is solved at ecRad's floor `k` =
@@ -201,7 +242,7 @@ fn the_albedo_is_lit_by_the_hemispheres_beams() {
         assert!(hemisphere.air.abs() < 1e-10, "{hemisphere:?}");
         let beam =
             Paths::through_beam(&air, INSOLATION_WEIGHTED_COS, &[(1.0, 1.0)]).budget(0.0, 0.0);
-        let layer = beam_layer(0.0, tau, INSOLATION_WEIGHTED_COS);
+        let layer = beam_layer(0.0, tau, 0.0, INSOLATION_WEIGHTED_COS);
         assert!((beam.albedo - layer.ref_dir).abs() < 1e-12, "{beam:?}");
     }
 }
@@ -239,7 +280,7 @@ fn the_albedo_is_continuous_as_the_clouds_leave_zero() {
     .expect("Earth's air makes a column");
     let paths = Paths::through(
         &Air {
-            haze: (0.0, 1.0),
+            haze: 0.0,
             rayleigh_550: rayleigh_depth_550(&air, STANDARD_GRAVITY.0),
             column: Some(&column),
         },
@@ -444,7 +485,7 @@ fn paths_do_not_depend_on_the_ground() {
         let column = column(ozone);
         let paths = Paths::through(
             &Air {
-                haze: (0.0, 1.0),
+                haze: 0.0,
                 rayleigh_550,
                 column: Some(&column),
             },
@@ -496,11 +537,13 @@ fn depths_at_k_mu0(tau: f64, target: f64) -> (f64, f64) {
 /// depend on the beam).
 #[test]
 fn the_beam_layer_keeps_the_diffuse_layer() {
-    for (a, s) in [(0.01, 0.1), (1.0, 1.0), (5.0, 0.2)] {
-        let beam = beam_layer(a, s, INSOLATION_WEIGHTED_COS);
-        let (r, t) = layer(a, s);
-        assert!((beam.ref_diff - r).abs() < 1e-12, "{a} {s}: {beam:?}");
-        assert!((beam.trans_diff - t).abs() < 1e-12, "{a} {s}: {beam:?}");
+    for g in ASYMMETRIES {
+        for (a, s) in [(0.01, 0.1), (1.0, 1.0), (5.0, 0.2)] {
+            let beam = beam_layer(a, s, g, INSOLATION_WEIGHTED_COS);
+            let (r, t) = layer(a, s, g);
+            assert!((beam.ref_diff - r).abs() < 1e-12, "{g} {a} {s}: {beam:?}");
+            assert!((beam.trans_diff - t).abs() < 1e-12, "{g} {a} {s}: {beam:?}");
+        }
     }
 }
 
@@ -510,7 +553,7 @@ fn the_beam_layer_keeps_the_diffuse_layer() {
 #[test]
 fn a_pure_absorber_transmits_the_beam_as_beer_says() {
     for (tau, mu0) in [(0.01, 2.0 / 3.0), (0.7, 2.0 / 3.0), (3.0, 0.3), (0.5, 1.0)] {
-        let beam = beam_layer(tau, 0.0, mu0);
+        let beam = beam_layer(tau, 0.0, ASYMMETRIES[1], mu0);
         assert!(
             (beam.trans_dir_dir - (-tau / mu0).exp()).abs() < 1e-12,
             "{tau} {mu0}: {beam:?}"
@@ -520,16 +563,19 @@ fn a_pure_absorber_transmits_the_beam_as_beer_says() {
     }
 }
 
-/// A layer that only scatters (`ω` = 1) loses none of the beam:
+/// A layer that only scatters (`ω` = 1) loses none of the beam, whatever
+/// its asymmetry factor:
 /// `R_dir + T_dir,diff + e^{−τ/μ₀} = 1` (the reference page, "The direct
 /// beam", its limits).
 #[test]
 fn a_conservative_layer_loses_no_beam() {
     for scattering in [0.01, 1.0, 30.0] {
         for mu0 in [INSOLATION_WEIGHTED_COS, 0.2, 1.0] {
-            let beam = beam_layer(0.0, scattering, mu0);
-            let sum = beam.ref_dir + beam.trans_dir_dir + beam.trans_dir_diff;
-            assert!((sum - 1.0).abs() < 1e-9, "{scattering} {mu0}: {beam:?}");
+            for g in ASYMMETRIES {
+                let beam = beam_layer(0.0, scattering, g, mu0);
+                let sum = beam.ref_dir + beam.trans_dir_dir + beam.trans_dir_diff;
+                assert!((sum - 1.0).abs() < 1e-9, "{scattering} {mu0} {g}: {beam:?}");
+            }
         }
     }
 }
@@ -546,12 +592,12 @@ fn the_beam_layer_is_continuous_at_its_singularity() {
         // The depths reach the singularity under the closure the layer takes.
         for (a, s, target) in [(a_lo, s_lo, 1.0 - 1e-6), (a_hi, s_hi, 1.0 + 1e-6)] {
             let omega = s / (a + s);
-            let (g1, g2) = pifm(omega);
+            let (g1, g2) = pifm(omega, 0.0);
             let k = (2.0 * (1.0 - omega) * (g1 + g2)).sqrt();
             assert!((k * mu0 - target).abs() < 1e-9, "{tau}: {k}");
         }
-        let lo = beam_layer(a_lo, s_lo, mu0);
-        let hi = beam_layer(a_hi, s_hi, mu0);
+        let lo = beam_layer(a_lo, s_lo, 0.0, mu0);
+        let hi = beam_layer(a_hi, s_hi, 0.0, mu0);
         for (x, y) in [
             (lo.ref_diff, hi.ref_diff),
             (lo.trans_diff, hi.trans_diff),
@@ -569,8 +615,11 @@ fn the_beam_layer_is_continuous_at_its_singularity() {
 /// fraction, whatever its single scattering albedo.
 #[test]
 fn a_thick_layer_stays_finite() {
-    for omega in [0.0, 0.5, 1.0] {
-        let beam = beam_layer(1e4 * (1.0 - omega), 1e4 * omega, INSOLATION_WEIGHTED_COS);
+    for (omega, g) in [0.0, 0.5, 1.0]
+        .into_iter()
+        .flat_map(|w| ASYMMETRIES.map(|g| (w, g)))
+    {
+        let beam = beam_layer(1e4 * (1.0 - omega), 1e4 * omega, g, INSOLATION_WEIGHTED_COS);
         for x in [
             beam.ref_diff,
             beam.trans_diff,
@@ -593,17 +642,19 @@ fn the_fast_beam_layer_is_the_beam_layer() {
     let mu0 = INSOLATION_WEIGHTED_COS;
     for a in [0.0, 1e-7, 1e-4, 3e-3, 0.02, 0.5, 4.0, 80.0] {
         for sc in [0.0, 1e-6, 1e-3, 0.05, 1.0, 20.0] {
-            let exact = beam_layer(a, sc, mu0);
-            let (a32, sc32) = (a as f32, sc as f32);
-            let fast = beam_layer_fast(a32, sc32, layer_fast(a32, sc32), mu0 as f32);
-            for (x, y) in [
-                (fast.ref_diff, exact.ref_diff),
-                (fast.trans_diff, exact.trans_diff),
-                (fast.ref_dir, exact.ref_dir),
-                (fast.trans_dir_dir, exact.trans_dir_dir),
-                (fast.trans_dir_diff, exact.trans_dir_diff),
-            ] {
-                assert!((x - y).abs() < 1e-5, "{a} {sc}: {fast:?} {exact:?}");
+            for g in ASYMMETRIES {
+                let exact = beam_layer(a, sc, g, mu0);
+                let (a32, sc32, g32) = (a as f32, sc as f32, g as f32);
+                let fast = beam_layer_fast(a32, sc32, g32, layer_fast(a32, sc32, g32), mu0 as f32);
+                for (x, y) in [
+                    (fast.ref_diff, exact.ref_diff),
+                    (fast.trans_diff, exact.trans_diff),
+                    (fast.ref_dir, exact.ref_dir),
+                    (fast.trans_dir_dir, exact.trans_dir_dir),
+                    (fast.trans_dir_diff, exact.trans_dir_diff),
+                ] {
+                    assert!((x - y).abs() < 1e-5, "{a} {sc}: {fast:?} {exact:?}");
+                }
             }
         }
     }
@@ -632,7 +683,7 @@ fn the_fluxes_close_on_the_budget() {
     .expect("Earth's air makes a column");
     let bands = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
     let clouds = cloud_cover(Kelvin(EARTH_SURFACE_K), Bar(gases.h2o)).get() * CLOUD_ALBEDO;
-    for haze in [(0.0, 1.0), (0.05, 0.9)] {
+    for haze in [0.0, TEST_HAZE] {
         let air = Air {
             haze,
             rayleigh_550: rayleigh_depth_550(&gases, STANDARD_GRAVITY.0),
@@ -687,7 +738,7 @@ fn the_hemispheres_fluxes_close_on_the_budget() {
     .expect("Earth's air makes a column");
     let bands = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
     let clouds = cloud_cover(Kelvin(EARTH_SURFACE_K), Bar(gases.h2o)).get() * CLOUD_ALBEDO;
-    for haze in [(0.0, 1.0), (0.05, 0.9)] {
+    for haze in [0.0, TEST_HAZE] {
         let air = Air {
             haze,
             rayleigh_550: rayleigh_depth_550(&gases, STANDARD_GRAVITY.0),
@@ -723,7 +774,7 @@ fn the_hemispheres_fluxes_close_on_the_budget() {
 fn an_airless_body_has_two_interfaces() {
     let bands = star_bands(SOLAR_EFFECTIVE_TEMPERATURE.0, SOLAR_METALLICITY).bands;
     let air = Air {
-        haze: (0.0, 1.0),
+        haze: 0.0,
         rayleigh_550: 0.0,
         column: None,
     };
@@ -921,6 +972,10 @@ fn ckdmip_alone(gas: Alone) -> Levels {
                 temperature_k: t,
                 ozone_bar: 0.0,
                 n2o_bar: 0.0,
+                c2h6_bar: 0.0,
+                c2h2_bar: 0.0,
+                haze_per_ln_p: 0.0,
+                ice_per_ln_p: 0.0,
                 gravity_m_s2: LBLRTM_GRAVITY,
                 gases: PartialPressures {
                     n2,
@@ -967,7 +1022,7 @@ fn ckdmip_heating(column: &Levels, layer: (usize, usize), band: usize) -> f64 {
     for k in 0..MIDPOINTS {
         let mu0 = (k as f64 + 0.5) / MIDPOINTS as f64;
         let air = Air {
-            haze: (0.0, 1.0),
+            haze: 0.0,
             rayleigh_550: NO_RAYLEIGH,
             column: Some(column),
         };
@@ -1059,7 +1114,7 @@ fn the_walks_lanes_are_one_walk() {
     assert!(bands.len() > LANES && !bands.len().is_multiple_of(7));
     for column in [Some(&standard), Some(&real), None] {
         let air = Air {
-            haze: (0.05, 0.9),
+            haze: TEST_HAZE,
             rayleigh_550,
             column,
         };

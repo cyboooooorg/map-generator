@@ -5,7 +5,7 @@
 //!
 //! | Field | Type |
 //! |---|---|
-//! | magic `MGOPACK3` | 8 bytes |
+//! | magic `MGOPACK4` | 8 bytes |
 //! | bins, g-points, pressures, temperatures, sets | 5 × u32 |
 //! | bin width, cm⁻¹ | f64 |
 //! | g-interval edges | (g-points + 1) × f64 |
@@ -36,8 +36,9 @@ use crate::kdist::{BOUNDS, SHORTWAVE_BOUNDS};
 
 /// File signature of the longwave table: `MGOPACK2` held the first four
 /// sets of [`SETS`], `MGOPACK3` adds methane's two, ozone's and N₂O's
-/// (study 36, issues #703 and #737; study 34, issue #704).
-pub const MAGIC: &[u8; 8] = b"MGOPACK3";
+/// (study 36, issues #703 and #737; study 34, issue #704), `MGOPACK4`
+/// ethane's and acetylene's (Wiki study 87, issue #750).
+pub const MAGIC: &[u8; 8] = b"MGOPACK4";
 
 /// File signature of the shortwave table: `MGSWCK01` held CO₂'s and
 /// water's four sets from 0.7 µm, `MGSWCK02` reaches 0.6 µm and adds
@@ -81,6 +82,10 @@ pub enum Set {
     /// O₂'s lines broadened by air (O₂ is air: HITRAN's `γ_air` holds
     /// its self-broadening too).
     O2,
+    /// Ethane's lines broadened by air (a trace: no self set).
+    C2h6,
+    /// Acetylene's lines broadened by air (a trace: no self set).
+    C2h2,
 }
 
 impl Set {
@@ -91,8 +96,8 @@ impl Set {
 }
 
 /// The sets of the longwave table, in file order: CO₂'s and water's four,
-/// then methane's two, ozone's and N₂O's.
-pub const SETS: [Set; 8] = [
+/// then methane's two, ozone's, N₂O's, ethane's and acetylene's.
+pub const SETS: [Set; 10] = [
     Set::Co2,
     Set::WaterForeign,
     Set::WaterSelf,
@@ -101,6 +106,8 @@ pub const SETS: [Set; 8] = [
     Set::Ch4Self,
     Set::O3,
     Set::N2o,
+    Set::C2h6,
+    Set::C2h2,
 ];
 
 /// The sets of the shortwave table, in file order: CO₂'s and water's

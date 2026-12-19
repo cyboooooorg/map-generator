@@ -68,9 +68,9 @@ use crate::units::{Bar, DobsonUnit, Kelvin, MetrePerSecondSquared, WattPerSquare
 use crate::volatiles::{
     CO2_CRITICAL_PRESSURE_PA, CO2_CRITICAL_TEMPERATURE, CO2_TRIPLE_TEMPERATURE,
     NITROGEN_CRITICAL_PRESSURE, NITROGEN_CRITICAL_TEMPERATURE, NITROGEN_TRIPLE_TEMPERATURE,
-    co2_condensate, co2_latent_j_mol_over, co2_saturation_bar, co2_saturation_bar_over,
-    methane_saturation_bar, nitrogen_condensate, nitrogen_latent_j_mol_over,
-    nitrogen_saturation_bar, nitrogen_saturation_bar_over,
+    acetylene_saturation_bar, co2_condensate, co2_latent_j_mol_over, co2_saturation_bar,
+    co2_saturation_bar_over, ethane_saturation_bar, methane_saturation_bar, nitrogen_condensate,
+    nitrogen_latent_j_mol_over, nitrogen_saturation_bar, nitrogen_saturation_bar_over,
 };
 use crate::water::{
     CRITICAL_POINT_TEMPERATURE, Condensate, TRIPLE_POINT_TEMPERATURE, vapour_latent_j_mol_over,
@@ -178,12 +178,14 @@ const MAX_LEVELS: usize = 1280;
 /// the emitting levels of water (near 1e-3 bar) inside a thick column.
 /// Above the top the air is taken uniform at the top's temperature
 /// ([`spectrum::smooth_above`]), exact in a stratosphere at the skin
-/// temperature (`docs/science/radiative-transfer.md`, numerical choices).
+/// temperature (`docs/science/radiative-transfer.md`, numerical choices);
+/// the haze and the nitrile ice above it take their profile's columns
+/// ([`spectrum::haze_above`]).
 const TOP_SHARE: f64 = 1e-3;
 
 /// Calibration: the column's top is never above this pressure, bar, the
 /// companion of [`TOP_SHARE`], a numerical choice with no source.
-const TOP_BAR: f64 = 1e-4;
+pub(super) const TOP_BAR: f64 = 1e-4;
 
 /// Source: pressure of the water clouds' tops, as a share of the surface
 /// pressure: ISCCP's global annual mean cloud-top pressure, 580 mb
@@ -295,6 +297,59 @@ fn radiating_methane_bar(gases: &PartialPressures, pressure_bar: f64, skin_k: f6
     let tropopause = TROPOPAUSE_BAR.min(pressure_bar);
     let share = methane_saturation_bar(skin_k) / tropopause;
     ch4.min(share * pressure_bar)
+}
+
+/// Source: Titan's stratospheric ethane, a mole fraction of 1.0e-5:
+/// 1.01 ± 0.15e-5 at 7°N in the reanalysis of Voyager 1's IRIS spectra
+/// (Coustenis et al. 2013, *ApJ* 779, 177, doi:10.1088/0004-637X/779/2/177,
+/// Table 2), and 1.0 ± 0.4e-5 at 88 km from Cassini CIRS, 2007 to 2017
+/// (Lombardo et al. 2019, *ApJ* 881, L33, doi:10.3847/2041-8213/ab3860,
+/// Table 2).
+const TITAN_ETHANE: f64 = 1.0e-5;
+
+/// Source: Titan's stratospheric acetylene, a mole fraction of 2.6e-6:
+/// 2.62 ± 0.4e-6 at 7°N (Coustenis et al. 2013, Table 2, as
+/// [`TITAN_ETHANE`]).
+const TITAN_ACETYLENE: f64 = 2.6e-6;
+
+/// A hazy air's ethane or acetylene at a level at `p_bar`, bar, in a
+/// column of `surface_bar` under a stratosphere at `skin_k`: Titan's mole
+/// fraction `titan` times the haze's `strength` ([`super::veils`]'s, 1
+/// for Titan's own) above the cold trap, the tropopause
+/// ([`TROPOPAUSE_BAR`]); at and under it, at most the mixing ratio that
+/// the gas's saturation `saturation` at the skin temperature leaves
+/// there. McKay, Pollack & Courtin 1989 (*Icarus* 80, 23,
+/// doi:10.1016/0019-1035(89)90155-3, Appendix, p. 44) lay them out so:
+/// constant mixing ratios in the stratosphere, "near the cold trap the
+/// mixing ratios of these gases are set by saturation and in the
+/// troposphere the minimum value of the mixing ratio is extended to the
+/// ground", a stratospheric source. The trap is at the skin temperature,
+/// as methane's ([`radiating_methane_bar`]), not at the column's own
+/// coldest level: the layout does not move with the temperatures the
+/// equilibrium iterates on, whose first guess holds the whole
+/// stratosphere at the skin. Without a stratosphere (`skin_k` 0) the
+/// whole amount.
+///
+/// Calibration (C8 of Wiki study 87): on another hazy world, Titan's
+/// mole fractions times the haze's strength, the photochemistry that
+/// makes both from methane not being modelled.
+fn hydrocarbon_bar(
+    strength: f64,
+    titan: f64,
+    saturation: fn(f64) -> f64,
+    p_bar: f64,
+    surface_bar: f64,
+    skin_k: f64,
+) -> f64 {
+    if strength <= 0.0 {
+        return 0.0;
+    }
+    let mixed = strength * titan * p_bar;
+    let tropopause = TROPOPAUSE_BAR.min(surface_bar);
+    if skin_k <= 0.0 || p_bar < tropopause {
+        return mixed;
+    }
+    mixed.min(saturation(skin_k) / tropopause * p_bar)
 }
 
 /// The methane, bar, above the tropopause of a uniform air of `gases`
@@ -1674,6 +1729,7 @@ fn built_column<R>(
     } = profile;
     let surface_k = surface_k.max(1.0);
     let air = DryAir::of(gases, skin_k);
+    let haze = super::veils::haze(gases);
     let steam = if gases.h2o > 0.0 {
         gases.h2o.min(STEAM_MAX_BAR)
     } else {
@@ -1930,9 +1986,13 @@ fn built_column<R>(
             air.radiating_ch4 > 0.0,
             false,
             false,
+            haze > 0.0,
+            haze > 0.0,
         ],
         ozone: OzoneProfile::NONE,
         n2o: 0.0,
+        haze,
+        skin_k,
         cloud,
         #[cfg(test)]
         ground: None,
@@ -2009,6 +2069,15 @@ struct Column<'a> {
     /// it ([`Column::with_n2o`]) to compare with line-by-line codes whose
     /// air holds it.
     n2o: f64,
+    /// Its organic haze's strength ([`super::veils`]'s, from its
+    /// surface air's gases): its haze's infrared absorption
+    /// ([`super::haze::infrared_per_ln_p`]) and its ethane and acetylene
+    /// ([`hydrocarbon_bar`]); 0 in a hazeless air, which then has none.
+    haze: f64,
+    /// The skin temperature its stratosphere was laid out under, K (0
+    /// without one): the cold trap of its ethane and acetylene
+    /// ([`hydrocarbon_bar`]).
+    skin_k: f64,
     /// Its water clouds, if any.
     cloud: Option<Cloud>,
     /// A grey ground of its own ([`Ground`]), for tests only; `None`, and
@@ -2030,11 +2099,20 @@ impl Column<'_> {
     }
 
     fn level(&self, i: usize) -> spectrum::Level {
+        let (p, t) = (self.levels[i].total(), self.temperature[i]);
+        let surface = self.levels[0].total();
+        let hydrocarbon = |titan, saturation| {
+            hydrocarbon_bar(self.haze, titan, saturation, p, surface, self.skin_k)
+        };
         spectrum::Level {
-            temperature_k: self.temperature[i],
+            temperature_k: t,
             gases: self.levels[i],
-            ozone_bar: self.ozone.bar_at(self.levels[i].total()),
-            n2o_bar: self.n2o * (self.levels[i].total() - self.levels[i].h2o.max(0.0)),
+            ozone_bar: self.ozone.bar_at(p),
+            n2o_bar: self.n2o * (p - self.levels[i].h2o.max(0.0)),
+            c2h6_bar: hydrocarbon(TITAN_ETHANE, ethane_saturation_bar),
+            c2h2_bar: hydrocarbon(TITAN_ACETYLENE, acetylene_saturation_bar),
+            haze_per_ln_p: super::haze::infrared_per_ln_p(self.haze, p),
+            ice_per_ln_p: super::haze::ice_per_ln_p(self.haze, p),
             gravity_m_s2: self.gravity_m_s2,
         }
     }
@@ -2052,6 +2130,10 @@ impl Column<'_> {
             },
             ozone_bar: 0.0,
             n2o_bar: 0.0,
+            c2h6_bar: 0.0,
+            c2h2_bar: 0.0,
+            haze_per_ln_p: 0.0,
+            ice_per_ln_p: 0.0,
             gravity_m_s2: self.gravity_m_s2,
         };
         let ozone = OzoneProfile::of(
@@ -2259,7 +2341,9 @@ fn summed_bins(temperature: &[f64]) -> usize {
 /// [`super::spectrum`]). The tail band, past the longwave table, is
 /// summed on its own ([`beyond::beyond`]). A layer's depth is the logarithmic
 /// mean of the opacities at its two levels times its span. Above the top
-/// the air is uniform ([`spectrum::smooth_above`]). The sum stops where
+/// the air is uniform ([`spectrum::smooth_above`]), the haze and the
+/// nitrile ice taking their profile's columns ([`spectrum::haze_above`]).
+/// The sum stops where
 /// every bin is opaque ([`OPAQUE`]); the bins a cold column cannot send
 /// out ([`summed_bins`]) are taken as clear, the surface's.
 ///
@@ -2396,8 +2480,10 @@ impl Lane {
                 gas.above(&self.top.lines[k][..len * G]);
             }
         }
-        for (depth, rate) in self.smooth.iter_mut().zip(&self.top.smooth).take(len) {
-            *depth = (DIFFUSIVITY * spectrum::smooth_above(f64::from(*rate))) as f32;
+        let haze = spectrum::haze_above(&level, column.haze);
+        let smooth = self.smooth.iter_mut().zip(&self.top.smooth).take(len);
+        for (bin, (depth, rate)) in self.bins.clone().zip(smooth) {
+            *depth = (DIFFUSIVITY * spectrum::smooth_above_bin(f64::from(*rate), bin, haze)) as f32;
         }
         for b in 0..len {
             self.seen[b] = self.through(column, b);
@@ -2583,7 +2669,7 @@ fn radiate_reference(column: &Column) -> [f64; BANDS] {
     let (mut planck, mut planck_below) = ([0.0; BANDS], [0.0; BANDS]);
     let mut seen = [0.0; BANDS];
     absorption_spectrum(&column.level(n), &mut rate);
-    depth_above(&rate, &mut rate_below);
+    depth_above(&column.level(n), column.haze, &rate, &mut rate_below);
     planck_spectrum(column.temperature[n], &mut planck);
     let mut out = [0.0; BANDS];
     for k in 0..BANDS {
@@ -2717,7 +2803,7 @@ fn ground_downward(column: &Column) -> ([f64; BANDS], [f64; BANDS]) {
         std::mem::swap(&mut planck, &mut planck_above);
     }
     let mut above = Box::<Spectrum>::default();
-    depth_above(&rates[n], &mut above);
+    depth_above(&column.level(n), column.haze, &rates[n], &mut above);
     for k in 0..BANDS {
         depth.smooth[k] += above.smooth[k];
         for g in 0..LINE_GASES {
