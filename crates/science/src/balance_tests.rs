@@ -111,7 +111,7 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 /// settles at 92.259 K, 1.391 K under the measurement (91.901 K before,
 /// on main at 07ed7051): the bound was refitted by its rule, 1.391 K
 /// rounded up to 1.4 K. That small gap rested on errors that
-/// compensated, which issues #744 and #750 (Wiki study 90) removed: each
+/// compensated, which issues #744 and #750 (Wiki study 91) removed: each
 /// level under the column's cold trap now holds its parcel's methane (the
 /// ground's 5.65 % up to its saturation near 1 bar, then what saturation
 /// leaves, where it held the tropopause trap's mixing ratio, about 40 %

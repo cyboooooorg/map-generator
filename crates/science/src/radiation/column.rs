@@ -20,7 +20,7 @@
 //! Titan's does near 0.65 bar), the air follows N₂'s pseudo-adiabat the
 //! same way (issue #741, studies 38 and 39). Methane condenses the same
 //! way where it saturates, Titan's from about 1 bar up (issues #744 and
-//! #750, Wiki study 90): below, each level holds the ground's methane.
+//! #750, Wiki study 91): below, each level holds the ground's methane.
 //! A skin temperature floors the column (a stratosphere, where the vapour,
 //! the CO₂, the N₂ and the methane keep the mixing ratio of their cold
 //! trap).
@@ -696,7 +696,7 @@ fn n2_excess(temperature_k: f64, n2_bar: f64) -> f64 {
 /// dry adiabat's 1.3 K/km (Mitchell et al. 2006, *PNAS* 103, 18421,
 /// Discussion; Charnay et al. 2012, *Nature Geosci.*,
 /// doi:10.1038/NGEO1374), the measured troposphere lying between them
-/// (Wiki study 90). The condensate is pure methane: the nitrogen a real
+/// (Wiki study 91). The condensate is pure methane: the nitrogen a real
 /// Titan's drops dissolve, which lowers their saturation by 8 % at the
 /// ground and 16 to 18 % at 14 to 20 km (Thompson, Calado & Zollweg 1990,
 /// NASA NTRS 19900017458, Table III), is left out (issue #1422).
@@ -1053,7 +1053,7 @@ fn climb(air: &DryAir, parcel: &mut Parcel, level: &PartialPressures, p_here: f6
     // then only follows its saturation, `built_column`), as methane's
     // does over CO₂'s (so cold an air holds little CO₂, whose share also
     // only follows its saturation; both the user's choices of
-    // 2026-12-19, Wiki study 90, and both occur in tier 1). The step in
+    // 2026-12-19, Wiki study 91, and both occur in tier 1). The step in
     // which water, CO₂, methane or N₂ first saturates is split where
     // it does, the rest taken on its
     // pseudo-adiabat, so that the column moves smoothly with the
@@ -2142,7 +2142,7 @@ fn built_column<R>(
         // upper profile's temperatures), the methane takes the mixing
         // ratio of the tropopause's trap ([`radiating_methane_bar`], the
         // one the anti-greenhouse reads), as every level did before #744
-        // (the user's decision of 2026-12-19, Wiki study 90). Where the
+        // (the user's decision of 2026-12-19, Wiki study 91). Where the
         // column's trap sits deeper than 0.1 bar, as Titan's at about
         // 0.23 bar without a radiative upper troposphere (#750), the
         // mixing ratio rises there from the parcel's to the rule's: an

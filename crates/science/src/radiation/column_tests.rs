@@ -2317,7 +2317,7 @@ const METHANE_SMOOTH_RANGE_K: (f64, f64) = (91.0, 94.0);
 /// 1.797 %, a step taken over the phase of each point it reads by 39.5 %,
 /// so 2 % sits a factor 1.1 above the first and 20 under the second
 /// (the user's decision of
-/// 2026-12-19, Wiki study 90). No source gives a number.
+/// 2026-12-19, Wiki study 91). No source gives a number.
 const METHANE_SMOOTH_RISE_CHANGE: f64 = 0.02;
 
 #[test]
@@ -2356,7 +2356,7 @@ const CH4_STEP_SUBSTEPS: usize = 2000;
 /// [`CH4_STEP_SUBSTEPS`], 0.001 K: N₂'s bound ([`N2_STEP_TOLERANCE_K`],
 /// placed between its split and unsplit steps' measured 1.3e-4 K and
 /// 0.013 K) reused for methane, the user's decision of 2026-12-19 (Wiki
-/// study 90). Measured on methane: 4.5e-5 to 2.1e-4 K split, 0.019 K
+/// study 91). Measured on methane: 4.5e-5 to 2.1e-4 K split, 0.019 K
 /// with each point's phase (from 90.9 K), so 0.001 K sits a factor 4.8
 /// above the first and 19 under the second. No published tolerance
 /// found.

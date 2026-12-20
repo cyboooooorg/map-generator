@@ -152,7 +152,7 @@ over its frost or its liquid then cools 4.8 K per e-fold of pressure at
 ([Nitrogen phases](nitrogen-phases.md)).
 
 Methane condenses the same way (issues #744 and #750, Wiki
-[study 90](https://github.com/cyboooooorg/map-generator/wiki/90-methane-moist-adiabat)):
+[study 91](https://github.com/cyboooooorg/map-generator/wiki/91-methane-moist-adiabat)):
 where it reaches its saturation (its frost below its triple point,
 90.6941 K, its liquid above, up to its critical point, 190.564 K;
 Setzmann & Wagner 1991), the air follows methane's pseudo-adiabat
@@ -3332,7 +3332,7 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   and refitted the Titan test's bound to 1.9 K on 2026-11-27, 1.5 K
   since issue #750 (above).
 - **Methane's pseudo-adiabat** (issues #744 and #750, Wiki
-  [study 90](https://github.com/cyboooooorg/map-generator/wiki/90-methane-moist-adiabat)).
+  [study 91](https://github.com/cyboooooorg/map-generator/wiki/91-methane-moist-adiabat)).
   The column counted methane in its dry air's heat capacity and stepped up
   the dry adiabat through Titan's saturated troposphere (study 39's second
   cause of its too-cold column), and it held at every level the mixing
@@ -4594,10 +4594,10 @@ on system engine 65 (#1229) and 68 (#999).
      habitability of hazy Archean Earth", *Astrobiology* 16, 873,
      doi:10.1089/ast.2015.1422 (arXiv:1610.04515, read: § 3, pp. 26-27
      and § 3.1, pp. 27-28 of the preprint).
-178. Wiki study 90, "Methane's moist adiabat" (issues #744 and #750;
+178. Wiki study 91, "Methane's moist adiabat" (issues #744 and #750;
      the literature on Titan's methane lapse rate, humidity and
      condensate, and the user's decisions of 2026-12-19),
-     <https://github.com/cyboooooorg/map-generator/wiki/90-methane-moist-adiabat>.
+     <https://github.com/cyboooooorg/map-generator/wiki/91-methane-moist-adiabat>.
 179. Firanescu, G. et al. 2011, *Icarus* 212, 779 (read: abstract,
      introduction, Tables 4 and 5; Huygens's methane within 100 ± 6 % of
      its saturation over a CH₄–N₂ condensate up to about 20 km).

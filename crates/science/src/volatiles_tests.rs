@@ -265,7 +265,7 @@ const METHANE_FUSION: f64 = 939.2;
 /// 1 bar, `docs/science/nitrogen-phases.md`): measured +4.51 % at 111.7 K
 /// (1.02 bar), against +1.83 % at 99.54 K (0.33 bar), which CO2's
 /// [`LATENT_TOLERANCE`] holds. The departure of the ideal vapour is kept,
-/// the user's decision of 2026-12-19 (Wiki study 90). No published
+/// the user's decision of 2026-12-19 (Wiki study 91). No published
 /// tolerance found.
 const METHANE_BOILING_LATENT_TOLERANCE: f64 = 5e-2;
 /// Definition: the temperatures, K, at which methane's readers over each

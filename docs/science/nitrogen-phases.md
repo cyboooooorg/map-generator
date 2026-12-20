@@ -466,7 +466,7 @@ Item 3 landed with issue #741, in its own pull request:
   6.3 % unsplit) and `N2_STEP_TOLERANCE_K` (0.001 K, between 1.3e-4 K
   and 0.013 K).
 - **Limitations.** Argon does not condense in the column (a trace).
-  Methane does since issues #744 and #750 (Wiki study 90; [Radiative
+  Methane does since issues #744 and #750 (Wiki study 91; [Radiative
   transfer](radiative-transfer.md), "The temperature of the column"):
   where N₂ and methane both saturate, N₂'s pseudo-adiabat sets the
   temperature and methane's share only follows its saturation, a
@@ -617,7 +617,7 @@ their size:
    `pseudo_adiabat`, `methane_saturation_bar` and its Clausius–Clapeyron
    heat, 9.7 kJ/mol over the ice; not a code path). Methane reaches
    saturation at 1.0 bar on HASI's profile (above), so that is where its
-   latent heat can act. *Since issues #744 and #750* (Wiki study 90) it
+   latent heat can act. *Since issues #744 and #750* (Wiki study 91) it
    does: methane is a condensable of the column's parcel, as N₂, and the
    air follows its pseudo-adiabat (`column::ch4_lapse`) from where it
    saturates, the latent heat the slope of the same curve
@@ -873,8 +873,8 @@ fixed, so the bound stays one-sided only for the missing absorbers
 31. Thompson, W. R., Calado, J. C. G., Zollweg, J. A. 1990, a NASA
     conference report, NTRS 19900017458 (read: Table III, the N₂–CH₄
     condensate along a nominal Titan troposphere).
-32. Wiki study 90, "Methane's moist adiabat" (issues #744 and #750),
-    <https://github.com/cyboooooorg/map-generator/wiki/90-methane-moist-adiabat>.
+32. Wiki study 91, "Methane's moist adiabat" (issues #744 and #750),
+    <https://github.com/cyboooooorg/map-generator/wiki/91-methane-moist-adiabat>.
 
 ## See also
 
