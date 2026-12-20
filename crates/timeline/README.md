@@ -107,6 +107,7 @@ the kind of the central object.
   `MatterState`; a star's zone adds its `Transport`, and a layer cut from
   an equation of state its `LayerPhase` (`olivine-pyroxene` and
   `bridgmanite-periclase` for the upper and lower mantle,
+  `hydrated-silicate` for a hydrated core,
   `liquid-iron-alloy` and `solid-iron-alloy` for the core,
   `liquid-water`, `ice-ih`, `ice-iii`, `ice-v`, `ice-vi`, `ice-vii`), so
   that two adjacent layers of one material and state tell apart.

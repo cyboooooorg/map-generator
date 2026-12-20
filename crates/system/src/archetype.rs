@@ -44,10 +44,10 @@
 //! their ice share and Earth's U and Th. Asking one asks its host
 //! ([`with_moon_hosts`]), and [`moons_for`] lists the moons of a copy of
 //! a host. Not ported: `age_gyr` (the host carries the age), Titan's
-//! `ch4` and `n2` factors (the rewrite derives its air, D4) and
-//! the partners of `[moon.resonance]` beyond their mass ratio: the
-//! `laplace` flag and the outer 2:1 partner's mass (#1371) are ported,
-//! the partner itself is not placed (the drawn chain's resonances, D2).
+//! legacy `ch4` and `n2` values (the rewrite pins its factors at the rule
+//! itself, #534) and the partners of `[moon.resonance]` beyond their mass
+//! ratio: the `laplace` flag and the outer 2:1 partner's mass (#1371) are
+//! ported, the partner itself is not placed (the drawn chain's resonances, D2).
 //!
 //! The backward search (`planet::chain`) moves only the planet's own
 //! volatile factors and records each target's outcome, reached or not,
@@ -58,7 +58,8 @@ use std::collections::BTreeMap;
 use science::constants::{
     EARTH_CO2_WEIGHT, EARTH_CORE_MASS_FRACTION, EARTH_N2_WEIGHT, G2V_MASS, K0V_MASS, K2V_MASS,
     MARS_CORE_MASS_FRACTION, MARS_SURFACE_PRESSURE, MERCURY_CORE_MASS_FRACTION, SOLAR_AGE,
-    VENUS_CORE_MASS_FRACTION, VENUS_SURFACE_PRESSURE,
+    TITAN_CORE_DENSITY, TITAN_MASS, TITAN_WATER_FRACTION, VENUS_CORE_MASS_FRACTION,
+    VENUS_SURFACE_PRESSURE,
 };
 use science::habitable::{EARTH_BULK_WATER_FRACTION, MARS_BULK_WATER_FRACTION};
 use science::units::{Bar, Day, Degree, EarthFlux, EarthMass, Gyr, SolarMass};
@@ -130,6 +131,10 @@ pub struct ArchetypeComposition {
     /// value, an input; a wider one is drawn within it from the asked
     /// seed.
     pub water_fraction: Option<(f64, f64)>,
+    /// Density of an iron-free hydrated rock core, kg/m3
+    /// (`science::eos::hydrated_silicate`), in place of the drawn mantle's
+    /// rock; the archetype then sets a zero core mass fraction.
+    pub rock_density: Option<f64>,
     /// Primordial hydrogen-helium envelope mass fraction of the planet.
     pub envelope_fraction: Option<f64>,
     /// Lowest primordial envelope fraction of the draw, when
@@ -156,6 +161,9 @@ pub struct ArchetypeComposition {
     pub n2: Option<f64>,
     /// Factor on the NH3 formation rule, as [`Self::co2`] (legacy `nh3`).
     pub nh3: Option<f64>,
+    /// Factor on the CH4 formation rule, as [`Self::co2`] (legacy `ch4`,
+    /// Titan's).
+    pub ch4: Option<f64>,
     /// Whether a bistable planet takes its frozen state: `Some(false)`
     /// keeps the temperate one wherever its climate also has a frozen
     /// one, `Some(true)` the frozen one wherever it exists. Sets the
@@ -541,8 +549,7 @@ static MOONS: [(&str, MoonPlacement); 7] = [
     ),
     (
         // Source: legacy-final archetypes/titan-like.toml. Mass:
-        // 1.3452e23 kg = 0.0225 Earth masses (NASA Saturnian satellite
-        // fact sheet; JPL Solar System Dynamics), fixed: the weight of
+        // `TITAN_MASS`, fixed: the weight of
         // its air hangs on it, and a +-10 % drawn mass spread its air
         // over a factor of 1.5. Axis: 1 221 870 km over Saturn's
         // equatorial radius 60 268 km, 20.3 radii (JPL mean orbital
@@ -552,7 +559,7 @@ static MOONS: [(&str, MoonPlacement); 7] = [
         moon_at(
             "saturn-like",
             MoonOrigin::Disc,
-            (0.0225, 0.0225),
+            (TITAN_MASS.0, TITAN_MASS.0),
             (18.0, 22.0),
             (0.02, 0.03),
             (false, None),
@@ -664,6 +671,7 @@ pub struct AirTarget {
 const FREE: ArchetypeComposition = ArchetypeComposition {
     core_mass_fraction: None,
     water_fraction: None,
+    rock_density: None,
     envelope_fraction: None,
     envelope_floor: None,
     radiogenic_abundance: None,
@@ -671,6 +679,7 @@ const FREE: ArchetypeComposition = ArchetypeComposition {
     co2: None,
     n2: None,
     nh3: None,
+    ch4: None,
     snowball: None,
     targets: &[],
 };
@@ -706,6 +715,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
         ArchetypeComposition {
             core_mass_fraction: Some(EARTH_CORE_MASS_FRACTION),
             water_fraction: Some((EARTH_BULK_WATER_FRACTION, EARTH_BULK_WATER_FRACTION)),
+            rock_density: None,
             envelope_fraction: Some(EARTH_ENVELOPE_FRACTION),
             envelope_floor: None,
             radiogenic_abundance: Some(0.0),
@@ -713,6 +723,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
             co2: None,
             n2: Some(1.0),
             nh3: Some(1.0),
+            ch4: None,
             snowball: Some(false),
             targets: &[
                 AirTarget {
@@ -932,20 +943,34 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
         },
     ),
     (
-        // Ice: water and ices about half its mass, from its 1.88 g/cm3 with
-        // its moment of inertia 0.34 (Iess et al. 2010,
-        // doi:10.1126/science.1182583). Legacy-final archetypes/titan-
-        // like.toml.
+        // Ice: an iron-free hydrated core of `TITAN_CORE_DENSITY` and
+        // `TITAN_CORE_RADIUS` (Petricca et al. 2025) under water and ice,
+        // its share `TITAN_WATER_FRACTION`, about 0.328 (study 89, #534):
+        // the core lands on the moment of inertia 0.3414 (Iess et al.
+        // 2010, doi:10.1126/science.1182583), which legacy-final
+        // archetypes/titan-like.toml's iron core and 0.40 to 0.50 of ice
+        // missed.
         // Its radiogenic abundance is Earth's, 0 dex (D3, #1095): U and Th
         // pinned at Earth's as `earth-like` does; K stays at Earth's (Wiki
         // study 76). Legacy drew [0.9, 1.1], a calibration without a
         // source for its 10 %. Chondritic rock holds less U and Th than the
         // bulk silicate Earth (its refractory lithophiles are 2.5 to 2.7
         // times CI, McDonough 2025, arXiv:2505.02641): left to #1354.
+        // Its N2, NH3 and CH4 factors are pinned at the rule itself, as
+        // the reference Titan of `science` is fitted (ammonia share and
+        // methane pulse, study 89 sections 8 to 10): with a drawn 0.3 dex
+        // scatter the methane stock (supply less destruction over the
+        // 470 Myr pulse window) is zero on about half the seeds (#534
+        // review). Its CO2 stays drawn.
         "titan-like",
         ArchetypeComposition {
             radiogenic_abundance: Some(0.0),
-            water_fraction: Some((0.40, 0.50)),
+            core_mass_fraction: Some(0.0),
+            water_fraction: Some((TITAN_WATER_FRACTION, TITAN_WATER_FRACTION)),
+            rock_density: Some(TITAN_CORE_DENSITY.0),
+            n2: Some(1.0),
+            nh3: Some(1.0),
+            ch4: Some(1.0),
             ..FREE
         },
     ),
@@ -1215,6 +1240,12 @@ mod tests {
         assert_eq!(pins(ocean), (None, None, None, Some(false)));
         let venus = composition(&id("venus-like")).unwrap();
         assert_eq!(pins(venus), (Some(1.0), Some(1.0), None, None));
+        // #534: the asked Titan pins its N2, NH3 and CH4 at the rule.
+        let titan = composition(&id("titan-like")).unwrap();
+        assert_eq!(
+            (titan.n2, titan.nh3, titan.ch4),
+            (Some(1.0), Some(1.0), Some(1.0))
+        );
         // Study 74: each target's factors are ones the archetype sets.
         for (name, c) in &COMPOSITIONS {
             for target in c.targets {
@@ -1357,7 +1388,11 @@ mod tests {
         ("europa-like", "jupiter-like", (0.06, 0.10)),
         ("ganymede-like", "jupiter-like", (0.40, 0.50)),
         ("callisto-like", "jupiter-like", (0.45, 0.55)),
-        ("titan-like", "saturn-like", (0.40, 0.50)),
+        (
+            "titan-like",
+            "saturn-like",
+            (TITAN_WATER_FRACTION, TITAN_WATER_FRACTION),
+        ),
         ("triton-like", "neptune-like", (0.25, 0.35)),
         ("enceladus-like", "saturn-like", (0.32, 0.37)),
     ];
@@ -1390,6 +1425,12 @@ mod tests {
             let c = composition(&id(name)).expect(name);
             assert_eq!(c.radiogenic_abundance, Some(0.0), "{name}");
             assert_eq!(c.water_fraction, Some(water), "{name}");
+            let hydrated = (name == "titan-like").then_some(TITAN_CORE_DENSITY.0);
+            assert_eq!(c.rock_density, hydrated, "{name}");
+            // The `rock_density` doc: a hydrated core holds no iron.
+            if c.rock_density.is_some() {
+                assert_eq!(c.core_mass_fraction, Some(0.0), "{name}");
+            }
         }
     }
 

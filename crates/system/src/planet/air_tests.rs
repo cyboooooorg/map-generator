@@ -124,15 +124,20 @@ const TITAN_SEAS_PER_AIR: f64 = 1.0 / 6.0;
 
 /// Definition: the methane seen on Titan, its air's by weight
 /// ([`TITAN_SURFACE_PRESSURE`] less [`TITAN_N2`], 0.049 bar) and its
-/// seas' ([`TITAN_SEAS_PER_AIR`] of it), about 0.057 bar: the least the
-/// photolysis may leave. The rest of the chain's stock stands for the
-/// unseen surface and subsurface reservoirs, which no measurement bounds
-/// (#692; see *Methane photolysis* in `docs/science/planet-atmospheres.md`).
+/// seas' ([`TITAN_SEAS_PER_AIR`] of it), about 0.057 bar: the stock the
+/// young methane pulse is fitted on
+/// (`science::photochemistry::METHANE_PULSE_SHARE`, study 89 § 10; see
+/// *Titan's methane stock* in `docs/science/planet-atmospheres.md`).
 const TITAN_METHANE_SEEN: f64 = (TITAN_SURFACE_PRESSURE - TITAN_N2) * (1.0 + TITAN_SEAS_PER_AIR);
 
 /// Source: Earth's SO2 is a trace, well below a ppm of its bar (NASA
 /// Earth fact sheet lists none): legacy's test bound, 1e-6 bar.
 const EARTH_SO2_MAX: f64 = 1e-6;
+
+/// Definition: a tolerance round [`TITAN_METHANE_SEEN`], 10 %, as
+/// [`TITAN_N2_TOLERANCE`]: a test choice round a value the chain is
+/// fitted on (`science::photochemistry::METHANE_PULSE_SHARE`).
+const TITAN_METHANE_TOLERANCE: f64 = 0.1;
 
 /// Source: Venus's SO2, about 150 ppm of 92 bar (Bertaux et al. 2007,
 /// Marcq et al. 2018): legacy's test band, 0.008 to 0.02 bar.
@@ -679,20 +684,19 @@ fn earth_has_no_abiotic_methane_or_ammonia() {
 
 #[test]
 fn titan_keeps_its_methane() {
-    // Ported from legacy's `titans_outgassing_outruns_its_photolysis`:
-    // the supply overtakes the destruction, so the photolysis leaves a
-    // stock over the methane seen in Titan's air and seas, yet less than
-    // it was given (legacy's "outgassed" is the air past the shoreline,
-    // the photolysis's input). Nothing measured bounds it from above
-    // (#692).
+    // The young pulse outruns the photolysis of its window (study 89
+    // § 10): the stock the photolysis leaves is the methane seen in
+    // Titan's air and seas, which the pulse is fitted on.
     let mut titan = planet(&TITAN);
     let a = titan.air().0;
     let ch4 = &a.partial[&Gas::Ch4];
     assert!(ch4.value().0 > TITAN_METHANE_MIN, "{a:?}");
     let photolysed = ancestor(&titan.trace, ch4.node(), codes::AIR_PHOTOLYSED_CH4);
     let left = number(&titan.trace, photolysed);
-    let given = number(&titan.trace, kept(&titan, Gas::Ch4, ch4));
-    assert!(left > TITAN_METHANE_SEEN && left < given, "{given} {left}");
+    assert!(
+        (left / TITAN_METHANE_SEEN - 1.0).abs() < TITAN_METHANE_TOLERANCE,
+        "{left} against {TITAN_METHANE_SEEN}"
+    );
 }
 
 #[test]

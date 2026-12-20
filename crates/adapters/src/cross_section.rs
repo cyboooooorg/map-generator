@@ -332,7 +332,7 @@ fn colour(layer: &Layer) -> &'static str {
         && let Some(phase) = &layer.phase
     {
         let fill = match phase.value() {
-            LayerPhase::OlivinePyroxene => Some("#8b5a2b"),
+            LayerPhase::OlivinePyroxene | LayerPhase::HydratedSilicate => Some("#8b5a2b"),
             LayerPhase::BridgmanitePericlase => Some("#6b4423"),
             LayerPhase::IceIh => Some("#cfe8f5"),
             LayerPhase::IceIii => Some("#b9d9ec"),
@@ -428,6 +428,21 @@ mod tests {
         assert_ne!(
             rock(LayerPhase::OlivinePyroxene),
             rock(LayerPhase::BridgmanitePericlase)
+        );
+    }
+
+    #[test]
+    fn a_hydrated_silicate_core_takes_the_upper_mantle_fill() {
+        let rock = |phase| colour(&layer(Material::Rock, MatterState::Solid, Some(phase)));
+        assert_eq!(rock(LayerPhase::HydratedSilicate), "#8b5a2b");
+        let hydrated = layer(
+            Material::Rock,
+            MatterState::Solid,
+            Some(LayerPhase::HydratedSilicate),
+        );
+        assert_eq!(
+            super::texture::kind(&hydrated),
+            super::texture::Kind::UpperMantle
         );
     }
 

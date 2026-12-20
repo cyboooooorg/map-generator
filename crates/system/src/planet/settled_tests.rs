@@ -95,14 +95,13 @@ const CAP_SLACK: f64 = 1e-6;
 
 /// Definition: an icy body of 0.0036 Earth masses at 30 au, a Triton-like
 /// test input (its methane survives, its air is thin): the body the
-/// reducing-air fallback is tested on. Its water share and core share are
-/// [`TITAN`]'s, test choices.
+/// reducing-air fallback is tested on. Its composition is [`TITAN`]'s,
+/// a test choice.
 const TRITON_LIKE: ReferenceBody = ReferenceBody {
     mass: 0.0036,
-    core_mass_fraction: TITAN.core_mass_fraction,
-    water_fraction: TITAN.water_fraction,
     orbit: 30.0,
     eccentricity: 0.0,
+    ..TITAN
 };
 
 /// Definition: the CO₂ a hand-built frozen branch froze with, 0.01 bar

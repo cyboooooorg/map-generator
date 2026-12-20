@@ -28,7 +28,8 @@ use crate::Trial;
 use science::constants::GRAVITATIONAL_CONSTANT;
 use science::envelope::EnvelopeError;
 use science::eos::{
-    EosError, MaterialEos, PhaseName, core_alloy, mantle, water, water_on_melting_curve,
+    EosError, MaterialEos, PhaseName, core_alloy, hydrated_silicate, mantle, water,
+    water_on_melting_curve,
 };
 use science::giants::GiantError;
 use science::radiation::gases::UnknownGas;
@@ -90,6 +91,7 @@ pub(super) fn layer_phase(name: PhaseName) -> LayerPhase {
         PhaseName::IceV => LayerPhase::IceV,
         PhaseName::IceVi => LayerPhase::IceVi,
         PhaseName::IceVii => LayerPhase::IceVii,
+        PhaseName::HydratedSilicate => LayerPhase::HydratedSilicate,
     }
 }
 
@@ -365,9 +367,14 @@ fn condensed(
         &fractions,
     )?;
 
+    // An asked iron-free hydrated core takes the mantle's place; the
+    // zero-mass iron core stays a layer, which `integrate` skips.
+    let rock = drawn
+        .rock_density
+        .map_or_else(mantle, |d| hydrated_silicate(*d.value()));
     let mut layers: Vec<(Kind, MaterialEos, Traced<Kilogram>)> = vec![
         (Kind::Core, core_alloy(), core_mass),
-        (Kind::Mantle, mantle(), mantle_mass),
+        (Kind::Mantle, rock, mantle_mass),
     ];
     let mut water_state = Water::InMantle;
     if drawn.is_water_world() {
@@ -413,6 +420,7 @@ fn condensed(
     let layer_nodes: Vec<NodeId> = layers.iter().map(|(_, _, mass)| mass.node()).collect();
     let mut inputs: Vec<NodeId> = fractions.to_vec();
     inputs.extend(&layer_nodes);
+    inputs.extend(drawn.rock_density.map(|d| d.node()));
     inputs.extend(temperature_node);
 
     let central_pressure = trace.record(

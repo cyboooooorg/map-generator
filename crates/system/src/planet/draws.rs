@@ -34,7 +34,7 @@ use crate::archetype::{self, ArchetypeComposition};
 use crate::random::{normal, uniform};
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
-use science::units::{Dex, EarthMass, Fraction};
+use science::units::{Dex, EarthMass, Fraction, KilogramPerCubicMetre};
 use science::volatiles::VOLATILE_SPREAD;
 use timeline::{Code, NodeId, Provenance, Seed, Trace, Traced};
 
@@ -114,6 +114,10 @@ pub(crate) struct Drawn {
     /// envelope fraction `f` holds `w (1 - f) M` of water; without an
     /// envelope, `w M`.
     pub water_fraction: Traced<Fraction>,
+    /// Density of the iron-free hydrated rock that takes the mantle's
+    /// place, an input leaf when the asked archetype sets it; `None`
+    /// keeps the drawn mantle.
+    pub rock_density: Option<Traced<KilogramPerCubicMetre>>,
     /// Radiogenic abundance, dex of Earth's.
     pub radiogenic_abundance: Traced<Dex>,
     /// Primordial hydrogen-helium envelope mass fraction of the whole
@@ -293,6 +297,7 @@ pub(crate) fn draw_labelled(
         beyond,
         cmf,
         fraction,
+        asked.and_then(|a| a.rock_density),
         migrated,
         radiogenic,
         envelope,
@@ -310,7 +315,7 @@ fn asked_scatter(
     scatter: [f64; 5],
     shift: &[f64; 5],
 ) -> [Leaf<f64>; 5] {
-    let factors = asked.map_or([None; 5], |a| [a.co2, a.n2, None, None, a.nh3]);
+    let factors = asked.map_or([None; 5], |a| [a.co2, a.n2, None, a.ch4, a.nh3]);
     std::array::from_fn(|i| {
         factors[i].map_or((scatter[i], Provenance::Drawn), |f| {
             (f.log10() + shift[i], Provenance::Input)
@@ -334,6 +339,7 @@ fn record(
     beyond: bool,
     (cmf, cmf_provenance): Leaf<f64>,
     (water_fraction, water_provenance): Leaf<f64>,
+    rock_density: Option<f64>,
     migrated: Option<Leaf<bool>>,
     (radiogenic, radiogenic_provenance): Leaf<f64>,
     ((envelope, envelope_provenance), heavy_mass): (Leaf<f64>, Option<EarthMass>),
@@ -353,6 +359,15 @@ fn record(
         .map(|(m, provenance)| trace.leaf(Code::of(codes::MIGRATED), m, provenance))
         .transpose()?;
     let water_fraction = trace.leaf(Code::of(codes::WATER_FRACTION), fraction, water_provenance)?;
+    let rock_density = rock_density
+        .map(|d| {
+            trace.leaf(
+                Code::of(codes::ROCK_DENSITY),
+                KilogramPerCubicMetre(d),
+                Provenance::Input,
+            )
+        })
+        .transpose()?;
     let heavy_mass = heavy_mass
         .map(|m| trace.leaf(Code::of(codes::HEAVY_MASS), m, Provenance::Drawn))
         .transpose()?;
@@ -391,6 +406,7 @@ fn record(
         formed_beyond_ice_line,
         migrated,
         water_fraction,
+        rock_density,
         radiogenic_abundance: trace.leaf(
             Code::of(codes::RADIOGENIC_ABUNDANCE),
             Dex(radiogenic),
@@ -499,6 +515,7 @@ impl Drawn {
             formed_beyond_ice_line(trial),
             (core_mass_fraction, Provenance::Drawn),
             (water_fraction, Provenance::Drawn),
+            None,
             migrated.map(|m| (m, Provenance::Drawn)),
             (radiogenic_abundance, Provenance::Drawn),
             ((envelope_fraction, Provenance::Drawn), heavy_mass),

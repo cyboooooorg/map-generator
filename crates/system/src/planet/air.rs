@@ -35,7 +35,8 @@ use science::outgassing::{
     radiogenic_argon, released_under_ocean, so2_kept,
 };
 use science::photochemistry::{
-    LymanSource, methane_left, methane_survives, nitrogen_from_ammonia, reducing,
+    LymanSource, METHANE_PULSE_SHARE, methane_left, methane_survives, nitrogen_from_ammonia,
+    reducing,
 };
 use science::radiation::gases::Weights;
 use science::surface::cold_trapped;
@@ -119,7 +120,8 @@ pub(crate) struct Air {
 /// 3. **Photolysis** (`planet.air.photolysed.ch4`): [`methane_left`] of
 ///    the kept CH4 on the bulk surface gravity under every star's present
 ///    flux and Lyman α history ([`history`] at the star's mass and the
-///    trial's metallicity and age), over the trial's age.
+///    trial's metallicity and age), over the trial's age, a share
+///    [`METHANE_PULSE_SHARE`] of it released as a young pulse.
 /// 4. **Reducing air** (`planet.air.reducing`): [`reducing`] of the
 ///    photolysed CH4 at the stars' equilibrium temperature
 ///    (`planet.equilibrium-temperature`, which cites each star's
@@ -619,6 +621,7 @@ fn photolysed(
         Code::of(codes::AIR_PHOTOLYSED_CH4),
         methane_left(
             *kept.value(),
+            METHANE_PULSE_SHARE,
             *gravity.value(),
             &sources,
             *trial.age.value(),

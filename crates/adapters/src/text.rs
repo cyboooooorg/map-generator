@@ -89,6 +89,7 @@ pub fn phase(phase: LayerPhase) -> Option<&'static str> {
     match phase {
         LayerPhase::OlivinePyroxene => Some("olivine, pyroxene"),
         LayerPhase::BridgmanitePericlase => Some("bridgmanite, periclase"),
+        LayerPhase::HydratedSilicate => Some("hydrated silicate"),
         LayerPhase::IceIh => Some("Ih"),
         LayerPhase::IceIii => Some("III"),
         LayerPhase::IceV => Some("V"),
@@ -220,6 +221,10 @@ mod tests {
         assert_eq!(
             rock(LayerPhase::BridgmanitePericlase),
             "Rock (bridgmanite, periclase), solid"
+        );
+        assert_eq!(
+            rock(LayerPhase::HydratedSilicate),
+            "Rock (hydrated silicate), solid"
         );
     }
 

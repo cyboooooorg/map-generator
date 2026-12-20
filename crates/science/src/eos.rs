@@ -304,6 +304,9 @@ pub enum DensityLaw {
     /// [`water::ice_ih_density`] at [`water::ice_ih_melting_temperature`]),
     /// from zero to the ice Ih - ice III - liquid triple point.
     IceIhOnMeltingCurve,
+    /// One density at every pressure: a layer described by its average
+    /// density, as the hydrated silicate core of Titan.
+    Constant(KilogramPerCubicMetre),
 }
 
 impl DensityLaw {
@@ -322,6 +325,12 @@ impl DensityLaw {
                 LIQUID_HIGH,
                 p,
             ),
+            Self::Constant(rho) => {
+                if !p.0.is_finite() || p.0 < 0.0 {
+                    return Err(EosError::OutOfRange { pressure: p });
+                }
+                Ok(*rho)
+            }
             Self::IceIhOnMeltingCurve => {
                 if !p.0.is_finite() || p.0 < 0.0 || p.0 > water::IH_III_LIQUID_PRESSURE.0 {
                     return Err(EosError::OutOfRange { pressure: p });
@@ -347,6 +356,10 @@ impl DensityLaw {
             Self::Single(eos) => Ok(eos.pressure(rho)),
             Self::Mix(mix) => mix.pressure(rho),
             Self::LiquidWater(t) => Ok(water::liquid_pressure(*t, rho)),
+            // A constant law has no inverse.
+            Self::Constant(_) => Err(EosError::OutOfRange {
+                pressure: Pascal(f64::NAN),
+            }),
             Self::IceIhOnMeltingCurve => {
                 let (low, high) = (0.0, water::IH_III_LIQUID_PRESSURE.0);
                 if self.density(Pascal(low))?.0 > rho.0 || self.density(Pascal(high))?.0 < rho.0 {
@@ -389,6 +402,8 @@ pub enum PhaseName {
     IceVi,
     /// Ice VII (and its VIII/X extension).
     IceVii,
+    /// Iron-free hydrated silicate (Titan's core).
+    HydratedSilicate,
 }
 
 /// A pressure range of a material with its density law.
@@ -633,6 +648,20 @@ pub fn water(t: Kelvin) -> Result<MaterialEos, EosError> {
     ]))
 }
 
+/// Iron-free hydrated silicate of constant `density`, one unbounded phase.
+///
+/// Source: Petricca et al. 2025, Nature 648, 556,
+/// doi:10.1038/s41586-025-09818-x (Methods, "Modelling Titan's interior":
+/// "The radial layers are assumed to be uniform, that is, described by
+/// average physical properties"); their Titan core is 2591 kg/m3.
+pub fn hydrated_silicate(density: KilogramPerCubicMetre) -> MaterialEos {
+    MaterialEos::new(vec![Phase {
+        up_to: Pascal(f64::INFINITY),
+        density_law: DensityLaw::Constant(density),
+        name: PhaseName::HydratedSilicate,
+    }])
+}
+
 /// Water along its melting curve (Zeng and Sasselov 2013, PASP 125, 227,
 /// section 3.3): ice Ih at its melting temperature, then ices III, V and VI
 /// (Journaux et al. 2020 cold curves) and ice VII, switching at the triple
@@ -675,6 +704,18 @@ mod tests {
 
     fn names(eos: &MaterialEos) -> Vec<PhaseName> {
         eos.phases().iter().map(|phase| phase.name).collect()
+    }
+
+    #[test]
+    fn hydrated_silicate_is_constant() {
+        /// Source: Titan's core density, 2591 kg/m3 (Petricca et al. 2025,
+        /// Nature 648, 556, doi:10.1038/s41586-025-09818-x).
+        const DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(2591.0);
+        let core = hydrated_silicate(DENSITY);
+        assert_eq!(names(&core), [PhaseName::HydratedSilicate]);
+        for p in [0.0, GIGAPASCAL, 10.0 * GIGAPASCAL] {
+            assert_eq!(core.density(Pascal(p)).unwrap(), DENSITY);
+        }
     }
 
     #[test]
