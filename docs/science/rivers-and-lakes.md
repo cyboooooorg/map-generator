@@ -397,7 +397,8 @@ cell to the sea, each through at least two neighbours.
   them by hand (Lehner 2022, § 3.3), MERIT Hydro kept those above
   2.5 × 10⁶ m³ (Yamazaki et al. 2019). Such a threshold
   would remove a tenth of a point of the map's open lakes, so the map
-  keeps none. The relief's depressions are #1420.
+  keeps none. The relief's open depressions are breached since #1420;
+  the depth of its closed ones is #1433.
 
 ## Sources
 

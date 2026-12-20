@@ -21,7 +21,7 @@ carries (Davy & Lague 2009; Hergarten 2020b).
 The map runs that law on its own rivers (#635), for 2.5 million
 years: the time real rivers take to readjust to a change of their
 relief (Whipple 2001), not the much longer time they take to wear a
-range flat. Over that time an Earth-like world loses some 40 m of its
+range flat. Over that time an Earth-like world loses some 30 m of its
 land on average.
 Pits are cut open or filled, so the map holds fewer lakes, but its land
 stays much higher than Earth's: rivers alone, over a sourced time, do
@@ -148,7 +148,7 @@ between filling and cutting.
 land lies 12.1 % inside the filled depressions at 15 km, 46 m deep on
 average, and 9.6 % at 41 m at 60 km (study 92, § 2). The largest are
 endorheic basins (the Caspian, the Tarim, Lake Chad, Lake Eyre), and
-some are gorges narrower than a cell.
+some are basins whose outlet gorge is narrower than a cell.
 
 ### Hillslopes
 
@@ -282,6 +282,13 @@ undamped (#1351). Damped, the change between two passes is about half
 the distance to the fixed point, so the rule stops a little earlier
 than its tolerance says; the errors above include it.
 
+**Breach passes.** The breach of the open depressions (In the app)
+repeats until no height changes, at most 8 times. On the erosion census
+(oracle seeds 1 to 16, `earth-like` and `super-earth` at 15 km, the 26
+worlds that erode) the last pass that changed a height was the 3rd to
+the 6th; 8 leaves a margin. It is a numerical budget: no source gives
+one, and the passes end on their own.
+
 The duration, $G$ and the exponents are not calibrated: they come from
 their sources (above).
 
@@ -345,13 +352,16 @@ relief and the surface (drainage, lakes, layers) on it
   #1420): along the path a priority-flood from the sea reached its pit
   by (Soille, Vogt & Colombo 2003, via Lindsay 2016), the map picks the
   level, between the pit and the spill, that fills and cuts the least
-  volume (Soille 2004a), raises the floor under it and cuts the path
-  above it. A path that reaches the sea never goes under the sea floor
-  it ends on. The water that floor then passes on may make another
-  depression overflow, so the breach repeats, at most 8 times (all
-  were gone within 5 on the oracle's seeds); a closed depression keeps
-  its floor (García-Castellanos 2006). Without erodibility nothing is
-  breached.
+  volume (Soille 2004a's sum of height changes, each weighted by its
+  cell's area, the cells differing in area), raises the floor under it
+  and cuts the path above it. The path ends at the sea or on another
+  depression's floor, and no level goes under the cell it ends on: a
+  closed depression downstream keeps its floor and its rim, and an open
+  one ends by its own breach. The water a breached floor passes on may
+  make another depression overflow, so the breach repeats, at most
+  8 times (3 to 6 were enough on the
+  oracle's seeds at 15 km); a closed depression keeps its floor
+  (García-Castellanos 2006). Without erodibility nothing is breached.
 
 What it does, on the oracle's seeds 1 to 16 at 15 km
 (`the_erosion_census`, tier 3), medians, shares of the land:
@@ -392,13 +402,17 @@ on them.
 - **Lakes and closed basins.** Fewer than before, still more than on
   Earth; their water balance, not the erosion, decides the rest
   ([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)).
-  The closed basins cover about ETOPO's share of the land but are about
-  6 times deeper: the continents' relief makes them (study 92, § 3),
+  The closed depressions' floors cover about ETOPO's share of the land
+  but are about 6 times deeper: the continents' relief makes them (study 92, § 3),
   #1433.
 - **The breach.** The open depressions end at once, before the steps,
-  at Soille's least total change: a rule of DEM processing, standing
-  for the sediment fill and outlet erosion of a basin's history, not a
-  process the steps model. No source gives the split between the two.
+  at the least total change (Soille 2004a): a rule of DEM processing,
+  standing for the sediment fill and outlet erosion of a basin's history,
+  not a process the steps model. No source gives the split between the
+  two. The change is counted over the whole floor under the level, where
+  Soille floods from the pit: a nested pit that a rim above the level
+  cuts off from the path is raised with the rest, still a pit, and a
+  later pass ends it.
 - **The deposition's cap.** A cell keeps at most the sediment that
   reaches it. FastScape has no such cap; without it the deposition
   $G\,Q_s\,\bar p/Q$ grows without bound where the runoff, so $Q$,

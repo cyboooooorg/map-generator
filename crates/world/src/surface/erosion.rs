@@ -24,9 +24,12 @@ use crate::grid::Grid;
 /// `docs/science/erosion.md#calibrations`.
 pub(crate) const STEPS: usize = 10;
 
-/// Definition: the most passes that end the relief's overflowing
+/// Calibration: the most passes that end the relief's overflowing
 /// depressions before the erosion (a numerical budget, not a physical
-/// value): each pass ends those the water balance finds open.
+/// value): each pass ends those the water balance finds open. On the
+/// erosion census (oracle seeds 1 to 16, `earth-like` and `super-earth`
+/// at 15 km, 26 eroded worlds) the breach changed nothing after 3 to 6
+/// passes; 8 leaves a margin. See `docs/science/erosion.md#calibrations`.
 const BREACH_PASSES: usize = 8;
 
 // The implicit step below is FastScape's linear form, exact for `n = 1`.

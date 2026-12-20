@@ -1,6 +1,6 @@
 //! The end of an overflowing lake: its basin fills with sediment and its
 //! outlet wears down until no depression is left (García-Castellanos
-//! 2006), at the least total change of height (Soille 2004).
+//! 2006), at the least total change of height (Soille 2004a).
 //!
 //! Reference: `docs/science/erosion.md`, "In the app"; Wiki study 92.
 
@@ -93,7 +93,7 @@ fn cut(path: &[(usize, bool)], level: f64, height: &[f64], area: &[f64]) -> (f64
 /// The level, between the pit's height `low` and the spill level `spill`,
 /// that ends the depression at the least total change of height: the
 /// volume filled under it plus the volume cut above it along the outlet
-/// path (Soille 2004: "the cost ... is the sum of the absolute values of
+/// path (Soille 2004a: "the cost ... is the sum of the absolute values of
 /// the elevation differences"). Filling to the spill (no cut) and
 /// cutting to the pit (no fill) are the two ends.
 fn best_level(
@@ -171,13 +171,14 @@ pub(super) fn breach(
         let (low, spill) = (height[pit], f64::from(level[pit]));
         let mut path = Vec::new();
         let mut k = pit;
-        // The sea floor the path ends on, which the breach never lowers:
-        // no level goes under it.
-        let mut floor_of_sea = f64::NEG_INFINITY;
+        // The cell the path ends on, which the breach never lowers: the
+        // sea floor, or another depression's floor, whose water balance
+        // decides it (a closed one keeps its floor). No level goes under it.
+        let mut end = f64::NEG_INFINITY;
         while from[k] != u32::MAX {
             let j = from[k] as usize;
-            if sea[j] != 0 {
-                floor_of_sea = height[j];
+            if sea[j] != 0 || drainage.depression(j).is_some_and(|e| e != d) {
+                end = height[j];
                 break;
             }
             k = j;
@@ -187,7 +188,7 @@ pub(super) fn breach(
                 break;
             }
         }
-        let low = low.max(floor_of_sea);
+        let low = low.max(end).min(spill);
         let shape = Floor::new(floor, height, area);
         let to = best_level(&shape, &path, low, spill, height, area);
         for &k in floor {

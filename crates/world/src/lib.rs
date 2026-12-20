@@ -82,7 +82,7 @@ use timeline::WorldEngine;
 /// depression's floor with the sediment reaching it, up to its spill
 /// level, and passes the rest on, as FastScape's lakes do (#1415); 29
 /// breaches the overflowing depressions before the erosion's steps, at
-/// the least total change of height (Soille 2004), and keeps the closed
+/// the least total change of height (Soille 2004a), and keeps the closed
 /// ones (#1420).
 pub const ENGINE_VERSION: WorldEngine = WorldEngine(29);
 
