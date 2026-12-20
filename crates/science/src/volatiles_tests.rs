@@ -241,6 +241,117 @@ fn methane_caps_and_freezes() {
     }
 }
 
+/// Source: methane's enthalpy of vaporisation, J/mol, at 99.54 K, 8.519
+/// kJ/mol (Vogt & Pitzer 1976), as the NIST Chemistry WebBook lists it
+/// (SRD 69, methane, phase change data, read 2026-12-19).
+const METHANE_VAPORISATION_99_K: (f64, f64) = (99.54, 8_519.0);
+/// Source: methane's enthalpy of vaporisation, J/mol, at 111.7 K, near its
+/// normal boiling point, 8.17 kJ/mol (Majer & Svoboda 1985), as the NIST
+/// Chemistry WebBook lists it (read 2026-12-19).
+const METHANE_VAPORISATION_112_K: (f64, f64) = (111.7, 8_170.0);
+/// Source: methane's enthalpy of sublimation, J/mol, at 77 K, 9.62 kJ/mol
+/// (Stull 1947), as the NIST Chemistry WebBook lists it (read 2026-12-19;
+/// its other entries 9.2 to 10.0 kJ/mol from 63 to 84 K).
+const METHANE_SUBLIMATION_77_K: (f64, f64) = (77.0, 9_620.0);
+/// Source: methane's enthalpy of fusion at its triple point, 939.2 J/mol
+/// (Vogt & Pitzer 1976), as the NIST Chemistry WebBook lists it (read
+/// 2026-12-19): printed next to the jump of the code's two heats, not
+/// asserted (each heat is its own curve's slope).
+const METHANE_FUSION: f64 = 939.2;
+/// Calibration: relative tolerance of methane's ideal-vapour latent heat against the enthalpy of
+/// vaporisation measured near its normal boiling point
+/// ([`METHANE_VAPORISATION_112_K`]), 5 %. The ideal-vapour heat grows over
+/// the real one with the vapour's pressure, as N2's (4.9 % at 77 K, about
+/// 1 bar, `docs/science/nitrogen-phases.md`): measured +4.51 % at 111.7 K
+/// (1.02 bar), against +1.83 % at 99.54 K (0.33 bar), which CO2's
+/// [`LATENT_TOLERANCE`] holds. The departure of the ideal vapour is kept,
+/// the user's decision of 2026-12-19 (Wiki study 90). No published
+/// tolerance found.
+const METHANE_BOILING_LATENT_TOLERANCE: f64 = 5e-2;
+/// Definition: the temperatures, K, at which methane's readers over each
+/// condensate are checked against its saturation curve: the frost, the
+/// triple point, Titan's ground, the liquid, to past the critical point.
+const METHANE_OVER_CHECKS_K: [f64; 7] = [40.0, 77.0, 90.0, 90.6941, 93.65, 150.0, 200.0];
+/// Definition: a temperature step, K, under methane's triple point at
+/// which the liquid's curve is read past its end.
+const METHANE_UNDER_TRIPLE_K: f64 = 0.1;
+
+#[test]
+fn methane_latent_heat_is_the_curves_slope() {
+    // The heat is the slope of the curve the column condenses methane on,
+    // `R T² d ln p / dT` (Clausius–Clapeyron for an ideal vapour): over
+    // the liquid it meets the measured enthalpy of vaporisation within
+    // CO₂'s 2 % at 99.54 K, the gap growing toward the normal boiling
+    // point as the vapour departs from an ideal gas; over the frost it is
+    // the constant sublimation enthalpy of Stephenson & Malanowski 1987,
+    // checked against Stull 1947's at 77 K.
+    for ((t, enthalpy), tolerance) in [
+        (METHANE_VAPORISATION_99_K, LATENT_TOLERANCE),
+        (METHANE_VAPORISATION_112_K, METHANE_BOILING_LATENT_TOLERANCE),
+        (METHANE_SUBLIMATION_77_K, LATENT_TOLERANCE),
+    ] {
+        let latent = methane_latent_j_mol(t);
+        println!(
+            "CH4 at {t} K: {latent:.1} J/mol against {enthalpy} ({:+.2} %)",
+            100.0 * (latent / enthalpy - 1.0)
+        );
+        assert!(
+            close(latent, enthalpy, tolerance),
+            "{t} K: {latent} against {enthalpy}"
+        );
+    }
+    // Across the triple point the heat jumps up, from the liquid curve's
+    // slope to the frost's.
+    let t = METHANE_TRIPLE_TEMPERATURE;
+    let (frost, liquid) = (
+        methane_latent_j_mol_over(t, Condensate::Ice),
+        methane_latent_j_mol_over(t, Condensate::Liquid),
+    );
+    println!(
+        "CH4 at {t} K: frost {frost:.1} J/mol, liquid {liquid:.1} J/mol, jump {:.1} against \
+         fusion {METHANE_FUSION} J/mol",
+        frost - liquid
+    );
+    assert!(frost > liquid, "{frost} <= {liquid}");
+    assert_eq!(methane_latent_j_mol(METHANE_CRITICAL_TEMPERATURE), 0.0);
+}
+
+#[test]
+fn methane_reads_either_curve_over_its_condensate() {
+    // A contract test, as N₂'s: over the condensate stable at a
+    // temperature the readers are the saturation curve itself; over the
+    // other, the liquid's curve goes on a little under the triple point,
+    // and the frost's is held at the triple point above it.
+    for t in METHANE_OVER_CHECKS_K.into_iter().chain([f64::NAN]) {
+        let stable = methane_condensate(t);
+        let over = methane_saturation_bar_over(t, stable);
+        let curve = methane_saturation_bar(t);
+        assert_eq!(
+            over.to_bits(),
+            curve.to_bits(),
+            "{t} K: {over} against {curve}"
+        );
+    }
+    let triple = METHANE_TRIPLE_TEMPERATURE;
+    let held = methane_saturation_bar_over(triple + 1.0, Condensate::Ice);
+    assert_eq!(held, methane_saturation_bar_over(triple, Condensate::Ice));
+    assert_eq!(
+        methane_latent_j_mol_over(triple + 1.0, Condensate::Ice),
+        methane_latent_j_mol_over(triple, Condensate::Ice)
+    );
+    let under = methane_saturation_bar_over(triple - METHANE_UNDER_TRIPLE_K, Condensate::Liquid);
+    assert!(
+        under > 0.0 && under < methane_saturation_bar(triple),
+        "{under}"
+    );
+    let critical = METHANE_CRITICAL_TEMPERATURE;
+    assert_eq!(
+        methane_saturation_bar_over(critical, Condensate::Liquid),
+        f64::INFINITY
+    );
+    assert_eq!(methane_latent_j_mol_over(critical, Condensate::Liquid), 0.0);
+}
+
 /// Source: core mass fraction of the Earth, 32.5 ± 0.3 wt%, the primitive
 /// mantle (the bulk silicate Earth) the other 67.5 wt% (Wang, Lineweaver
 /// & Ireland 2018, Icarus 299, 460, doi:10.1016/j.icarus.2017.08.024,

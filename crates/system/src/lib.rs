@@ -316,4 +316,8 @@ use timeline::EngineVersion;
 /// absorption heats the equilibrium; its longwave holds the haze's
 /// infrared, its nitrile ice, and ethane's and acetylene's lines; the
 /// haze grows from none at a methane of 0.1 of the CO₂ to whole at 0.2.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(91);
+/// 92: #744, #750: methane condenses in the column's adiabat (its
+/// pseudo-adiabat where it saturates), and each level holds the parcel's
+/// methane (the ground's up to its saturation) instead of the cold trap's
+/// mixing ratio.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(92);
