@@ -95,7 +95,7 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 
 /// Calibration: how far under Titan's measured surface (less its
 /// uncertainty) the column may settle, K, for the warming it does not
-/// hold: 1.4. Its greenhouse is HITRAN's N₂–N₂, N₂–CH₄ and CH₄–CH₄ pairs
+/// hold: 5.6. Its greenhouse is HITRAN's N₂–N₂, N₂–CH₄ and CH₄–CH₄ pairs
 /// (study 36, `docs/science/longwave-absorbers.md`), which settled the
 /// sourced column at 92.30 K, 1.35 K under the measured 93.65 K, with no
 /// fitted constant; the user accepted that on 2026-11-25 (the bound was
@@ -114,10 +114,11 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 /// compensated, which issues #744 and #750 (Wiki study 91) removed: each
 /// level under the column's cold trap now holds its parcel's methane (the
 /// ground's 5.65 % up to its saturation near 1 bar, then what saturation
-/// leaves, where it held the tropopause trap's mixing ratio, about 40 %
+/// leaves, where it held the tropopause trap's mixing ratio, 2.03 %, 36 %
 /// of it, before), the column follows methane's moist pseudo-adiabat
 /// above its onset, and above the trap it keeps the 0.1 bar rule's
-/// mixing ratio, blended over the trap's level. The column settles at
+/// mixing ratio, blended over the trap's level in ln p (a definition:
+/// the grid's steps are in ln p). The column settles at
 /// 88.133 K, 5.517 K under the measurement, and the bound is refitted
 /// by its rule, 5.517 K rounded up to 5.6 K (the user's
 /// decision of 2026-12-19). Issue #750 foresaw a bound near 4 K once

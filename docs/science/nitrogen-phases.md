@@ -629,7 +629,8 @@ their size:
    instead of that mixing ratio everywhere; with the column's trap near
    0.23 bar (cause 1 above), the mixing ratio rises with height between the
    two, an artefact of that trap, and the level above the trap blends
-   both shares by where the trap sits in its layer, so that nothing
+   both shares by where the trap sits in its layer, in ln p (a
+   definition: the grid's steps are in ln p), so that nothing
    jumps as the trap crosses a level. The sourced Titan's column saturates
    from 1.0386 bar (HASI: 1.0 bar), its N₂ does not saturate (at most
    0.691 of its saturation, 0.88 over the settled ground), and it
@@ -637,9 +638,12 @@ their size:
    (92.259 K before; `TITAN_MISSING_WARMING_K` refitted to 5.6 K, the
    user's decision of 2026-12-19). Two departures are
    declared: N₂ takes precedence where both saturate, and the condensate
-   is pure methane, whose saturation is 8 % over that of Titan's CH₄–N₂
-   drops at the ground and 16 to 18 % at 14 to 20 km (Thompson, Calado &
-   Zollweg 1990, Table III; issue #1422).
+   is pure methane, over its liquid above 90.69 K and its frost below,
+   whose saturation is about 8 % over that of Titan's CH₄–N₂ drops near
+   the ground (7.5 % at 94 K, 8.6 % at 91.2 K) and 0.6 to 5.7 % over it
+   at 8 to 20 km (derived from Thompson, Calado & Zollweg 1990, Table
+   III, whose 8 to 18 % are against the supercooled liquid; issue
+   #1422).
 3. *The skin.* The column's stratosphere is isothermal at
    `T_eff / 2^¼` = 68.95 K; Huygens's minimum is 70.33 K, and the air
    warms above it (73.2 K at 0.05 bar) under the haze's heating.

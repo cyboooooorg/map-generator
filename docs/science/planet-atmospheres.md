@@ -2732,18 +2732,20 @@ CH₄ and H₂, which warms it by 21 K, while its haze cools it by 9 K
 (McKay, Pollack & Courtin 1991, doi:10.1126/science.11538492, abstract
 checked); the column holds the N₂ and CH₄ pairs, and the anti-greenhouse
 (below) the cooling. Missing: N₂–H₂ pairs (H₂ is not a gas of the model,
-issue #720) and the methane the cold trap's ratio leaves out of the
-lower troposphere (issue #744, below), which the tier-1 test allows
-1.4 K for (`balance_tests.rs`, `TITAN_MISSING_WARMING_K`; its floor is
-93.65 − 0.25 − 1.4 = 92.00 K, 0.26 K under the column's 92.259 K once
-issue #750 laid the haze's
-infrared, the stratosphere's coolers and the nitrile ice in it; 1.9 K
-and 91.50 K from issue #741, refitted by the user on 2026-11-27; 1.4 K
-and 92.00 K before). The column's troposphere, 4 to
-8 K colder than Huygens's aloft (issue #750), hides 1.2 to 2.3 K more of
-the missing warming and would cool the column once fixed (study 39,
-[Nitrogen phases](nitrogen-phases.md#titans-column-against-huygens)):
-the bound is one-sided only for the missing absorbers.
+issue #720), the starlight the haze's disc intercepts beyond the solid
+disc (#1402), and a radiative upper troposphere (#750), which the tier-1
+test allows 5.6 K for (`balance_tests.rs`, `TITAN_MISSING_WARMING_K`; its
+floor is 93.65 − 0.25 − 5.6 = 87.80 K, 0.33 K under the column's
+88.133 K since issue #744, Wiki study 91, gave each level under the
+skin's cold trap its parcel's methane and the column methane's moist
+pseudo-adiabat; 1.4 K and 92.00 K, 0.26 K under 92.259 K, from issue
+#750, which laid the haze's infrared, the stratosphere's coolers and the
+nitrile ice in it; 1.9 K and 91.50 K from issue #741, refitted by the
+user on 2026-11-27; 1.4 K and 92.00 K before). The small gaps before
+issue #744 rested on errors that compensated: too little methane low
+down against a dry adiabat too cold aloft. The bound is one-sided only
+for the N₂–H₂ pairs and the haze's starlight; the upper troposphere's
+sign is not settled.
 
 **Methane** (issue #443). The legacy's grey `sqrt(p_CH₄ P)` law,
 calibrated on Titan, was stretched 500-fold past it: a planet at an
@@ -2774,11 +2776,14 @@ bound the pairs' methane, and the third is gone:
   pure methane's saturation pressure at the skin temperature `T_eq / 2^¼`
   allows at a 0.1 bar tropopause (`TROPOPAUSE_BAR`: the common tropopause
   of thick atmospheres, Robinson & Catling 2014, doi:10.1038/ngeo2020):
-  Titan's skin at 70 K lets about 3 % through. The column applies that
-  ratio at every level, not only above the tropopause, so Titan's lower
-  troposphere holds about 40 % of its sourced surface methane (a
-  review's estimate, derived, issue #744), likely a large share of the
-  1.35 K the pairs leave Titan under its measurement.
+  Titan's skin at 68.95 K lets 2.03 % through. Since issue #744 (Wiki
+  study 91) the column applies that ratio only above its cold trap,
+  where its air reaches the skin; each level below holds its parcel's
+  methane (the ground's 5.65 % up to its saturation, then what
+  saturation leaves), and the trap's level blends the two in ln p (a
+  definition: the grid's steps are in ln p). It
+  applied it at every level before, so Titan's lower troposphere held
+  36 % of its sourced surface methane (derived).
 - *Saturation* (legacy, retired by study 36). The grey law counted
   `u = p / (1 + p / 0.01 bar)` (`CH4_SATURATION_BAR`), and the pressure
   it collides with counted the methane as `u`:
@@ -4694,8 +4699,8 @@ in the tier-1 test, now
 `titans_pairs_hold_its_column_just_under_its_measured_surface`, which
 allowed 1.4 K under the measurement for the N₂–H₂ pairs, methane's lines
 and the haze's infrared the column lacked; 1.9 K since issue #741, 1.5 K
-since issue #750, see above). The record of the fit
-follows.
+since issue #750, 5.6 K since issue #744, see above). The record of the
+fit follows.
 
 Target: Titan's surface, 93.65 ± 0.25 K at 1467 hPa (Fulchignoni et
 al. 2005), on the sourced column of `radiation::test_points` (1.467

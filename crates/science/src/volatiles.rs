@@ -542,10 +542,12 @@ pub(crate) fn methane_condensate(t_k: f64) -> Condensate {
 /// ([`crate::radiation::column`]), infinite from the critical point up;
 /// the frost's, held at the triple point above it. Over the condensate
 /// stable at `t_k` it is [`methane_saturation_bar`]. Pure methane: the
-/// nitrogen a real Titan's condensate dissolves, which lowers its
-/// saturation by 8 % at the ground and 16 to 18 % at 14 to 20 km
-/// (Thompson, Calado & Zollweg 1990, Table III), is left out (issue
-/// #1422).
+/// nitrogen a real Titan's condensate dissolves is left out (issue
+/// #1422); against this curve over the stable condensate, Titan's drops
+/// saturate about 8 % lower near the ground (7.5 % at 94 K, 8.6 % at
+/// 91.2 K) and 0.6 to 5.7 % lower at 8 to 20 km (derived from Thompson,
+/// Calado & Zollweg 1990, Table III, whose 8 to 18 % are against the
+/// supercooled liquid).
 pub(crate) fn methane_saturation_bar_over(t_k: f64, condensate: Condensate) -> f64 {
     METHANE.pressure_pa_over(t_k, condensate) / PASCALS_PER_BAR
 }

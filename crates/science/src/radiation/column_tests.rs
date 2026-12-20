@@ -2205,7 +2205,7 @@ const TITAN_METHANE_ONSET_BAR: f64 = 1.0;
 /// of the climate's grid at 1 bar, `1 bar × (10^(1/20) − 1)` = 0.122 bar
 /// at [`LEVELS_PER_DECADE`], rounded up, since the onset is read at the
 /// first level past it (the user's decision of 2026-12-19, Wiki study
-/// 90). Measured on the sourced Titan over its 93.65 K ground: 1.0386 bar
+/// 91). Measured on the sourced Titan over its 93.65 K ground: 1.0386 bar
 /// and 85.790 K, the level under it (1.1653 bar) at 0.869 of saturation.
 /// No published tolerance found.
 const TITAN_METHANE_ONSET_TOLERANCE_BAR: f64 = 0.13;
@@ -2217,7 +2217,7 @@ const METHANE_SHARE_ROUNDING: f64 = 1e-12;
 #[test]
 fn titans_methane_holds_its_ground_share_up_to_its_saturation() {
     // Issue #744: the column held the cold trap's mixing ratio at every
-    // level, about 40 % of Titan's measured methane low down. Its methane
+    // level, 2.03 %, 36 % of Titan's measured methane low down. Its methane
     // is now its parcel's: the ground's 5.65 % (Niemann et al. 2010)
     // up to where the air saturates, near 1 bar, then what saturation
     // leaves, never more (no supersaturation: Firanescu et al. 2011,

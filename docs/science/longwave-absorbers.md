@@ -263,17 +263,23 @@ do now.
   user refitted the bound by the same rule on 2026-11-27: 1.9 K, a floor of
   91.50 K, 0.31 K under it. With the haze's infrared and the stratosphere's
   coolers and the nitrile ice (issue #750) the column settles at 92.259 K and
-  the bound is 1.4 K, a floor of 92.00 K, 0.26 K under it. Part of the gap is
-  the column's own troposphere, 4 to 8 K colder than Huygens's between 0.3 and
-  0.9 bar (issue #750), which hides 1.2 to 2.3 K of the missing warming and
-  would cool the column once fixed (study 39, [Nitrogen
-  phases](nitrogen-phases.md#titans-column-against-huygens)), so the bound is
-  one-sided only for the missing absorbers: N₂–H₂ pairs (issue #720) and the
-  methane of the lower troposphere: the column applies the cold trap's mixing
-  ratio (`radiating_methane_bar`) at every level, so it holds about 40 % of the
-  sourced surface CH₄ there (a review's estimate, derived, issue #744), likely a
-  large share of the gap since N₂–CH₄ is linear in CH₄. Each of them can only
-  warm it.
+  the bound was 1.4 K, a floor of 92.00 K, 0.26 K under it. That gap rested on
+  errors that compensated: the column held the cold trap's mixing ratio
+  (`radiating_methane_bar`, 2.03 % on Titan) at every level, 36 % of the
+  sourced surface CH₄ low down (derived), and stepped up the dry adiabat
+  through its saturated troposphere. Since issue #744 (Wiki study 91) each
+  level under the skin's cold trap holds its parcel's methane (the ground's
+  5.65 % up to its saturation, then what saturation leaves), the column
+  follows methane's moist pseudo-adiabat above its onset, and above the trap
+  it holds the 0.1 bar rule's mixing ratio (`radiating_methane_bar`,
+  Robinson & Catling 2014), the trap's level blending the two in ln p (a
+  definition, the grid's steps being in ln p): the
+  column settles at 88.133 K, and the bound, refitted by its rule, is
+  `TITAN_MISSING_WARMING_K` = 5.6 K, a floor of 87.80 K, 0.33 K under it.
+  What it still lacks: the N₂–H₂ pairs (issue #720), which can only warm it,
+  the starlight its haze's disc intercepts beyond the solid disc (#1402), and
+  a radiative upper troposphere (#750), whose sign is not settled
+  ([radiative-transfer.md](radiative-transfer.md)).
 - **Which airs hold methane.** Methane is outgassed and survives only
   under an equilibrium temperature of 150 K (`METHANE_SURVIVES`), capped
   by its saturation: Titan's chain air keeps 0.091 bar. The `Modern`
@@ -388,12 +394,13 @@ missing N₂-O₂ roto-translational band, which HITRAN does not give
 - **Titan's grey stand-in is gone.** Spectral N₂-N₂ and N₂-CH₄ pairs
   reach 92.3 K without a fit; methane's lines (#704) add 0.004 K, their
   bands lying far on the Wien side of a 93 K Planck curve. What is still
-  missing is N₂-H₂ (the model's air has no H₂, issue #720), the haze's
-  infrared,
-  and the methane of the lower troposphere, which the column holds at
-  the cold trap's mixing ratio at every level (`radiating_methane_bar`,
-  about 40 % of the sourced surface CH₄, a review's estimate, issue
-  #744).
+  missing is N₂-H₂ (the model's air has no H₂, issue #720). The haze's
+  infrared came with issue #750, and the methane of the lower
+  troposphere with issue #744 (Wiki study 91): the column held the cold
+  trap's mixing ratio at every level (`radiating_methane_bar`, 2.03 % on
+  Titan, 36 % of the sourced surface CH₄, derived); each level under the
+  skin's cold trap now holds its parcel's methane, and the levels above
+  the 0.1 bar rule's mixing ratio, the trap's level blended in ln p.
 - **The temperature grid** of `opacity.bin` starts at 100 K; Titan's
   column runs from 69 to 94 K and takes 100 K lines. The pairs' table
   starts at 70 K and ends at 400 K: Titan's 69 K skin takes the 70 K
@@ -465,10 +472,11 @@ missing N₂-O₂ roto-translational band, which HITRAN does not give
   and derived values exist.
 - Why the column's N₂ pairs take about 0.1 W/m² more than the
   line-by-line sources on Earth.
-- How much of Titan's last 1.35 K belongs to N₂-H₂, to methane's lines,
-  to the haze, or to the methane the column leaves out of its lower
-  troposphere (issue #744); that last one is likely a large share, since
-  N₂-CH₄ absorbs in proportion to the methane.
+- How much of Titan's last 5.5 K belongs to N₂-H₂ (issue #720), to the
+  starlight its haze's disc intercepts (#1402), or to the missing
+  radiative upper troposphere (#750), whose sign is not settled; the
+  methane the column left out of its lower troposphere is in it since
+  issue #744 (Wiki study 91).
 
 ## Sources
 

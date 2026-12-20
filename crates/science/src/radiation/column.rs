@@ -697,9 +697,12 @@ fn n2_excess(temperature_k: f64, n2_bar: f64) -> f64 {
 /// Discussion; Charnay et al. 2012, *Nature Geosci.*,
 /// doi:10.1038/NGEO1374), the measured troposphere lying between them
 /// (Wiki study 91). The condensate is pure methane: the nitrogen a real
-/// Titan's drops dissolve, which lowers their saturation by 8 % at the
-/// ground and 16 to 18 % at 14 to 20 km (Thompson, Calado & Zollweg 1990,
-/// NASA NTRS 19900017458, Table III), is left out (issue #1422).
+/// Titan's drops dissolve is left out (issue #1422). Against the curve
+/// the column takes (the liquid's above 90.69 K, the frost's below),
+/// Titan's drops saturate about 8 % lower near the ground (7.5 % at
+/// 94 K, 8.6 % at 91.2 K) and 0.6 to 5.7 % lower at 8 to 20 km (derived
+/// from Thompson, Calado & Zollweg 1990, NASA NTRS 19900017458, Table
+/// III, whose 8 to 18 % are against the supercooled liquid).
 fn ch4_lapse(air: &DryAir, temperature_k: f64, pressure_bar: f64, condensate: Condensate) -> f64 {
     let t = temperature_k;
     pseudo_adiabat(
