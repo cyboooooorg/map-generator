@@ -680,26 +680,36 @@ pub(super) fn cut_water(
             ..l
         })
     };
-    // The piece `l` from `r0` cut at the phase bounds inside it, each
-    // part frozen as the ice of its own pressure.
+    // The piece of `l` from `r0` to `top` (its outer radius, or the
+    // ocean's floor that cuts it), a liquid one cut at the phase bounds
+    // inside it, each part frozen as the ice of its own pressure.
     let frozen_parts =
-        |l: Layer, r0: f64, trace: &mut Trace| -> Result<Vec<Layer>, ContractError> {
-            let r1 = radius(&l);
-            let mut cuts: Vec<f64> = melting
-                .phases()
-                .iter()
-                .filter_map(|phase| radius_at(interior, phase.up_to))
-                .filter(|&r| r0 < r && r < r1)
-                .collect();
-            if l.phase.map(|p| *p.value()) != Some(LayerPhase::LiquidWater) || cuts.is_empty() {
-                return Ok(vec![frozen_below(l, r0, trace)?]);
+        |l: &Layer, r0: f64, top: f64, trace: &mut Trace| -> Result<Vec<Layer>, ContractError> {
+            let mut cuts: Vec<f64> = if l.phase.map(|p| *p.value()) == Some(LayerPhase::LiquidWater)
+            {
+                melting
+                    .phases()
+                    .iter()
+                    .filter_map(|phase| radius_at(interior, phase.up_to))
+                    .filter(|&r| r0 < r && r < top)
+                    .collect()
+            } else {
+                Vec::new()
+            };
+            if cuts.is_empty() && top == radius(l) {
+                return Ok(vec![frozen_below(l.clone(), r0, trace)?]);
             }
+            let split = !cuts.is_empty();
             cuts.sort_by(f64::total_cmp);
-            cuts.push(r1);
+            cuts.push(top);
             let mut parts = Vec::new();
             let mut lo = r0;
             for hi in cuts {
-                let (mass, from) = mass_in(hi, lo);
+                let (mass, mut from) = mass_in(hi, lo);
+                if split {
+                    // The cut radii come from the structure's pressures.
+                    from.push(interior.central_pressure.node());
+                }
                 let part = Layer {
                     outer_radius: trace.record(
                         Code::of(codes::LAYER_OUTER_RADIUS),
@@ -718,20 +728,10 @@ pub(super) fn cut_water(
     for &(r0, l) in &shells {
         let r1 = radius(l);
         if r1 <= floor {
-            out.extend(frozen_parts(l.clone(), r0, trace)?);
+            out.extend(frozen_parts(l, r0, r1, trace)?);
         } else if r0 < floor {
             // The shell the ocean's floor cuts: its lower piece.
-            let (mass, from) = mass_in(floor, r0);
-            let piece = Layer {
-                outer_radius: trace.record(
-                    Code::of(codes::LAYER_OUTER_RADIUS),
-                    Metre(floor),
-                    &from,
-                )?,
-                mass: trace.record(Code::of(codes::LAYER_MASS), Kilogram(mass), &from)?,
-                ..l.clone()
-            };
-            out.extend(frozen_parts(piece, r0, trace)?);
+            out.extend(frozen_parts(l, r0, floor, trace)?);
         }
     }
     for &(outer, inner, material, state, phase) in regions.iter().rev() {

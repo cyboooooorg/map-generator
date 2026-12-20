@@ -1580,9 +1580,8 @@ then the liquid ocean. The masses follow the volumes, they are not
 integrated again with liquid water's density, so the profile is not
 self-consistent (a departure, #534). Below the ocean's floor the
 equation of state's shells stay, a liquid one relabelled the ice of
-the melting curve, split where the pressure crosses ice V's and ice
-VI's triple points with the liquid (632.4 MPa: ice V above, ice VI
-below; since system engine 96, #1377); the root cause, an isotherm
+the melting curve, split at the ice V, ice VI and liquid triple point
+(632.4 MPa: ice V above, ice VI below; since system engine 96, #1377); the root cause, an isotherm
 under a frozen surface, is left to #772. A shell that fills its water
 layer publishes no ocean and no liquid layer. Measured on the asked moons at
 system engine 82, one seed: Europa 22.2 km of shell over 137 km of
@@ -2328,8 +2327,8 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
   cut into ice Ih, ice III and an ocean by volume: their masses are not
   integrated again (#534). Below the ocean's floor, a liquid shell of
   a water world on the isotherm (liquid down to ice VI) is relabelled
-  the ice of the melting curve at the pressure of its middle (ice V or
-  VI), its mass and radii kept.
+  the ice of the melting curve, split at 632.4 MPa into ice V above and
+  ice VI below (#1377), its mass and radii kept.
 - **No shell below the ocean's floor.** The earlier model stopped only a
   convecting shell at the depth of 350.1 MPa; a conducting one could go
   deeper and overwrite ice V and VI with ice III. The rewrite stops every
