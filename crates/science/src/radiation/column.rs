@@ -1052,7 +1052,8 @@ fn climb(air: &DryAir, parcel: &mut Parcel, level: &PartialPressures, p_here: f6
     // no source read treats both condensing at once; methane's share
     // then only follows its saturation, `built_column`), as methane's
     // does over CO₂'s (so cold an air holds little CO₂, whose share also
-    // only follows its saturation; both the user's choices of
+    // only follows its saturation, and whose onset under methane's lapse
+    // is still found at the step's top; both the user's choices of
     // 2026-12-19, Wiki study 91, and both occur in tier 1). The step in
     // which water, CO₂, methane or N₂ first saturates is split where
     // it does, the rest taken on its
@@ -1183,6 +1184,12 @@ fn climb(air: &DryAir, parcel: &mut Parcel, level: &PartialPressures, p_here: f6
             t = ch4_step(air, crossed, along(f), (1.0 - f) * h);
             ch4_saturated = true;
         }
+    }
+    // CO₂'s onset under methane's lapse, which keeps setting the
+    // temperature: the air still saturates its CO₂ where it cools to its
+    // frost point ([`co2_saturates`]), taken at the step's top.
+    if ch4_saturated && !co2_saturated && level.co2 > 0.0 {
+        co2_saturated = co2_excess(t, co2_share * p * (1.0 - vapour_share)) >= 0.0;
     }
     // N₂'s onset, as CO₂'s. Above N₂'s critical point it does not
     // condense: a step that starts above it saturates where it cools

@@ -2802,7 +2802,12 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   Oyafuso 2018 was not adopted, and no source read treats N₂ and methane
   condensing together; methane's pseudo-adiabat likewise takes
   precedence over CO₂'s, so cold an air holding little CO₂, both choices
-  the user's of 2026-12-19). Both joint cases occur in tier 1's airs;
+  the user's of 2026-12-19). Under methane's lapse the column still finds
+  CO₂'s onset, at each step's top, so that `co2_saturates` sends an air
+  whose CO₂ saturates above methane's onset to the CO₂ plateau's grid
+  (`co2_saturates_aloft_in_methane_saturated_air`: a trace of CO₂ at
+  its 80 K frost pressure in Titan's air, saturating seven levels above
+  methane's onset, under the skin). Both joint cases occur in tier 1's airs;
   on Titan's sourced column N₂ does not saturate (at most 0.691 of its
   saturation over the 93.65 K ground, 0.88 over the settled 88.13 K).
 - **The ideal-vapour latent heat of methane.** As CO₂'s and N₂'s, it is

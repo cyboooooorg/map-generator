@@ -2849,6 +2849,64 @@ fn titans_column_rises_across_its_methane_onset_and_trap() {
     assert!(worst <= SMOOTH_RISE_CHANGE, "a rise changes by {worst:.3}");
 }
 
+/// Definition: the temperature, K, whose CO₂ frost pressure
+/// ([`co2_saturation_bar`]) the trace of CO₂ added to Titan's air holds
+/// at its ground, 80 K: colder than the 93.65 K ground and than
+/// methane's onset (near 85.8 K, about 1 bar), warmer than the skin
+/// (about 70 K), so that the air, saturated in methane from its onset
+/// up, reaches CO₂'s frost point aloft, below the skin.
+const TRACE_CO2_FROST_K: f64 = 80.0;
+
+#[test]
+fn co2_saturates_aloft_in_methane_saturated_air() {
+    // A trace of CO₂ in Titan's air: once methane saturates, the air
+    // follows methane's pseudo-adiabat, and cooling up it reaches CO₂'s
+    // frost point at a level still warmer than the skin; CO₂ saturates
+    // there (`co2_saturates`, the test that sends the climate to
+    // `Profile::CO2_PLATEAU`), whatever gas sets the lapse.
+    let trace = co2_saturation_bar(TRACE_CO2_FROST_K);
+    let air = PartialPressures {
+        co2: trace,
+        ..TITAN_SURFACE_AIR
+    };
+    let share = trace / air.total();
+    let skin = skin(TITAN_EFFECTIVE_K);
+    let surface = TITAN_SURFACE_K;
+    // The premise, from the column's temperatures and the gases' curves:
+    // methane saturates at a level under the first where the unthinned
+    // CO₂ reaches its frost pressure, itself warmer than the skin.
+    let (ch4_onset, co2_onset) = with_column(
+        &air,
+        surface,
+        skin.0,
+        TITAN.0,
+        Profile::CLIMATE,
+        None,
+        |c| {
+            let first = |saturated: &dyn Fn(&PartialPressures, f64) -> bool| {
+                c.levels
+                    .iter()
+                    .zip(c.temperature)
+                    .position(|(l, &t)| t > skin.0 && saturated(l, t))
+            };
+            (
+                first(&|l, t| l.ch4 >= methane_saturation_bar(t) * (1.0 - METHANE_SHARE_ROUNDING)),
+                first(&|l, t| share * l.total() >= co2_saturation_bar(t)),
+            )
+        },
+    )
+    .expect("an air");
+    println!("methane saturates at level {ch4_onset:?}, CO₂ at {co2_onset:?}");
+    assert!(matches!((ch4_onset, co2_onset), (Some(a), Some(b)) if a < b));
+    assert!(co2_saturates(
+        &air,
+        Kelvin(surface),
+        skin,
+        TITAN,
+        Profile::CLIMATE
+    ));
+}
+
 /// Definition: a root near 0 for the bisection's test, as an onset at
 /// a step's very start.
 const NEAR_ZERO_ROOT: f64 = 1e-12;
