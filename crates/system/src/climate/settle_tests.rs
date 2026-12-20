@@ -568,6 +568,64 @@ fn only_the_branches_of_an_s_curve_attract() {
     assert!(s_curve(60.0 - d) < 0.0);
 }
 
+/// A constructed nitrogen world on the [`s_curve`] at emissivity 1, whose
+/// temperature stays at 60 K whatever its albedo, as the melting frost
+/// pins it (#534). Colder than 45 K it derives the pair that puts it on
+/// the unstable root, 60 K, at emissivity 1: from a start at emissivity
+/// 0.8, one full plain step moves the emissivity too and lands there
+/// with the push falling from its last step.
+struct MeltingFrost;
+
+impl AlbedoMap for MeltingFrost {
+    type Climate = Constructed;
+    fn solve(&mut self, albedo: f64, emissivity: f64) -> Result<Constructed, InteriorError> {
+        Ok(Constructed {
+            x: radiative(albedo, emissivity),
+            temperature: 60.0,
+        })
+    }
+    fn temperature(climate: &Constructed) -> f64 {
+        climate.temperature
+    }
+    fn regulated(_: &Constructed) -> bool {
+        false
+    }
+    fn derived(&mut self, climate: &Constructed) -> (f64, f64) {
+        let target = if climate.x < 45.0 {
+            60.0
+        } else {
+            climate.x + s_curve(climate.x)
+        };
+        (1.0 - (target / CONSTRUCTED_LIGHT).powi(4), 1.0)
+    }
+    fn radiative(&mut self, albedo: f64, emissivity: f64) -> f64 {
+        radiative(albedo, emissivity)
+    }
+}
+
+#[test]
+fn a_step_that_moves_the_emissivity_probes_its_root() {
+    // #534: a plain step that moved the emissivity lands on the unstable
+    // root with the push falling, the slope of two points on two
+    // emissivity lines. The root is probed and the fixed point goes on
+    // to the stable branch on the cold side, 50 K, not kept at 60 K.
+    let start_emissivity = 0.8;
+    let start = (
+        1.0 - start_emissivity * (40.0 / CONSTRUCTED_LIGHT).powi(4),
+        start_emissivity,
+    );
+    let full_step = Numerics {
+        albedo_damping: 1.0,
+        ..Numerics::DEFAULT
+    };
+    let fixed = albedo_fixed_point(&mut MeltingFrost, start, &full_step).expect("a finite climate");
+    assert!(fixed.settled && !fixed.cycles, "{fixed:?}");
+    assert!(
+        (fixed.climate.x - 50.0).abs() < ALBEDO_TOLERANCE_K.0,
+        "{fixed:?}"
+    );
+}
+
 #[test]
 fn the_probe_albedo_puts_the_radiative_equilibrium_where_asked() {
     // T ∝ (1 − A)^¼ at one emissivity.
