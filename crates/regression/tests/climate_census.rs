@@ -624,7 +624,7 @@ fn the_surface_census() {
             // into one, overflowing or not.
             if let Some(drainage) = surface::Drainage::new(&grid, height, sea) {
                 let cells: Vec<[f64; 1]> = (0..grid.cell_count()).map(|k| [grid.area(k)]).collect();
-                let through = drainage.accumulate(&cells, |_, _, _| true);
+                let through = drainage.accumulate(&cells, |_, _, _| 0.0);
                 depressions += drainage
                     .floors()
                     .iter()
