@@ -359,20 +359,21 @@ What it does, on the oracle's seeds 1 to 16 at 15 km
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
 | Relief alone | 31.1 % | 21.5 % | 7.1 % | 9.4 % | 43.0 % |
-| Eroded | 32.5 % | 20.3 % | 6.2 % | 5.6 % | 41.4 % |
+| Eroded | 32.3 % | 20.4 % | 6.2 % | 3.7 % | 41.4 % |
 | Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | about 20 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
 study 84 on a 0.25° grid), its lakes HydroLAKES (Messager et al. 2016)
 and its closed basins Wang et al. (2018). The land of an `earth-like`
-loses 42 m on average (median; 17 to 70 m: the drop of its mean height
+loses 29 m on average (median; −1 to 64 m: the drop of its mean height
 above the sea, the sea level placed back included). `super-earth` erodes
-on 10 of its 16 seeds, by 14 m (median of the ten; −8 to 93 m on all but seed 16):
-its rivers end mostly in closed basins, whose floors the pass does not
-erode. On seed 16 the sediment its overflowing lakes keep raises low
-ground, the sea level placed back at the ocean share rises with it, and
-the land falls from 89 % to 69 % of the sphere: its mean height above
-the sea rises by 725 m. `mars-like`,
+on 10 of its 16 seeds, and its land's mean height above the sea rises
+there by 28 m (median of the ten; −29 to 107 m on all but seed 16): its
+rivers end mostly in closed basins, whose floors the pass does not
+erode, while the breach and the overflowing lakes' sediment raise the
+floors of the open ones. On seed 16 the raised low ground lifts the sea
+level placed back at the ocean share, and the land falls from 89 % to
+72 % of the sphere: its mean height above the sea rises by 633 m. `mars-like`,
 `venus-like`, `mercury-like` and `lava-world` have no sea or no liquid
 water at the surface, and `ocean-world` no land: the pass does not run
 on them.
@@ -416,7 +417,7 @@ on them.
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
-  grow (32 % to 53 % of the land on seed 7, world engine 28) while the
+  grow (32 % to 68 % of the land on seed 7, world engine 29) while the
   lakes shrink.
 - **The grid.** $K$ carries no correction for 15 to 60 km cells, which
   flatten slopes; none was found. Large rivers' profiles are the part

@@ -378,9 +378,10 @@ cell to the sea, each through at least two neighbours.
   ([how rivers wear the land down](erosion.md#in-the-app), #635), but
   over 2.5 million years only: the pass breaches some pits and fills
   others with its sediment, overflowing lakes included (#1415). An
-  `earth-like` keeps lakes on about 5.6 % of its land at 15 km
-  (9.4 % before the pass, 7.5 % when the overflowing lakes lost their
-  sediment; the census's medians at world engines 28 and 27).
+  `earth-like` keeps lakes on about 3.7 % of its land at 15 km since the
+  pass breaches the relief's open depressions (#1420; 9.4 % before the
+  pass, 5.6 % before the breach, 7.5 % when the overflowing lakes lost
+  their sediment; the census's medians at world engines 29, 28 and 27).
   HydroLAKES' 1.8 % of the land is a yardstick for the oracle's report,
   not a target.
 - Most of the excess comes from the relief, not from the lake map
