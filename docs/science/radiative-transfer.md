@@ -3364,8 +3364,10 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   changes where the trap crosses a level: over grounds from 86 to 96 K
   a rise changes by up to 24 % against the next (at 87.5 K), 43 % at
   88.35 K where the ground's own methane saturates, and 44 % at 87.0 K,
-  where N₂ stops saturating at the trap (measured on this change; the
-  tier-1 scan covers 93 to 96 K, 4.80 %). The tests
+  where N₂ stops saturating at the trap (issue #1427; measured on this
+  change; the tier-1 scan covers 93 to 96 K, 4.80 %). Under an upper
+  profile the methane still takes the rule's share from the switch's
+  level on, not blended (issue #1426). The tests
   (tier 1):
   `methane_latent_heat_is_the_curves_slope` (8.67 kJ/mol against
   8.519 kJ/mol at 99.54 K within 2 %, 8.54 against 8.17 at 111.7 K within
