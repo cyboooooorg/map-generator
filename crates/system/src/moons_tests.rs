@@ -1032,9 +1032,10 @@ fn an_asked_enceladus_brings_its_dione_mass() {
 /// Definition: a Jupiter (318 M⊕ at 5.2 au) with two drawn moons, the
 /// pair between them in 2:1 when `resonant`, and the moons `asked`: its
 /// regular moons and the trace that holds them. The disc holds 2e-6 of
-/// the giant's mass, not a Galilean 2e-4: two moons near Rhea's mass
-/// settle their climates in half the time, which keeps these tests
-/// under tier 1's per-test cap on CI (#1406).
+/// the giant's mass, below the engine's drawn range (a Galilean 2e-4):
+/// two moons near Rhea's mass settle their climates faster, which keeps
+/// these tests under tier 1's per-test cap on CI (#1406). The tests
+/// check the resonance's structure, not the size of its heat.
 fn jupiter_moons(resonant: bool, asked: &[ArchetypeId]) -> (Vec<Placement>, Trace) {
     let mut trace = Trace::new();
     let trial = crate::families::tests::placed(&mut trace, 318.0, 5.2, 0.0, false).trial;
@@ -1113,7 +1114,7 @@ fn moons_with_no_pair_record_no_resonance() {
 /// An asked Europa brings its Ganymede: its trial carries the pair's heat;
 /// the partner is not placed.
 #[test]
-#[ignore = "heavy: settles the asked Europa's climate, about 8 s of CPU (#1406)"]
+#[ignore = "heavy: settles the asked Europa's climate, about 10 s of CPU (#1406)"]
 fn an_asked_europa_is_heated_with_its_partner() {
     let europa = ArchetypeId(Code::of("europa-like"));
     let (moons, trace) = jupiter_moons(false, std::slice::from_ref(&europa));
