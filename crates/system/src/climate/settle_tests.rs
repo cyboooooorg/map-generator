@@ -382,6 +382,10 @@ fn the_fixed_points_are_converged() {
         triton.iterations > 0 && triton.iterations < CONDENSE_ITERATIONS,
         "{triton:?}"
     );
+}
+
+#[test]
+fn titans_fixed_point_is_converged() {
     // Titan's condensation search brackets its temperature (a methane
     // sea that freezes as the surface cools), so it holds
     // `CONDENSE_TOLERANCE` too (#793).

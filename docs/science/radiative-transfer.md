@@ -3455,11 +3455,21 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   point's rule above is kept. Tier 1 holds it:
   `a_thick_co2_column_rises_across_its_onset` scans that air from 249 to
   254 K by 0.05 K, its rises all non-negative (down to −0.0012 W/m² per
-  step before); `titans_column_rises_across_its_nitrogen_onset` scans
-  `TITAN_SURFACE_AIR` (Huygens's 1.467 bar with 5.65 % of methane) from
-  88 to 91 K, where its N₂ onset crosses a level near 88.5 and 90.35 K,
-  its rises changing by under `SMOOTH_RISE_CHANGE` (5.6 %; 59 % before,
-  both measured on this change's code). Earth's moist plateau
+  step before); a scan of `TITAN_SURFACE_AIR` (Huygens's 1.467 bar with
+  5.65 % of methane) from 88 to 91 K, where its N₂ onset crossed a level
+  near 88.5 and 90.35 K, held its rises changing by under
+  `SMOOTH_RISE_CHANGE` (5.6 %; 59 % before, both measured on this
+  change's code). Since methane condenses in the adiabat (#744, Wiki
+  study 91) that air's methane saturates from the ground below 88.35 K
+  and its N₂ saturates aloft only from about 80 to 87 K:
+  `titans_mixed_air_rises_across_its_nitrogen_onset_aloft` scans it from
+  84.6 to 87 K, its N₂ onset crossing levels 9 to 12, its rises
+  changing by 7.96 % at most, and
+  `titans_column_rises_across_its_methane_onset_and_trap` scans 93 to
+  96 K (4.80 %). Lower down, from 81.7 to 84.6 K, each crossing changes a
+  rise by 10 to 14 %, past the bound, and the scan kinks by up to 40 %
+  between 79.2 and 80.9 K, a cause not isolated (issue #1427; measured on
+  this change, 60 to 93 K by 0.05 K). Earth's moist plateau
   (`EARTH_MOIST_PLATEAU`) moved by 0.0017 W/m² and was re-measured. What
   is left against a finer grid, about 0.02 W/m² on the CO₂ plateau, is
   the grid's own convergence (#1299, next item).

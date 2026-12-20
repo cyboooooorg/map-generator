@@ -320,12 +320,16 @@ const SMOOTH_STEP_K: f64 = 0.25;
 /// The same bound holds CO₂'s column across its own triple point
 /// (`a_co2_column_is_smooth_across_its_triple_point`): 5.6 % since its
 /// split, 176 % before (three steps falling), a factor 1.8 under the bound
-/// and 18 above it. It holds Titan's column across its N₂ onset too
-/// (`titans_column_rises_across_its_nitrogen_onset`, over steps of
-/// [`ONSET_STEP_K`]; a kink changes the rise by the same share at any
-/// step): measured on #999's branch by the code, 5.6 % with the onset
-/// found exactly, 59 % with it taken linear across its step, a factor
-/// 1.8 under the bound and 5.9 above.
+/// and 18 above it. It holds Titan's column across its N₂ onset too, over
+/// steps of [`ONSET_STEP_K`] (a kink changes the rise by the same share
+/// at any step): measured on #999's branch by the code, before methane
+/// condensed in the adiabat, 5.6 % with the onset found exactly, 59 %
+/// with it taken linear across its step, a factor 1.8 under the bound and
+/// 5.9 above; in the mixed air whose methane condenses, 8.0 % across its
+/// onset aloft (`titans_mixed_air_rises_across_its_nitrogen_onset_aloft`)
+/// and 4.8 % across its methane onset and cold trap
+/// (`titans_column_rises_across_its_methane_onset_and_trap`), measured on
+/// Wiki study 91's change.
 const SMOOTH_RISE_CHANGE: f64 = 0.1;
 
 /// The skin temperature of a body of equilibrium temperature `t_eq_k`.
@@ -2831,7 +2835,8 @@ fn titans_column_rises_across_its_methane_onset_and_trap() {
     // radiation keeps rising, its rise changing no more than the water
     // column's ([`SMOOTH_RISE_CHANGE`]). Taking the rule's methane from
     // the trap's level on, a rise jumped by 84 % there. Its N₂ does not saturate
-    // over these grounds: the N₂ onset is the pure N₂ tests'.
+    // over these grounds: its onset aloft is
+    // `titans_mixed_air_rises_across_its_nitrogen_onset_aloft`'s.
     let cache = &mut ColumnCache::default();
     let rises = onset_rises(TITAN_ONSET_RANGE_K, |t| {
         olr(
@@ -2845,6 +2850,44 @@ fn titans_column_rises_across_its_methane_onset_and_trap() {
     });
     let worst = most_change(&rises);
     println!("rises {rises:.5?}, most change {worst:.4}");
+    assert!(rises.iter().all(|&r| r >= 0.0), "falls: {rises:?}");
+    assert!(worst <= SMOOTH_RISE_CHANGE, "a rise changes by {worst:.3}");
+}
+
+/// Definition: the surfaces, K, over which the outgoing radiation of
+/// [`TITAN_SURFACE_AIR`] is scanned across its N₂ onset aloft, 84.6 to
+/// 87 K: methane saturates from the ground (its 5.65 % meets its curve
+/// near 88.35 K) and the cold trap stays in the layer under level 13,
+/// while N₂'s onset climbs across levels 9 to 12, crossing one near
+/// 85.1, 85.6, 86.1 and 86.55 K; past 87.05 K the air reaches the skin
+/// before N₂ saturates (measured on this change by scanning 60 to 93 K
+/// in steps of [`ONSET_STEP_K`]). From 81.7 to 84.6 K the onset crosses
+/// levels 3 to 8, each crossing changing a rise by 10 to 14 %, past
+/// [`SMOOTH_RISE_CHANGE`], and the rise kinks by up to 40 % between 79.2
+/// and 80.9 K, a cause not isolated (#1427).
+const TITAN_N2_ONSET_RANGE_K: (f64, f64) = (84.6, 87.0);
+
+#[test]
+fn titans_mixed_air_rises_across_its_nitrogen_onset_aloft() {
+    // N₂'s onset step is split as CO₂'s, its path before the onset on
+    // methane's pseudo-adiabat in Titan's mixed air: where the onset
+    // crosses a level as the ground warms, the outgoing radiation keeps
+    // rising, its rise changing no more than the water column's
+    // ([`SMOOTH_RISE_CHANGE`]), as it did across the onset in a dry
+    // air before methane condensed in the adiabat (5.6 %, #999).
+    let cache = &mut ColumnCache::default();
+    let rises = onset_rises(TITAN_N2_ONSET_RANGE_K, |t| {
+        olr(
+            &TITAN_SURFACE_AIR,
+            t,
+            skin(TITAN_EFFECTIVE_K),
+            TITAN,
+            Profile::CLEAR,
+            cache,
+        )
+    });
+    let worst = most_change(&rises);
+    println!("rises {rises:.6?}, most change {worst:.4}");
     assert!(rises.iter().all(|&r| r >= 0.0), "falls: {rises:?}");
     assert!(worst <= SMOOTH_RISE_CHANGE, "a rise changes by {worst:.3}");
 }

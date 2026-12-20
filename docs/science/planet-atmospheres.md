@@ -5133,7 +5133,7 @@ discretisation is a `Calibration:` held by a convergence test.
 | Constant | Value | Label | Held by | Tier |
 | --- | --- | --- | --- | --- |
 | `TOLERANCE_K` | 0.01 K | Calibration | the reference climates at a tenth of it move under 0.01 K (`the_fixed_points_are_converged`) | 1 |
-| `CONDENSE_TOLERANCE` (legacy `BRACKET_TOLERANCE_K`, `TOLERANCE_K` / 100, until #793) | `TOLERANCE_K` | Calibration | Mars, a Triton-like body and Titan at a tenth of it move under 0.01 K (`the_fixed_points_are_converged`) | 1 |
+| `CONDENSE_TOLERANCE` (legacy `BRACKET_TOLERANCE_K`, `TOLERANCE_K` / 100, until #793) | `TOLERANCE_K` | Calibration | Mars, a Triton-like body and Titan at a tenth of it move under 0.01 K (`the_fixed_points_are_converged`, `titans_fixed_point_is_converged`) | 1 |
 | `ITERATIONS` | 60 | Definition | the reference solves stop by tolerance under it | 1 |
 | `SCAN_RATIO` | 1.03 | Calibration | at 1.01 the same first balance, Earth and a sweep across `S_rg` | 3 |
 | `RUNAWAY_PROBE_K` | 380 K | Definition | the wet balance agrees with and without the probe | 1 |
@@ -5151,7 +5151,7 @@ discretisation is a `Calibration:` held by a convergence test.
 | `ALBEDO_TOLERANCE_K` | 0.1 K | Calibration | at 0.01 K the reference climates move under 0.1 K (`the_fixed_points_are_converged`) | 1 |
 | `ALBEDO_DAMPING` | 0.5 | Definition | at 0.25 the converged climates agree | 3 |
 | `ALBEDO_BRACKET` | 1e-6 in albedo | Definition | a cycling climate stopped on its cold side within 40 steps (#729), on a constructed climate since #767 (14 steps) | 1 |
-| `CONDENSE_ITERATIONS` | 100 | Definition | Titan and Triton settle under it (`the_fixed_points_are_converged`) | 1 |
+| `CONDENSE_ITERATIONS` | 100 | Definition | Titan and Triton settle under it (`titans_fixed_point_is_converged`, `the_fixed_points_are_converged`) | 1 |
 | `THERMOSTAT_TOLERANCE` | 1e-3 in ln CO₂ | Calibration | at 1e-4 Earth moves under 0.01 K (`the_thermostat_tolerance_is_converged`) | 1 |
 | `GREENHOUSE_DECADES` | 4 | Definition | the reference maxima lie inside the range (`the_maximum_greenhouse_lies_inside_its_range`) | 1 |
 | `GREENHOUSE_STEPS` | 18 | Calibration | at 30 steps the outer edge moves under 0.001 AU | 3 |
@@ -5218,8 +5218,9 @@ inner solve: each point of the search solves a climate good to
 `TOLERANCE`, so the search's excess `t − T(air(t))` is known to about
 that width, and legacy's 1e-4 K (`BRACKET_TOLERANCE_K`) split
 temperatures the inner solves do not tell apart. It is held by the
-tier-1 test `the_fixed_points_are_converged`: at a tenth of it, 1e-3 K,
-Mars, a Triton-like body and Titan move under 0.01 K. Measured against
+tier-1 tests `the_fixed_points_are_converged` and
+`titans_fixed_point_is_converged`: at a tenth of it, 1e-3 K, Mars, a
+Triton-like body and Titan move under 0.01 K. Measured against
 legacy's 1e-4 K on Titan's settle, with the seed: the same temperature
 to the bit.
 
