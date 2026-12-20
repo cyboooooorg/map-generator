@@ -56,9 +56,9 @@
 use std::collections::BTreeMap;
 
 use science::constants::{
-    EARTH_CO2_WEIGHT, EARTH_CORE_MASS_FRACTION, EARTH_MASS, EARTH_N2_WEIGHT, G2V_MASS, K0V_MASS,
-    K2V_MASS, MARS_CORE_MASS_FRACTION, MARS_SURFACE_PRESSURE, MERCURY_CORE_MASS_FRACTION,
-    SOLAR_AGE, TITAN_CORE_DENSITY, TITAN_CORE_RADIUS, TITAN_MASS, VENUS_CORE_MASS_FRACTION,
+    EARTH_CO2_WEIGHT, EARTH_CORE_MASS_FRACTION, EARTH_N2_WEIGHT, G2V_MASS, K0V_MASS, K2V_MASS,
+    MARS_CORE_MASS_FRACTION, MARS_SURFACE_PRESSURE, MERCURY_CORE_MASS_FRACTION, SOLAR_AGE,
+    TITAN_CORE_DENSITY, TITAN_MASS, TITAN_WATER_FRACTION, VENUS_CORE_MASS_FRACTION,
     VENUS_SURFACE_PRESSURE,
 };
 use science::habitable::{EARTH_BULK_WATER_FRACTION, MARS_BULK_WATER_FRACTION};
@@ -604,17 +604,6 @@ static MOONS: [(&str, MoonPlacement); 7] = [
         ),
     ),
 ];
-
-/// Definition: the water share of `titan-like`, what its core's volume
-/// at its density leaves of its mass, `1 - ρc (4/3) π rc³ / M`, about
-/// 0.328 (study 89).
-pub(crate) const TITAN_WATER_FRACTION: f64 = 1.0
-    - TITAN_CORE_DENSITY.0 * 4.0 / 3.0
-        * std::f64::consts::PI
-        * TITAN_CORE_RADIUS.0
-        * TITAN_CORE_RADIUS.0
-        * TITAN_CORE_RADIUS.0
-        / (TITAN_MASS.0 * EARTH_MASS.0);
 
 /// The placement of a moon archetype; `None` for any other id.
 pub(crate) fn moon(id: &ArchetypeId) -> Option<&'static MoonPlacement> {

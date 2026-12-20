@@ -115,6 +115,16 @@ pub const TITAN_CORE_RADIUS: Metre = Metre(2026e3);
 /// average properties).
 pub const TITAN_CORE_DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(2591.0);
 
+/// Definition: Titan's water share, what its core's volume at its density
+/// leaves of its mass, `1 - ρc (4/3) π rc³ / M`, about 0.328 (study 89).
+pub const TITAN_WATER_FRACTION: f64 = 1.0
+    - TITAN_CORE_DENSITY.0 * 4.0 / 3.0
+        * std::f64::consts::PI
+        * TITAN_CORE_RADIUS.0
+        * TITAN_CORE_RADIUS.0
+        * TITAN_CORE_RADIUS.0
+        / (TITAN_MASS.0 * EARTH_MASS.0);
+
 /// Source: Mercury's core mass fraction, 0.7136 (Skinner, Pudritz &
 /// Cloutier 2026, arXiv:2604.15304, from the 1975 km core radius of
 /// Genova et al. 2019; read in the interior study's

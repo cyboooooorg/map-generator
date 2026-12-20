@@ -7,9 +7,9 @@ use super::enveloped::{Body, Exposed};
 use super::heat::{self, ENVELOPED_MIN_ENVELOPE};
 use super::interior::{Interior, Water, interior};
 use crate::Trial;
-use crate::archetype::{ArchetypeId, TITAN_WATER_FRACTION};
+use crate::archetype::ArchetypeId;
 use science::constants::EARTH_MEAN_RADIUS;
-use science::constants::TITAN_CORE_DENSITY;
+use science::constants::{TITAN_CORE_DENSITY, TITAN_WATER_FRACTION};
 use science::heat::TidalKind;
 use science::units::{
     AstronomicalUnit, Day, Degree, Dex, EarthMass, EarthRadius, Fraction, Gyr, Kelvin,

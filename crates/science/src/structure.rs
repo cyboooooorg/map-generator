@@ -561,7 +561,9 @@ fn brent<E>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::constants::{EARTH_MASS, EARTH_MEAN_RADIUS, TITAN_CORE_DENSITY, TITAN_CORE_RADIUS};
+    use crate::constants::{
+        EARTH_MASS, EARTH_MEAN_RADIUS, TITAN_CORE_DENSITY, TITAN_WATER_FRACTION,
+    };
     use crate::eos::{
         DensityLaw, Eos, MaterialEos, Phase, core_alloy, hydrated_silicate, mantle, water,
         water_on_melting_curve,
@@ -880,10 +882,8 @@ mod tests {
             Some(GANYMEDE_MOMENT),
         );
         // Titan: an iron-free hydrated core under the ice (Petricca et al.
-        // 2025). Definition: the water share is what the core's volume at
-        // its density leaves of the mass.
-        let core_mass = TITAN_CORE_DENSITY.0 * 4.0 / 3.0 * PI * TITAN_CORE_RADIUS.0.powi(3);
-        let water_share = 1.0 - core_mass / TITAN_MASS.0;
+        // 2025), the water share the one `titan-like` is generated with.
+        let water_share = TITAN_WATER_FRACTION;
         let core = hydrated_silicate(TITAN_CORE_DENSITY);
         let titan = integrate_with_steps(
             &[
