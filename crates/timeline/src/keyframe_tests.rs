@@ -341,6 +341,7 @@ fn layer_phase_codes_are_kebab_case() {
         (SolidIronAlloy, "solid-iron-alloy"),
         (OlivinePyroxene, "olivine-pyroxene"),
         (BridgmanitePericlase, "bridgmanite-periclase"),
+        (HydratedSilicate, "hydrated-silicate"),
         (LiquidWater, "liquid-water"),
         (IceIh, "ice-ih"),
         (IceIii, "ice-iii"),

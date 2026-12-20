@@ -322,8 +322,14 @@ Item 2 landed with the N₂ pairs, in #703's first pull request:
   a radiative equilibrium `ALBEDO_TOLERANCE_K` (0.1 K) colder must fall
   from there to the root (`attracting`, the condition the bracket asks
   of its ends; `probe_root`). Only a root the bracket's steps reached
-  needs that probe: the plain step leaves an unstable root by itself, so
-  a root it reached with its push falling is kept as it is. An unstable
+  needs that probe, and a root the plain step reached after moving the
+  emissivity: along one emissivity line the plain step leaves an
+  unstable root by itself, so a root it reached there with its push
+  falling is kept as it is. A step that moved the emissivity too can
+  land on the unstable root with its push falling (#534: the nitrogen
+  world under the sourced Titan stopped at 62.76 K, emissivity 0.924,
+  in the melting band at 0.006779 Earth fluxes; its push rises by
+  about 2.9 K per K along the band, derived). An unstable
   root is left from its colder probe with the plain step, so the fixed
   point reaches the cold branch, the side #729 stores a jump on. A root
   the plain step comes back to from that probe is kept.

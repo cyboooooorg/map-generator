@@ -1576,6 +1576,32 @@ fn a_thawed_water_layer_has_no_shell_and_keeps_its_layers() {
     }
 }
 
+/// Titan: an iron-free hydrated core of 2591 kg/m3 under its water
+/// (Petricca et al. 2025, study 89) lands on its moment of inertia, C/MR²
+/// 0.3414 (Iess et al. 2010), and its radius, 2574.7 km (NASA Saturnian
+/// satellite fact sheet), each within 2 %.
+#[test]
+fn an_asked_titan_has_a_hydrated_core() {
+    let mut trace = Trace::new();
+    let (_, chained) = asked_moon_chain(&TITAN_LIKE, &mut trace);
+    let Body::Rocky(interior) = &chained.living.settled.bare.body else {
+        panic!("a Titan is rocky");
+    };
+    let moment = interior.structure.moment_of_inertia;
+    let radius = interior.structure.radius.0;
+    assert!((moment / 0.3414 - 1.0).abs() < 0.02, "C/MR² {moment}");
+    assert!((radius / 2574.7e3 - 1.0).abs() < 0.02, "radius {radius} m");
+    let state = asked_moon_state(&TITAN_LIKE);
+    let layers = &state.interior.layers;
+    assert!(
+        layers
+            .iter()
+            .all(|l| *l.material.value() != timeline::Material::Iron)
+    );
+    let core = layers[0].phase.as_ref().map(|p| *p.value());
+    assert_eq!(core, Some(timeline::LayerPhase::HydratedSilicate));
+}
+
 /// Europa: an ice shell over a liquid ocean.
 #[test]
 fn an_asked_europa_has_an_ocean() {
@@ -1585,12 +1611,14 @@ fn an_asked_europa_has_an_ocean() {
 }
 
 /// Titan: an ocean under its ice, from its tidal Love number (Iess et
-/// al. 2012, doi:10.1126/science.1219631). Its thickness waits on #534
-/// (legacy's band, 50 to 200 km of ice).
+/// al. 2012, doi:10.1126/science.1219631), and a shell under #534's
+/// acceptance bound of 230 km, looser than every published shell (40 to
+/// 170 km, study 89; legacy's band, 50 to 200 km of ice).
 #[test]
 fn an_asked_titan_has_an_ocean() {
     let s = asked_shell(&TITAN_LIKE);
     assert!(s.thickness.0 > 0.0 && s.ocean.0 > 0.0, "{s:?}");
+    assert!(s.thickness.0 < 230e3, "{s:?}");
 }
 
 /// Ganymede: an ocean under about 150 km of ice, over high-pressure ice

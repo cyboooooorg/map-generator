@@ -826,6 +826,8 @@ pub(crate) fn albedo_fixed_point<M: AlbedoMap>(
     let mut rejected: Option<f64> = None;
     // Whether the last step was the bracket's.
     let mut bracketed = false;
+    // The emissivity the last plain step started from.
+    let mut stepped_from = f64::NAN;
     while steps < numerics.albedo_iterations {
         let t = M::temperature(&pass);
         let (derived, derived_emissivity) = map.derived(&pass);
@@ -848,7 +850,12 @@ pub(crate) fn albedo_fixed_point<M: AlbedoMap>(
             // A plain step leaves an unstable root by itself: a root it
             // reached with the push falling from its last step is stable
             // without probes (the bracket's steps carry no such slope).
+            // Definition: only along one emissivity line, where the
+            // radiative equilibrium alone places the pair; a step that
+            // moved the emissivity too can land on an unstable root with
+            // the push falling (study 38), so its root is probed.
             let plain = !bracketed
+                && stepped_from == emissivity
                 && before.is_some_and(|b| b.x != used && attracting(b, Point { x: used, f: push }));
             stable = M::regulated(&pass) || back || plain || {
                 let probe = probe_root(map, albedo, emissivity, push, tolerance)?;
@@ -947,6 +954,7 @@ pub(crate) fn albedo_fixed_point<M: AlbedoMap>(
         before = Some(here);
         moved = push;
         last = t;
+        stepped_from = emissivity;
         albedo += share * (derived - albedo);
         emissivity += share * (derived_emissivity - emissivity);
         pass = map.solve(albedo, emissivity)?;
@@ -997,9 +1005,13 @@ pub(crate) fn albedo_fixed_point<M: AlbedoMap>(
 /// temperature and the push have settled, [`probe_root`] takes the push
 /// a little colder. A regulated climate is stable
 /// whatever its albedo (the thermostat holds its temperature), and a root
-/// the plain step reached with the push falling from its last step to it
-/// is stable without probes (the plain step leaves an unstable root by
-/// itself, so only the bracket's steps need them). The
+/// the plain step reached with the push falling from its last step to it,
+/// under the emissivity that step started from, is stable without probes
+/// (along one emissivity line the plain step leaves an unstable root by
+/// itself). A step that moved the emissivity too can land on the unstable
+/// root with its push falling, the slope of two points on two lines, so
+/// its root is probed (#534: the nitrogen world at 0.006779 Earth
+/// fluxes stopped at 62.76 K in the melting band). The
 /// bracket's Illinois steps can land on the unstable
 /// root of a bistable body's S curve, between its two stable branches
 /// (the frost and the liquid of a nitrogen world): that root is
@@ -1007,9 +1019,7 @@ pub(crate) fn albedo_fixed_point<M: AlbedoMap>(
 /// plain step and no bracket, so that it reaches the stable branch on
 /// the cold side, the side #729 stores a jump on. A root the plain step
 /// comes back to from that colder probe (within the tolerance) attracts
-/// from its cold side and is kept. The plain step from
-/// the warm start leaves an unstable root by itself, so a stable root it
-/// reaches first is kept.
+/// from its cold side and is kept.
 ///
 /// The push alone does not settle the pair: a step moves the albedo and
 /// the emissivity together, and the push, one residual, vanishes on a

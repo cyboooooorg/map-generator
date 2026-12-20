@@ -852,10 +852,15 @@ fn the_fixed_point_converges_until_the_nitrogen_frost_melts() {
     // 0.006269 (albedo 0.7524 to 0.6158, emissivity 0.8001 to 1.0000,
     // absorbed x1.5520 against ε OLR x1.5518); since N₂ condenses in the
     // column (#741), 59.470 K at 0.006565 against 63.526 K at 0.006581
-    // (albedo 0.7525 to 0.6137, absorbed and ε OLR both x1.5614). So a
-    // jump the sweep lets through must leave the frost, and the absorbed
-    // flux must rise as what the body sends to space does, within
-    // PHASE_RATIO_TOLERANCE.
+    // (albedo 0.7525 to 0.6137, absorbed and ε OLR both x1.5614). On the
+    // sourced Titan (#534) a plain step that moved the emissivity
+    // stopped on the melting frost (62.761 K, emissivity 0.924) until
+    // `settle` probed such a root too: one jump, 59.960 K (frost) at
+    // 0.006779 against 64.066 K (liquid) at 0.006795 (albedo 0.7541 to
+    // 0.6171, emissivity 0.8001 to 1.0000, absorbed x1.5558 against ε
+    // OLR x1.5556). So a jump the sweep lets through must leave the
+    // frost, and the absorbed flux must rise as what the body sends to
+    // space does, within PHASE_RATIO_TOLERANCE.
     //
     // What it sends to space was ε σ T⁴ while the thin air was
     // transparent, the premise of a grey column. Since the N₂ pairs of

@@ -33,7 +33,9 @@ ice. The model reads the system's ice line (see
 [giant planet placement](giant-planet-placement.md)): beyond it, ices make
 10 to 67 % of the mass of the planets that formed there (Marboeuf et al.
 2014; Zeng et al. 2019); the icy moons of the Solar System hold less,
-Ganymede and Titan about 40 to 50 %. Inside it, the water share is
+Ganymede about 40 to 50 %. The asked Titan (`titan-like`) holds about 33 %,
+what its iron-free hydrated core of 2026 km at 2591 kg/m³ (Petricca et al.
+2025) leaves of its mass (study 89). Inside it, the water share is
 between 0.001 % and 1 % of the mass, Earth's bulk (0.27 %, Marty 2012)
 inside that range. One planet in ten inside the line is drawn as if it
 had formed beyond it and migrated in.
@@ -623,8 +625,8 @@ was found for ices III, V and VI beyond Journaux et al.'s parameters.
 | Moon, $C/MR^2$ | 0.392728 (Williams et al. 2014) | 0.3949 | +0.56 % |
 | Ganymede, radius | 2634.1 km (NASA NSSDC; Gao & Stevenson 2013) | 2631.7 km | −0.09 % |
 | Ganymede, $C/MR^2$ | 0.3115 ± 0.003 (Schubert et al. 2004, via Rodriguez-Mozos & Moya 2022) | 0.3067 | −1.53 % |
-| Titan, radius | 2574.7 km | 2579.8 km | +0.20 % |
-| Titan, $C/MR^2$ | 0.3414 (Iess et al. 2010) | 0.3187 | −6.66 %, not reproduced |
+| Titan, radius | 2574.7 km | 2588.5 km | +0.54 % |
+| Titan, $C/MR^2$ | 0.3414 (Iess et al. 2010) | 0.3394 | −0.58 % |
 | 5 $M_\oplus$ rocky, radius | 9860 km (Zeng et al. 2016 fit) | 9840.6 km | −0.20 % |
 | 5 $M_\oplus$, 50 % water, 300 K | 12 175 km (1.911 $R_\oplus$, Zeng et al. 2019) | 12 059.9 km | −0.95 % |
 
@@ -637,18 +639,19 @@ Table 1), 0.30 (Skinner et al. 2026, citing Shah et al.
 rock and 0.455 ice of Rodriguez-Mozos & Moya (2022), along the melting
 curve. The two super-Earth rows are checked against fits of other
 models, not measurements; the second assumes the prototype's split of
-0.1625, 0.3375 and 0.5 (an assumption, as is Titan's 54.5 % rock and
-45.5 % ice). The prototype came within 1.1 % of both super-Earth curves;
-the tests allow 2 % on every body, the super-Earths included. At 20 Earth
-masses the integration is only checked to converge: no published curve is
-compared there (issue #616).
+0.1625, 0.3375 and 0.5 (an assumption). The prototype came within 1.1 % of
+both super-Earth curves; the tests allow 2 % on every body, the
+super-Earths included. At 20 Earth masses the integration is only checked
+to converge: no published curve is compared there (issue #616).
 
-**Titan.** The model is fully differentiated: iron, rock, then water.
-Titan's measured 0.3414 (Iess et al. 2010) is that of a partly
-differentiated body, whose rock and ice are mixed to some depth. No
-water law changes that (every path tried gave −6.5 to −7.1 %); the model
-reproduces Titan's radius only. Ganymede, which is fully differentiated,
-comes out right. Partial differentiation is the moons' track (T2).
+**Titan.** Two layers, as in study 89: an iron-free hydrated silicate
+core of 2026 km and 2591 kg/m³ (Petricca et al. 2025, *Nature* 648,
+556), under water on its melting curve. The core takes
+$1 - w$ of the mass, with $w = 1 - \rho_c \cdot \tfrac{4}{3}\pi r_c^3 / M$,
+about 0.329. The core's density is constant, not compressed: the paper
+describes its layers by average properties. This reproduces Titan's
+radius and its $C/MR^2$, which a fully differentiated iron, rock and
+water body missed by 6.7 %.
 
 **Limits, in short.**
 
@@ -1377,8 +1380,9 @@ in the mantle, not steam) and its surface is below 0 °C with no liquid
 water on it. Any other body has no shell. What is not ported yet is
 named where it comes: the geysers' fallout, ring and jets
 (#560, #609, #610), Enceladus's
-thickness (#536) and Titan's interior (#534). The figures below are the
-earlier model's, except where the rewrite's are said (see "In the
+thickness (#536) and the partial differentiation of drawn icy moons and
+Callisto (#1407); Titan's core itself is ported (#534). The figures below
+are the earlier model's, except where the rewrite's are said (see "In the
 rewrite" at the end of this section).
 
 A body with a water layer whose surface is frozen (no liquid water on it,
@@ -1590,7 +1594,12 @@ asked moon in the chain tests, one seed, its 27.6 GW give it a shell of
 of 16° (13.63 GW gave 40.7 km, 9.5 km and 41.8 km of ocean). Gaps:
 Europa's shell, with about 28 mW/m², is
 thicker than the 10 to 20 km that 45 mW/m² gives, its own tide being
-more than twice its pair's heat (#1394); Titan's interior is #534.
+more than twice its pair's heat (#1394). Since system engine 94 (#534)
+the asked Titan's core is the iron-free hydrated one of study 89: drawn
+in its system over eight seeds, with its N₂, NH₃ and CH₄ factors pinned,
+its shell is 64.6 to 143.6 km thick over 126.9 to 199.5 km of ocean
+(main: 85.6 to 249.0 km over 0 to 164 km, two seeds frozen through),
+under #534's bound of 230 km.
 
 **In words.** The more heat comes up from inside, the thinner the ice and
 the deeper the ocean; a colder surface thickens the ice, but only through
@@ -2033,10 +2042,13 @@ four are explained in "From layers to radius".
   Choukroun & Grasset (2007). The ice VI to VII fit is quoted by Haldemann
   et al. (2020) up to the triple point; its lower limit in temperature is
   not stated, and the model uses it from 273.31 K.
-- **Titan.** Its $C/MR^2$ is 6.7 % too low (partial differentiation,
-  moons track T2); the radius is within 0.2 %. The Titan split of the
-  test (no core, 45.5 % ice) is the prototype's assumption: no sourced
-  split was found. Ganymede is reproduced.
+- **Titan.** The core is the hydrated, iron-free one of Petricca et al.
+  2025 (study 89), at a constant density: no compression, no layering
+  inside it. $C/MR^2$ is 0.58 % low and the radius 0.54 % high. Ganymede
+  is reproduced. Petricca et al. 2025 fit Titan without a global ocean,
+  while the model keeps the ocean that Titan's tidal Love number implies
+  (Iess et al. 2012, [doi:10.1126/science.1219631](https://doi.org/10.1126/science.1219631));
+  only the core is taken from Petricca.
 - **Mixing shares.** The 90 % bridgmanite and 10 % periclase of the lower
   mantle are taken as mass shares (the sources do not say). The iron mole
   fraction 0.12 becomes a mass share through molar masses computed from
@@ -3141,6 +3153,16 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
 180. Park, R. S. et al. 2024, *Journal of Geophysical Research: Planets*
      129, e2023JE008054, as quoted by Miles et al. 2025 (entry 179),
      not read itself (#536).
+181. Petricca, F., Vance, S. D., Parisi, M. et al. 2025, "Titan's strong
+     tidal dissipation precludes a subsurface ocean", *Nature* 648,
+     556–561,
+     [doi:10.1038/s41586-025-09818-x](https://doi.org/10.1038/s41586-025-09818-x):
+     Titan's core, 2026 km at 2591 kg/m³, iron-free and hydrated; the
+     paper fits Titan without a global ocean (#534, study 89).
+182. Iess, L., Jacobson, R. A., Ducci, M. et al. 2012, "The Tides of Titan",
+     *Science* 337, 457–459,
+     [doi:10.1126/science.1219631](https://doi.org/10.1126/science.1219631):
+     the tidal Love number that implies Titan's ocean (#534).
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in

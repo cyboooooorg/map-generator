@@ -23,6 +23,10 @@ pub(crate) const MIGRATED: &str = "planet.migrated";
 /// drawn: an icy fraction for a water world, a dry one otherwise. A planet
 /// with an envelope fraction `f` holds `w (1 - f) M` of water.
 pub(crate) const WATER_FRACTION: &str = "planet.water-fraction";
+/// Density of an iron-free hydrated rock core that takes the mantle's
+/// place, kg/m3, an input of an asked archetype (`titan-like`); recorded
+/// only when the archetype sets it.
+pub(crate) const ROCK_DENSITY: &str = "planet.rock-density";
 /// Radiogenic abundance of the planet in dex of Earth's, drawn.
 pub(crate) const RADIOGENIC_ABUNDANCE: &str = "planet.radiogenic-abundance";
 /// Primordial hydrogen-helium envelope mass fraction of the planet: drawn
@@ -179,7 +183,8 @@ pub(crate) const LAYER_STATE_BY_PRESSURE: &str = "planet.layer.state-by-pressure
 /// Phase of the equation of state a shell is cut from, which pressure
 /// alone selects in its layer's table: the core's liquid outer and solid
 /// inner alloy, the upper (olivine, pyroxene) and lower (bridgmanite,
-/// periclase) mantle, the water's liquid and ices.
+/// periclase) mantle, the iron-free hydrated silicate of a moon's core
+/// (Titan's), the water's liquid and ices.
 pub(crate) const LAYER_PHASE: &str = "planet.layer.phase";
 /// State of the matter of a water shell the ice shell cuts (C-IS2 of
 /// #537): solid ice from the surface to the shell's base, liquid water

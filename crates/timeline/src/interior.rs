@@ -51,6 +51,7 @@ contract_enum! {
         SolidIronAlloy => "solid-iron-alloy",
         OlivinePyroxene => "olivine-pyroxene",
         BridgmanitePericlase => "bridgmanite-periclase",
+        HydratedSilicate => "hydrated-silicate",
         LiquidWater => "liquid-water",
         IceIh => "ice-ih",
         IceIii => "ice-iii",

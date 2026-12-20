@@ -561,9 +561,12 @@ fn brent<E>(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::constants::{EARTH_MASS, EARTH_MEAN_RADIUS};
+    use crate::constants::{
+        EARTH_MASS, EARTH_MEAN_RADIUS, TITAN_CORE_DENSITY, TITAN_WATER_FRACTION,
+    };
     use crate::eos::{
-        DensityLaw, Eos, MaterialEos, Phase, core_alloy, mantle, water, water_on_melting_curve,
+        DensityLaw, Eos, MaterialEos, Phase, core_alloy, hydrated_silicate, mantle, water,
+        water_on_melting_curve,
     };
     use crate::units::{Kelvin, Kilogram, KilogramPerCubicMetre, Metre, Pascal};
 
@@ -681,11 +684,8 @@ mod tests {
     /// Source: Titan radius 2574.7 km (study section 2.7.6 target; the NASA
     /// sheet gives 2575 km).
     const TITAN_RADIUS: Metre = Metre(2574.7e3);
-    /// Calibration: assumed, not sourced. Titan with no iron core, 54.5 %
-    /// rock and 45.5 % ice, the prototype's assumption
-    /// (`prototype-report.md`, Ganymede's ice fraction); no published Titan
-    /// split was found. The Titan radius check is indicative only.
-    const TITAN_SPLIT: [f64; 3] = [0.0, 0.545, 0.455];
+    /// Source: Titan C/MR^2 0.3414 (Iess et al. 2010, Science 327, 1367).
+    const TITAN_MOMENT: f64 = 0.3414;
 
     /// Source: 5 Earth-mass Earth-like planet, 9860 km from Zeng et al. 2016
     /// `R = (1.07 - 0.21 cmf) M^(1/3.7)` at cmf 0.325 (`prototype-report.md`).
@@ -881,11 +881,26 @@ mod tests {
             GANYMEDE_RADIUS,
             Some(GANYMEDE_MOMENT),
         );
-        // Titan's radius only: its C/MR^2 (0.3414, Iess et al. 2010) needs a
-        // partly differentiated interior (rock mixed into the ice), out of
-        // scope of this fully differentiated model.
-        let titan = three_layers(TITAN_MASS, TITAN_SPLIT, &ice, STEPS_PER_LAYER).unwrap();
-        check_body("Titan", &titan, TITAN_RADIUS, None);
+        // Titan: an iron-free hydrated core under the ice (Petricca et al.
+        // 2025), the water share the one `titan-like` is generated with.
+        let water_share = TITAN_WATER_FRACTION;
+        let core = hydrated_silicate(TITAN_CORE_DENSITY);
+        let titan = integrate_with_steps(
+            &[
+                LayerSpec {
+                    mass: TITAN_MASS * (1.0 - water_share),
+                    material: &core,
+                },
+                LayerSpec {
+                    mass: TITAN_MASS * water_share,
+                    material: &ice,
+                },
+            ],
+            SURFACE,
+            STEPS_PER_LAYER,
+        )
+        .unwrap();
+        check_body("Titan", &titan, TITAN_RADIUS, Some(TITAN_MOMENT));
     }
 
     #[test]

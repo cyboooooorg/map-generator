@@ -1534,66 +1534,87 @@ Lyman α's decay, whereas most of it is driven by 1600 to 2300 Å light
 from the photosphere, which fades far less with age; the law overstates
 the destruction round a young star.
 
-The supply is the methane outgassed (after escape), spread evenly over
-the system's age: `S = CH₄ / age`. While the destruction outruns it,
-nothing builds up; from the age `t*` at which the falling destruction
-meets the supply, methane gathers in the air and on the ground:
+The supply is the methane outgassed (after escape), `M`, spread evenly
+over the system's age but for a young pulse (study 89 § 10, #1070): a
+share `f` (`METHANE_PULSE_SHARE`) is released evenly over the last `τ`
+of the age (`METHANE_PULSE_WINDOW`, 470 Myr, or the whole age if
+shorter), so that `S(t) = (1 − f) M / age`, plus `f M / τ` over
+`[age − τ, age]`. While the destruction outruns it, nothing builds up;
+from the age `t*` at which the falling destruction meets the rising
+supply, methane gathers in the air and on the ground:
 
 ```text
-CH₄ left = ∫ from t* to age of (S − D(t)) dt
+CH₄ left = ∫ from t* to age of (S(t) − D(t)) dt
 ```
 
 through the band integral of `xuv.rs`; the onset `t*` is found by
 bisection on `[0, age]` (the destruction is constant while the star is
-saturated and only falls after). The rewrite's law
+saturated and only falls after, the supply only rises, so they cross
+once). The rewrite's law
 (`science::photochemistry`, `methane_left`) sums the destruction of
 every star the planet sees, each with its present flux at the planet and
 its own Lyman α history; `legacy-final` had one star and an analytic
 onset. This is Titan's
 resupply: Tobie et al. explain its methane by outgassing from its
-interior, in episodes where the model spreads it evenly. In the
-rewrite's chain (the reference Titan round the Sun at 4.567 Gyr), Titan
-outgasses 14.4 bar of methane, keeps 14.36 bar past the shoreline, and
-the photolysis leaves 2.11 bar of it (the supply overtakes the
-destruction at about 2.06 Gyr); the climate condenses it onto the
-ground (see **Methane** under the climate below). Callisto gets 3.4 times Titan's light per
+interior, in episodes; the model keeps one, the young pulse. In the
+rewrite's chain (the reference Titan of the `titan-like` archetype's
+sourced composition round the Sun at 4.567 Gyr), Titan outgasses 9.83
+bar of methane, keeps 7.656 bar past the shoreline, and the photolysis
+leaves 0.0569 bar of it (the supply overtakes the destruction when the
+pulse starts, at 4.097 Gyr). Callisto gets 3.4 times Titan's light per
 unit area and keeps 0.30 bar past the shoreline: the destruction
-outruns it at every age and it keeps none. `legacy-final`, with
+outruns it at every age, pulse included, and it keeps none. `legacy-final`, with
 `Y` = 13.9 and its own history, had Titan outgas 20.6 bar and keep
 6.3 bar on its ground (onset about 1.2 Gyr), of which its climate left
 0.11 bar in the air, the vapour of its seas (see **Methane** under the
 climate below), and Ganymede and Callisto outgas 0.15 and 0.47 bar. Destroyed
 methane is gone: its hydrogen escapes and its carbon ends in heavier
 hydrocarbons on the ground, which the model does not carry. Two
-departures: the outgassing is spread evenly over the age, and the
-larger Lyman α share of an M dwarf's light is not modelled (both
-understate the destruction round red dwarfs, if anything).
+departures: the outgassing is spread evenly over the age but for one
+pulse of fixed share and window on every body, where Tobie et al.'s
+episodes are three and Titan's own; and the larger Lyman α share of an
+M dwarf's light is not modelled (it understates the destruction round
+red dwarfs).
 
-**Titan's methane stock** (#692). The 2.11 bar the photolysis leaves
-the reference Titan is about 37 times the methane seen on Titan, both
-as weights (25 times against the air's partial pressure of methane,
-0.083 bar, as #692 first put it). Its
-air holds 0.049 bar by weight (5.65 % by volume of 1.467 bar, Niemann
-et al. 2010), and its lakes and seas over 7e4 km³ of liquid, about a
-metre over the globe, against about 6 m of precipitable methane in the
-air (Birch et al. 2025, arXiv:2502.02556, § III.1, citing Hayes 2016, Annu.
-Rev. Earth Planet. Sci. 44, 57, and Tokano et al. 2006, Nature 442,
-432): the seas add about a sixth, 0.057 bar in all. The rest has no
-measured counterpart: the subsurface reservoirs proposed for Titan's
-resupply (clathrates, liquid in the regolith) are inferred from several
-lines of evidence but not measured, and nothing bounds them; the
-lakes and seas alone cannot have kept the air's methane over the
-Solar System's age, which the photolysis destroys in a few tens of
-millions of years. The stock is kept, not corrected: lowering it would
-mean fitting the comets' `ICE_CH4` or the yield `Y` on Titan against
-their own sources, and the episodic outgassing of Tobie et al. has no
-counterpart in a supply spread evenly over the age. The excess is
-hidden from the climate, which caps the air at its seas' vapour; it
-reaches only the hydrocarbon liquid inventory the chain records
-(`planet.surface.liquid-inventory`), which no world layer reads.
-`titan_keeps_its_methane` checks the stock above the methane seen and
-below the methane given to the photolysis; no reference system of tier
-2 has a Titan on which to pin it.
+**Titan's methane stock** (#692, #1070). Titan's air holds 0.049 bar
+of methane by weight (5.65 % by volume of 1.467 bar, Niemann et al.
+2010), and its lakes and seas over 7e4 km³ of liquid, about a metre over
+the globe, against about 6 m of precipitable methane in the air (Birch
+et al. 2025, arXiv:2502.02556, § III.1, citing Hayes 2016, Annu. Rev.
+Earth Planet. Sci. 44, 57, and Tokano et al. 2006, Nature 442, 432): the
+seas add about a sixth, 0.057 bar in all. That methane is young: its
+¹²C/¹³C makes it at most 470 Myr old (Mandt et al. 2012, *ApJ* 749,
+160, Abstract), and the photolysis would destroy the lakes' and the
+air's in a few tens of millions of years. On the sourced reference Titan
+(an iron-free hydrated core under 32.8 % water, study 89, #534) a supply
+spread evenly over the age stays under the destruction at every age,
+about 7.7 bar outgassed against 21 bar destroyed, and leaves nothing:
+the steady supply sat on a knife's edge, where the earlier fixture's
+45 % water kept 2.11 bar, 37 times the methane seen, which the doc kept
+as an unseen reservoir. The pulse replaces that reservoir (study 89 § 10,
+design E1): a share of the methane released over the last 470 Myr.
+
+**Calibration of `METHANE_PULSE_SHARE`** (`f` = 0.015; study 89 § 10).
+Fitted on the methane seen, 0.0567 bar as a weight
+(`TITAN_METHANE_SEEN`), on the sourced reference Titan: of its `M` =
+7.656 bar of methane past the shoreline over 4.567 Gyr, the Sun
+destroys `D_τ` = 0.834 bar over the last `τ` = 0.47 Gyr, the window over
+which the stock gathers, so the stock is `M (1 − f) τ / age + f M −
+D_τ`, and `f = (0.0567 − 0.788 + 0.834) / 6.869 = 0.0150`, kept to two
+digits (0.0569 bar). The stock moves by 6.9 bar per unit of `f`: 0.001
+of `f` moves it by 12 % of the target. `titan_keeps_its_methane` checks
+the stock within 10 % of the methane seen; no reference system of tier
+2 has a Titan on which to pin it. Departure: the share and the window
+are Titan's, applied to every body that outgasses methane.
+
+The stock is all the methane the chain gives the climate, so the seas
+form only where the air cannot hold it: at the model's settled
+temperature, the air holds 0.0518 bar of methane at 94 K and all of
+the 0.0569 bar from about 96 K. Since the haze of #1413 the reference
+Titan settles at 92.97 K and 1.461 bar (1.467 bar measured by Huygens):
+its air cannot hold all 0.0569 bar of methane at that temperature, so
+the rest condenses as seas and it is classed a hydrocarbon world;
+`titan_has_its_seas` passes.
 
 **How the rewrite computes the photolysis** (`science::photochemistry::methane_left`;
 `system::planet::air`). The step reads the methane kept by the shoreline,
@@ -1608,7 +1629,8 @@ it. Where it departs from legacy: `Y` is fitted again, 14.1 for legacy's
 13.9, on the history of #622 (a share of the ZAMS light times the
 history's scale); the destruction is summed over every star the planet
 sees, where legacy had one; the onset is a 60-step bisection, not an
-analytic form; and no non-thermal loss precedes the photolysis (#658).
+analytic form; the supply carries the young pulse; and no non-thermal
+loss precedes the photolysis (#658).
 
 **Reducing air** (`reducing`, `without_co2_if_reducing`, issue #557).
 A body whose methane survives the ultraviolet (the air the photolysis
@@ -2017,15 +2039,19 @@ Titan's N₂ from its ammonia instead:
   and the photochemistry. Above NH₃'s triple point the photochemistry
   makes the same N₂ of it, so the law changes nothing there.
 
-**Calibration of `AMMONIA_DECOMPOSED`** (`ξ` = 0.120; study 28). Fitted
-on Titan's N₂ by weight, 1.418 bar: the reference Titan's N₂ is its
-rock's 0.005 bar plus `ξ` times the 11.807 bar of N₂ its 14.356 bar of
-kept NH₃ would make, so `ξ = 1.413 / 11.807 = 0.1197`, kept to three
-digits (1.422 bar). The fit absorbs the reference Titan's inputs, its
-45 % water among them (Sohl et al. 2003; Fortes 2012's interiors hold 21
-to 36 %, as Erkaev et al. 2020, Table 2, tabulate them). The model's
-`ε ξ`, 0.2 × 0.120 = 2.4 %, sits inside the 0.8 to 4.8 % Glein's `ε`
-gives at `ξ = 1`: a consistency, not a source. Searched and not found: a
+**Calibration of `AMMONIA_DECOMPOSED`** (`ξ` = 0.224; study 28, refit
+in study 89 § 8). Fitted on Titan's N₂ by weight, 1.418 bar, on the
+reference Titan of the `titan-like` archetype's sourced composition (an
+iron-free hydrated core of Petricca et al. 2025 under 32.8 % water,
+inside the 21 to 36 % of Fortes 2012's interiors as Erkaev et al. 2020,
+Table 2, tabulate them; #534): its N₂ is its rock's 0.0045 bar plus `ξ`
+times the 6.297 bar of N₂ its 7.656 bar of kept NH₃ would make, so `ξ =
+1.4135 / 6.297 = 0.2245`, kept to three digits (1.415 bar). On the
+earlier fixture (45 % water, Sohl et al. 2003, and an unsourced iron
+core) it was `1.413 / 11.807 = 0.1197`, kept as 0.120. The fit absorbs
+the reference Titan's other inputs. The model's `ε ξ`, 0.2 × 0.224 =
+4.5 %, sits inside the 0.8 to 4.8 % Glein's `ε` gives at `ξ = 1`: a
+consistency, not a source. Searched and not found: a
 measured or bounded `ξ` other than Glein's `ξ ≤ 1` (Scherf et al. 2020,
 Erkaev et al. 2020, Glein 2023). Left out of the fit: Titan's escape.
 For an atmosphere outgassed after Titan formed, as Glein's is, Erkaev et
@@ -2033,13 +2059,40 @@ al. 2020 (Table 3) find Titan lost 0.48 to 0.62 times its present air
 for a slowly rotating young Sun and 0.48 to 2.02 for a moderate or fast
 one (2.22 and 15.73 are their losses for an air present from the
 start), where the model's shoreline takes 0.4 % of it; with that loss `ξ`
-would be 0.18 to 0.36. The non-thermal loss waits for #658.
+would be 0.33 to 0.68 on the sourced fixture the fit is made on, so the
+fitted 0.224 lies below that range: the fit leaves escape out (#658).
+The range was 0.18 to 0.36 on the earlier fixture.
 
-**Effect on the reference bodies** (the bare air before the climate,
-before and after). Titan: N₂ 2.876 to 1.422 bar, CH₄ unchanged (2.11 bar
-photolysed), 4.99 to 3.54 bar in all; on the chain's own air its climate
-settles at 94.24 K and 1.512 bar, where it settled at 104.84 K and
-3.15 bar (measured 93.65 ± 0.25 K and 1.467 bar). Its seas hold
+**Effect of the refit on the reference bodies** (#534, with the
+methane pulse of #1070; the bare air before the climate, before and
+after). Titan, on its sourced composition: N₂ 1.422 to 1.415 bar, CH₄
+2.11 to 0.0569 bar (the pulse, *Titan's methane stock* above), 3.54 to
+1.472 bar in all; its climate settles at 92.97 K and 1.461 bar with its
+seas since the haze of #1413 (96.35 K and 1.472 bar, without them,
+before; 96.11 K and 1.4885 bar before the refit).
+Callisto: N₂ 0.030 to 0.055 bar. The Triton-like body takes the sourced
+Titan's composition; its climate, set by the N₂ frost, settles at 38.27
+K (38.17 K). Earth, Venus and Mars do not move.
+
+The asked Titan (`titan-like`, drawn in its system, seeds 1 to 8) pins
+its N₂, NH₃ and CH₄ factors at 1: the methane stock is a knife's edge
+under a 0.3 dex scatter on those factors, and fell to zero on about
+half the seeds. Six seeds keep 1.50 to 1.71 bar of air at 92.5 to
+94.6 K with 0.043 to 0.055 bar of methane; seeds 3 and 4 have their
+nitrogen collapsed to frost (0.17 bar, 64.9 K), as they also do on main,
+so that is not this branch's change. On main (b4d2df8b) the same seeds
+gave 0.17 to 2.03 bar, 64.8 to 97.1 K and 0 to 0.074 bar of methane,
+two seeds collapsed. The drawn icy moons take their N₂ from ammonia,
+whose share goes from 0.120 to 0.224 (about ×1.86): Callisto-like
+0.025 to 0.735 bar on main, 0.047 to 1.370 bar here; Ganymede-like 0.105
+to 3.575 bar, 0.193 to 6.669 bar; the Triton-like and Europa-like moons
+do not move.
+
+**Effect on the reference bodies** (#679; the bare air before the
+climate, before and after). Titan: N₂ 2.876 to 1.422 bar, CH₄ unchanged
+(2.11 bar photolysed), 4.99 to 3.54 bar in all; on the chain's own air
+its climate settles at 94.24 K and 1.512 bar, where it settled at
+104.84 K and 3.15 bar (measured 93.65 ± 0.25 K and 1.467 bar). Its seas hold
 hydrocarbons, and its air kept 0.091 bar of CH₄, then a partial
 pressure the climate read as a weight. Since the climate keeps its air
 in weights (#749) its CH₄ is a weight too: the climate caps it at the
@@ -2060,7 +2113,7 @@ main sequence would heat the disc of its planets' past. A body is placed in the 
 orbit, as the ice line places it, so a water world that migrated in from
 beyond the ice line (`Drawn::is_water_world`) has its ice gated at its
 present, warmer orbit and carries no N₂ ice. `ξ` is fitted on one body
-and absorbs its inputs (its 45 % water). The climate's CH₄ is a partial
+and absorbs its inputs. The climate's CH₄ is a partial
 pressure where its N₂ is a weight. Titan's organics (Miller et al. 2019)
 are not a nitrogen source of the model.
 
@@ -2083,8 +2136,9 @@ the climate (2d-3), gives Venus 89.5 bar, 98 % CO₂ and 1.75 bar N₂ by
 weight, which are 96.9 % CO₂ and 3.05 % N₂ of its moles (a partial
 pressure of 2.73 bar of N₂; the tests compare the partial pressures
 with the shares by volume, #749);
-Titan 3.54 bar, of which 1.422 bar N₂ and 2.11 bar CH₄ (4.99 bar and
-2.88 bar of N₂ before #679); Callisto 0.030 bar of N₂ and no CH₄. Titan's
+Titan 1.472 bar, of which 1.415 bar N₂ and 0.0569 bar CH₄ (3.54 bar,
+of which 1.422 bar N₂ and 2.11 bar CH₄, before #534 and #1070; 4.99 bar
+and 2.88 bar of N₂ before #679); Callisto 0.055 bar of N₂ and no CH₄. Titan's
 target in the rewrite is its N₂ by weight, 1.418 bar within 10 %, and its bare N₂
 and photolysed CH₄ within legacy's 0.5 to 5 bar (*Titan's nitrogen*).
 
@@ -3920,7 +3974,7 @@ their measured air (see "Test air and Solar System bounds" below):
 | Earth | 288 K, water, regulated, thermostat CO₂ 0.012919 bar by weight, a partial pressure of 8.316e-3 bar, Bond albedo 0.3103 (no O₂, so no ozone); on the measured air, with its 300 DU of ozone in the light and in the infrared (#704), Bond albedo 0.2921 and 289.18 K at 280 ppm (engine 12, #851, the tier-3 `earth_has_its_climate`; engine 8, #828: 0.013223 bar, 8.513e-3 bar, 0.3108, 0.2919 and 289.21 K; engine 7: 0.013241 bar, 8.524e-3 bar, 0.3108, 0.2919 and 289.20 K; earlier: 0.010605 bar, 6.819e-3 bar, 0.3066, 0.2907 and 289.38 K; before #749, which keeps the air in weights: 6.910e-3 bar read as a partial pressure, 0.3064, 0.2906 and 289.39 K; before #704 and the clouds' infrared emissivity of #705: 4.071e-3 bar, 0.3071, 0.2914 and 288.18 K; before the N₂ and O₂ pairs of #703: 4.206e-3 bar and 288.02 K; on `main` after #655, before #705: 2.058e-3 bar, 0.2961 and 287.27 K under the reference Earth's albedo) | 288 ± 6 K, water, regulated; 286-290 K at 280 ppm, and the thermostat's CO₂ between the CO₂ that gives 286 K and 290 K | 288 K, 280 ppm before industry |
 | Venus | 544.621 K, none (engine 12, #851, unchanged from engine 8, #828: CO₂'s heat capacity at the column's temperature flattens its adiabat; 579.282 K on engine 7) | Bond albedo 0.76 ± 0.05 and no liquid (tier 1); the model's own 544.621 K, its tier-3 output (printed by the tier-3 `venus_prints_its_temperature`, release, #594) is a tier-3 number, not a tier-2 pin | 737 K |
 | Mars | 214.17 K, Bond albedo 0.2481, no liquid, on the imposed 6.36 mbar air (engine 29, #1008, its 0.21 core; engine 12: 214.15 K, 0.2482, #851, the same as engine 8, #828, `mars_sits_at_its_measured_temperature`; engine 7: 214.11 K, 0.2482; earlier 214.06 K, T_eq 209.90 K, 0.2487) | 214 ± 5 K, none | about 214 K |
-| Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 92.42 K and 1.4644 bar on the chain's own air (engine 12, #851, the same as engine 8, #828, `titan_has_its_seas`; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
+| Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 92.97 K and 1.461 bar on the chain's own air (engine 94, #534, after the haze of #1413, `titan_has_its_seas`; 92.42 K and 1.4644 bar on engine 12, #851, the same as engine 8, #828; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
 | Mercury | its equilibrium temperature, dry, temperate | within 1 K of it | airless |
 
 The reference Titan settled at 104.8 K because of its upstream nitrogen
@@ -6722,6 +6776,9 @@ another paper, from memory) is said where it is used.
 - Mahaffy, Webster, Atreya, Franz et al. 2013, *Science* 341, 263,
   doi:10.1126/science.1237966, Mars's air from Curiosity (abstract
   read).
+- Mandt, Waite, Teolis et al. 2012, *ApJ* 749, 160,
+  doi:10.1088/0004-637X/749/2/160, Titan's methane ¹²C/¹³C from Cassini
+  INMS and the age of its present methane.
 - Mandt, Mousis, Lunine and Gautier 2014, *ApJ Letters*
   788, L24, doi:10.1088/2041-8205/788/2/L24.
 - Manabe and Wetherald 1967, *J. Atmos. Sci.* 24, 241,
