@@ -337,57 +337,61 @@ impl<'a> Floor<'a> {
     /// one pit in each, until all are full (then `x`'s lake forms from
     /// theirs and floods on) or no surplus is left. A full `x` spills on into its
     /// own siblings, up to `limit`.
-    fn resolve(&mut self, x: usize, limit: usize) {
-        debug_assert!(!self.lakes[x].formed, "a formed lake takes water itself");
+    fn resolve(&mut self, mut x: usize, limit: usize) {
+        // A loop, not a call, up the parents: a chain of nested
+        // depressions may be thousands of nodes deep.
         loop {
-            let children = self.nodes[x].children.clone();
-            let open: Vec<usize> = children
-                .iter()
-                .copied()
-                .filter(|&c| !self.lakes[c].full)
-                .collect();
-            if open.is_empty() {
-                let mut lake = Lake {
-                    formed: true,
-                    ..Lake::default()
-                };
-                for &c in &children {
-                    let child = &self.lakes[c];
-                    lake.supply += child.supply - child.spilled;
-                    lake.area += child.area;
-                    lake.rain += child.rain;
-                    lake.evaporation += child.evaporation;
-                }
-                self.lakes[x] = lake;
-                self.grow(x);
-                break;
-            }
-            let spare: f64 = children
-                .iter()
-                .map(|&c| {
-                    if self.lakes[c].full {
-                        self.lakes[c].surplus()
-                    } else {
-                        0.0
+            debug_assert!(!self.lakes[x].formed, "a formed lake takes water itself");
+            loop {
+                let children = self.nodes[x].children.clone();
+                let open: Vec<usize> = children
+                    .iter()
+                    .copied()
+                    .filter(|&c| !self.lakes[c].full)
+                    .collect();
+                if open.is_empty() {
+                    let mut lake = Lake {
+                        formed: true,
+                        ..Lake::default()
+                    };
+                    for &c in &children {
+                        let child = &self.lakes[c];
+                        lake.supply += child.supply - child.spilled;
+                        lake.area += child.area;
+                        lake.rain += child.rain;
+                        lake.evaporation += child.evaporation;
                     }
-                })
-                .sum();
-            if spare <= 0.0 {
+                    self.lakes[x] = lake;
+                    self.grow(x);
+                    break;
+                }
+                let spare: f64 = children
+                    .iter()
+                    .map(|&c| {
+                        if self.lakes[c].full {
+                            self.lakes[c].surplus()
+                        } else {
+                            0.0
+                        }
+                    })
+                    .sum();
+                if spare <= 0.0 {
+                    return;
+                }
+                for &c in &children {
+                    if self.lakes[c].full {
+                        let s = self.lakes[c].surplus();
+                        self.lakes[c].spilled += s;
+                    }
+                }
+                self.spill(x, &open, spare);
+            }
+            if !self.lakes[x].full || x == limit {
                 return;
             }
-            for &c in &children {
-                if self.lakes[c].full {
-                    let s = self.lakes[c].surplus();
-                    self.lakes[c].spilled += s;
-                }
-            }
-            self.spill(x, &open, spare);
-        }
-        if self.lakes[x].full && x != limit {
-            let parent = self.nodes[x]
+            x = self.nodes[x]
                 .parent
                 .expect("a node below the limit has a parent");
-            self.resolve(parent, limit);
         }
     }
 
@@ -488,28 +492,37 @@ impl<'a> Floor<'a> {
     /// node's own lake (its children's cells and the cells its flood
     /// took), closed or open as it is full; otherwise its children's.
     fn emit(&self, x: usize, held: &mut Held) {
-        if !self.lakes[x].formed {
-            for &c in &self.nodes[x].children {
-                self.emit(c, held);
+        // A stack, not calls: the tree may be thousands of nodes deep.
+        let mut stack = vec![x];
+        while let Some(y) = stack.pop() {
+            if !self.lakes[y].formed {
+                stack.extend(self.nodes[y].children.iter().rev());
+                continue;
             }
-            return;
-        }
-        let mut cells = Vec::new();
-        self.flooded(x, &mut cells);
-        if self.lakes[x].full {
-            held.open.extend(cells);
-        } else {
-            held.closed.extend(cells);
+            let mut cells = Vec::new();
+            self.flooded(y, &mut cells);
+            if self.lakes[y].full {
+                held.open.extend(cells);
+            } else {
+                held.closed.extend(cells);
+            }
         }
     }
 
     /// The cells of a formed node's lake: all of its children's (they are
     /// full), then the ones its flood took.
     fn flooded(&self, x: usize, out: &mut Vec<usize>) {
-        for &c in &self.nodes[x].children {
-            self.flooded(c, out);
+        // Children first, in order, then the node: a stack of (node, next
+        // child), not calls.
+        let mut stack = vec![(x, 0)];
+        while let Some((y, i)) = stack.pop() {
+            if let Some(&c) = self.nodes[y].children.get(i) {
+                stack.push((y, i + 1));
+                stack.push((c, 0));
+            } else {
+                out.extend(&self.nodes[y].cells[..self.lakes[y].taken]);
+            }
         }
-        out.extend(&self.nodes[x].cells[..self.lakes[x].taken]);
     }
 }
 

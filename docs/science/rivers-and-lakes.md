@@ -94,6 +94,13 @@ produced" (Fig. 3). "Using only the gradient towards lower terrain
 results in parallel flows" (p. 2). The heights stay: "the DEM's
 elevations themselves are left unaltered" (p. 3).
 
+Filling is not the only way to drain a pit. Breaching cuts its outlet
+down instead, and hybrids do both (Lindsay 2016; Soille 2004a, at the
+least total change of height). The drainage only fills: the heights it
+reads already went through the erosion, which breaches the depressions
+whose lakes overflow ([how depressions
+end](erosion.md#how-depressions-end), #1420).
+
 ### Runoff
 
 Over a long year a catchment's rain $P$ either evaporates ($E$) or runs
@@ -402,6 +409,9 @@ cell to the sea, each through at least two neighbours.
   of the Wiki, "Open lakes, the relief's depressions and the lakes'
   sediment": the depressions' share, depth and cause, and the
   overflowing lakes' sediment (#1415).
+- Study [92](https://github.com/cyboooooorg/map-generator/wiki/92-breaching-the-reliefs-open-depressions)
+  of the Wiki, "Breaching the relief's open depressions": the breach of
+  the overflowing depressions in the erosion pass (#1420).
 - Barnes, R., Callaghan, K. L., Wickert, A. D. (2020). Computing water
   flow through complex landscapes – Part 2: Finding hierarchies in
   depressions and morphological segmentations. *Earth Surface Dynamics*
@@ -454,6 +464,10 @@ cell to the sea, each through at least two neighbours.
   [doi:10.1002/hyp.9740](https://doi.org/10.1002/hyp.9740).
 - Lehner, B. (2022). HydroSHEDS Technical Documentation v1.4. Read in
   study 80, § 6, and study 90, § 2.
+- Lindsay, J. B. (2016). Efficient hybrid breaching-filling sink
+  removal methods for flow path enforcement in digital elevation
+  models. *Hydrological Processes* 30, 846-857. Read.
+  [doi:10.1002/hyp.10648](https://doi.org/10.1002/hyp.10648).
 - Messager, M. L., Lehner, B., Grill, G., Nedeva, I., Schmitt, O.
   (2016). Estimating the volume and age of water stored in global lakes
   using a geo-statistical approach. *Nature Communications* 7, 13603.
@@ -483,6 +497,9 @@ cell to the sea, each through at least two neighbours.
   via Qin et al. (2007).
 - RichDEM documentation, "Flow Metrics" (Barnes, R.).
   [richdem.readthedocs.io](https://richdem.readthedocs.io/).
+- Soille, P. (2004a). Optimal removal of spurious pits in grid digital
+  elevation models. *Water Resources Research* 40, W12509. Abstract
+  read. [doi:10.1029/2004WR003060](https://doi.org/10.1029/2004WR003060).
 - Tarboton, D. G. (1997). A new method for the determination of flow
   directions and upslope areas in grid digital elevation models.
   *Water Resources Research* 33(2), 309-319.

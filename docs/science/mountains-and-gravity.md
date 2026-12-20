@@ -558,6 +558,15 @@ target first.
   dropped: it lowered the deep floor from 17-20 % to only 15-17.5 % and
   broke Earth's H (0.36-0.41 against 0.479), see the study's
   `topography.md`.
+- **Closed depressions.** The continental noise makes closed hollows
+  hundreds of metres deep: on the oracle's `earth-like` worlds it alone
+  fills 22.6 % of the land at 446 m on average at 15 km, and 12.4 % at
+  140 m at 60 km; ETOPO 2022 on the same grids, 12.1 % at 46 m and
+  9.6 % at 41 m (study
+  [92](https://github.com/cyboooooorg/map-generator/wiki/92-breaching-the-reliefs-open-depressions),
+  § 3). The erosion breaches the ones whose lakes overflow
+  ([how depressions end](erosion.md#how-depressions-end), #1420); the
+  closed ones stay about 6 times deeper than Earth's (#1433).
 - **Mars.** The southern highlands are one hemispheric province; the
   area quantile of a noise places the thick crust in several (#844). Its
   share and H are asserted in tier 3 (below). A dry world has no step
@@ -789,6 +798,9 @@ without it is 24-29 % at 350 km).
     [PDF](https://www.lpi.usra.edu/meetings/lpsc2012/pdf/1238.pdf)
     (read for #1051): the peak-ring basin depth fits of Mercury and the
     Moon whose ratio the basins keep.
+31. Wiki study [92](https://github.com/cyboooooorg/map-generator/wiki/92-breaching-the-reliefs-open-depressions),
+    "Breaching the relief's open depressions" (#1420): ETOPO 2022's
+    closed depressions on the map's grid, and the relief's.
 
 ## See also
 

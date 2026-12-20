@@ -4,6 +4,7 @@
 
 mod basins;
 mod biomes;
+mod breach;
 mod drainage;
 mod erosion;
 mod fields;

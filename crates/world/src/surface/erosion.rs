@@ -9,6 +9,7 @@ use science::surface::{
     DISCHARGE_EXPONENT, EARTH_RATE, RESPONSE_YEARS, SLOPE_EXPONENT, deposition, runoff_mm,
 };
 
+use super::breach::breach;
 use super::drainage::Around;
 use super::{Drainage, discharge_scale, lakes};
 use crate::grid::Grid;
@@ -22,6 +23,11 @@ use crate::grid::Grid;
 /// user's choice (2026-12-14, #635). See
 /// `docs/science/erosion.md#calibrations`.
 pub(crate) const STEPS: usize = 10;
+
+/// Definition: the most passes that end the relief's overflowing
+/// depressions before the erosion (a numerical budget, not a physical
+/// value): each pass ends those the water balance finds open.
+const BREACH_PASSES: usize = 8;
 
 // The implicit step below is FastScape's linear form, exact for `n = 1`.
 const _: () = assert!(SLOPE_EXPONENT == 1.0);
@@ -292,6 +298,26 @@ pub(crate) fn erode(
         return None;
     }
     let around = Around::new(grid);
+    // The open lakes of the relief end before the erosion's duration:
+    // each pass ends the depressions that overflow, and the water it sets
+    // running may make another overflow (Wiki study 92). Sediment fills
+    // them and the outlet wears down: neither without erodibility.
+    let passes = if erodibility > 0.0 { BREACH_PASSES } else { 0 };
+    for _ in 0..passes {
+        let single: Vec<f32> = h.iter().map(|&x| x as f32).collect();
+        let drainage = Drainage::with(&around, &single, sea)?;
+        let (held, _) = lakes(
+            grid,
+            &drainage,
+            &single,
+            &water.precipitation_mm,
+            &water.pet_mm,
+        );
+        let overflowing: Vec<bool> = held.iter().map(Option::is_none).collect();
+        if !breach(&around, &drainage, &overflowing, &area, &mut h, sea) {
+            break;
+        }
+    }
     for _ in 0..STEPS {
         let routing = Routing::new(grid, &around, radius, &h, sea, water)?;
         h = step(
