@@ -1580,8 +1580,11 @@ then the liquid ocean. The masses follow the volumes, they are not
 integrated again with liquid water's density, so the profile is not
 self-consistent (a departure, #534). Below the ocean's floor the
 equation of state's shells stay, a liquid one relabelled the ice of
-the melting curve at its pressure. A shell that fills its water layer
-publishes no ocean and no liquid layer. Measured on the asked moons at
+the melting curve, split where the pressure crosses ice V's and ice
+VI's triple points with the liquid (632.4 MPa: ice V above, ice VI
+below; since system engine 96, #1377); the root cause, an isotherm
+under a frozen surface, is left to #772. A shell that fills its water
+layer publishes no ocean and no liquid layer. Measured on the asked moons at
 system engine 82, one seed: Europa 22.2 km of shell over 137 km of
 ocean, Titan 246 km, Ganymede 236 km, Callisto 281 km, and Enceladus
 freezes through (83 km of ice, no ocean, its base at the eutectic's

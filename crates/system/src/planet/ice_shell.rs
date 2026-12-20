@@ -532,6 +532,34 @@ pub(super) fn frozen_shell(
     })
 }
 
+/// The pressure at radius `r`, linear in radius between the samples round
+/// it.
+pub(super) fn pressure_at(interior: &Interior, r: f64) -> Pascal {
+    interior
+        .structure
+        .samples
+        .windows(2)
+        .find(|w| w[1].radius.0 >= r)
+        .map_or(Pascal(0.0), |w| {
+            let share = (r - w[0].radius.0) / (w[1].radius.0 - w[0].radius.0);
+            Pascal(w[0].pressure.0 + share * (w[1].pressure.0 - w[0].pressure.0))
+        })
+}
+
+/// The radius where the pressure is `p`: the inverse of [`pressure_at`]
+/// (pressure falls outwards), `None` outside the samples.
+fn radius_at(interior: &Interior, p: Pascal) -> Option<f64> {
+    interior
+        .structure
+        .samples
+        .windows(2)
+        .find(|w| w[0].pressure.0 >= p.0 && p.0 > w[1].pressure.0)
+        .map(|w| {
+            let share = (p.0 - w[0].pressure.0) / (w[1].pressure.0 - w[0].pressure.0);
+            w[0].radius.0 + share * (w[1].radius.0 - w[0].radius.0)
+        })
+}
+
 /// A region of the cut water layer: its outer and inner radii, m, and
 /// what it is.
 type Region = (f64, f64, Material, MatterState, LayerPhase);
@@ -542,8 +570,9 @@ type Region = (f64, f64, Material, MatterState, LayerPhase);
 /// [`IH_III_LIQUID_PRESSURE`], never below the depth of
 /// [`III_V_LIQUID_PRESSURE`]; the ocean, liquid water, from the base to
 /// its floor; below it, the equation of state's shells (cut at the
-/// floor), a liquid one relabelled the ice of the melting curve at its
-/// pressure (an isotherm's liquid reaches down to ice VI). Each piece of a shell keeps its density, its mass the
+/// floor), a liquid one relabelled the ice of the melting curve, cut where
+/// its pressure crosses a triple point with the liquid (an isotherm's
+/// liquid reaches down to ice VI, #1377). Each piece of a shell keeps its density, its mass the
 /// share of its volume: the structure stays integrated as the equation
 /// of state built it, the ocean labelled, not integrated again with
 /// liquid water's density (#534, #772). The cut never goes under the
@@ -633,16 +662,7 @@ pub(super) fn cut_water(
             return Ok(l);
         }
         let mid = 0.5 * (r0 + radius(&l));
-        // Linear in radius between the samples round it.
-        let pressure = interior
-            .structure
-            .samples
-            .windows(2)
-            .find(|w| w[1].radius.0 >= mid)
-            .map_or(Pascal(0.0), |w| {
-                let share = (mid - w[0].radius.0) / (w[1].radius.0 - w[0].radius.0);
-                Pascal(w[0].pressure.0 + share * (w[1].pressure.0 - w[0].pressure.0))
-            });
+        let pressure = pressure_at(interior, mid);
         let phase = layer_phase(melting.phase_at(pressure).name);
         let at = [
             shell.node(),
@@ -660,11 +680,45 @@ pub(super) fn cut_water(
             ..l
         })
     };
+    // The piece `l` from `r0` cut at the phase bounds inside it, each
+    // part frozen as the ice of its own pressure.
+    let frozen_parts =
+        |l: Layer, r0: f64, trace: &mut Trace| -> Result<Vec<Layer>, ContractError> {
+            let r1 = radius(&l);
+            let mut cuts: Vec<f64> = melting
+                .phases()
+                .iter()
+                .filter_map(|phase| radius_at(interior, phase.up_to))
+                .filter(|&r| r0 < r && r < r1)
+                .collect();
+            if l.phase.map(|p| *p.value()) != Some(LayerPhase::LiquidWater) || cuts.is_empty() {
+                return Ok(vec![frozen_below(l, r0, trace)?]);
+            }
+            cuts.sort_by(f64::total_cmp);
+            cuts.push(r1);
+            let mut parts = Vec::new();
+            let mut lo = r0;
+            for hi in cuts {
+                let (mass, from) = mass_in(hi, lo);
+                let part = Layer {
+                    outer_radius: trace.record(
+                        Code::of(codes::LAYER_OUTER_RADIUS),
+                        Metre(hi),
+                        &from,
+                    )?,
+                    mass: trace.record(Code::of(codes::LAYER_MASS), Kilogram(mass), &from)?,
+                    ..l.clone()
+                };
+                parts.push(frozen_below(part, lo, trace)?);
+                lo = hi;
+            }
+            Ok(parts)
+        };
     let mut out = layers[..index].to_vec();
     for &(r0, l) in &shells {
         let r1 = radius(l);
         if r1 <= floor {
-            out.push(frozen_below(l.clone(), r0, trace)?);
+            out.extend(frozen_parts(l.clone(), r0, trace)?);
         } else if r0 < floor {
             // The shell the ocean's floor cuts: its lower piece.
             let (mass, from) = mass_in(floor, r0);
@@ -677,7 +731,7 @@ pub(super) fn cut_water(
                 mass: trace.record(Code::of(codes::LAYER_MASS), Kilogram(mass), &from)?,
                 ..l.clone()
             };
-            out.push(frozen_below(piece, r0, trace)?);
+            out.extend(frozen_parts(piece, r0, trace)?);
         }
     }
     for &(outer, inner, material, state, phase) in regions.iter().rev() {
