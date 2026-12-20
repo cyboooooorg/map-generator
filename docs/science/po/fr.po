@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-20T20:07:42+01:00\n"
+"POT-Creation-Date: 2026-12-21T00:57:06+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -46210,6 +46210,10 @@ msgstr ""
 "`titans_fixed_point_is_converged`)"
 
 #: planet-atmospheres.md
+msgid "1, 3 (Titan)"
+msgstr "1, 3 (Titan)"
+
+#: planet-atmospheres.md
 msgid "`ITERATIONS`"
 msgstr "`ITERATIONS`"
 
@@ -46484,6 +46488,10 @@ msgstr ""
 "(`titans_fixed_point_is_converged`, `the_fixed_points_are_converged`)"
 
 #: planet-atmospheres.md
+msgid "3 (Titan), 1"
+msgstr "3 (Titan), 1"
+
+#: planet-atmospheres.md
 msgid "`THERMOSTAT_TOLERANCE`"
 msgstr "`THERMOSTAT_TOLERANCE`"
 
@@ -46696,10 +46704,10 @@ msgid ""
 "solves a climate good to `TOLERANCE`, so the search's excess `t − T(air(t))` "
 "is known to about that width, and legacy's 1e-4 K (`BRACKET_TOLERANCE_K`) "
 "split temperatures the inner solves do not tell apart. It is held by the "
-"tier-1 tests `the_fixed_points_are_converged` and "
-"`titans_fixed_point_is_converged`: at a tenth of it, 1e-3 K, Mars, a Triton-"
-"like body and Titan move under 0.01 K. Measured against legacy's 1e-4 K on "
-"Titan's settle, with the seed: the same temperature to the bit."
+"tests `the_fixed_points_are_converged` (tier 1) and "
+"`titans_fixed_point_is_converged` (tier 3): at a tenth of it, 1e-3 K, Mars, "
+"a Triton-like body and Titan move under 0.01 K. Measured against legacy's "
+"1e-4 K on Titan's settle, with the seed: the same temperature to the bit."
 msgstr ""
 "`CONDENSE_TOLERANCE` est la largeur sous laquelle s’arrête la recherche de "
 "racine de la boucle de condensation (`settle::under_light`), fixée à la "
@@ -46711,11 +46719,12 @@ msgstr ""
 "climat bon à `TOLERANCE` près, si bien que l’excès `t − T(air(t))` de la "
 "recherche n’est connu qu’à cette largeur, et le 1e-4 K de legacy "
 "(`BRACKET_TOLERANCE_K`) séparait des températures que les résolutions "
-"internes ne distinguent pas. Elle est tenue par les tests de niveau 1 "
-"`the_fixed_points_are_converged` et `titans_fixed_point_is_converged` : à un "
-"dixième d’elle, 1e-3 K, Mars, un corps de type Triton et Titan bougent de "
-"moins de 0,01 K. Mesurée contre le 1e-4 K de legacy sur la stabilisation de "
-"Titan, avec la graine : la même température au bit près."
+"internes ne distinguent pas. Elle est tenue par les tests "
+"`the_fixed_points_are_converged` (niveau 1) et "
+"`titans_fixed_point_is_converged` (niveau 3) : à un dixième d’elle, 1e-3 K, "
+"Mars, un corps de type Triton et Titan bougent de moins de 0,01 K. Mesurée "
+"contre le 1e-4 K de legacy sur la stabilisation de Titan, avec la graine : "
+"la même température au bit près."
 
 #: planet-atmospheres.md
 msgid "Tidally locked rotators (issues #672 and #675)"
