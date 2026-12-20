@@ -1585,7 +1585,8 @@ the melting curve, split at the ice V, ice VI and liquid triple point
 the root cause, an isotherm under a frozen surface, is left to #772. A
 shell that fills its water layer publishes no ocean and no liquid layer.
 Measured on the asked moons at system engine 82, one seed: Europa
-22.2 km of shell over 137 km of ocean, Titan 246 km, Ganymede 236 km, Callisto 281 km, and Enceladus
+22.2 km of shell over 137 km of ocean, Titan 246 km, Ganymede 236 km,
+Callisto 281 km, and Enceladus
 freezes through (83 km of ice, no ocean, its base at the eutectic's
 176.6 K). No asked moon's shell convects, so the viscosity factor of 42
 rather than 84 leaves these thicknesses as they were. Since system
