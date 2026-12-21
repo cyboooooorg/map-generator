@@ -653,9 +653,9 @@ pub(super) fn cut_water(
         (mass, from)
     };
 
-    // A liquid shell of the isotherm left under the ocean's floor is
-    // relabelled the ice of the melting curve at the pressure of its
-    // middle: its mass and radii stay.
+    // Each part `frozen_parts` gives of a liquid shell of the isotherm
+    // left under the ocean's floor is relabelled the ice of the melting
+    // curve at the pressure of its middle.
     let melting = water_on_melting_curve();
     let frozen_below = |l: Layer, r0: f64, trace: &mut Trace| -> Result<Layer, ContractError> {
         if l.phase.map(|p| *p.value()) != Some(LayerPhase::LiquidWater) {
