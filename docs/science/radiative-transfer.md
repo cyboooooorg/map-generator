@@ -151,6 +151,43 @@ over its frost or its liquid then cools 4.8 K per e-fold of pressure at
 62 K, its saturation curve, against 17.7 K on the dry adiabat
 ([Nitrogen phases](nitrogen-phases.md)).
 
+Methane condenses the same way (issues #744 and #750, Wiki
+[study 91](https://github.com/cyboooooorg/map-generator/wiki/91-methane-moist-adiabat)):
+where it reaches its saturation (its frost below its triple point,
+90.6941 K, its liquid above, up to its critical point, 190.564 K;
+Setzmann & Wagner 1991), the air follows methane's pseudo-adiabat
+(`column::ch4_lapse`), the same construction with methane the
+condensable, its latent heat the slope of the same curve
+(`volatiles::methane_latent_j_mol_over`), and the other gases the air it
+condenses out of. On Titan that adiabat is about 0.6 to 0.7 K/km, against
+the dry adiabat's 1.3 K/km (Mitchell et al. 2006, Discussion; Charnay et
+al. 2012, citing Griffith et al. 2008; Vallis 2020's estimate); Huygens
+measured 1.0 to 0.9 K/km up to 8 km and 0.76 to 0.63 K/km from 8 to
+20 km (study 39, [Nitrogen
+phases](nitrogen-phases.md#titans-column-against-huygens)). The methane
+of each level is its parcel's: the ground's mixing ratio up to where it
+saturates, as Titan's is uniform from the ground to about 7 km, where it
+reaches saturation (Niemann et al. 2010, §4.1); above, what saturation
+leaves, with no supersaturation (Firanescu et al. 2011: 100 ± 6 % of
+saturation up to about 20 km); above the cold trap, where the air reaches
+the skin, the mixing ratio the tropopause's trap lets through
+(`radiating_methane_bar`: methane's saturation at the skin over 0.1 bar,
+Robinson & Catling 2014's tropopause, the value the anti-greenhouse
+reads). The column has no radiative upper troposphere (issue #750), so
+its trap sits deeper than 0.1 bar, near 0.23 bar on Titan: between the
+two the mixing ratio rises with height, from the parcel's saturated
+share to the rule's, an artefact of that trap. The trap sits between
+two levels, where the air's temperature, taken linear in $\ln p$ across
+its step, reaches the skin; the level above it holds the parcel's share
+and the rule's weighted by the shares of its layer below and above the
+trap, in $\ln p$ as the grid's steps, so that the column's methane does
+not jump as the trap crosses a level. Where N₂ and
+methane both saturate, N₂'s pseudo-adiabat sets the temperature and
+methane's share only follows its own saturation (a declared choice:
+no source read treats both condensing at once). The condensate is pure
+methane, without the N₂ a real Titan's drops dissolve (issue #1422; see
+*Where it departs from the science*).
+
 A monatomic gas stores no heat in rotation: argon's heat capacity is
 20.786 J/(mol·K) on every row of its table from 100 to 6000 K (Chase
 1998, NIST-JANAF table Ar-001), $\tfrac52 R$, where N₂'s is 29.124 at
@@ -370,8 +407,9 @@ another climate.
 
 CO₂ condenses in the column of a thick, cold CO₂ air (the moist adiabat
 then follows CO₂, as water's does in a warm one) and on the ground of a
-cold body; methane condenses in Titan's air and is cold-trapped at its
-tropopause. Both follow the same construction as water
+cold body; methane condenses in Titan's air (its moist adiabat then
+follows methane, issue #744) and is cold-trapped where that air reaches
+the skin. Both follow the same construction as water
 (`science::volatiles`):
 
 - **From the triple to the critical point,** the vapour pressure
@@ -406,6 +444,19 @@ it is 26.13 kJ/mol at 207 K, against the 26.1 measured there
 declared simplification (see below): 16.45 kJ/mol at 250 K, 29 % above
 the real enthalpy of vaporisation, 12.73 kJ/mol (NIST WebBook, Span &
 Wagner 1996).
+
+Methane's moist adiabat does the same (issue #744). Over its liquid the
+slope of the vapour curve gives 8.80 kJ/mol at the triple point,
+8.67 kJ/mol at 99.54 K and 8.54 kJ/mol at 111.7 K, 1.8 % and 4.5 % over
+the 8.519 and 8.17 kJ/mol measured there (Vogt & Pitzer 1976; Majer &
+Svoboda 1985; both as the NIST WebBook lists them): the ideal-vapour
+excess grows with the vapour's pressure, as N₂'s does (1.0 % at its
+triple point, 4.9 % at 77 K). Over its frost it is the constant
+9.7 kJ/mol of the sublimation line, 0.8 % over the 9.62 kJ/mol measured
+at 77 K (Stull 1947, through the NIST WebBook). The heat jumps at the
+triple point by 0.90 kJ/mol, against the 0.9392 kJ/mol fusion measured
+there (Vogt & Pitzer 1976), so the step that crosses it is split there,
+as N₂'s (`column::ch4_step`). Values derived from the code's curve.
 
 **Orders of magnitude.** CO₂ frost holds 8.4e-3 bar at 150 K, 3.7e-5 bar
 at 120 K and 1.3e-7 bar at 100 K. Methane ice at the 69 K skin of a body
@@ -2732,33 +2783,80 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   1987), not a fitted curve: neither CoolProp nor Setzmann & Wagner give
   one. thermopack carries a sublimation equation credited to Lemmon 2002,
   not read at its source and not adopted.
+- **Titan's condensate is pure methane** (issue #1422). The column
+  condenses methane over pure methane's curve (its frost below
+  90.69 K). Titan's drops are liquid methane holding N₂: 15 to 25 % of
+  the condensate (Thompson, Calado & Zollweg 1990, Fig. 6), 20 % below
+  16 km (Tokano et al. 2006), which depresses their freezing point by 10
+  to 15 K (Tokano et al. 2006) and lowers methane's saturation pressure
+  over them to 0.92 of pure liquid methane's at the ground and 0.82 to
+  0.84 of the supercooled liquid's at 14 to 20 km (Thompson, Calado &
+  Zollweg 1990, Table III, `x γ` of its nominal profile; derived).
+  Against the curve the column takes, the frost's below 90.69 K, the
+  drops saturate about 8 % lower near the ground (7.5 % at 94 K, 8.6 %
+  at 91.2 K) and 0.6 to 5.7 % lower at 8 to 20 km (derived from the same
+  table and the code's curves). Niemann et al. 2010 and Firanescu et al.
+  2011 read Huygens's methane against that solution. The column's air
+  therefore saturates a little higher, and over a frost where Titan's
+  drops stay liquid.
+- **N₂ first where N₂ and methane both condense.** Where the air
+  saturates in both, the column follows N₂'s pseudo-adiabat, and
+  methane's share follows its own saturation with no latent term (a
+  model choice: the generic multi-condensable adiabat of Li, Ingersoll &
+  Oyafuso 2018 was not adopted, and no source read treats N₂ and methane
+  condensing together; methane's pseudo-adiabat likewise takes
+  precedence over CO₂'s, so cold an air holding little CO₂, both choices
+  the user's of 2026-12-19). Under methane's lapse the column still finds
+  CO₂'s onset, at each step's top, so that `co2_saturates` sends an air
+  whose CO₂ saturates above methane's onset to the CO₂ plateau's grid
+  (`co2_saturates_aloft_in_methane_saturated_air`: a trace of CO₂ at
+  its 80 K frost pressure in Titan's air, saturating seven levels above
+  methane's onset, under the skin). Both joint cases occur in tier 1's airs;
+  on Titan's sourced column N₂ does not saturate (at most 0.691 of its
+  saturation over the 93.65 K ground, 0.88 over the settled 88.13 K).
+- **The ideal-vapour latent heat of methane.** As CO₂'s and N₂'s, it is
+  the slope of the curve, 1.8 % over the measured enthalpy of
+  vaporisation at 99.54 K and 4.5 % at 111.7 K (*Carbon dioxide and
+  methane: saturation*), kept because it agrees with the curve the
+  adiabat condenses on (the 5 % tolerance at 111.7 K accepted by the
+  user on 2026-12-19).
 - **Titan's greenhouse lacks its N₂–H₂ pairs.** Since study 36 (issue #703)
   methane's infrared is HITRAN's N₂–CH₄ and CH₄–CH₄ pairs, with N₂–N₂, which
   settled the sourced Titan (1.467 bar, 5.65 % of methane at the surface,
   Niemann et al. 2010) at 92.30 K against the measured 93.65 ± 0.25 K
   (Fulchignoni et al. 2005), without a fitted constant; since N₂ condenses in
   its column (issue #741, below) it settles at 91.81 K. The column misses N₂–H₂
-  pairs (Titan's H₂ is not a gas of the model, issue #720), and it holds too
-  little methane low down: it applies the cold trap's mixing ratio
-  (`radiating_methane_bar`) at every level, so its lower troposphere holds about
-  40 % of the sourced surface CH₄ (a review's estimate, derived, issue #744),
-  likely a large share of the gap since N₂–CH₄ is linear in CH₄. The tier-1 test
-  allows the column 1.4 K under the measurement (`TITAN_MISSING_WARMING_K`, a
-  calibration on the measured gap): its floor is 93.65 − 0.25 − 1.4 = 92.00 K,
-  0.26 K under the column's 92.259 K with methane's lines, the haze's infrared,
-  the stratosphere's coolers and the nitrile ice (issue #750; 1.5 K and 91.90 K
-  before the stratosphere's ethane and acetylene took their cold trap, 1.9 K and
-  91.50 K before #750, 1.4 K and 92.00 K before 2026-11-27). The column's
-  troposphere, 4 to 8 K colder than Huygens's between 0.3 and 0.9 bar (issue
-  #750), hides 1.2 to 2.3 K more of the missing warming and would cool the
-  column once fixed (study 39, [Nitrogen
-  phases](nitrogen-phases.md#titans-column-against-huygens)), so the bound is
-  one-sided only for the missing absorbers. The grey stand-in it replaced
+  pairs (Titan's H₂ is not a gas of the model, issue #720). Until issue #744
+  it also held too little methane low down: it applied the cold trap's mixing
+  ratio (2.03 %) at every level, so its lower troposphere held 36 % of the
+  sourced surface CH₄ (derived). Since #744 each level holds its parcel's
+  methane, the ground's 5.65 % up to its saturation (*The temperature of
+  the column*), and the column follows methane's moist adiabat above,
+  which warms its troposphere aloft (study 39 put it 4 to 8 K under
+  Huygens's between 0.3 and 0.9 bar). That removed errors that
+  compensated: the column now settles at 88.133 K. The tier-1 test allows
+  the column `TITAN_MISSING_WARMING_K` under the measurement (a
+  calibration on the measured gap): 5.6 K, its floor 87.80 K, refitted by
+  its rule (the user's decision of 2026-12-19; issue #750 foresaw about
+  4 K). The gap holds three missing pieces: the N₂–H₂ pairs (#720), the
+  starlight the haze's disc intercepts beyond the solid disc (#1402, 2.71
+  against 3.36 ± 0.13 W/m² measured, Li et al. 2011), and a radiative
+  upper troposphere (#750), whose sign is not settled (the column settled
+  at 92.259 K before #744, the bound 1.4 K and its floor 92.00 K;
+  1.5 K and 91.90 K before the stratosphere's ethane and acetylene took their
+  cold trap, 1.9 K and 91.50 K before #750, 1.4 K and 92.00 K before
+  2026-11-27). The column's troposphere is still too cold where radiation,
+  not convection, sets Huygens's profile, above about 0.6 bar (study 39,
+  [Nitrogen phases](nitrogen-phases.md#titans-column-against-huygens)).
+  The grey stand-in it
+  replaced
   (`CH4_OPACITY` 15.1, `CH4_SATURATION_BAR` 0.01 bar, two calibrations on Titan,
   see `planet-atmospheres.md`, "Calibration of `CH4_OPACITY`") put it at 93.60
-  K. The cold-trap construction that sets how much methane radiates (the
-  saturation pressure at the skin temperature, over the tropopause pressure) is
-  the app's own model: each ingredient is sourced, the combination is not.
+  K. The cold-trap construction that sets how much methane the stratosphere
+  holds for its near-infrared share (`stratospheric_methane_bar`: the
+  saturation pressure at the skin temperature, over the tropopause pressure)
+  is the app's own model: each ingredient is sourced, the combination is not.
+  Since #744 the column's levels read it only above their cold trap.
 - **N₂'s and O₂'s pairs take more than the line-by-line sources** on
   Earth: 0.41 W/m² of the clear sky at 288 K, against 0.25 (Hogan &
   Matricardi 2020) to 0.28 (Höpfner et al. 2012), most of the excess in
@@ -3066,7 +3164,9 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   lies within 15 % of the split of 0.2885 (0.5 × 1.5/2.6). Before the
   refit the sourced Titan gave 0.2516, −17.9 % on McKay's value. The
   saturated methane amount of that Titan, 2.03e-3 bar, is the cold-trap
-  construction of Titan's greenhouse above. The share is taken only
+  construction of Titan's greenhouse above, which the column's
+  stratosphere still reads above its cold trap since #744. The share is
+  taken only
   under the skin's stratosphere: under the equilibrium's profile the
   column's own shortwave absorbs that light in the stratosphere, so
   taking the share off as well counted it twice (0.83 W/m² on Titan;
@@ -3240,6 +3340,115 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   column's troposphere is issue #750). The user kept the condensation
   and refitted the Titan test's bound to 1.9 K on 2026-11-27, 1.5 K
   since issue #750 (above).
+- **Methane's pseudo-adiabat** (issues #744 and #750, Wiki
+  [study 91](https://github.com/cyboooooorg/map-generator/wiki/91-methane-moist-adiabat)).
+  The column counted methane in its dry air's heat capacity and stepped up
+  the dry adiabat through Titan's saturated troposphere (study 39's second
+  cause of its too-cold column), and it held at every level the mixing
+  ratio its cold trap lets through, the saturation at the skin over
+  0.1 bar: 2.03 % on Titan, 36 % of the 5.65 % measured low down
+  (derived; issue #744). Methane is now a condensable of the column's parcel, as
+  N₂: below its onset a level holds the ground's methane, above it what
+  methane's saturation leaves, and the air follows methane's
+  pseudo-adiabat (`ch4_lapse`, `ch4_step` split at its triple point
+  through `split_step`, the onset placed by `onset_fraction`, nothing
+  above its critical point, `ch4_excess` held at the critical pressure
+  there), its latent heat the slope of methane's curve
+  (`volatiles::methane_latent_j_mol_over`) and its non-condensing air the
+  other gases (`DryAir::cp_without_ch4`). Above the column's cold trap
+  (where its air reaches the skin, or the upper profile's temperatures)
+  the share is the mixing ratio of `radiating_methane_bar` (saturation
+  at the skin over 0.1 bar), the one function the anti-greenhouse
+  (`stratospheric_methane_bar`) reads too (the user's decision of
+  2026-12-19): on Titan, whose trap sits near 0.23 bar, the mixing
+  ratio rises there from the 1.02 % of the last level under the trap
+  to the rule's 2.03 %, an artefact of the missing radiative upper
+  troposphere (#750). Above the trap, a level's methane can exceed its
+  saturation at the skin.
+  The first level above the trap blends the parcel's share at the trap
+  and the rule's by the shares of its layer, in $\ln p$, below and above
+  the trap (a definition, not a calibration: the grid's steps and the
+  trap's placement are in $\ln p$): taking the rule's from that level
+  on, Titan's outgoing radiation stepped by about 0.01 W/m² wherever
+  the trap crossed a level (a rise changed by 84 % at 94.47 K), and the
+  blend leaves it
+  continuous (the user's decision of 2026-12-19). Its slope still
+  changes where the trap crosses a level: over grounds from 86 to 96 K
+  a rise changes by up to 24 % against the next (at 87.5 K), 43 % at
+  88.35 K where the ground's own methane saturates, and 44 % at 87.0 K,
+  where N₂ stops saturating at the trap (issue #1427; measured on this
+  change; the tier-1 scan covers 93 to 96 K, 4.80 %). Under an upper
+  profile the methane still takes the rule's share from the switch's
+  level on, not blended (issue #1426). The tests
+  (tier 1):
+  `methane_latent_heat_is_the_curves_slope` (8.67 kJ/mol against
+  8.519 kJ/mol at 99.54 K within 2 %, 8.54 against 8.17 at 111.7 K within
+  `METHANE_BOILING_LATENT_TOLERANCE`, 5 %, 9.70 against 9.62 at 77 K over
+  the frost within 2 %);
+  `titans_methane_holds_its_ground_share_up_to_its_saturation`
+  (the sourced Titan's ground holds its 5.65 %, no level under the trap
+  over its saturation, the rule's mixing ratio above it, and the column
+  saturates from 1.0386 bar against the 1.0 bar of Niemann et al.
+  2010 and HASI, within `TITAN_METHANE_ONSET_TOLERANCE_BAR`, 0.13 bar,
+  one step of the grid at 1 bar, and the trap's level between the
+  parcel's and the rule's shares);
+  `titans_column_rises_across_its_methane_onset_and_trap` (grounds from
+  93 to 96 K, the onset and the trap each crossing a level, the rise
+  changing by 4.80 % at most, under `SMOOTH_RISE_CHANGE`, 10 %);
+  `a_methane_column_is_smooth_across_its_triple_point` (a saturated
+  methane air from 91 to 94 K, its rise changing by 1.797 %, under
+  `METHANE_SMOOTH_RISE_CHANGE`, 2 %, placed between the split step's
+  1.797 % and the unsplit step's 39.5 %) and
+  `a_methane_step_across_its_triple_point_takes_each_phase_on_its_part`
+  (one step from 90.9 to 91.5 K within 4.5e-5 to 2.1e-4 K of 2000 substeps,
+  under `CH4_STEP_TOLERANCE_K`, 0.001 K, N₂'s bound reused);
+  `a_methane_column_cools_through_its_critical_point_finite` sweeps
+  100 bar of methane over 10 bar of N₂ from 185 to 200 K. Earth's and
+  Mars's columns, where methane never saturates, keep their bits
+  (checked against `main` on Earth, Earth with 1.9 ppm of methane, a
+  250 K Earth with methane, and Mars, clear and climate columns and
+  shortwave). Titan's column settles at 88.133 K (92.259 K before).
+  The shortwave columns (`levels`, `levels_under`, built with no skin)
+  held all the ground's methane at every level (the cold trap needed a
+  skin); they now condense it on their own adiabat too,
+  their methane thinning to its saturation above the onset: Titan's Bond
+  albedo moves from 0.2512 to 0.2726.
+- **The methane adiabat's tolerances** (#744, Wiki
+  [study 91](https://github.com/cyboooooorg/map-generator/wiki/91-methane-moist-adiabat)
+  § 8). Calibrations, not laws, each the user's decision of 2026-12-19.
+  What was searched and not found: a published tolerance on a column
+  model's smoothness, on a pseudo-adiabat's step, on the placement of a
+  condensation onset against a sounding, or on an ideal-vapour latent
+  heat, and a one-dimensional model of methane's pseudo-adiabat to
+  compare against (study 91 § 2):
+  - *`METHANE_SMOOTH_RISE_CHANGE`, 2 %*: the most a rise of a saturated
+    methane column's outgoing radiation may change over the next across
+    methane's triple point (91 to 94 K), placed between two measured
+    ends as N₂'s bound: the split step changes a rise by 1.797 %, a step
+    taken over the phase of each point it reads by 39.5 %.
+  - *`CH4_STEP_TOLERANCE_K`, 0.001 K*: how far one step of methane's
+    pseudo-adiabat across its triple point may land from 2000 substeps,
+    N₂'s bound (`N2_STEP_TOLERANCE_K`) reused; measured 4.5e-5 to
+    2.1e-4 K split, 0.019 K with each point's phase.
+  - *`TITAN_METHANE_ONSET_TOLERANCE_BAR`, 0.13 bar*: how far the column's
+    first level saturated in methane may sit from the 1.0 bar of Niemann
+    et al. 2010 and HASI: one step of the climate's grid at 1 bar,
+    `1 bar × (10^(1/20) − 1)` = 0.122 bar, rounded up, since the onset
+    is read at the first level past it; measured 1.0386 bar.
+  - *`METHANE_BOILING_LATENT_TOLERANCE`, 5 %*: the tolerance of methane's
+    ideal-vapour latent heat against the 8.17 kJ/mol measured at
+    111.7 K (Majer & Svoboda 1985); measured 4.51 % over it, the
+    ideal vapour's departure, which grows with the vapour's pressure as
+    N₂'s does, kept because it agrees with the curve the adiabat
+    condenses on.
+  - *`TITAN_MISSING_WARMING_K`, 5.6 K*: how far under Titan's measured
+    93.65 ± 0.25 K the column may settle, the measured gap (88.133 K,
+    5.517 K under it) rounded up to the next 0.1 K, refitted by that
+    rule when one of its causes is fixed (*Titan's greenhouse lacks its
+    N₂–H₂ pairs*, above). Searched and not found: a split of Titan's
+    greenhouse that gives each missing term in kelvin (study 36).
+
+  The trap's blend in $\ln p$ is a definition, not among them (above).
 - **Condensing only below the critical point** (#796). CO₂ and N₂ have
   no curve above their critical points (304.1282 K and 73.773 bar, Span
   & Wagner 1996; 126.192 K and 33.958 bar, Span et al. 2000): there their
@@ -3289,11 +3498,21 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   point's rule above is kept. Tier 1 holds it:
   `a_thick_co2_column_rises_across_its_onset` scans that air from 249 to
   254 K by 0.05 K, its rises all non-negative (down to −0.0012 W/m² per
-  step before); `titans_column_rises_across_its_nitrogen_onset` scans
-  `TITAN_SURFACE_AIR` (Huygens's 1.467 bar with 5.65 % of methane) from
-  88 to 91 K, where its N₂ onset crosses a level near 88.5 and 90.35 K,
-  its rises changing by under `SMOOTH_RISE_CHANGE` (5.6 %; 59 % before,
-  both measured on this change's code). Earth's moist plateau
+  step before); a scan of `TITAN_SURFACE_AIR` (Huygens's 1.467 bar with
+  5.65 % of methane) from 88 to 91 K, where its N₂ onset crossed a level
+  near 88.5 and 90.35 K, held its rises changing by under
+  `SMOOTH_RISE_CHANGE` (5.6 %; 59 % before, both measured on this
+  change's code). Since methane condenses in the adiabat (#744, Wiki
+  study 91) that air's methane saturates from the ground below 88.35 K
+  and its N₂ saturates aloft only from about 80 to 87 K:
+  `titans_mixed_air_rises_across_its_nitrogen_onset_aloft` scans it from
+  84.6 to 87 K, its N₂ onset crossing levels 9 to 12, its rises
+  changing by 7.96 % at most, and
+  `titans_column_rises_across_its_methane_onset_and_trap` scans 93 to
+  96 K (4.80 %). Lower down, from 81.7 to 84.6 K, each crossing changes a
+  rise by 10 to 14 %, past the bound, and the scan kinks by up to 40 %
+  between 79.2 and 80.9 K, a cause not isolated (issue #1427; measured on
+  this change, 60 to 93 K by 0.05 K). Earth's moist plateau
   (`EARTH_MOIST_PLATEAU`) moved by 0.0017 W/m² and was re-measured. What
   is left against a finer grid, about 0.02 W/m² on the CO₂ plateau, is
   the grid's own convergence (#1299, next item).
@@ -4435,6 +4654,37 @@ on system engine 65 (#1229) and 68 (#999).
      habitability of hazy Archean Earth", *Astrobiology* 16, 873,
      doi:10.1089/ast.2015.1422 (arXiv:1610.04515, read: § 3, pp. 26-27
      and § 3.1, pp. 27-28 of the preprint).
+178. Wiki study 91, "Methane's moist adiabat" (issues #744 and #750;
+     the literature on Titan's methane lapse rate, humidity and
+     condensate, and the user's decisions of 2026-12-19),
+     <https://github.com/cyboooooorg/map-generator/wiki/91-methane-moist-adiabat>.
+179. Firanescu, G. et al. 2011, *Icarus* 212, 779 (read: abstract,
+     introduction, Tables 4 and 5; Huygens's methane within 100 ± 6 % of
+     its saturation over a CH₄–N₂ condensate up to about 20 km).
+180. Tokano, T. et al. 2006, *Nature* 442, 432 (read: pp. 432-434,
+     Figs. 1 and 2; Titan's condensate a liquid methane holding about
+     20 % of N₂ below 16 km).
+181. Thompson, W. R., Calado, J. C. G., Zollweg, J. A. 1990, a NASA
+     conference report, NTRS 19900017458 (read: Table III, the N₂–CH₄
+     condensate along a nominal Titan troposphere; Figs. 2 and 6).
+182. Mitchell, J. L., Pierrehumbert, R. T., Frierson, D. M. W., Caballero,
+     R. 2006, *Proc. Natl. Acad. Sci.* 103, 18421 (read: Results and
+     Discussion, p. 18424: the methane moist adiabat, about 0.7 K/km).
+183. Charnay, B. et al. 2012, *Nature Geosci.*, doi:10.1038/NGEO1374
+     (read: introduction and the paragraph on the moist adiabat, about
+     −0.6 K/km, citing Griffith, McKay & Ferri 2008, *ApJ* 687, L41).
+184. Vallis, G. K. 2020, arXiv:2006.02364 (read: the section on Titan's
+     hydrology; its dry and moist lapse rates are estimates, not model
+     runs).
+185. Li, C., Ingersoll, A. P., Oyafuso, F. 2018, *J. Atmos. Sci.* 75,
+     1063 (arXiv:1801.05529, read: abstract and § 2; the moist adiabat
+     of several condensables, not adopted).
+186. NIST Chemistry WebBook, SRD 69, methane (C74828), phase-change data
+     (read 2026-12-19): enthalpy of vaporisation 8.519 kJ/mol at
+     99.54 K (Vogt, G. J., Pitzer, K. S. 1976) and 8.17 kJ/mol at 111.7 K
+     (Majer, V., Svoboda, V. 1985); of sublimation 9.62 kJ/mol at 77 K
+     (Stull, D. R. 1947); of fusion 0.9392 kJ/mol at 90.67 K (Vogt &
+     Pitzer 1976).
 
 ## See also
 

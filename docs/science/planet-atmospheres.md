@@ -1610,8 +1610,11 @@ are Titan's, applied to every body that outgasses methane.
 The stock is all the methane the chain gives the climate, so the seas
 form only where the air cannot hold it: at the model's settled
 temperature, the air holds 0.0518 bar of methane at 94 K and all of
-the 0.0569 bar from about 96 K. Since the haze of #1413 the reference
-Titan settles at 92.97 K and 1.461 bar (1.467 bar measured by Huygens):
+the 0.0569 bar from about 96 K. Since methane condenses in the column's
+adiabat (#744) the reference Titan settles at 87.34 K and 1.436 bar,
+the climate of the RCE upper loop, which that adiabat lets balance
+(1.467 bar measured by Huygens; 92.97 K and 1.461 bar after the haze of
+#1413, the albedo fixed point's, the loop being unbalanced then):
 its air cannot hold all 0.0569 bar of methane at that temperature, so
 the rest condenses as seas and it is classed a hydrocarbon world;
 `titan_has_its_seas` passes.
@@ -2069,7 +2072,11 @@ after). Titan, on its sourced composition: N₂ 1.422 to 1.415 bar, CH₄
 2.11 to 0.0569 bar (the pulse, *Titan's methane stock* above), 3.54 to
 1.472 bar in all; its climate settles at 92.97 K and 1.461 bar with its
 seas since the haze of #1413 (96.35 K and 1.472 bar, without them,
-before; 96.11 K and 1.4885 bar before the refit).
+before; 96.11 K and 1.4885 bar before the refit), and at 87.34 K and
+1.436 bar since methane condenses in the column's adiabat (#744): the
+RCE loop's climate, kept since it settles; the albedo fixed point alone
+gives 90.14 K and 1.4465 bar (+0.24 K from #1425, −2.83 K from the
+adiabat, about −5.6 K in all, 2.8 K of it from the loop now balancing).
 Callisto: N₂ 0.030 to 0.055 bar. The Triton-like body takes the sourced
 Titan's composition; its climate, set by the N₂ frost, settles at 38.27
 K (38.17 K). Earth, Venus and Mars do not move.
@@ -2786,18 +2793,20 @@ CH₄ and H₂, which warms it by 21 K, while its haze cools it by 9 K
 (McKay, Pollack & Courtin 1991, doi:10.1126/science.11538492, abstract
 checked); the column holds the N₂ and CH₄ pairs, and the anti-greenhouse
 (below) the cooling. Missing: N₂–H₂ pairs (H₂ is not a gas of the model,
-issue #720) and the methane the cold trap's ratio leaves out of the
-lower troposphere (issue #744, below), which the tier-1 test allows
-1.4 K for (`balance_tests.rs`, `TITAN_MISSING_WARMING_K`; its floor is
-93.65 − 0.25 − 1.4 = 92.00 K, 0.26 K under the column's 92.259 K once
-issue #750 laid the haze's
-infrared, the stratosphere's coolers and the nitrile ice in it; 1.9 K
-and 91.50 K from issue #741, refitted by the user on 2026-11-27; 1.4 K
-and 92.00 K before). The column's troposphere, 4 to
-8 K colder than Huygens's aloft (issue #750), hides 1.2 to 2.3 K more of
-the missing warming and would cool the column once fixed (study 39,
-[Nitrogen phases](nitrogen-phases.md#titans-column-against-huygens)):
-the bound is one-sided only for the missing absorbers.
+issue #720), the starlight the haze's disc intercepts beyond the solid
+disc (#1402), and a radiative upper troposphere (#750), which the tier-1
+test allows 5.6 K for (`balance_tests.rs`, `TITAN_MISSING_WARMING_K`; its
+floor is 93.65 − 0.25 − 5.6 = 87.80 K, 0.33 K under the column's
+88.133 K since issue #744, Wiki study 91, gave each level under the
+skin's cold trap its parcel's methane and the column methane's moist
+pseudo-adiabat; 1.4 K and 92.00 K, 0.26 K under 92.259 K, from issue
+#750, which laid the haze's infrared, the stratosphere's coolers and the
+nitrile ice in it; 1.9 K and 91.50 K from issue #741, refitted by the
+user on 2026-11-27; 1.4 K and 92.00 K before). The small gaps before
+issue #744 rested on errors that compensated: too little methane low
+down against a dry adiabat too cold aloft. The bound is one-sided only
+for the N₂–H₂ pairs and the haze's starlight; the upper troposphere's
+sign is not settled.
 
 **Methane** (issue #443). The legacy's grey `sqrt(p_CH₄ P)` law,
 calibrated on Titan, was stretched 500-fold past it: a planet at an
@@ -2828,11 +2837,14 @@ bound the pairs' methane, and the third is gone:
   pure methane's saturation pressure at the skin temperature `T_eq / 2^¼`
   allows at a 0.1 bar tropopause (`TROPOPAUSE_BAR`: the common tropopause
   of thick atmospheres, Robinson & Catling 2014, doi:10.1038/ngeo2020):
-  Titan's skin at 70 K lets about 3 % through. The column applies that
-  ratio at every level, not only above the tropopause, so Titan's lower
-  troposphere holds about 40 % of its sourced surface methane (a
-  review's estimate, derived, issue #744), likely a large share of the
-  1.35 K the pairs leave Titan under its measurement.
+  Titan's skin at 68.95 K lets 2.03 % through. Since issue #744 (Wiki
+  study 91) the column applies that ratio only above its cold trap,
+  where its air reaches the skin; each level below holds its parcel's
+  methane (the ground's 5.65 % up to its saturation, then what
+  saturation leaves), and the trap's level blends the two in ln p (a
+  definition: the grid's steps are in ln p). It
+  applied it at every level before, so Titan's lower troposphere held
+  36 % of its sourced surface methane (derived).
 - *Saturation* (legacy, retired by study 36). The grey law counted
   `u = p / (1 + p / 0.01 bar)` (`CH4_SATURATION_BAR`), and the pressure
   it collides with counted the methane as `u`:
@@ -3969,7 +3981,7 @@ their measured air (see "Test air and Solar System bounds" below):
 | Earth | 288 K, water, regulated, thermostat CO₂ 0.012919 bar by weight, a partial pressure of 8.316e-3 bar, Bond albedo 0.3103 (no O₂, so no ozone); on the measured air, with its 300 DU of ozone in the light and in the infrared (#704), Bond albedo 0.2921 and 289.18 K at 280 ppm (engine 12, #851, the tier-3 `earth_has_its_climate`; engine 8, #828: 0.013223 bar, 8.513e-3 bar, 0.3108, 0.2919 and 289.21 K; engine 7: 0.013241 bar, 8.524e-3 bar, 0.3108, 0.2919 and 289.20 K; earlier: 0.010605 bar, 6.819e-3 bar, 0.3066, 0.2907 and 289.38 K; before #749, which keeps the air in weights: 6.910e-3 bar read as a partial pressure, 0.3064, 0.2906 and 289.39 K; before #704 and the clouds' infrared emissivity of #705: 4.071e-3 bar, 0.3071, 0.2914 and 288.18 K; before the N₂ and O₂ pairs of #703: 4.206e-3 bar and 288.02 K; on `main` after #655, before #705: 2.058e-3 bar, 0.2961 and 287.27 K under the reference Earth's albedo) | 288 ± 6 K, water, regulated; 286-290 K at 280 ppm, and the thermostat's CO₂ between the CO₂ that gives 286 K and 290 K | 288 K, 280 ppm before industry |
 | Venus | 544.621 K, none (engine 12, #851, unchanged from engine 8, #828: CO₂'s heat capacity at the column's temperature flattens its adiabat; 579.282 K on engine 7) | Bond albedo 0.76 ± 0.05 and no liquid (tier 1); the model's own 544.621 K, its tier-3 output (printed by the tier-3 `venus_prints_its_temperature`, release, #594) is a tier-3 number, not a tier-2 pin | 737 K |
 | Mars | 214.17 K, Bond albedo 0.2481, no liquid, on the imposed 6.36 mbar air (engine 29, #1008, its 0.21 core; engine 12: 214.15 K, 0.2482, #851, the same as engine 8, #828, `mars_sits_at_its_measured_temperature`; engine 7: 214.11 K, 0.2482; earlier 214.06 K, T_eq 209.90 K, 0.2487) | 214 ± 5 K, none | about 214 K |
-| Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 92.97 K and 1.461 bar on the chain's own air (engine 94, #534, after the haze of #1413, `titan_has_its_seas`; 92.42 K and 1.4644 bar on engine 12, #851, the same as engine 8, #828; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
+| Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 87.34 K and 1.436 bar on the chain's own air (engine 95, #744, methane's moist adiabat, the RCE loop's climate, the albedo fixed point's being 90.14 K and 1.4465 bar, `titan_has_its_seas`; 92.97 K and 1.461 bar on engine 94, #534, after the haze of #1413; 92.42 K and 1.4644 bar on engine 12, #851, the same as engine 8, #828; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
 | Mercury | its equilibrium temperature, dry, temperate | within 1 K of it | airless |
 
 The reference Titan settled at 104.8 K because of its upstream nitrogen
@@ -4748,8 +4760,8 @@ in the tier-1 test, now
 `titans_pairs_hold_its_column_just_under_its_measured_surface`, which
 allowed 1.4 K under the measurement for the N₂–H₂ pairs, methane's lines
 and the haze's infrared the column lacked; 1.9 K since issue #741, 1.5 K
-since issue #750, see above). The record of the fit
-follows.
+since issue #750, 5.6 K since issue #744, see above). The record of the
+fit follows.
 
 Target: Titan's surface, 93.65 ± 0.25 K at 1467 hPa (Fulchignoni et
 al. 2005), on the sourced column of `radiation::test_points` (1.467
@@ -5187,7 +5199,7 @@ discretisation is a `Calibration:` held by a convergence test.
 | Constant | Value | Label | Held by | Tier |
 | --- | --- | --- | --- | --- |
 | `TOLERANCE_K` | 0.01 K | Calibration | the reference climates at a tenth of it move under 0.01 K (`the_fixed_points_are_converged`) | 1 |
-| `CONDENSE_TOLERANCE` (legacy `BRACKET_TOLERANCE_K`, `TOLERANCE_K` / 100, until #793) | `TOLERANCE_K` | Calibration | Mars, a Triton-like body and Titan at a tenth of it move under 0.01 K (`the_fixed_points_are_converged`) | 1 |
+| `CONDENSE_TOLERANCE` (legacy `BRACKET_TOLERANCE_K`, `TOLERANCE_K` / 100, until #793) | `TOLERANCE_K` | Calibration | Mars, a Triton-like body and Titan at a tenth of it move under 0.01 K (`the_fixed_points_are_converged`, `titans_fixed_point_is_converged`) | 1, 3 (Titan) |
 | `ITERATIONS` | 60 | Definition | the reference solves stop by tolerance under it | 1 |
 | `SCAN_RATIO` | 1.03 | Calibration | at 1.01 the same first balance, Earth and a sweep across `S_rg` | 3 |
 | `RUNAWAY_PROBE_K` | 380 K | Definition | the wet balance agrees with and without the probe | 1 |
@@ -5205,7 +5217,7 @@ discretisation is a `Calibration:` held by a convergence test.
 | `ALBEDO_TOLERANCE_K` | 0.1 K | Calibration | at 0.01 K the reference climates move under 0.1 K (`the_fixed_points_are_converged`) | 1 |
 | `ALBEDO_DAMPING` | 0.5 | Definition | at 0.25 the converged climates agree | 3 |
 | `ALBEDO_BRACKET` | 1e-6 in albedo | Definition | a cycling climate stopped on its cold side within 40 steps (#729), on a constructed climate since #767 (14 steps) | 1 |
-| `CONDENSE_ITERATIONS` | 100 | Definition | Titan and Triton settle under it (`the_fixed_points_are_converged`) | 1 |
+| `CONDENSE_ITERATIONS` | 100 | Definition | Titan and Triton settle under it (`titans_fixed_point_is_converged`, `the_fixed_points_are_converged`) | 3 (Titan), 1 |
 | `THERMOSTAT_TOLERANCE` | 1e-3 in ln CO₂ | Calibration | at 1e-4 Earth moves under 0.01 K (`the_thermostat_tolerance_is_converged`) | 1 |
 | `GREENHOUSE_DECADES` | 4 | Definition | the reference maxima lie inside the range (`the_maximum_greenhouse_lies_inside_its_range`) | 1 |
 | `GREENHOUSE_STEPS` | 18 | Calibration | at 30 steps the outer edge moves under 0.001 AU | 3 |
@@ -5272,8 +5284,9 @@ inner solve: each point of the search solves a climate good to
 `TOLERANCE`, so the search's excess `t − T(air(t))` is known to about
 that width, and legacy's 1e-4 K (`BRACKET_TOLERANCE_K`) split
 temperatures the inner solves do not tell apart. It is held by the
-tier-1 test `the_fixed_points_are_converged`: at a tenth of it, 1e-3 K,
-Mars, a Triton-like body and Titan move under 0.01 K. Measured against
+tests `the_fixed_points_are_converged` (tier 1) and
+`titans_fixed_point_is_converged` (tier 3): at a tenth of it, 1e-3 K, Mars, a
+Triton-like body and Titan move under 0.01 K. Measured against
 legacy's 1e-4 K on Titan's settle, with the seed: the same temperature
 to the bit.
 

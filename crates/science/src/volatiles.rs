@@ -257,11 +257,11 @@ const CO2_SUBLIMATION_E: [f64; 3] = [1.0, 1.9, 2.9];
 /// Source: critical temperature of methane, 190.564 K (Setzmann and Wagner
 /// 1991, doi:10.1063/1.555898; as in CoolProp v6.6.0,
 /// `dev/fluids/Methane.json`, `pS.T_r`).
-const METHANE_CRITICAL_TEMPERATURE: f64 = 190.564;
+pub(crate) const METHANE_CRITICAL_TEMPERATURE: f64 = 190.564;
 /// Source: critical pressure of methane, 4 599 200 Pa (Setzmann and
 /// Wagner 1991, doi:10.1063/1.555898; as in CoolProp v6.6.0,
 /// `dev/fluids/Methane.json`, `pS.reducing_value`).
-const METHANE_CRITICAL_PRESSURE_PA: f64 = 4_599_200.0;
+pub(crate) const METHANE_CRITICAL_PRESSURE_PA: f64 = 4_599_200.0;
 /// Source: triple-point temperature of methane, 90.6941 K (Setzmann and
 /// Wagner 1991, doi:10.1063/1.555898; as in CoolProp v6.6.0,
 /// `dev/fluids/Methane.json`, `pS.Tmin`).
@@ -520,6 +520,57 @@ pub(crate) fn methane_saturation_pressure(t: Kelvin) -> Pascal {
 /// infinite past the critical point).
 pub(crate) fn methane_saturation_bar(t_k: f64) -> f64 {
     METHANE.pressure_pa(t_k) / PASCALS_PER_BAR
+}
+
+/// [`methane_latent_j_mol_over`] the condensate stable at `t_k`
+/// ([`methane_condensate`]), for the tests of the latent heat.
+#[cfg(test)]
+pub(crate) fn methane_latent_j_mol(t_k: f64) -> f64 {
+    METHANE.latent_j_mol(t_k)
+}
+
+/// The condensate of methane stable at `t_k`: frost below its triple
+/// point ([`METHANE_TRIPLE_TEMPERATURE`], and at a NaN temperature),
+/// liquid above.
+pub(crate) fn methane_condensate(t_k: f64) -> Condensate {
+    METHANE.condensate_at(t_k)
+}
+
+/// [`methane_saturation_bar`] over `condensate` whatever the temperature:
+/// the liquid's curve a little below the triple point, where methane's
+/// pseudo-adiabat's step that crosses it is split
+/// ([`crate::radiation::column`]), infinite from the critical point up;
+/// the frost's, held at the triple point above it. Over the condensate
+/// stable at `t_k` it is [`methane_saturation_bar`]. Pure methane: the
+/// nitrogen a real Titan's condensate dissolves is left out (issue
+/// #1422); against this curve over the stable condensate, Titan's drops
+/// saturate about 8 % lower near the ground (7.5 % at 94 K, 8.6 % at
+/// 91.2 K) and 0.6 to 5.7 % lower at 8 to 20 km (derived from Thompson,
+/// Calado & Zollweg 1990, Table III, whose 8 to 18 % are against the
+/// supercooled liquid).
+pub(crate) fn methane_saturation_bar_over(t_k: f64, condensate: Condensate) -> f64 {
+    METHANE.pressure_pa_over(t_k, condensate) / PASCALS_PER_BAR
+}
+
+/// Molar latent heat of methane over `condensate`, J/mol, at `t_k`,
+/// whatever the temperature (as [`methane_saturation_bar_over`]), taken
+/// from the slope of its curve by Clausius-Clapeyron for an ideal vapour
+/// over a condensate of negligible volume, `L = R T^2 d ln p / dT`, as
+/// [`co2_latent_j_mol_over`] does: the slope of the vapour curve over
+/// liquid (8.80 kJ/mol at the triple point, 8.67 at 99.54 K), the
+/// constant sublimation enthalpy over frost (9.7 kJ/mol,
+/// `METHANE_SUBLIMATION_ENTHALPY`); 0 over liquid from the critical
+/// point up. The moist adiabat that uses it then agrees with the curve.
+///
+/// The ideal-vapour heat is a declared simplification, as CO2's and N2's:
+/// over the liquid it is 1.8 % over the 8.519 kJ/mol measured at 99.54 K
+/// (Vogt & Pitzer 1976) and 4.5 % over the 8.17 kJ/mol at 111.7 K (Majer
+/// & Svoboda 1985), the gap growing with the vapour's pressure; over the
+/// frost, 0.8 % over the 9.62 kJ/mol at 77 K (Stull 1947), all three as
+/// the NIST Chemistry WebBook lists them (derived;
+/// `docs/science/radiative-transfer.md`).
+pub(crate) fn methane_latent_j_mol_over(t_k: f64, condensate: Condensate) -> f64 {
+    METHANE.latent_j_mol_over(t_k, condensate)
 }
 
 /// Methane's triple-point pressure, 0.117 bar: its saturation at

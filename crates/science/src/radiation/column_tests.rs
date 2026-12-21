@@ -320,12 +320,16 @@ const SMOOTH_STEP_K: f64 = 0.25;
 /// The same bound holds CO₂'s column across its own triple point
 /// (`a_co2_column_is_smooth_across_its_triple_point`): 5.6 % since its
 /// split, 176 % before (three steps falling), a factor 1.8 under the bound
-/// and 18 above it. It holds Titan's column across its N₂ onset too
-/// (`titans_column_rises_across_its_nitrogen_onset`, over steps of
-/// [`ONSET_STEP_K`]; a kink changes the rise by the same share at any
-/// step): measured on #999's branch by the code, 5.6 % with the onset
-/// found exactly, 59 % with it taken linear across its step, a factor
-/// 1.8 under the bound and 5.9 above.
+/// and 18 above it. It holds Titan's column across its N₂ onset too, over
+/// steps of [`ONSET_STEP_K`] (a kink changes the rise by the same share
+/// at any step): measured on #999's branch by the code, before methane
+/// condensed in the adiabat, 5.6 % with the onset found exactly, 59 %
+/// with it taken linear across its step, a factor 1.8 under the bound and
+/// 5.9 above; in the mixed air whose methane condenses, 8.0 % across its
+/// onset aloft (`titans_mixed_air_rises_across_its_nitrogen_onset_aloft`)
+/// and 4.8 % across its methane onset and cold trap
+/// (`titans_column_rises_across_its_methane_onset_and_trap`), measured on
+/// Wiki study 91's change.
 const SMOOTH_RISE_CHANGE: f64 = 0.1;
 
 /// The skin temperature of a body of equilibrium temperature `t_eq_k`.
@@ -908,6 +912,14 @@ fn airless_rest_falls_back_to_nitrogen_at_t() {
         BARE_SURFACE_K,
     );
     assert!(close(nitrogen.cp_without_n2(t)));
+    let methane = DryAir::of(
+        &PartialPressures {
+            ch4: 1.0,
+            ..PartialPressures::default()
+        },
+        BARE_SURFACE_K,
+    );
+    assert!(close(methane.cp_without_ch4(t)));
     assert!(close(
         DryAir::of(&PartialPressures::default(), BARE_SURFACE_K).cp(t)
     ));
@@ -2179,6 +2191,253 @@ fn a_nitrogen_step_across_its_triple_point_takes_each_phase_on_its_part() {
     }
 }
 
+/// Source: the pressure, bar, at which Titan's methane reaches
+/// saturation, 1.0 bar: its mixing ratio is uniform from the ground up to
+/// about 7 km, where the relative humidity reaches 100 % (Niemann et al.
+/// 2010, *J. Geophys. Res.* 115, E12006, doi:10.1029/2010JE003659, §4.1),
+/// and Huygens's HASI profile is at 1.0 bar and 85.82 K at 7.52 km, where
+/// 5.65 % of methane meets `methane_saturation_bar` (study 39,
+/// `docs/science/nitrogen-phases.md`, "Titan's column against Huygens").
+const TITAN_METHANE_ONSET_BAR: f64 = 1.0;
+
+/// Calibration: how far, bar, the column's first level saturated in
+/// methane may sit from [`TITAN_METHANE_ONSET_BAR`], 0.13 bar: one step
+/// of the climate's grid at 1 bar, `1 bar × (10^(1/20) − 1)` = 0.122 bar
+/// at [`LEVELS_PER_DECADE`], rounded up, since the onset is read at the
+/// first level past it (the user's decision of 2026-12-19, Wiki study
+/// 91). Measured on the sourced Titan over its 93.65 K ground: 1.0386 bar
+/// and 85.790 K, the level under it (1.1653 bar) at 0.869 of saturation.
+/// No published tolerance found.
+const TITAN_METHANE_ONSET_TOLERANCE_BAR: f64 = 0.13;
+
+/// Definition: the relative rounding of a level's methane against the
+/// share the column gives it, 1e-12.
+const METHANE_SHARE_ROUNDING: f64 = 1e-12;
+
+#[test]
+fn titans_methane_holds_its_ground_share_up_to_its_saturation() {
+    // Issue #744: the column held the cold trap's mixing ratio at every
+    // level, 2.03 %, 36 % of Titan's measured methane low down. Its methane
+    // is now its parcel's: the ground's 5.65 % (Niemann et al. 2010)
+    // up to where the air saturates, near 1 bar, then what saturation
+    // leaves, never more (no supersaturation: Firanescu et al. 2011,
+    // 100 ± 6 % up to about 20 km), up to the cold trap where the air
+    // reaches the skin; above it, the tropopause trap's mixing ratio
+    // (`radiating_methane_bar`, the user's decision of 2026-12-19), the
+    // first level above blending it with the parcel's at the trap, whose
+    // saturation at the skin lies between the two levels' pressures.
+    let skin_k = skin(TITAN_EFFECTIVE_K).0;
+    let (levels, temperatures) = with_column(
+        &TITAN_SURFACE_AIR,
+        TITAN_SURFACE_K,
+        skin_k,
+        TITAN.0,
+        Profile::CLIMATE,
+        None,
+        |c| (c.levels.to_vec(), c.temperature.to_vec()),
+    )
+    .expect("an air");
+    assert_eq!(levels[0].ch4, TITAN_SURFACE_AIR.ch4);
+    let total = TITAN_SURFACE_AIR.total();
+    let ground = TITAN_SURFACE_AIR.ch4 / total;
+    let trapped = radiating_methane_bar(&TITAN_SURFACE_AIR, total, skin_k) / total;
+    let mut onset = None;
+    let mut below_bar = None;
+    for (level, &t) in levels.iter().zip(&temperatures) {
+        let p = level.total();
+        let saturation = methane_saturation_bar(t);
+        let humidity = level.ch4 / saturation;
+        if t > skin_k {
+            assert!(
+                humidity <= 1.0 + METHANE_SHARE_ROUNDING,
+                "{p} bar, {t} K: {humidity} of saturation"
+            );
+            let expected = (ground * p).min(saturation);
+            assert!(
+                (level.ch4 / expected - 1.0).abs() <= METHANE_SHARE_ROUNDING,
+                "{p} bar, {t} K: {} bar against {expected}",
+                level.ch4
+            );
+            below_bar = Some(p);
+        } else if let Some(under) = below_bar.take() {
+            // The trap's level: between the parcel's share at the trap,
+            // at least the skin's saturation over the level under, and
+            // the rule's.
+            let share = level.ch4 / p;
+            let parcel = methane_saturation_bar(skin_k) / under;
+            assert!(
+                share >= parcel.min(trapped) * (1.0 - METHANE_SHARE_ROUNDING)
+                    && share <= parcel.max(trapped) * (1.0 + METHANE_SHARE_ROUNDING),
+                "{p} bar: {share} between {parcel} and {trapped}"
+            );
+        } else {
+            assert!(
+                (level.ch4 / (trapped * p) - 1.0).abs() <= METHANE_SHARE_ROUNDING,
+                "{p} bar, {t} K: {} bar against {}",
+                level.ch4,
+                trapped * p
+            );
+        }
+        if onset.is_none() && ground * p > saturation {
+            onset = Some((p, t));
+        }
+        let n2 = level.n2 / nitrogen_saturation_bar(t);
+        println!(
+            "{p:.4} bar, {t:.3} K: CH4 {:.4} % ({humidity:.3} of saturation), N2 {n2:.3} of \
+             saturation",
+            100.0 * level.ch4 / p
+        );
+    }
+    let (onset_bar, onset_k) = onset.expect("Titan's methane saturates");
+    println!("Methane saturates from {onset_bar:.4} bar, {onset_k:.3} K");
+    assert!(
+        (onset_bar - TITAN_METHANE_ONSET_BAR).abs() <= TITAN_METHANE_ONSET_TOLERANCE_BAR,
+        "{onset_bar} bar against {TITAN_METHANE_ONSET_BAR}"
+    );
+}
+
+/// A pure methane air at its saturation over a ground at `surface_k`.
+fn saturated_methane(surface_k: f64) -> PartialPressures {
+    PartialPressures {
+        ch4: methane_saturation_bar(surface_k),
+        ..PartialPressures::default()
+    }
+}
+
+/// Definition: the surface temperatures, K, over which the smoothness test
+/// sweeps a saturated methane air ([`saturated_methane`]), 91 to 94 K.
+/// The ground stays over methane's liquid, above its triple point
+/// (90.6941 K), and the column, which cools by `R T² / L`, about 7.7 K
+/// per e-fold of pressure there (0.89 K per layer of
+/// [`LEVELS_PER_DECADE`]; derived from 8.8 kJ/mol), crosses it in its
+/// first layer at 91 K and in its fourth at 94 K, as
+/// [`NITROGEN_SMOOTH_RANGE_K`] does N₂'s.
+const METHANE_SMOOTH_RANGE_K: (f64, f64) = (91.0, 94.0);
+
+/// Calibration: the most a rise of a saturated methane column's outgoing
+/// radiation over [`METHANE_SMOOTH_RANGE_K`] may change over the next, as
+/// a share of the larger, 2 %, placed between two measured ends as N₂'s
+/// ([`NITROGEN_SMOOTH_RISE_CHANGE`]): the split step changes a rise by
+/// 1.797 %, a step taken over the phase of each point it reads by 39.5 %,
+/// so 2 % sits a factor 1.1 above the first and 20 under the second
+/// (the user's decision of
+/// 2026-12-19, Wiki study 91). No source gives a number.
+const METHANE_SMOOTH_RISE_CHANGE: f64 = 0.02;
+
+#[test]
+fn a_methane_column_is_smooth_across_its_triple_point() {
+    // Methane's latent heat jumps at its triple point, from the liquid
+    // curve's slope to the frost's: a step of its pseudo-adiabat that
+    // takes the phase of a point it reads for its whole span shifts the
+    // column above where the surface moves that point across 90.69 K, as
+    // N₂'s and CO₂'s did.
+    let cache = &mut ColumnCache::default();
+    let rises = rises_over(METHANE_SMOOTH_RANGE_K, |t| {
+        olr(
+            &saturated_methane(t),
+            t,
+            Kelvin(0.0),
+            TITAN,
+            Profile::CLEAR,
+            cache,
+        )
+    });
+    let worst = most_change(&rises);
+    println!("rises {rises:.5?}, most change {worst:.5}");
+    assert!(rises.iter().all(|&r| r > 0.0), "falls: {rises:?}");
+    assert!(
+        worst <= METHANE_SMOOTH_RISE_CHANGE,
+        "a rise changes by {worst:.5}"
+    );
+}
+
+/// Definition: the substeps of the reference integration of one step of
+/// methane's pseudo-adiabat, 2000, as N₂'s ([`N2_STEP_SUBSTEPS`]).
+const CH4_STEP_SUBSTEPS: usize = 2000;
+
+/// Calibration: how far, K, one step of methane's pseudo-adiabat across
+/// its triple point may land from the same step cut into
+/// [`CH4_STEP_SUBSTEPS`], 0.001 K: N₂'s bound ([`N2_STEP_TOLERANCE_K`],
+/// placed between its split and unsplit steps' measured 1.3e-4 K and
+/// 0.013 K) reused for methane, the user's decision of 2026-12-19 (Wiki
+/// study 91). Measured on methane: 4.5e-5 to 2.1e-4 K split, 0.019 K
+/// with each point's phase (from 90.9 K), so 0.001 K sits a factor 4.8
+/// above the first and 19 under the second. No published tolerance
+/// found.
+const CH4_STEP_TOLERANCE_K: f64 = 0.001;
+
+/// Definition: the temperatures, K, from which one step of a pure methane
+/// air's pseudo-adiabat crosses its triple point (90.6941 K): a step of a
+/// twentieth of a decade cools it by about 0.89 K there
+/// ([`METHANE_SMOOTH_RANGE_K`]).
+const CH4_STEP_STARTS_K: [f64; 4] = [90.9, 91.1, 91.3, 91.5];
+
+#[test]
+fn a_methane_step_across_its_triple_point_takes_each_phase_on_its_part() {
+    // One step of methane's pseudo-adiabat that crosses its triple point
+    // agrees with the same step cut into many, each over the condensate
+    // stable where it starts: liquid down to 90.69 K, frost below.
+    let air = DryAir::of(&saturated_methane(METHANE_SMOOTH_RANGE_K.0), 0.0);
+    let h = std::f64::consts::LN_10 / LEVELS_PER_DECADE;
+    for start in CH4_STEP_STARTS_K {
+        let p = methane_saturation_bar(start);
+        let one = ch4_step(&air, start, p, h);
+        let (mut t, mut from) = (start, p);
+        let small = h / CH4_STEP_SUBSTEPS as f64;
+        for _ in 0..CH4_STEP_SUBSTEPS {
+            t = ch4_step(&air, t, from, small);
+            from *= (-small).exp();
+        }
+        println!("{start} K: one step {one:.6} K, {CH4_STEP_SUBSTEPS} steps {t:.6} K");
+        assert!(
+            one < METHANE_TRIPLE_TEMPERATURE,
+            "{start} K: the step ends at {one} K"
+        );
+        assert!(
+            (one - t).abs() < CH4_STEP_TOLERANCE_K,
+            "{start} K: {one} against {t}"
+        );
+    }
+}
+
+/// Definition: a methane air thicker than methane's critical pressure
+/// (45.992 bar, Setzmann & Wagner 1991), bar: 100 bar of methane over
+/// [`THICK_CH4_N2`] of N₂.
+const THICK_CH4: f64 = 100.0;
+/// Definition: the N₂ of [`THICK_CH4`]'s air, bar.
+const THICK_CH4_N2: f64 = 10.0;
+/// Definition: the surfaces of the methane critical-point sweep, in
+/// half-kelvins (370 to 400, the surfaces 185 to 200 K by 0.5 K): they
+/// bracket methane's critical point (190.564 K), where the column's step
+/// crosses it however the grid falls.
+const CH4_CRITICAL_SWEEP_K: (u32, u32) = (370, 400);
+
+#[test]
+fn a_methane_column_cools_through_its_critical_point_finite() {
+    // Methane condenses only below its critical point: a step that starts
+    // above it with the gas thicker than its critical pressure starts its
+    // pseudo-adiabat just below it, as CO₂'s and N₂'s do (#796).
+    let air = PartialPressures {
+        ch4: THICK_CH4,
+        n2: THICK_CH4_N2,
+        ..PartialPressures::default()
+    };
+    let cache = &mut ColumnCache::default();
+    let (from, to) = CH4_CRITICAL_SWEEP_K;
+    for half_kelvins in from..=to {
+        let surface = f64::from(half_kelvins) / 2.0;
+        let out = olr(
+            &air,
+            surface,
+            Kelvin(SWEEP_SKIN_K),
+            EARTH,
+            Profile::CLIMATE,
+            cache,
+        );
+        assert!(out.is_finite() && out > 0.0, "{surface} K: {out} W/m²");
+    }
+}
+
 /// Definition: a dry air far thicker than CO₂'s and N₂'s critical
 /// pressures (73.773 and 33.958 bar), bar: 1 060 bar of CO₂ and 80 bar
 /// of N₂, the air of the runaway the ice threshold's search failed on
@@ -2524,11 +2783,13 @@ const THICK_CO2_SKIN: Kelvin = Kelvin(189.67);
 const THICK_CO2_RANGE_K: (f64, f64) = (249.0, 254.0);
 
 /// Definition: the surfaces, K, over which the outgoing radiation of
-/// [`TITAN_SURFACE_AIR`] is scanned, 88 to 91 K: its N₂ onset crosses a
-/// level twice there, near 88.5 and 90.35 K, where its rise jumped by up
-/// to 59 % with the onset taken linear across its step (measured on
-/// #999's branch).
-const TITAN_ONSET_RANGE_K: (f64, f64) = (88.0, 91.0);
+/// [`TITAN_SURFACE_AIR`] is scanned, 93 to 96 K: its methane onset sits
+/// near 1 bar over its 93.65 K ground and climbs with a warmer one,
+/// crossing a level of the grid near 94.9 K, and its cold trap crosses
+/// one near 94.47 K, while the ground stays clear of its own saturation
+/// (its 5.65 % meets methane's curve near 88.35 K, where the rise kinks;
+/// measured on this change).
+const TITAN_ONSET_RANGE_K: (f64, f64) = (93.0, 96.0);
 
 /// Definition: the step, K, of the onset scans, Wiki study 79's 0.05 K.
 const ONSET_STEP_K: f64 = 0.05;
@@ -2566,11 +2827,16 @@ fn a_thick_co2_column_rises_across_its_onset() {
 }
 
 #[test]
-fn titans_column_rises_across_its_nitrogen_onset() {
-    // N₂'s onset step is split as CO₂'s: taken linear across its step,
-    // it was too little off to make Titan's outgoing radiation fall, but
-    // its rise jumped where the onset crossed a level. The bound is the water column's
-    // ([`SMOOTH_RISE_CHANGE`]).
+fn titans_column_rises_across_its_methane_onset_and_trap() {
+    // Methane's onset step is split as CO₂'s and N₂'s, found by
+    // bisection, and the level above the cold trap blends the parcel's
+    // methane with the rule's by the trap's place in its layer: where
+    // either crosses a level as the ground warms, Titan's outgoing
+    // radiation keeps rising, its rise changing no more than the water
+    // column's ([`SMOOTH_RISE_CHANGE`]). Taking the rule's methane from
+    // the trap's level on, a rise jumped by 84 % there. Its N₂ does not saturate
+    // over these grounds: its onset aloft is
+    // `titans_mixed_air_rises_across_its_nitrogen_onset_aloft`'s.
     let cache = &mut ColumnCache::default();
     let rises = onset_rises(TITAN_ONSET_RANGE_K, |t| {
         olr(
@@ -2583,8 +2849,105 @@ fn titans_column_rises_across_its_nitrogen_onset() {
         )
     });
     let worst = most_change(&rises);
+    println!("rises {rises:.5?}, most change {worst:.4}");
     assert!(rises.iter().all(|&r| r >= 0.0), "falls: {rises:?}");
     assert!(worst <= SMOOTH_RISE_CHANGE, "a rise changes by {worst:.3}");
+}
+
+/// Definition: the surfaces, K, over which the outgoing radiation of
+/// [`TITAN_SURFACE_AIR`] is scanned across its N₂ onset aloft, 84.6 to
+/// 87 K: methane saturates from the ground (its 5.65 % meets its curve
+/// near 88.35 K) and the cold trap stays in the layer under level 13,
+/// while N₂'s onset climbs across levels 9 to 12, crossing one near
+/// 85.1, 85.6, 86.1 and 86.55 K; past 87.05 K the air reaches the skin
+/// before N₂ saturates (measured on this change by scanning 60 to 93 K
+/// in steps of [`ONSET_STEP_K`]). From 81.7 to 84.6 K the onset crosses
+/// levels 3 to 8, each crossing changing a rise by 10 to 14 %, past
+/// [`SMOOTH_RISE_CHANGE`], and the rise kinks by up to 40 % between 79.2
+/// and 80.9 K, a cause not isolated (#1427).
+const TITAN_N2_ONSET_RANGE_K: (f64, f64) = (84.6, 87.0);
+
+#[test]
+fn titans_mixed_air_rises_across_its_nitrogen_onset_aloft() {
+    // N₂'s onset step is split as CO₂'s, its path before the onset on
+    // methane's pseudo-adiabat in Titan's mixed air: where the onset
+    // crosses a level as the ground warms, the outgoing radiation keeps
+    // rising, its rise changing no more than the water column's
+    // ([`SMOOTH_RISE_CHANGE`]), as it did across the onset in a dry
+    // air before methane condensed in the adiabat (5.6 %, #999).
+    let cache = &mut ColumnCache::default();
+    let rises = onset_rises(TITAN_N2_ONSET_RANGE_K, |t| {
+        olr(
+            &TITAN_SURFACE_AIR,
+            t,
+            skin(TITAN_EFFECTIVE_K),
+            TITAN,
+            Profile::CLEAR,
+            cache,
+        )
+    });
+    let worst = most_change(&rises);
+    println!("rises {rises:.6?}, most change {worst:.4}");
+    assert!(rises.iter().all(|&r| r >= 0.0), "falls: {rises:?}");
+    assert!(worst <= SMOOTH_RISE_CHANGE, "a rise changes by {worst:.3}");
+}
+
+/// Definition: the temperature, K, whose CO₂ frost pressure
+/// ([`co2_saturation_bar`]) the trace of CO₂ added to Titan's air holds
+/// at its ground, 80 K: colder than the 93.65 K ground and than
+/// methane's onset (near 85.8 K, about 1 bar), warmer than the skin
+/// (about 70 K), so that the air, saturated in methane from its onset
+/// up, reaches CO₂'s frost point aloft, below the skin.
+const TRACE_CO2_FROST_K: f64 = 80.0;
+
+#[test]
+fn co2_saturates_aloft_in_methane_saturated_air() {
+    // A trace of CO₂ in Titan's air: once methane saturates, the air
+    // follows methane's pseudo-adiabat, and cooling up it reaches CO₂'s
+    // frost point at a level still warmer than the skin; CO₂ saturates
+    // there (`co2_saturates`, the test that sends the climate to
+    // `Profile::CO2_PLATEAU`), whatever gas sets the lapse.
+    let trace = co2_saturation_bar(TRACE_CO2_FROST_K);
+    let air = PartialPressures {
+        co2: trace,
+        ..TITAN_SURFACE_AIR
+    };
+    let share = trace / air.total();
+    let skin = skin(TITAN_EFFECTIVE_K);
+    let surface = TITAN_SURFACE_K;
+    // The premise, from the column's temperatures and the gases' curves:
+    // methane saturates at a level under the first where the unthinned
+    // CO₂ reaches its frost pressure, itself warmer than the skin.
+    let (ch4_onset, co2_onset) = with_column(
+        &air,
+        surface,
+        skin.0,
+        TITAN.0,
+        Profile::CLIMATE,
+        None,
+        |c| {
+            let first = |saturated: &dyn Fn(&PartialPressures, f64) -> bool| {
+                c.levels
+                    .iter()
+                    .zip(c.temperature)
+                    .position(|(l, &t)| t > skin.0 && saturated(l, t))
+            };
+            (
+                first(&|l, t| l.ch4 >= methane_saturation_bar(t) * (1.0 - METHANE_SHARE_ROUNDING)),
+                first(&|l, t| share * l.total() >= co2_saturation_bar(t)),
+            )
+        },
+    )
+    .expect("an air");
+    println!("methane saturates at level {ch4_onset:?}, CO₂ at {co2_onset:?}");
+    assert!(matches!((ch4_onset, co2_onset), (Some(a), Some(b)) if a < b));
+    assert!(co2_saturates(
+        &air,
+        Kelvin(surface),
+        skin,
+        TITAN,
+        Profile::CLIMATE
+    ));
 }
 
 /// Definition: a root near 0 for the bisection's test, as an onset at
@@ -2621,15 +2984,15 @@ fn the_adiabat_continued_from_its_own_levels_is_the_column_s() {
     // (`climb`): started from a level of the column's adiabat, it lands on
     // the next one, to the bit, through water's onset and triple point
     // (Earth), CO₂'s condensation aloft (Mars), from the surface and
-    // across its triple point (the CO₂-rich air), N₂'s aloft (Titan) and
-    // from a liquid ground across its triple point (the saturated
-    // nitrogen). On Titan and the nitrogen, N₂'s frost curve sits 0.27 %
+    // across its triple point (the CO₂-rich air), methane's and N₂'s
+    // aloft (Titan) and from a liquid ground across its triple point (the
+    // saturated nitrogen and methane). On Titan and the nitrogen, N₂'s frost curve sits 0.27 %
     // over its liquid's at the triple point: a parcel whose saturation
     // were decided afresh there would rise dry, by up to 0.011 K on Titan
     // in the branch's probe (Wiki study 83 § 13), before
     // condensing again, which is why a parcel no warmer than the adiabat
     // keeps the adiabat's saturations.
-    let cases: [(&str, PartialPressures, f64, MetrePerSecondSquared, Profile); 6] = [
+    let cases: [(&str, PartialPressures, f64, MetrePerSecondSquared, Profile); 7] = [
         (
             "Earth",
             earth_upper_air(EARTH_SURFACE_K),
@@ -2669,6 +3032,13 @@ fn the_adiabat_continued_from_its_own_levels_is_the_column_s() {
             "nitrogen",
             saturated_nitrogen(NITROGEN_STATES_K[2]),
             NITROGEN_STATES_K[2],
+            TITAN,
+            Profile::CLEAR,
+        ),
+        (
+            "methane",
+            saturated_methane(METHANE_SMOOTH_RANGE_K.1),
+            METHANE_SMOOTH_RANGE_K.1,
             TITAN,
             Profile::CLEAR,
         ),
@@ -2855,7 +3225,11 @@ fn a_hazy_column_holds_ethane_and_acetylene_under_their_cold_trap() {
             );
             trapped += usize::from(bar < mixed);
         }
-        assert!(level.haze_per_ln_p > 0.0, "{p} bar");
+        // The haze's profile ends at Huygens's ground, where the column's
+        // own ground sits since its levels hold all their methane (#744).
+        if p < TITAN_SURFACE_AIR.total() {
+            assert!(level.haze_per_ln_p > 0.0, "{p} bar");
+        }
     }
     // The cold tropopause traps both under it.
     assert!(trapped > 0, "{trapped}");
