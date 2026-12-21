@@ -475,34 +475,36 @@ impl DryAir {
     /// before), and whose N₂ has not condensed: what
     /// [`DryAir::with_condensed`] gives it.
     fn n2_share(&self, co2_share: f64, ch4_share: Option<f64>) -> f64 {
-        let (others, rest) = match ch4_share {
-            None => (self.pressure - self.gases.co2, 1.0 - co2_share),
-            Some(ch4) => (
-                self.pressure - self.gases.co2 - self.gases.ch4,
-                (1.0 - co2_share - ch4).max(0.0),
-            ),
-        };
-        if others > 0.0 {
-            self.gases.n2 * rest / others
-        } else {
-            0.0
-        }
+        self.uncondensed_share(
+            self.gases.n2,
+            co2_share,
+            ch4_share.map(|s| (self.gases.ch4, s)),
+        )
     }
 
-    /// Methane's share of the dry air at a level whose CO₂ holds
-    /// `co2_share` of it, whose N₂ holds `n2_share` once condensed
-    /// (`None` before), and whose methane has not condensed: what
-    /// [`DryAir::with_condensed`] gives it.
+    /// Methane's share, as [`DryAir::n2_share`] with the two swapped.
     fn ch4_share(&self, co2_share: f64, n2_share: Option<f64>) -> f64 {
-        let (others, rest) = match n2_share {
+        self.uncondensed_share(
+            self.gases.ch4,
+            co2_share,
+            n2_share.map(|s| (self.gases.n2, s)),
+        )
+    }
+
+    /// The share of the dry air of a gas holding `amount` bar at the
+    /// ground and not condensed, at a level whose CO₂ holds `co2_share`
+    /// and whose other condensed gas (its ground amount, its share), if
+    /// any, has left the air.
+    fn uncondensed_share(&self, amount: f64, co2_share: f64, other: Option<(f64, f64)>) -> f64 {
+        let (others, rest) = match other {
             None => (self.pressure - self.gases.co2, 1.0 - co2_share),
-            Some(n2) => (
-                self.pressure - self.gases.co2 - self.gases.n2,
-                (1.0 - co2_share - n2).max(0.0),
+            Some((ground, share)) => (
+                self.pressure - self.gases.co2 - ground,
+                (1.0 - co2_share - share).max(0.0),
             ),
         };
         if others > 0.0 {
-            self.gases.ch4 * rest / others
+            amount * rest / others
         } else {
             0.0
         }
