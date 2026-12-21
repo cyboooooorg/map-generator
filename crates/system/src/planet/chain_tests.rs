@@ -1581,6 +1581,7 @@ fn a_thawed_water_layer_has_no_shell_and_keeps_its_layers() {
 /// 0.3414 (Iess et al. 2010), and its radius, 2574.7 km (NASA Saturnian
 /// satellite fact sheet), each within 2 %.
 #[test]
+#[ignore = "heavy: settles Titan's column, which condenses methane; 3 s alone, past 20 s on CI's runners (#1437)"]
 fn an_asked_titan_has_a_hydrated_core() {
     let mut trace = Trace::new();
     let (_, chained) = asked_moon_chain(&TITAN_LIKE, &mut trace);

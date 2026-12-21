@@ -324,4 +324,8 @@ use timeline::EngineVersion;
 /// outgasses methane gets the young pulse over its last 470 Myr (#1070);
 /// and `titan-like` pins its N2, NH3 and CH4 factors at 1.
 /// (92 and 93 are other changes'.)
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(94);
+/// 95: #744, #750: methane condenses in the column's adiabat (its
+/// pseudo-adiabat where it saturates), and each level holds the parcel's
+/// methane (the ground's up to its saturation) instead of the cold trap's
+/// mixing ratio.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(95);

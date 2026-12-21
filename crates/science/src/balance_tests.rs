@@ -95,7 +95,7 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 
 /// Calibration: how far under Titan's measured surface (less its
 /// uncertainty) the column may settle, K, for the warming it does not
-/// hold: 1.9. Its greenhouse is HITRAN's N₂–N₂, N₂–CH₄ and CH₄–CH₄ pairs
+/// hold: 5.6. Its greenhouse is HITRAN's N₂–N₂, N₂–CH₄ and CH₄–CH₄ pairs
 /// (study 36, `docs/science/longwave-absorbers.md`), which settled the
 /// sourced column at 92.30 K, 1.35 K under the measured 93.65 K, with no
 /// fitted constant; the user accepted that on 2026-11-25 (the bound was
@@ -110,32 +110,37 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 /// ethane and acetylene and its nitrile ice (Wiki study 87), and
 /// settles at 92.259 K, 1.391 K under the measurement (91.901 K before,
 /// on main at 07ed7051): the bound was refitted by its rule, 1.391 K
-/// rounded up to 1.4 K. The
-/// column still misses N₂–H₂ pairs (Titan's H₂ is not a gas of the model,
-/// issue #720), and it holds too little methane low down: it applies the cold trap's
-/// mixing ratio (`radiating_methane_bar`, `column.rs`) at every level, so
-/// its lower troposphere holds about 40 % of the sourced surface CH₄ (a
-/// review's estimate, derived, issue #744). N₂–CH₄ absorption is linear
-/// in CH₄, so that is likely a large share of the gap. Each adds
-/// absorption, which can only warm a column whose temperature falls with
-/// height. The gap is not those absorbers alone: the column's
-/// troposphere is 4 to 8 K colder than Huygens's profile between 0.3 and
-/// 0.9 bar (no radiative upper troposphere, no methane latent heat in
-/// its adiabat, a skin 1.4 K under the measured tropopause; issue #750),
-/// and Huygens's profile, shifted on the same column until it balances,
-/// settles 3.1 to 4.2 K under the measured 93.65 K (2.9 to 4.0 K under
-/// the profile's own lowest point, 93.50 K; study 39): against the
-/// column's 1.841 K, the cold troposphere hides 1.2 to 2.3 K of the
-/// missing warming, and would cool the column once fixed. So the test is
-/// one-sided only for the missing absorbers (#720, #744): no warmer than
-/// the measurement, no colder than 93.65 − 0.25 − 1.4 = 92.00 K, a
-/// margin of 0.26 K under the column's 92.259 K. The bound is the
-/// measured gap rounded up to the next 0.1 K, and is re-fitted by the
-/// same rule (not only re-checked) when the troposphere of #750 is
-/// fixed, since that fix moves the column colder. What was searched and not found: a split of Titan's
-/// greenhouse that gives each missing term in kelvin (study 36, "What we
-/// do not know").
-const TITAN_MISSING_WARMING_K: f64 = 1.4;
+/// rounded up to 1.4 K. That small gap rested on errors that
+/// compensated, which issues #744 and #750 (Wiki study 91) removed: each
+/// level under the column's cold trap now holds its parcel's methane (the
+/// ground's 5.65 % up to its saturation near 1 bar, then what saturation
+/// leaves, where it held the tropopause trap's mixing ratio, 2.03 %, 36 %
+/// of it, before), the column follows methane's moist pseudo-adiabat
+/// above its onset, and above the trap it keeps the 0.1 bar rule's
+/// mixing ratio, blended over the trap's level in ln p (a definition:
+/// the grid's steps are in ln p). The column settles at
+/// 88.133 K, 5.517 K under the measurement, and the bound is refitted
+/// by its rule, 5.517 K rounded up to 5.6 K (the user's
+/// decision of 2026-12-19). Issue #750 foresaw a bound near 4 K once
+/// its troposphere was fixed. What the column still lacks: a radiative
+/// upper troposphere (#750, its first cause), so that its tropopause and
+/// methane's trap sit near 0.23 bar against 0.093 bar measured (HASI,
+/// Fulchignoni et al. 2005), a change whose sign is not settled (a
+/// warmer upper troposphere cools the ground, #750; a trap at 0.1 bar
+/// moves the methane above it); Titan's N₂–H₂ pairs (H₂ is not a gas of
+/// the model, #720), absorption that can only warm a column whose
+/// temperature falls with height; and the starlight its haze's disc
+/// intercepts beyond its solid disc (#1402: the column absorbs
+/// 2.71 W/m² against 3.36 ± 0.13 W/m² measured, Li et al. 2011), which
+/// warms it. So the test is one-sided: no warmer than the measurement,
+/// no colder than
+/// 93.65 − 0.25 − 5.6 = 87.80 K, a margin of 0.333 K under the
+/// column. The bound is the measured gap rounded up to the next 0.1 K,
+/// and is re-fitted by the same rule (not only re-checked) when one of
+/// those causes is fixed. What was searched and not found: a split of
+/// Titan's greenhouse that gives each missing term in kelvin (study 36,
+/// "What we do not know").
+const TITAN_MISSING_WARMING_K: f64 = 5.6;
 
 /// Definition: the tolerance of `steam_share(1 bar)` against `1 − e⁻¹`,
 /// the rounding of an exponential.
@@ -344,10 +349,9 @@ fn titans_pairs_hold_its_column_just_under_its_measured_surface() {
     // gravity, no heat, a black surface) under the anti-greenhouse of its
     // stratosphere, warmed by its nitrogen and methane pairs alone, sits
     // at most `TITAN_MISSING_WARMING_K` under Titan's measured surface:
-    // what it lacks (N₂–H₂ pairs, #720; methane low down, #744) would
-    // warm it. Its troposphere is too cold aloft (#750),
-    // which hides 1.2 to 2.3 K more of the missing warming: fixing it
-    // cools the column, and the bound is re-fitted then.
+    // what it lacks (N₂–H₂ pairs, #720; the light its haze intercepts,
+    // #1402; a radiative upper troposphere, #750) is in the bound, which
+    // is re-fitted when one of them lands.
     let t = surface_temperature(
         starlight_of(Kelvin(TITAN_EFFECTIVE_K)),
         &TITAN_SURFACE_AIR,
