@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-21T00:57:06+01:00\n"
+"POT-Creation-Date: 2026-12-21T02:04:40+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -46481,15 +46481,11 @@ msgstr "`CONDENSE_ITERATIONS`"
 
 #: planet-atmospheres.md
 msgid ""
-"Titan and Triton settle under it (`titans_fixed_point_is_converged`, "
+"Titan and Triton settle under it (`titans_fixed_point_settles`, "
 "`the_fixed_points_are_converged`)"
 msgstr ""
-"Titan et Triton se stabilisent sous celle-ci "
-"(`titans_fixed_point_is_converged`, `the_fixed_points_are_converged`)"
-
-#: planet-atmospheres.md
-msgid "3 (Titan), 1"
-msgstr "3 (Titan), 1"
+"Titan et Triton se stabilisent sous celle-ci (`titans_fixed_point_settles`, "
+"`the_fixed_points_are_converged`)"
 
 #: planet-atmospheres.md
 msgid "`THERMOSTAT_TOLERANCE`"
@@ -102373,6 +102369,9 @@ msgid ""
 msgstr ""
 "Excentricités : fiche NASA de la Lune (0,0549) ; éléments moyens JPL des "
 "satellites planétaires (Io 0,004)."
+
+#~ msgid "3 (Titan), 1"
+#~ msgstr "3 (Titan), 1"
 
 #~ msgid ""
 #~ "How much of Titan's last 1.35 K belongs to N₂-H₂, to methane's lines, to "
