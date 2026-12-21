@@ -471,9 +471,14 @@ Item 3 landed with issue #741, in its own pull request:
   `NITROGEN_SMOOTH_RISE_CHANGE` (1 %, between the 0.26 % split and the
   6.3 % unsplit) and `N2_STEP_TOLERANCE_K` (0.001 K, between 1.3e-4 K
   and 0.013 K).
-- **Limitations.** Argon and methane do not condense in the column (a
-  Titan's methane is cold-trapped at its tropopause instead, and argon
-  is a trace). Oxygen does not either: in a cold N₂–O₂ air O₂, whose
+- **Limitations.** Argon does not condense in the column (a trace).
+  Methane does since issues #744 and #750 (Wiki study 91; [Radiative
+  transfer](radiative-transfer.md), "The temperature of the column"):
+  where N₂ and methane both saturate, N₂'s pseudo-adiabat sets the
+  temperature and methane's share only follows its saturation, a
+  declared choice; and its condensate is pure methane, without the N₂
+  Titan's drops dissolve (issue #1422). Oxygen does not either: in a
+  cold N₂–O₂ air O₂, whose
   boiling point (90.2 K) is over N₂'s (77.3 K), condenses before N₂, but
   the column counts it as a non-condensing gas
   (`DryAir::cp_without_n2`). The frost's albedo and grain size at 60 K
@@ -618,7 +623,33 @@ their size:
    `pseudo_adiabat`, `methane_saturation_bar` and its Clausius–Clapeyron
    heat, 9.7 kJ/mol over the ice; not a code path). Methane reaches
    saturation at 1.0 bar on HASI's profile (above), so that is where its
-   latent heat can act.
+   latent heat can act. *Since issues #744 and #750* (Wiki study 91) it
+   does: methane is a condensable of the column's parcel, as N₂, and the
+   air follows its pseudo-adiabat (`column::ch4_lapse`) from where it
+   saturates, the latent heat the slope of the same curve
+   (`methane_latent_j_mol_over`). The fold of #744 goes with it: each
+   level holds the parcel's methane, the ground's 5.65 % up to the onset
+   (Niemann et al. 2010, §4.1), saturation above it with no
+   supersaturation (Firanescu et al. 2011), and above the skin the
+   tropopause trap's mixing ratio (Robinson & Catling 2014's 0.1 bar),
+   instead of that mixing ratio everywhere; with the column's trap near
+   0.23 bar (cause 1 above), the mixing ratio rises with height between the
+   two, an artefact of that trap, and the level above the trap blends
+   both shares by where the trap sits in its layer, in ln p (a
+   definition: the grid's steps are in ln p), so that nothing
+   jumps as the trap crosses a level. The sourced Titan's column saturates
+   from 1.0386 bar (HASI: 1.0 bar), its N₂ does not saturate (at most
+   0.691 of its saturation, 0.88 over the settled ground), and it
+   settles at 88.133 K
+   (92.259 K before; `TITAN_MISSING_WARMING_K` refitted to 5.6 K, the
+   user's decision of 2026-12-19). Two departures are
+   declared: N₂ takes precedence where both saturate, and the condensate
+   is pure methane, over its liquid above 90.69 K and its frost below,
+   whose saturation is about 8 % over that of Titan's CH₄–N₂ drops near
+   the ground (7.5 % at 94 K, 8.6 % at 91.2 K) and 0.6 to 5.7 % over it
+   at 8 to 20 km (derived from Thompson, Calado & Zollweg 1990, Table
+   III, whose 8 to 18 % are against the supercooled liquid; issue
+   #1422).
 3. *The skin.* The column's stratosphere is isothermal at
    `T_eff / 2^¼` = 68.95 K; Huygens's minimum is 70.33 K, and the air
    warms above it (73.2 K at 0.05 bar) under the haze's heating.
@@ -846,6 +877,14 @@ fixed, so the bound stays one-sided only for the missing absorbers
     and 94 mm Hg, 0.172 kcal/mole and 2.72 cal/(deg·mole); its
     vaporisation at 77.34 K, 1.333 kcal/mole; its references include
     Giauque & Clayton 1933.
+30. Firanescu, G. et al. 2011, *Icarus* 212, 779 (read: abstract,
+    introduction, Tables 4 and 5; Huygens's methane within 100 ± 6 % of
+    its saturation over a CH₄–N₂ condensate up to about 20 km).
+31. Thompson, W. R., Calado, J. C. G., Zollweg, J. A. 1990, a NASA
+    conference report, NTRS 19900017458 (read: Table III, the N₂–CH₄
+    condensate along a nominal Titan troposphere).
+32. Wiki study 91, "Methane's moist adiabat" (issues #744 and #750),
+    <https://github.com/cyboooooorg/map-generator/wiki/91-methane-moist-adiabat>.
 
 ## See also
 
