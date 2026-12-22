@@ -9,14 +9,14 @@ use std::f64::consts::PI;
 
 use super::ice_shell::{
     GRAIN_SIZE_M, OCEAN_DENSITY, TidalHeating, can_vent, cut_water, frozen_shell, ice_shell,
-    water_layer,
+    pressure_at, water_layer,
 };
 use super::interior::{Interior, rocky};
 use super::tests::{EARTH, leaf, reference_trial, water_world_trial};
 use science::eos::water;
 use science::ice::{NH3_EUTECTIC, convective_flux, ice_density, liquidus};
 use science::units::{Degree, Fraction, Kelvin, Metre, Pascal, Watt};
-use science::water::V_VI_LIQUID_TEMPERATURE;
+use science::water::{V_VI_LIQUID_PRESSURE, V_VI_LIQUID_TEMPERATURE};
 use timeline::{Heat, IceShell, Layer, LayerPhase, Material, MatterState, Trace};
 
 /// Definition: the core's share of the refractory mass of the moons, a
@@ -635,6 +635,56 @@ fn no_liquid_is_left_under_the_ocean_floor() {
         let top = |l: &[Layer]| l.last().unwrap().outer_radius.value().0;
         assert_eq!(top(&after), top(&before), "{shell:?}");
     }
+}
+
+/// #1377: the liquid left under the ocean's floor is cut where the
+/// pressure crosses the liquid's triple point with ice VI: ice V above,
+/// ice VI below, not one ice of the middle's pressure.
+#[test]
+fn a_relabelled_piece_splits_at_ice_vi() {
+    let mut trace = Trace::new();
+    let world = moon(&mut trace, WARM_WORLD, WARM_AU);
+    let before = layers(&world);
+    let liquid = before
+        .iter()
+        .position(|l| l.phase.map(|p| *p.value()) == Some(LayerPhase::LiquidWater))
+        .unwrap();
+    let inner = liquid
+        .checked_sub(1)
+        .map_or(0.0, |i| before[i].outer_radius.value().0);
+    assert!(
+        pressure_at(&world, inner).0 > 1.01 * V_VI_LIQUID_PRESSURE.0,
+        "the isotherm's liquid must reach ice VI"
+    );
+    let warm = heat(&mut trace, 0.1 * area(&world), 0.0);
+    let shell = ice_shell(&world, &warm, Kelvin(250.0), NONE).unwrap();
+    assert!(shell.ocean.0 > 0.0, "{shell:?}");
+    let after = cut(&mut trace, &world, shell.clone());
+    let mut below: Vec<_> = after
+        .iter()
+        .rev()
+        .skip_while(|l| l.phase.map(|p| *p.value()) != Some(LayerPhase::LiquidWater))
+        .skip(1)
+        .collect();
+    below.dedup_by_key(|l| l.phase.map(|p| *p.value()));
+    let seen: Vec<_> = below.iter().map(|l| l.phase.map(|p| *p.value())).collect();
+    assert_eq!(
+        seen[..2],
+        [Some(LayerPhase::IceV), Some(LayerPhase::IceVi)],
+        "{seen:?}"
+    );
+    // The ice VI layer's outer radius is where the pressure is the triple
+    // point's.
+    let rb = below[1].outer_radius.value().0;
+    assert!(
+        (pressure_at(&world, rb).0 / V_VI_LIQUID_PRESSURE.0 - 1.0).abs() < 1e-9,
+        "{rb} {seen:?}"
+    );
+    assert!(ordered(&after), "{shell:?}");
+    let (m0, m1) = (water_mass(&before), water_mass(&after));
+    assert!((m1 / m0 - 1.0).abs() < 1e-12, "{m0} {m1} {shell:?}");
+    let top = |l: &[Layer]| l.last().unwrap().outer_radius.value().0;
+    assert_eq!(top(&after), top(&before), "{shell:?}");
 }
 
 /// #537 review: a shell that would conduct below the ocean's floor stops
