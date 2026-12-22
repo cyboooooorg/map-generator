@@ -1,7 +1,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-22T13:56:19+01:00\n"
+"POT-Creation-Date: 2026-12-22T14:20:21+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -68482,7 +68482,9 @@ msgid ""
 "`the_erodibility_table_erodes_the_reference_at_the_earth_rate` in `crates/"
 "regression/tests/erosion_census.rs` refits it and fails beyond 1 %), in "
 "m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid water at Earth's "
-"gravity (the reference world's own factor $\\rho_{\\ell}\\,g$ divided out):"
+"gravity (the reference world's own factor $\\rho_{\\ell}\\,g$ divided out), "
+"refitted at system engine 99, whose reference sea covers 70.8 % instead of "
+"70.3 % (#774):"
 msgstr ""
 "L’ajustement, sur le `earth-like` de la requête de référence 7 à son image "
 "clé actuelle (`world::erodibility_fit`; le test de niveau 3 "
@@ -68490,7 +68492,8 @@ msgstr ""
 "regression/tests/erosion_census.rs` le refait et échoue au-delà de 1 %), en "
 "m$^{1-3m}$ s$^{m}$ par an avec $Q$ en m³ s⁻¹, pour de l’eau liquide à la "
 "gravité terrestre (le facteur $\\rho_{\\ell}\\,g$ propre au monde de "
-"référence retiré) :"
+"référence retiré), refait au moteur système 99, dont la mer de référence "
+"couvre 70,8 % au lieu de 70,3 % (#774) :"
 
 #: erosion.md
 msgid "Cell"
@@ -68501,24 +68504,24 @@ msgid "15 km"
 msgstr "15 km"
 
 #: erosion.md
-msgid "$7.750 \\times 10^{-4}$"
-msgstr "$7.750 \\times 10^{-4}$"
+msgid "$7.719 \\times 10^{-4}$"
+msgstr "$7.719 \\times 10^{-4}$"
 
 #: erosion.md
 msgid "60 km"
 msgstr "60 km"
 
 #: erosion.md
-msgid "$7.075 \\times 10^{-4}$"
-msgstr "$7.075 \\times 10^{-4}$"
+msgid "$7.094 \\times 10^{-4}$"
+msgstr "$7.094 \\times 10^{-4}$"
 
 #: erosion.md
 msgid "240 km"
 msgstr "240 km"
 
 #: erosion.md
-msgid "$6.243 \\times 10^{-4}$"
-msgstr "$6.243 \\times 10^{-4}$"
+msgid "$6.176 \\times 10^{-4}$"
+msgstr "$6.176 \\times 10^{-4}$"
 
 #: erosion.md
 msgid ""
@@ -102679,6 +102682,9 @@ msgid ""
 msgstr ""
 "Excentricités : fiche NASA de la Lune (0,0549) ; éléments moyens JPL des "
 "satellites planétaires (Io 0,004)."
+
+#~ msgid "$6.243 \\times 10^{-4}$"
+#~ msgstr "$6.243 \\times 10^{-4}$"
 
 #~ msgid "6.2 %"
 #~ msgstr "6,2 %"
