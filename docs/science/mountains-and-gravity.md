@@ -528,17 +528,17 @@ More choices and departures of the rewrite:
 
 The Earth census prints these measures and asserts none of them; each
 is a process W2 does not model, and has its follow-up issue. It runs in
-tier 2 on reference 7's `earth-like` (ocean share 0.703, 60 km cells,
+tier 2 on reference 7's `earth-like` (ocean share 0.708, 60 km cells,
 `crates/regression/tests/relief.rs`; printed with
 `mise run test:tier2 -- --no-capture`). ETOPO 2022 and the published
 target first.
 
 | Measure | Target | Measured | Missing process |
 | --- | --- | --- | --- |
-| Land under 500 m | 45-75 % (56 %) | 27.0 % | erosion and sedimentation |
-| Land above 2 km | 4-15 % (10.85 %) | 20.3 % | erosion |
+| Land under 500 m | 45-75 % (56 %) | 27.3 % | erosion and sedimentation |
+| Land above 2 km | 4-15 % (10.85 %) | 20.2 % | erosion |
 | Land above 4 km | 0.5-4 % (1.77 %) | 7.2 % | erosion |
-| Sea floor deeper than 6 km | under 3 % (1.02 %) | 16.9 % | sea-floor age-depth |
+| Sea floor deeper than 6 km | under 3 % (1.02 %) | 17.1 % | sea-floor age-depth |
 
 - **Lowlands and high land.** Coastal plains, deltas and basins pile up
   near sea level because erosion carries the relief down and
@@ -577,7 +577,7 @@ Asserted and met, in tier 2 on the reference planets: the land share
 (84 %) and Earth's H within 0.08 of 0.479 (0.434) on reference 7's
 `earth-like`; over 80 % within 1 km of the mean, the band scaled to the
 planet's gravity by the relief scale, on the dry, solid, episodic
-reference 5 b (91 % within 1.2 km); every reference relief within the
+reference 5 b (99 % within 1.2 km); every reference relief within the
 storage range; and the same seed giving the same relief. In tier 3, on
 hand-built worlds: no saturation at 3 g and 0.2 g, and on a wet
 Mars-like world (seeds 1 to 3) the highland share counted by height,

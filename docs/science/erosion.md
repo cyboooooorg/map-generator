@@ -369,21 +369,19 @@ What it does, on the oracle's seeds 1 to 16 at 15 km
 
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
-| Relief alone | 31.1 % | 21.5 % | 7.1 % | 9.4 % | 43.0 % |
-| Eroded | 32.2 % | 20.4 % | 6.3 % | 3.7 % | 41.2 % |
+| Relief alone | 31.6 % | 21.5 % | 7.1 % | 9.3 % | 42.2 % |
+| Eroded | 32.9 % | 20.5 % | 6.4 % | 3.8 % | 41.1 % |
 | Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | about 20 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
 study 84 on a 0.25° grid), its lakes HydroLAKES (Messager et al. 2016)
 and its closed basins Wang et al. (2018). The land of an `earth-like`
-loses 26 m on average (median; −4 to 56 m: the drop of its mean height
+loses 29 m on average (median; −5 to 57 m: the drop of its mean height
 above the sea, the sea level placed back included). `super-earth` erodes
-on 10 of its 16 seeds, by 34 m (median of the ten; −10 to 182 m on all
-but seed 16): its rivers end mostly in closed basins, whose floors the
-pass does not erode. On seed 16 the sediment its overflowing lakes keep
-and the breach's fills raise low ground, the sea level placed back at
-the ocean share rises with it, and the land falls from 89 % to 66 % of
-the sphere: its mean height above the sea rises by 868 m. `mars-like`,
+on 10 of its 16 seeds, by 29 m (median of the ten; −1 to 252 m): its
+rivers end mostly in closed basins, whose floors the pass does not
+erode. On seed 16 the land falls from 59 % to 52 % of the sphere once
+the sea level is placed back at the ocean share (#1423). `mars-like`,
 `venus-like`, `mercury-like` and `lava-world` have no sea or no liquid
 water at the surface, and `ocean-world` no land: the pass does not run
 on them.
