@@ -11,7 +11,7 @@ use science::balance::{
     LEAST_EMISSIVITY, LEAST_STEP, OLR_FLOOR, OVERSHOOT, Point, absorbed, regula_falsi, skin,
 };
 use science::constants::STEFAN_BOLTZMANN;
-use science::radiation::column::{Profile, co2_kept, outgoing_longwave};
+use science::radiation::column::{Profile, co2_kept, outgoing_longwave, surely_sends_out};
 use science::radiation::gases::{CO2_MOLAR_MASS, Weights};
 use science::radiation::upper::UpperProfile;
 use science::surface::surface_vapour;
@@ -46,7 +46,8 @@ pub(super) fn with_vapour(air: &Weights, t: f64, water: Bar) -> Weights {
 /// saturated ([`Profile::SATURATED`]), the moist limit of Kasting 1988
 /// and Kopparapu et al. 2013. The saturated column is tried first at the
 /// numerics' probe ([`super::RUNAWAY_PROBE_K`]): a surface that sends out
-/// what it absorbs there cannot run away; any other, and every one when
+/// what it absorbs there cannot run away (a cold one is told from the
+/// column's first bins, [`surely_sends_out`]); any other, and every one when
 /// the probe is `None`, is scanned in full ([`first_balance`]).
 pub(crate) fn wet_balance(
     body: &mut ClimateBody,
@@ -72,6 +73,23 @@ pub(crate) fn wet_balance(
     let climate = body.profile;
     let upper = body.upper.as_ref();
     let columns = &mut body.columns;
+    // Most cold bodies send out what they absorb at the probe in its first
+    // bins alone (#1437); the whole column answers for the others.
+    let probe_surely_holds = numerics.probe.is_some_and(|p| {
+        let gases = with_vapour(air, p.0, water).partial_pressures();
+        let least = WattPerSquareMetre(absorbed(starlight, &gases, heat, upper).0 / e);
+        surely_sends_out(
+            least,
+            &gases,
+            ozone,
+            p,
+            skin,
+            gravity,
+            Profile::SATURATED,
+            upper,
+            columns,
+        )
+    });
     let mut excess_of = |t: f64, profile: Profile| {
         let gases = with_vapour(air, t, water).partial_pressures();
         e * outgoing_longwave(
@@ -86,9 +104,10 @@ pub(crate) fn wet_balance(
         )
         .0 - absorbed(starlight, &gases, heat, upper).0
     };
-    let probe_holds = numerics
-        .probe
-        .is_some_and(|p| excess_of(p.0, Profile::SATURATED) >= 0.0);
+    let probe_holds = probe_surely_holds
+        || numerics
+            .probe
+            .is_some_and(|p| excess_of(p.0, Profile::SATURATED) >= 0.0);
     if !probe_holds {
         first_balance(
             |t| excess_of(t, Profile::SATURATED),
