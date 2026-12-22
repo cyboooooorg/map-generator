@@ -1,9 +1,8 @@
 //! Tier 1: the settle of the albedo and emissivity, and the condensation
 //! fixed point inside it, on Mars, a dry Earth, a hot rock, a
 //! Triton-like body and Titan; the convergence of their numerical
-//! constants, except Titan's. Tier 3: the cold methane world of #443
-//! (about 13 s at opt-level 0) and the convergence of Titan's constants
-//! (#1153).
+//! constants. Tier 3: the cold methane world of #443 (about 13 s at
+//! opt-level 0).
 
 use super::body::{ClimateBody, Turning};
 use super::fixture::{earth, mars, moved, titan};
@@ -388,8 +387,8 @@ fn the_fixed_points_are_converged() {
 
 /// Titan's fixed point settles by its tolerances, its condensation loop
 /// running and stopping under its cap (study 25, "Solver constants").
-/// The convergence of its constants is `titans_fixed_point_is_converged`,
-/// in tier 3 (#1153).
+/// The convergence of its constants is `titans_fixed_point_is_converged`
+/// (#1153).
 #[test]
 fn titans_fixed_point_settles() {
     let titan = settled(&titan(), Numerics::DEFAULT);
@@ -401,7 +400,6 @@ fn titans_fixed_point_settles() {
 }
 
 #[test]
-#[ignore = "heavy: five settles of Titan, whose column condenses methane; about 10 s of CPU locally, past 20 s on CI's runners (#1153)"]
 fn titans_fixed_point_is_converged() {
     // Titan's condensation search brackets its temperature (a methane
     // sea that freezes as the surface cools), so it holds

@@ -1451,6 +1451,72 @@ pub fn outgoing_longwave(
     WattPerSquareMetre(olr)
 }
 
+/// Whether the column of [`outgoing_longwave`] sends out `least` or more,
+/// where its first lane of bins ([`LANES`]) settles it; `false` leaves the
+/// question open, to be answered by the whole column.
+///
+/// Every layer and every bin only adds to what the column sends out, so
+/// the sum over the first bins, stopped at the layer where it reaches
+/// `least`, is a lower bound (to the rounding of the single-precision
+/// sum). It answers a cold body's runaway probe for a few percent of a
+/// column (issue #1437): the model's Titan absorbs under 3 W/m², which
+/// the top of a 380 K saturated column sends out in its first bins alone.
+/// `false` at once where a black surface sends out less than `least` in
+/// those bins (a temperate body's light), without air, and under clouds,
+/// whose tops are blended in only once the walk has passed them.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the inputs of one column, the flux and the caller's cache"
+)]
+pub fn surely_sends_out(
+    least: WattPerSquareMetre,
+    gases: &PartialPressures,
+    ozone: DobsonUnit,
+    surface: Kelvin,
+    skin: Kelvin,
+    gravity: MetrePerSecondSquared,
+    profile: Profile,
+    upper: Option<&UpperProfile>,
+    cache: &mut ColumnCache,
+) -> bool {
+    let mut black = [0.0; BANDS];
+    let first = 0..BINS.div_ceil(LANES);
+    spectrum::planck_bins(surface.0, first.clone(), &mut black);
+    if black[first].iter().sum::<f64>() < least.0 {
+        return false;
+    }
+    let scratch = cache.scratch.get_or_insert_with(Scratch::new);
+    let lane = &mut scratch.lanes[0];
+    with_column(
+        gases,
+        surface.0,
+        skin.0,
+        gravity.0,
+        profile,
+        upper,
+        |column| {
+            if column.cloud.is_some() {
+                return false;
+            }
+            let column = &column.with_ozone(ozone);
+            let rates = column.rates();
+            lane.bins = 0..summed_bins(column.temperature).div_ceil(LANES);
+            lane.start(column, &rates);
+            loop {
+                let sent: f64 = lane.out[..lane.bins.len()].iter().sum();
+                if sent >= least.0 {
+                    return true;
+                }
+                if lane.next == 0 || !lane.open {
+                    return false;
+                }
+                lane.layer(column, &rates);
+            }
+        },
+    )
+    .unwrap_or(false)
+}
+
 /// Definition: columns a [`ColumnCache`] remembers, the legacy memo's
 /// size (a numerical choice with no source: audit, Wiki study 19).
 const REMEMBERED: usize = 1024;
@@ -2336,6 +2402,14 @@ impl Column<'_> {
         }
     }
 
+    /// Each level's smooth rates, on the calling thread: the tests' hooks
+    /// are thread-locals.
+    fn rates(&self) -> Vec<spectrum::LevelRates> {
+        (0..=self.top())
+            .map(|i| spectrum::LevelRates::of(&self.level(i)))
+            .collect()
+    }
+
     /// This column with `column` of ozone laid out in it
     /// ([`OzoneProfile::of`], from its surface pressure and its dry air's
     /// molar mass).
@@ -2595,12 +2669,7 @@ fn radiate(column: &Column, scratch: &mut Scratch) -> [f64; BANDS] {
             out[b] = column.ground_sent(ground[b], 1.0);
         }
     }
-    // Each level's smooth rates, on this thread: the tests' hooks are
-    // thread-locals.
-    let rates: Vec<spectrum::LevelRates> = (0..=n)
-        .map(|i| spectrum::LevelRates::of(&column.level(i)))
-        .collect();
-    let rates = &rates[..];
+    let rates = &column.rates()[..];
     let share = bins.div_ceil(lanes.len());
     for (j, lane) in lanes.iter_mut().enumerate() {
         lane.bins = (j * share).min(bins)..((j + 1) * share).min(bins);
