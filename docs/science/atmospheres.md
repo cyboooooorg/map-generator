@@ -457,12 +457,13 @@ Their near-black brown is a calibration with those maps as its target.
   air needs an interior reservoir: its lakes cannot sustain the
   atmosphere against photolysis over geologic time (Lorenz et al. 2008
   [17]) and episodic outgassing from methane clathrate resupplies it
-  (Tobie, Lunine & Sotin 2006 [18]). `titan-like` sets the factor on the
-  rule to 1 to 2 (`ch4`, as `co2` and `n2`), a calibration with Titan as
-  its target; it sets the cause, the model still decides. Round a
-  Sun-like star every asked Titan is then a hydrocarbon world; round an
-  old K dwarf (8 Gyr) some lose their methane, and round an M dwarf their
-  air, to the star's long-lasting ultraviolet.
+  (Tobie, Lunine & Sotin 2006 [18]). `titan-like` aims at the stock seen on
+  Titan, 0.0567 bar left in the air by the photolysis: the air solves the
+  methane it outgasses backwards for it (#1372, see
+  [planet-atmospheres.md](planet-atmospheres.md)), a calibration with
+  Titan as its target. The photolysis still decides what the air then
+  holds; its asked Titans are hydrocarbon worlds on seeds 1 to 8, metal-rich
+  hosts included.
 - **Titan's nitrogen is an archetype's calibration.** Its primordial
   nitrogen is not measured, so `titan-like` pins the factor on the
   nitrogen rule (0.1 % of the ices) at `n2 = 0.82` instead of the

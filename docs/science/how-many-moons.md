@@ -667,9 +667,11 @@ files, each with its source in
   commensurability and is not placed (#1371). An asked Io's pinned
   eccentricity stands where the resonance forced it (#1095). `europa-like`
   and `ganymede-like` carry the Laplace-chain flag as an input (#566).
-- **Titan's air is not pinned.** Legacy's `titan-like` also set Titan's
-  methane and nitrogen factors. The rewrite derives its air, and holds
-  Titan's nitrogen within 10 % without them (#692, #1095). The moon's age
+- **Titan's air is pinned by its methane stock.** Legacy's `titan-like`
+  set Titan's methane and nitrogen factors. The rewrite pins the nitrogen
+  and ammonia factors and aims the methane at the stock seen on Titan,
+  solving the outgassed inventory backwards through the photolysis
+  (#1372); its pressure is not a target (#692, #1095, #1441). The moon's age
   is its host's, not an archetype's.
 - **Outer irregular moons are not drawn.** Nereid ($a$ = 222.7 Neptune
   radii, $e$ = 0.751, JPL), whose origin is debated (a captured moon or a
