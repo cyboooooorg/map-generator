@@ -80,8 +80,11 @@ use timeline::WorldEngine;
 /// sub-depressions from their own water and merges them when full, a
 /// full one standing as an open lake (#1313); 28 fills an overflowing
 /// depression's floor with the sediment reaching it, up to its spill
-/// level, and passes the rest on, as FastScape's lakes do (#1415).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(28);
+/// level, and passes the rest on, as FastScape's lakes do (#1415); 29
+/// breaches the overflowing depressions before the erosion's steps, at
+/// the least total change of height (Soille 2004a), and keeps the closed
+/// ones (#1420).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(29);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it
