@@ -328,4 +328,6 @@ use timeline::EngineVersion;
 /// pseudo-adiabat where it saturates), and each level holds the parcel's
 /// methane (the ground's up to its saturation) instead of the cold trap's
 /// mixing ratio.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(95);
+/// 96: #1377: the liquid under a cut ocean is relabelled at the ice V/VI
+/// triple point.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(96);
