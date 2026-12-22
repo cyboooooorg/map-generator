@@ -21,6 +21,7 @@ use crate::sources::{light, sources};
 use crate::spin;
 use crate::star::star;
 use crate::{Formation, Placement, SystemError, Trial, TrialOutcome};
+use science::classes::basin_capacity_oceans;
 use science::constants::MARS_SURFACE_PRESSURE;
 use science::habitable::OCEAN_MASS;
 use science::heat::TidalKind;
@@ -585,7 +586,14 @@ fn a_plateless_frozen_sea_keeps_its_ocean_share() {
     let share = water.ocean_share.expect("a frozen sea has a share");
     assert_eq!(
         share.value().get(),
-        ocean_fraction(water.inventory.value().0 / OCEAN_MASS.0).get()
+        ocean_fraction(
+            water.inventory.value().0 / OCEAN_MASS.0,
+            basin_capacity_oceans(
+                *state.bulk.radius.value(),
+                *state.bulk.surface_gravity.value()
+            )
+        )
+        .get()
     );
 }
 

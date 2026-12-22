@@ -437,11 +437,13 @@ fn record_ocean_share(living: &mut Living, trace: &mut Trace) -> Result<(), Inte
         && ground.water.inventory.value().0 > 0.0
         && !*ground.water.runaway.value()
         && *climate.frozen_over.value();
+    let bulk = bare.body.bulk();
     ground.water.ocean_share = sea_share(
         &ground.water,
         climate.sea,
         climate.liquid.as_ref(),
         frozen.then_some(&climate.frozen_over),
+        [bulk.radius.node(), bulk.surface_gravity.node()],
         trace,
     )?;
     ground.water.can_be_liquid = Some(can_be_liquid(climate.atmosphere.surface_pressure, trace)?);

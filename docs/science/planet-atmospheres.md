@@ -3353,12 +3353,19 @@ distribution" (Wordsworth et al. 2013, § 3.2.2). So:
   it). Ranking the cold traps by the annual-mean saturation pressure
   over ice instead of the temperature is left open (study 60).
 
-**Calibration of `ocean_fraction`** (kept). `1 − exp(−k oceans)` with
-`k = −ln(1 − 0.71)`: the sea level of a body follows its hypsometry,
-which the planet model does not draw. Searched and not found: a
-published law from a water inventory to the share of a planet under
-sea (study 24, part 7). Cowan & Abbot 2014 give the basins' capacity, which
-the ocean-world class reads (*The ocean world*), not the share under sea.
+**Calibration of `ocean_fraction`** (kept, scaled by the basins,
+since #774). `1 − exp(−k x)` with `k = −ln(1 − 0.71)` and
+`x = oceans · 3.7 / capacity`: the sea level of a body follows its
+hypsometry, which the planet model does not draw. Searched and not found:
+a published law from a water inventory to the share of a planet under
+sea (study 24, part 7). Cowan & Abbot 2014 give the basins' capacity,
+`3.7 (R/R⊕)² (g⊕/g)` Earth oceans, which the ocean-world class reads too
+(*The ocean world*), not the share under sea. The scaling is derived from
+theirs: the basins' area goes as `R²` and their depth as `1/g`, so with a
+relief of Earth's shape two bodies whose basins are filled alike have the
+same share under sea. At the capacity the fit gives 99 % on any body
+(`1 − 0.29^3.7`), where the paper drowns all land: the two agree there
+without being fitted to.
 
 **Calibration of `SOIL_ALBEDO`** (0.25, kept): Mars's Bond albedo,
 0.250 (NASA Mars fact sheet, read), a thin air over dust. Searched and
@@ -6019,9 +6026,9 @@ inventory (the share of the surface under water, which the world reads
 for its sea level; `Water::ocean_share` is the same node, and is
 recorded too for a water sea frozen over, whatever the plates, #794),
 and the basin capacity above is a second law, for
-where the land drowns. They are not reconciled: `ocean_fraction` does not
-read the basins' capacity, so the two can disagree on a low-gravity
-planet, whose basins hold more (#774).
+where the land drowns. `ocean_fraction` reads the water against that
+capacity (#774), so the two agree on any size and gravity: an ocean
+world's sea covers 99 % of it or more.
 
 **The dense air.** `DENSE_AIR_BAR` is 1 bar, for the runaway greenhouse
 (Venus has 92 bar; a runaway that lost its air is a bare rock). No

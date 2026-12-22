@@ -7,6 +7,7 @@
 //! [`ground_albedo`], `radiation::clouds::cloud_cover` and
 //! `radiation::veils::sulphuric_deck`.
 
+use crate::classes::BASIN_OCEANS;
 use crate::constants::STANDARD_ATMOSPHERE;
 use crate::energy_balance::annual::IceExtent;
 use crate::habitable::OCEAN_MASS;
@@ -183,18 +184,27 @@ pub fn surface_vapour(t: Kelvin, available: Bar) -> Bar {
 }
 
 /// Share of a disc under open ocean for `oceans` Earth oceans of liquid
-/// water: `1 - exp(-k oceans)`, with `k` putting Earth's one ocean at
-/// [`EARTH_OCEAN_COVER`]. A fit: a body's sea level follows its relief,
-/// which this law does not have; it rises fast while the water fills the
-/// basins and saturates as it drowns the continents.
-pub fn ocean_fraction(oceans: f64) -> Fraction {
+/// water on a body whose basins hold `capacity` Earth oceans
+/// ([`basin_capacity_oceans`](crate::classes::basin_capacity_oceans)):
+/// `1 - exp(-k x)`, with `x = oceans BASIN_OCEANS / capacity`, the water
+/// an Earth's basins would hold as full, and `k` putting Earth's one
+/// ocean at [`EARTH_OCEAN_COVER`]. A fit: a body's sea level follows its
+/// relief, which this law does not have; it rises fast while the water
+/// fills the basins and saturates as it drowns the continents. The
+/// capacity carries the size and the gravity (Cowan & Abbot 2014: the
+/// basins' depth scales as `1/g`, their area as `R²`), the shape of the
+/// relief being Earth's on every body (#774). Page:
+/// `docs/science/planet-atmospheres.md`, "Calibration of
+/// `ocean_fraction`".
+pub fn ocean_fraction(oceans: f64, capacity: f64) -> Fraction {
     let k = -(1.0 - EARTH_OCEAN_COVER).ln();
-    share(1.0 - (-k * oceans.max(0.0)).exp())
+    let filled = oceans.max(0.0) * (BASIN_OCEANS / capacity);
+    share(1.0 - (-k * filled).exp())
 }
 
 /// A body's surface water, liquid and ice, with the share of the disc
 /// its open sea would cover: [`ocean_fraction`] of its Earth oceans
-/// ([`OCEAN_MASS`]). The sea term of [`cover`], taken once where the
+/// ([`OCEAN_MASS`]) in its basins. The sea term of [`cover`], taken once where the
 /// water is known, so that what records the share reads the value the
 /// cover used (#1193).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -204,11 +214,12 @@ pub struct Sea {
 }
 
 impl Sea {
-    /// The sea of `water` kg.
-    pub fn of(water: Kilogram) -> Sea {
+    /// The sea of `water` kg on a body whose basins hold `capacity` Earth
+    /// oceans ([`crate::classes::basin_capacity_oceans`]).
+    pub fn of(water: Kilogram, capacity: f64) -> Sea {
         Sea {
             water,
-            share: ocean_fraction(water.0 / OCEAN_MASS.0),
+            share: ocean_fraction(water.0 / OCEAN_MASS.0, capacity),
         }
     }
 

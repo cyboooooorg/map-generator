@@ -48,6 +48,7 @@ use science::balance::{
     EARTH_DRY_AIR, EARTH_MOIST_PLATEAU, EARTH_PLATEAU_OZONE, PLATEAU_SURFACES,
     SIMPSON_NAKAJIMA_W_M2, Solver, absorbed, moist_plateau, skin,
 };
+use science::classes::BASIN_OCEANS;
 use science::constants::{PASCALS_PER_BAR, STANDARD_GRAVITY, STEFAN_BOLTZMANN};
 use science::energy_balance::annual::Edge;
 use science::habitable::{maximum_greenhouse_flux, runaway_flux};
@@ -1491,7 +1492,7 @@ fn a_dry_acid_air_settles_through_the_deck_onset() {
     let mars = inputs_at(&MARS, 1.0, SUN);
     let dry = ClimateInputs {
         air: ACID_AIR.weights(),
-        sea: Sea::of(science::units::Kilogram(0.0)),
+        sea: Sea::of(science::units::Kilogram(0.0), BASIN_OCEANS),
         runaway: false,
         carbon: Bar(ACID_AIR.weights().co2),
         ..mars

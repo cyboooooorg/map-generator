@@ -330,4 +330,7 @@ use timeline::EngineVersion;
 /// mixing ratio.
 /// 96: #1377: the liquid under a cut ocean is relabelled at the ice V/VI
 /// triple point.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(96);
+/// 99: #774: the ocean share reads the water against the basins' capacity
+/// (Cowan & Abbot 2014), so a body's size and gravity move its sea; Earth's
+/// share stays. (97 and 98 are other changes'.)
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(99);

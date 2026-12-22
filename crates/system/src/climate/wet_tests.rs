@@ -9,6 +9,7 @@ use super::settle::frozen_start;
 use super::wet::{Kept, boils, collapse_search, collapsed_climate, first_balance, wet_balance};
 use super::{COLLAPSE_ITERATIONS, COLLAPSE_STEP, COLLAPSE_TOLERANCE, Light, Numerics, TOLERANCE};
 use science::balance::{EARTH_DRY_AIR, EARTH_MOIST_PLATEAU, absorbed, skin};
+use science::classes::BASIN_OCEANS;
 use science::constants::STANDARD_GRAVITY;
 use science::habitable::{OCEAN_MASS, runaway_flux};
 use science::radiation::albedo::{ShortwaveCache, shortwave_budget};
@@ -338,7 +339,7 @@ fn boils_earth(inputs: &ClimateInputs) -> bool {
 
 /// `inputs` of Earth keeping its present ocean, not run away.
 fn with_ocean(mut inputs: ClimateInputs) -> ClimateInputs {
-    inputs.sea = Sea::of(OCEAN_MASS);
+    inputs.sea = Sea::of(OCEAN_MASS, BASIN_OCEANS);
     inputs.runaway = false;
     inputs
 }
@@ -411,7 +412,10 @@ fn a_trace_of_water_does_not_boil() {
     // outgoing radiation at the moist limit.
     let mut inputs = with_ocean(moved(&earth(), VENUS_ORBIT));
     let area = 4.0 * std::f64::consts::PI * inputs.radius.0 * inputs.radius.0;
-    inputs.sea = Sea::of(Kilogram(TRACE_WATER.0 * 1e5 * area / inputs.gravity.0));
+    inputs.sea = Sea::of(
+        Kilogram(TRACE_WATER.0 * 1e5 * area / inputs.gravity.0),
+        BASIN_OCEANS,
+    );
     let column = ClimateBody::new(&inputs, Numerics::DEFAULT)
         .water_column()
         .0;

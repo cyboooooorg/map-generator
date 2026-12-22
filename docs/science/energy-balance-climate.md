@@ -220,7 +220,7 @@ cycle over the continents".
   column alone, their annual means are then equal for any land share,
   and only their seasonal swings differ (study 42, § 7).
 - **The sea's share** is the planet's `Water::ocean_share`: the share
-  `ocean_fraction` gives its water inventory, recorded once with the
+  `ocean_fraction` gives its water inventory in its basins, recorded once with the
   published climate, for liquid water and for a water sea frozen over
   (no liquid, water that did not run away, a surface under the melting
   point of its stable ice: the test the frozen and snowball states

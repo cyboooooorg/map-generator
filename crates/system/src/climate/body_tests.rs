@@ -11,6 +11,7 @@ use super::body::{ClimateBody, Path, Turning, threshold_root};
 use super::fixture::earth;
 use crate::planet::InteriorError;
 use science::balance::EARTH_DRY_AIR;
+use science::classes::BASIN_OCEANS;
 use science::energy_balance::annual::{Edge, Orientation};
 use science::energy_balance::diffusion::{D_E, EARTH_SIDEREAL_DAY};
 use science::habitable::OCEAN_MASS;
@@ -72,7 +73,7 @@ const BELT_TILT: Degree = Degree(75.0);
 /// ([`ozone_column`]), as the albedo of the Earth tests reads it.
 pub(super) fn earth_inputs() -> ClimateInputs {
     let mut inputs = earth();
-    inputs.sea = Sea::of(OCEAN_MASS);
+    inputs.sea = Sea::of(OCEAN_MASS, BASIN_OCEANS);
     inputs.runaway = false;
     inputs.air = EARTH_DRY_AIR.weights();
     for light in &mut inputs.sources {
@@ -92,7 +93,7 @@ fn tilted(obliquity: Degree) -> ClimateInputs {
 /// [`earth_inputs`] with no water.
 fn dry() -> ClimateInputs {
     ClimateInputs {
-        sea: Sea::of(Kilogram(0.0)),
+        sea: Sea::of(Kilogram(0.0), BASIN_OCEANS),
         ..earth_inputs()
     }
 }
@@ -281,7 +282,7 @@ fn a_shallow_ocean_publishes_the_ice_its_water_reaches() {
     // are caps of the reach's area at the pole, pure (#1018).
     let at = |oceans: f64| {
         let inputs = ClimateInputs {
-            sea: Sea::of(Kilogram(oceans * OCEAN_MASS.0)),
+            sea: Sea::of(Kilogram(oceans * OCEAN_MASS.0), BASIN_OCEANS),
             ..earth_inputs()
         };
         let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
@@ -368,7 +369,7 @@ fn a_thick_dry_air_has_its_thresholds() {
     // all its 200 steps on this air; the bracketed root settles.
     let inputs = ClimateInputs {
         air: THICK_DRY_AIR,
-        sea: Sea::of(Kilogram(0.0)),
+        sea: Sea::of(Kilogram(0.0), BASIN_OCEANS),
         runaway: true,
         ..super::fixture::moved(&earth_inputs(), HOT_ORBIT_AU)
     };

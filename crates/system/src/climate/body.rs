@@ -18,6 +18,7 @@ use science::balance::{
 };
 use science::balance::{LEAST_EMISSIVITY, absorbed, skin};
 use science::balance::{Point, regula_falsi_over};
+use science::classes::BASIN_OCEANS;
 use science::constants::STEFAN_BOLTZMANN;
 use science::energy_balance::annual::{Annual, AnnualIce, Edge, IceExtent};
 use science::energy_balance::diffusion::diffusion;
@@ -440,7 +441,7 @@ impl<'a> ClimateBody<'a> {
         let sea = if self.wet() {
             self.inputs.sea
         } else {
-            Sea::of(Kilogram(0.0))
+            Sea::of(Kilogram(0.0), BASIN_OCEANS)
         };
         let frost = self.frost(t, air);
         let covered = cover(t, sea, self.inputs.radius, &frost, ice);

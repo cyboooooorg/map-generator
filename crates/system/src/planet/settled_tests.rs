@@ -28,6 +28,7 @@ use crate::climate::rce_loop::{LoopEnd, Looped};
 use crate::climate::record::{Climate, record, record_hides_surface, sea_share};
 use crate::climate::{ClimateInputs, Light, Numerics};
 use crate::terrain::terrain;
+use science::classes::BASIN_OCEANS;
 use science::constants::STEFAN_BOLTZMANN;
 use science::habitable::OCEAN_MASS;
 use science::radiation::gases::{PartialPressures, Weights};
@@ -1092,6 +1093,16 @@ fn a_steam_world_that_loses_its_steam_keeps_its_rock() {
 /// (the recorder reads only the inventory and the liquid kind).
 const TEST_WATER: Kilogram = Kilogram(0.7 * OCEAN_MASS.0);
 
+/// The radius and gravity nodes a sea share cites for its basins.
+fn basin_nodes(trace: &mut Trace) -> [NodeId; 2] {
+    ["test.radius", "test.gravity"].map(|code| {
+        trace
+            .leaf(Code::of(code), Kilogram(1.0), Provenance::Input)
+            .unwrap()
+            .node()
+    })
+}
+
 #[test]
 fn a_wet_surface_records_its_sea_share() {
     let mut trace = Trace::new();
@@ -1117,17 +1128,19 @@ fn a_wet_surface_records_its_sea_share() {
             &[water.inventory.node()],
         )
         .unwrap();
-    let sea = Sea::of(TEST_WATER);
-    let share = sea_share(&water, sea, Some(&liquid), None, &mut trace)
+    let basins = basin_nodes(&mut trace);
+    let sea = Sea::of(TEST_WATER, BASIN_OCEANS);
+    let share = sea_share(&water, sea, Some(&liquid), None, basins, &mut trace)
         .unwrap()
         .expect("water is the liquid");
     assert_eq!(
         share.value().get(),
-        ocean_fraction(TEST_WATER.0 / OCEAN_MASS.0).get()
+        ocean_fraction(TEST_WATER.0 / OCEAN_MASS.0, BASIN_OCEANS).get()
     );
     let mut from = derived_from(&trace, share.node());
     from.sort();
     let mut expected = vec![water.inventory.node(), liquid.node()];
+    expected.extend(basins);
     expected.sort();
     assert_eq!(from, expected);
     assert_eq!(
@@ -1144,7 +1157,7 @@ fn a_wet_surface_records_its_sea_share() {
         )
         .unwrap();
     assert!(
-        sea_share(&water, sea, Some(&methane), None, &mut trace)
+        sea_share(&water, sea, Some(&methane), None, basins, &mut trace)
             .unwrap()
             .is_none()
     );
@@ -1171,17 +1184,19 @@ fn a_frozen_sea_keeps_its_ocean_share() {
     let frozen = trace
         .leaf(Code::of("test.frozen-over"), true, Provenance::Input)
         .unwrap();
-    let sea = Sea::of(TEST_WATER);
-    let share = sea_share(&water, sea, None, Some(&frozen), &mut trace)
+    let basins = basin_nodes(&mut trace);
+    let sea = Sea::of(TEST_WATER, BASIN_OCEANS);
+    let share = sea_share(&water, sea, None, Some(&frozen), basins, &mut trace)
         .unwrap()
         .expect("a frozen water sea has a share");
     assert_eq!(
         share.value().get(),
-        ocean_fraction(TEST_WATER.0 / OCEAN_MASS.0).get()
+        ocean_fraction(TEST_WATER.0 / OCEAN_MASS.0, BASIN_OCEANS).get()
     );
     let mut from = derived_from(&trace, share.node());
     from.sort();
     let mut expected = vec![water.inventory.node(), water.runaway.node(), frozen.node()];
+    expected.extend(basins);
     expected.sort();
     assert_eq!(from, expected);
     assert_eq!(
@@ -1197,9 +1212,16 @@ fn a_frozen_sea_keeps_its_ocean_share() {
         )
         .unwrap();
     assert!(
-        sea_share(&water, sea, Some(&methane), Some(&frozen), &mut trace)
-            .unwrap()
-            .is_none()
+        sea_share(
+            &water,
+            sea,
+            Some(&methane),
+            Some(&frozen),
+            basins,
+            &mut trace
+        )
+        .unwrap()
+        .is_none()
     );
 }
 
@@ -1208,12 +1230,14 @@ fn a_surface_without_liquid_has_no_sea_share() {
     let (mut venus, _, mut trace) = settled_of(&VENUS, NO_ICE_OBLIQUITY);
     assert!(climate(&venus).liquid.is_none());
     let water = venus.bare.surface.take().unwrap().water;
+    let basins = basin_nodes(&mut trace);
     assert!(
         sea_share(
             &water,
-            Sea::of(*water.inventory.value()),
+            Sea::of(*water.inventory.value(), BASIN_OCEANS),
             None,
             None,
+            basins,
             &mut trace
         )
         .unwrap()

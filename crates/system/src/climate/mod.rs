@@ -80,6 +80,7 @@ mod wet_tests;
 
 use crate::planet::Bare;
 use science::balance::Solver;
+use science::classes::basin_capacity_oceans;
 use science::orbit::combined_light;
 use science::radiation::gases::{UnknownGas, Weights};
 use science::radiation::ozone::ozone_column;
@@ -475,7 +476,10 @@ impl ClimateInputs {
                 })
                 .collect(),
             air,
-            sea: Sea::of(*surface.water.inventory.value()),
+            sea: Sea::of(
+                *surface.water.inventory.value(),
+                basin_capacity_oceans(*bulk.radius.value(), *bulk.surface_gravity.value()),
+            ),
             runaway: *surface.water.runaway.value(),
             plates: *surface.regime.value() == TectonicRegime::Plates,
             heat_flux: heat_flux(total, radius),

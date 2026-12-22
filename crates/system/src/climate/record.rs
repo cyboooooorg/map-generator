@@ -535,7 +535,9 @@ pub(crate) fn record_hides_surface(
 /// water did not run away): the ice lies where the sea was. `None` for
 /// another liquid, and for no liquid on a sea that did not freeze. The
 /// share derives from the water inventory and the liquid node, or, for a
-/// frozen sea, the frozen-over node and the runaway flag.
+/// frozen sea, the frozen-over node and the runaway flag, and from
+/// `basins`, the nodes of the radius and the surface gravity that set the
+/// basins' capacity (#774).
 ///
 /// # Errors
 ///
@@ -545,6 +547,7 @@ pub(crate) fn sea_share(
     sea: Sea,
     liquid: Option<&Traced<LiquidKind>>,
     frozen: Option<&Traced<bool>>,
+    basins: [NodeId; 2],
     trace: &mut Trace,
 ) -> Result<Option<Traced<Fraction>>, InteriorError> {
     let mut from = vec![water.inventory.node()];
@@ -553,6 +556,7 @@ pub(crate) fn sea_share(
         (Some(_), _) | (None, None) => return Ok(None),
         (None, Some(frozen)) => from.extend([water.runaway.node(), frozen.node()]),
     }
+    from.extend(basins);
     debug_assert_eq!(
         sea.water(),
         *water.inventory.value(),
