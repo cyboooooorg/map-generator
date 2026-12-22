@@ -1459,10 +1459,11 @@ pub fn outgoing_longwave(
 /// the sum over the first bins, stopped at the layer where it reaches
 /// `least`, is a lower bound (to the rounding of the single-precision
 /// sum). It answers a cold body's runaway probe for a few percent of a
-/// column (issue #1437): Titan absorbs under 3 W/m², which the top of a
-/// 380 K saturated column sends out in its first bins alone. `false`
-/// without air, and under clouds, whose tops are blended in only once the
-/// walk has passed them.
+/// column (issue #1437): the model's Titan absorbs under 3 W/m², which
+/// the top of a 380 K saturated column sends out in its first bins alone.
+/// `false` at once where a black surface sends out less than `least` in
+/// those bins (a temperate body's light), without air, and under clouds,
+/// whose tops are blended in only once the walk has passed them.
 #[expect(
     clippy::too_many_arguments,
     reason = "the inputs of one column, the flux and the caller's cache"
@@ -1478,6 +1479,12 @@ pub fn surely_sends_out(
     upper: Option<&UpperProfile>,
     cache: &mut ColumnCache,
 ) -> bool {
+    let mut black = [0.0; BANDS];
+    let first = 0..BINS.div_ceil(LANES);
+    spectrum::planck_bins(surface.0, first.clone(), &mut black);
+    if black[first].iter().sum::<f64>() < least.0 {
+        return false;
+    }
     let scratch = cache.scratch.get_or_insert_with(Scratch::new);
     let lane = &mut scratch.lanes[0];
     with_column(

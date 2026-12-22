@@ -4708,8 +4708,7 @@ Earth brighter, so its thermostat holds more CO₂ (0.013241 against
 0.010605 bar), and its snowball leaves global ice at its own `T_cov`
 (about 249 K, against the 254 K of the fixed `ICE_COVERED_TEMPERATURE`), so it thaws with less
 CO₂. The tier-3 test `earth_snowballs_as_often_as_hoffman_dates`
-holds Earth's chance in 0.013 to 0.016 on the full solve (65 s at the
-tier-1 opt-level); a tier-1 test of `system::climate::snowball` holds the
+holds Earth's chance in 0.013 to 0.016 on the full solve; a tier-1 test of `system::climate::snowball` holds the
 arithmetic of the fit on the measured `d⊕` and `rate⊕`.
 Not refitted for #851's layered ozone and cloud albedo (0.322 to
 0.321, the albedo still lit by diffuse light): the reference Earth
@@ -5272,8 +5271,8 @@ The condensation loop's own search (`settle::under_light`) stops at
 points solves a climate good only to that tolerance, and legacy's
 hundredth of it made Titan's search land 6 or 7 times on the same
 0.01 K, each on an air a few bits apart that missed the column cache.
-With the seed, Titan's settle solves 30 climates instead of 42 and
-computes 196 columns instead of 464.
+With the seed, Titan's settle solved 30 climates instead of 42 and
+computed 196 columns instead of 464, as measured at #793.
 
 #### Calibration of `CONDENSE_TOLERANCE` (#793)
 

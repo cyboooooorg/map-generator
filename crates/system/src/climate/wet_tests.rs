@@ -4,7 +4,7 @@
 use super::ClimateInputs;
 use super::body::ClimateBody;
 use super::carbon::thermostat;
-use super::fixture::{earth, moved};
+use super::fixture::{earth, moved, titan};
 use super::settle::frozen_start;
 use super::wet::{Kept, boils, collapse_search, collapsed_climate, first_balance, wet_balance};
 use super::{COLLAPSE_ITERATIONS, COLLAPSE_STEP, COLLAPSE_TOLERANCE, Light, Numerics, TOLERANCE};
@@ -222,17 +222,27 @@ fn a_wet_methane_balance_is_its_own_airs() {
     );
 }
 
+/// Earth at [`PROBE_ORBITS`], whose probe takes the whole column, and
+/// Titan, whose probe its first bins answer (#1437).
 #[test]
 fn the_probe_changes_no_balance() {
     let earth = earth();
-    for au in PROBE_ORBITS {
+    let earths = PROBE_ORBITS.map(|au| {
         let inputs = moved(&earth, au);
         let air = modern_air(&inputs);
+        (format!("Earth at {au} au"), inputs, air)
+    });
+    let titan = titan();
+    let titan_air = titan.air;
+    let cases = earths
+        .into_iter()
+        .chain([("Titan".to_owned(), titan, titan_air)]);
+    for (body, inputs, air) in cases {
         let solve = |numerics: Numerics| {
-            let mut body = ClimateBody::new(&inputs, numerics);
-            let light = body.starlight(Fraction::new(TEST_ALBEDO).unwrap());
-            let e = body.emissivity_at(EARTH_SURFACE, &air);
-            wet_balance(&mut body, light, &air, e)
+            let mut climate = ClimateBody::new(&inputs, numerics);
+            let light = climate.starlight(Fraction::new(TEST_ALBEDO).unwrap());
+            let e = climate.emissivity_at(EARTH_SURFACE, &air);
+            wet_balance(&mut climate, light, &air, e)
         };
         let with = solve(Numerics::DEFAULT);
         let without = solve(Numerics {
@@ -242,13 +252,13 @@ fn the_probe_changes_no_balance() {
         match (with, without) {
             (None, None) => {}
             (Some((a, t)), Some((b, u))) => {
-                assert!((t.0 - u.0).abs() < IDENTITY, "{au} au: {t:?} against {u:?}");
+                assert!((t.0 - u.0).abs() < IDENTITY, "{body}: {t:?} against {u:?}");
                 assert!(
                     (a.h2o - b.h2o).abs() < IDENTITY,
-                    "{au} au: {a:?} against {b:?}"
+                    "{body}: {a:?} against {b:?}"
                 );
             }
-            (a, b) => panic!("{au} au: {a:?} with the probe, {b:?} without"),
+            (a, b) => panic!("{body}: {a:?} with the probe, {b:?} without"),
         }
     }
 }

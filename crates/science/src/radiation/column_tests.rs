@@ -547,78 +547,46 @@ fn a_column_without_co2_or_water_radiates_through_its_pairs() {
     );
 }
 
-/// A flux the first bins send out is one the whole column does, and they
-/// answer for a cold body's light on the saturated column at 380 K, the
-/// runaway probe's (#1437).
+/// The most the first bins surely send out is what the whole column sends
+/// out in them, over the saturated column at 380 K of the runaway probe:
+/// more than the light of a body as cold as Titan (#1437).
 #[test]
-fn what_the_first_bins_surely_send_out_the_column_does() {
-    let [titan_k, titan_n2, titan_ch4, titan_eq] = TITAN_COLUMN;
+fn the_first_bins_surely_send_out_their_share_of_the_column() {
+    let [_, titan_n2, titan_ch4, titan_eq] = TITAN_COLUMN;
+    let earth = moist(EARTH_AIR, MOIST_SURFACE_K);
     let titan = PartialPressures {
         n2: titan_n2,
         ch4: titan_ch4,
+        h2o: earth.h2o,
         ..PartialPressures::default()
     };
-    let plateau_skin = plateau_skin();
-    let titan_skin = skin(titan_eq);
-    let probed = PartialPressures {
-        h2o: moist(EARTH_AIR, MOIST_SURFACE_K).h2o,
-        ..titan
-    };
-    let cases = [
-        (
-            moist(EARTH_AIR, MOIST_SURFACE_K),
-            MOIST_SURFACE_K,
-            plateau_skin,
-            EARTH,
-        ),
-        (probed, MOIST_SURFACE_K, titan_skin, TITAN),
-        (titan, titan_k, titan_skin, TITAN),
-    ];
+    let (none, surface) = (DobsonUnit(0.0), Kelvin(MOIST_SURFACE_K));
+    let titan_light = STEFAN_BOLTZMANN * titan_eq.powi(4);
     let cache = &mut ColumnCache::default();
-    for (gases, surface, skin, gravity) in cases {
-        let (none, surface, profile) = (DobsonUnit(0.0), Kelvin(surface), Profile::SATURATED);
-        let olr = outgoing_longwave(&gases, none, surface, skin, gravity, profile, None, cache).0;
-        let mut surely = |least: f64| {
-            let least = WattPerSquareMetre(least);
-            surely_sends_out(
-                least, &gases, none, surface, skin, gravity, profile, None, cache,
-            )
-        };
-        // From nothing to past the whole column, by hundredths of it.
-        for share in 0..=110 {
-            let least = f64::from(share) / 100.0 * olr;
-            assert!(
-                !surely(least) || olr >= least,
-                "{surface:?}: {least} of {olr}"
-            );
-        }
-        assert!(surely(0.0), "{surface:?}");
+    let mut surely = |least: f64, (gases, skin, gravity), profile| {
+        let least = WattPerSquareMetre(least);
+        surely_sends_out(
+            least, gases, none, surface, skin, gravity, profile, None, cache,
+        )
+    };
+    let saturated = Profile::SATURATED;
+    for case in [
+        (&earth, plateau_skin(), EARTH),
+        (&titan, skin(titan_eq), TITAN),
+    ] {
+        let (gases, skin, gravity) = case;
+        let bands = with_column(gases, surface.0, skin.0, gravity.0, saturated, None, |c| {
+            radiate(c, &mut Scratch::new())
+        })
+        .expect("a column");
+        let first: f64 = bands[..BINS.div_ceil(LANES)].iter().sum();
+        assert!(first > titan_light, "{first} W/m²");
+        // Within a thousandth: the walk stops at the layer that settles it.
+        assert!(surely(0.999 * first, case, saturated), "{first} W/m²");
+        assert!(!surely(1.001 * first, case, saturated), "{first} W/m²");
+        // Under clouds the first bins do not answer.
+        assert!(!surely(0.0, case, Profile::CLIMATE));
     }
-    let absorbed = STEFAN_BOLTZMANN * titan_eq.powi(4);
-    let (none, probe) = (DobsonUnit(0.0), Kelvin(MOIST_SURFACE_K));
-    assert!(surely_sends_out(
-        WattPerSquareMetre(absorbed),
-        &probed,
-        none,
-        probe,
-        titan_skin,
-        TITAN,
-        Profile::SATURATED,
-        None,
-        cache,
-    ));
-    // Under clouds the first bins do not answer.
-    assert!(!surely_sends_out(
-        WattPerSquareMetre(0.0),
-        &moist(EARTH_AIR, MOIST_SURFACE_K),
-        none,
-        probe,
-        plateau_skin,
-        EARTH,
-        Profile::CLIMATE,
-        None,
-        cache,
-    ));
 }
 
 #[test]
