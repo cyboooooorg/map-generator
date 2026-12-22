@@ -3226,14 +3226,14 @@ fn a_column_cooling_through_the_critical_point_above_its_pressure_keeps_less() {
 /// (Wiki study 85): a continuous function of the air, whichever two
 /// levels of the grid the crossing falls between. Before #1421 the rule
 /// interpolated into the level the column had already condensed, and
-/// the kept CO₂ jumped by up to a third each time the crossing changed
-/// level. The air is the dry steam run of #1421's seed 103, a test
-/// input; its surface warms with its CO₂ as that run's balances did
-/// (430 K at 514 bar, 290 K at 60 bar).
+/// the kept CO₂ jumped by about 30 % each time the crossing changed
+/// level. The air is a test input shaped like a dry steam run of #1421's
+/// seed 103: its surface warms with its CO₂ (430 K at 514 bar, 290 K at
+/// 60 bar, as that run's collapse scanned at a fixed starlight).
 #[test]
 fn the_co2_kept_above_the_critical_point_is_continuous_in_the_air() {
-    // 200 airs spaced by 0.1 % of CO₂: a level of the grid every few.
-    let kept = |step: i32| {
+    // 1000 airs spaced by 0.1 % of CO₂, from 450 down to 165 bar.
+    let air = |step: i32| {
         let co2 = 450.0 * 0.999_f64.powi(step);
         let t = 290.0 + 140.0 * (co2 / 60.0).ln() / (514.0_f64 / 60.0).ln();
         let gases = PartialPressures {
@@ -3245,13 +3245,28 @@ fn the_co2_kept_above_the_critical_point_is_continuous_in_the_air() {
         let kept = co2_kept(&gases, Kelvin(t), STANDARD_GRAVITY, Profile::CLIMATE)
             .expect("an air")
             .0;
-        (co2, kept)
+        // The first level of the grid colder than the critical point.
+        let (_, temperature) =
+            column_temperatures(&gases, t, 0.0, STANDARD_GRAVITY.0, Profile::CLIMATE)
+                .expect("an air");
+        let crossing = temperature
+            .iter()
+            .position(|&level| level < CO2_CRITICAL_TEMPERATURE);
+        (co2, kept, crossing)
     };
-    let airs: Vec<(f64, f64)> = (0..200).map(kept).collect();
+    let airs: Vec<(f64, f64, Option<usize>)> = (0..1000).map(air).collect();
+    // The sweep carries the crossing across several levels of the grid,
+    // where the old rule jumped.
+    let changes = airs.windows(2).filter(|w| w[0].2 != w[1].2).count();
+    assert!(changes >= 3, "{changes} changes of level");
     for pair in airs.windows(2) {
-        let [(c0, k0), (c1, k1)] = pair else { unreachable!() };
+        let [(c0, k0, _), (c1, k1, _)] = pair else {
+            unreachable!()
+        };
         // Each step of the air moves the kept CO₂ by no more than a few
-        // times its own step: no jump.
+        // times its own step: no jump. Measured on #1421's branch, the
+        // rule moves it by at most 1.32 times the step; the old one
+        // jumped by about 240 times (329.8 to 418.9 bar over 0.1 %).
         let moved = (k1 / k0).ln().abs();
         let step = (c1 / c0).ln().abs();
         assert!(moved < 4.0 * step, "{c0} → {c1} bar: kept {k0} → {k1} bar");

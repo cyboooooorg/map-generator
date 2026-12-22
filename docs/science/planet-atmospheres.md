@@ -4227,16 +4227,17 @@ over the air's other gases (`Weights::weight_at`):
   and a surface keeps the CO₂ whose column cools through the critical
   temperature at the critical pressure (73.773 bar): the surface's CO₂
   scaled by the critical pressure over the CO₂ the adiabat holds where
-  it crosses 304.1282 K. That CO₂ is the share of the last level under
-  the crossing, which condenses none, times the grid's pressure at the
-  crossing. The level above it has already had its CO₂ condensed to
-  saturation by the column. Read there, as before #1421, the kept CO₂
-  jumped by up to a third each time the crossing changed level, and a
+  it crosses 304.1282 K. That CO₂ is the CO₂ of the last level under
+  the crossing (the warmer one), which condenses no CO₂, thinned in
+  step with the grid's pressure up to the crossing. The level above it
+  (the colder one) has already had its CO₂ condensed to saturation by
+  the column. Read there, as before #1421 (Wiki study 93), the kept CO₂
+  jumped by about 30 % each time the crossing changed level, and a
   collapse could land on any of its teeth. A column that cools through
   the critical temperature above the critical pressure would meet
-  CO₂'s coexistence curve inside a dense fluid, which no source read models as an atmosphere (von Paris et al.
-  2013, §2.2, stop there). This bound is the model's domain, not a law;
-  Venus's 92 bar at 737 K (NASA Venus Fact Sheet) keep their air, whose
+  CO₂'s coexistence curve inside a dense fluid, which no source read
+  models as an atmosphere (von Paris et al. 2013, §2.2, stop there).
+  This bound is the model's domain, not a law; Venus's 92 bar at 737 K (NASA Venus Fact Sheet) keep their air, whose
   adiabat reaches the critical temperature far under the critical
   pressure (Lebonnois & Schubert 2017, a Venus profile from its surface
   up).
