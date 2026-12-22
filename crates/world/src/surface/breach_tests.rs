@@ -51,6 +51,7 @@ fn an_overflowing_bowl_ends_at_the_least_change_of_height() {
         &drainage,
         &[true],
         &area,
+        &single(&start),
         &mut height,
         &sea
     ));
@@ -64,18 +65,10 @@ fn an_overflowing_bowl_ends_at_the_least_change_of_height() {
         .map(|k| (height[k] - start[k]).abs() * area[k])
         .sum();
     let floor = &drainage.floors()[0];
-    let (low, spill) = (start[floor[0]], f64::from(drainage.level()[floor[0]]));
-    let mut path = Vec::new();
     let from = links(&around, &single(&start), &sea);
-    let mut k = floor[0];
-    while from[k] != u32::MAX && sea[from[k] as usize] == 0 {
-        k = from[k] as usize;
-        let on_floor = drainage.depression(k) == Some(0);
-        path.push((k, on_floor));
-        if !on_floor && start[k] < low {
-            break;
-        }
-    }
+    let (path, end) = outlet(&from, &drainage, &sea, &start, 0, floor[0]);
+    let spill = f64::from(drainage.level()[floor[0]]);
+    let low = start[floor[0]].max(end).min(spill);
     let shape = Floor::new(floor, &start, &area);
     let least = (0..=1000)
         .map(|i| low + (spill - low) * f64::from(i) / 1000.0)
@@ -98,6 +91,7 @@ fn a_bowl_that_holds_its_lake_keeps_its_floor() {
         &drainage,
         &[false],
         &area,
+        &single(&start),
         &mut height,
         &sea
     ));
@@ -141,6 +135,7 @@ fn a_breach_stops_at_a_closed_depression_downstream() {
         &drainage,
         &overflowing,
         &area,
+        &single(&start),
         &mut height,
         &sea
     ));
@@ -179,6 +174,7 @@ fn a_breach_never_cuts_under_the_sea_floor_it_reaches() {
         &drainage,
         &[true],
         &area,
+        &single(&start),
         &mut height,
         &sea
     ));

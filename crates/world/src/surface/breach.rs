@@ -54,9 +54,12 @@ impl Floor {
         let mut cells: Vec<(f64, f64)> = floor.iter().map(|&k| (height[k], area[k])).collect();
         cells.sort_by(|a, b| a.0.total_cmp(&b.0));
         let (mut areas, mut moments) = (vec![0.0], vec![0.0]);
+        let (mut area, mut moment) = (0.0, 0.0);
         for &(h, a) in &cells {
-            areas.push(areas.last().unwrap_or(&0.0) + a);
-            moments.push(moments.last().unwrap_or(&0.0) + a * h);
+            area += a;
+            moment += a * h;
+            areas.push(area);
+            moments.push(moment);
         }
         Floor {
             heights: cells.iter().map(|c| c.0).collect(),
@@ -141,53 +144,68 @@ fn best_level(
     best.1
 }
 
+/// Depression `d`'s outlet path from its pit `pit`, down the back-links
+/// `from`: each cell with whether it is on `d`'s floor, up to the first
+/// cell off the floor lower than the pit. Also the height of the cell the
+/// path ends on, which the breach never lowers: the sea floor, or another
+/// depression's floor, whose water balance decides it (a closed one keeps
+/// its floor); minus infinity when neither is reached. No level goes
+/// under it.
+fn outlet(
+    from: &[u32],
+    drainage: &Drainage,
+    sea: &[u8],
+    height: &[f64],
+    d: usize,
+    pit: usize,
+) -> (Vec<(usize, bool)>, f64) {
+    let mut path = Vec::new();
+    let mut k = pit;
+    while from[k] != u32::MAX {
+        let j = from[k] as usize;
+        if sea[j] != 0 || drainage.depression(j).is_some_and(|e| e != d) {
+            return (path, height[j]);
+        }
+        k = j;
+        let on_floor = drainage.depression(k) == Some(d);
+        path.push((k, on_floor));
+        if !on_floor && height[k] < height[pit] {
+            break;
+        }
+    }
+    (path, f64::NEG_INFINITY)
+}
+
 /// Ends each depression of `drainage` that `overflowing` marks (an open
 /// lake, whose water runs on): it fills to the level [`best_level`]
 /// chooses, and the cells along its outlet path above that level are cut
 /// down to it, a flat the drainage then resolves. A depression that holds
 /// its lake keeps its floor: evaporation closes it (García-Castellanos
-/// 2006). Returns whether a height changed.
+/// 2006). `single` is `height` in single precision, as `drainage` read
+/// it. Returns whether a height changed.
 ///
 /// # Panics
 ///
 /// Panics when `overflowing` does not hold one flag per floor, or
-/// `height`, `area` or `sea` one value per cell.
+/// `height`, `single`, `area` or `sea` one value per cell.
 pub(super) fn breach(
     around: &Around,
     drainage: &Drainage,
     overflowing: &[bool],
     area: &[f64],
+    single: &[f32],
     height: &mut [f64],
     sea: &[u8],
 ) -> bool {
     let floors = drainage.floors();
     assert_eq!(overflowing.len(), floors.len(), "one flag per floor");
     let level = drainage.level();
-    let single: Vec<f32> = height.iter().map(|&h| h as f32).collect();
-    let from = links(around, &single, sea);
+    let from = links(around, single, sea);
     let mut changed = false;
     for (d, floor) in floors.iter().enumerate().filter(|(d, _)| overflowing[*d]) {
         let pit = floor[0];
         let (low, spill) = (height[pit], f64::from(level[pit]));
-        let mut path = Vec::new();
-        let mut k = pit;
-        // The cell the path ends on, which the breach never lowers: the
-        // sea floor, or another depression's floor, whose water balance
-        // decides it (a closed one keeps its floor). No level goes under it.
-        let mut end = f64::NEG_INFINITY;
-        while from[k] != u32::MAX {
-            let j = from[k] as usize;
-            if sea[j] != 0 || drainage.depression(j).is_some_and(|e| e != d) {
-                end = height[j];
-                break;
-            }
-            k = j;
-            let on_floor = drainage.depression(k) == Some(d);
-            path.push((k, on_floor));
-            if !on_floor && height[k] < low {
-                break;
-            }
-        }
+        let (path, end) = outlet(&from, drainage, sea, height, d, pit);
         let low = low.max(end).min(spill);
         let shape = Floor::new(floor, height, area);
         let to = best_level(&shape, &path, low, spill, height, area);

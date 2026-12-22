@@ -317,7 +317,15 @@ pub(crate) fn erode(
             &water.pet_mm,
         );
         let overflowing: Vec<bool> = held.iter().map(Option::is_none).collect();
-        if !breach(&around, &drainage, &overflowing, &area, &mut h, sea) {
+        if !breach(
+            &around,
+            &drainage,
+            &overflowing,
+            &area,
+            &single,
+            &mut h,
+            sea,
+        ) {
             break;
         }
     }
