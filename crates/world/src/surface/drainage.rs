@@ -124,7 +124,7 @@ fn fill(around: &Around, height: &[f32], sea: &[u8]) -> Vec<f32> {
 }
 
 /// The bits of `x` as an integer in [`f32::total_cmp`]'s order.
-fn total_order(x: f32) -> u32 {
+pub(super) fn total_order(x: f32) -> u32 {
     let bits = x.to_bits();
     if bits >> 31 == 1 {
         !bits

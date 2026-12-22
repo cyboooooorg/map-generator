@@ -21,7 +21,7 @@ carries (Davy & Lague 2009; Hergarten 2020b).
 The map runs that law on its own rivers (#635), for 2.5 million
 years: the time real rivers take to readjust to a change of their
 relief (Whipple 2001), not the much longer time they take to wear a
-range flat. Over that time an Earth-like world loses some 40 m of its
+range flat. Over that time an Earth-like world loses some 30 m of its
 land on average.
 Pits are cut open or filled, so the map holds fewer lakes, but its land
 stays much higher than Earth's: rivers alone, over a sourced time, do
@@ -121,6 +121,34 @@ per million years (Portenga & Bierman 2011, 1,149 basins), and the
 large rivers carry 54 mm per thousand years of rock off the land
 (Wittmann et al. 2020). Basin slope is the strongest single correlate
 of those rates; mean elevation is a weak one (Portenga & Bierman 2011).
+
+### How depressions end
+
+A closed depression does not last once its basin stops subsiding.
+"Although fluvial incision and sediment deposition make large
+depressions rare in landscapes with long fluvial histories ... most
+depressions within DEMs are artifacts" (Lindsay 2016, p. 846). For
+tectonic lakes, "post-tectonic lake extinction is ensured by sediment
+overfill and/or outlet erosion", and "the evaporation rate at the lake
+surface is revealed as a key factor triggering drainage closure"
+(García-Castellanos 2006, abstract): a lake that overflows ends, while
+one whose evaporation takes all its inflow can stay closed. The Ebro
+basin stayed closed for about 15 Myr, then opened by "lake capture by
+escarpment erosion and lake level rise associated with sediment
+accumulation" (García-Castellanos et al. 2003, abstract).
+
+Filling a depression to its spill "mimics the inundation"; breaching
+its outlet down to its pit cuts a long, deep channel (Lindsay 2016,
+p. 849). Soille (2004a) removes each pit by a hybrid of the two, at the
+least cost, the cost being "the sum of the absolute values of the
+elevation differences". No source gives how a real basin splits
+between filling and cutting.
+
+**Orders of magnitude.** Averaged onto the map's grid, ETOPO 2022's
+land lies 12.1 % inside the filled depressions at 15 km, 46 m deep on
+average, and 9.6 % at 41 m at 60 km (study 92, § 2). The largest are
+endorheic basins (the Caspian, the Tarim, Lake Chad, Lake Eyre), and
+some are basins whose outlet gorge is narrower than a cell.
 
 ### Hillslopes
 
@@ -254,6 +282,13 @@ undamped (#1351). Damped, the change between two passes is about half
 the distance to the fixed point, so the rule stops a little earlier
 than its tolerance says; the errors above include it.
 
+**Breach passes.** The breach of the open depressions (In the app)
+repeats until no height changes, at most 8 times. On the erosion census
+(oracle seeds 1 to 16, `earth-like` and `super-earth` at 15 km, the 26
+worlds that erode) the last pass that changed a height was the 3rd to
+the 6th; 8 leaves a margin. It is a numerical budget: no source gives
+one, and the passes end on their own.
+
 The duration, $G$ and the exponents are not calibrated: they come from
 their sources (above).
 
@@ -261,7 +296,9 @@ their sources (above).
 
 The world pass of #635 (track T1, #603), world engine 24, its
 deposition under-relaxed since engine 25 (#1380), its overflowing
-lakes filled by their sediment since engine 28 (#1415). It runs on a
+lakes filled by their sediment since engine 28 (#1415), its
+overflowing depressions breached before its steps since engine 29
+(#1420). It runs on a
 world with a zonal climate, a sea, land and a water cycle, where water
 can be liquid at the surface (`can_be_liquid`) and the surface liquid
 (`surface::Forcing::liquid`) is water: the erosion by other liquids
@@ -308,7 +345,23 @@ relief and the surface (drainage, lakes, layers) on it
   #1415): a depression that overflows keeps what its free volume takes
   within the step and passes the rest on with its water, as FastScape's
   lakes do; a closed lake has no outlet, and the rest is lost (a
-  departure, below).
+  departure, below);
+- **open depressions**: before the steps, each depression whose lake
+  overflows ends ([study
+  92](https://github.com/cyboooooorg/map-generator/wiki/92-breaching-the-reliefs-open-depressions),
+  #1420): along the path a priority-flood from the sea reached its pit
+  by (Soille, Vogt & Colombo 2003, via Lindsay 2016), the map picks the
+  level, between the pit and the spill, that fills and cuts the least
+  volume (Soille 2004a's sum of height changes, each weighted by its
+  cell's area, the cells differing in area), raises the floor under it
+  and cuts the path above it. The path ends at the sea or on another
+  depression's floor, and no level goes under the cell it ends on: a
+  closed depression downstream keeps its floor and its rim, and an open
+  one ends by its own breach. The water a breached floor passes on may
+  make another depression overflow, so the breach repeats, at most
+  8 times (3 to 6 were enough on the
+  oracle's seeds at 15 km); a closed depression keeps its floor
+  (García-Castellanos 2006). Without erodibility nothing is breached.
 
 What it does, on the oracle's seeds 1 to 16 at 15 km
 (`the_erosion_census`, tier 3), medians, shares of the land:
@@ -316,20 +369,20 @@ What it does, on the oracle's seeds 1 to 16 at 15 km
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
 | Relief alone | 31.1 % | 21.5 % | 7.1 % | 9.4 % | 43.0 % |
-| Eroded | 32.5 % | 20.3 % | 6.2 % | 5.6 % | 41.4 % |
+| Eroded | 32.2 % | 20.4 % | 6.3 % | 3.7 % | 41.2 % |
 | Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | about 20 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
 study 84 on a 0.25° grid), its lakes HydroLAKES (Messager et al. 2016)
 and its closed basins Wang et al. (2018). The land of an `earth-like`
-loses 42 m on average (median; 17 to 70 m: the drop of its mean height
+loses 26 m on average (median; −4 to 56 m: the drop of its mean height
 above the sea, the sea level placed back included). `super-earth` erodes
-on 10 of its 16 seeds, by 14 m (median of the ten; −8 to 93 m on all but seed 16):
-its rivers end mostly in closed basins, whose floors the pass does not
-erode. On seed 16 the sediment its overflowing lakes keep raises low
-ground, the sea level placed back at the ocean share rises with it, and
-the land falls from 89 % to 69 % of the sphere: its mean height above
-the sea rises by 725 m. `mars-like`,
+on 10 of its 16 seeds, by 34 m (median of the ten; −10 to 182 m on all
+but seed 16): its rivers end mostly in closed basins, whose floors the
+pass does not erode. On seed 16 the sediment its overflowing lakes keep
+and the breach's fills raise low ground, the sea level placed back at
+the ocean share rises with it, and the land falls from 89 % to 66 % of
+the sphere: its mean height above the sea rises by 868 m. `mars-like`,
 `venus-like`, `mercury-like` and `lava-world` have no sea or no liquid
 water at the surface, and `ocean-world` no land: the pass does not run
 on them.
@@ -348,6 +401,17 @@ on them.
 - **Lakes and closed basins.** Fewer than before, still more than on
   Earth; their water balance, not the erosion, decides the rest
   ([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)).
+  The closed depressions' floors cover about ETOPO's share of the land
+  but are about 6 times deeper: the continents' relief makes them (study 92, § 3),
+  #1433.
+- **The breach.** The open depressions end at once, before the steps,
+  at the least total change (Soille 2004a): a rule of DEM processing,
+  standing for the sediment fill and outlet erosion of a basin's history,
+  not a process the steps model. No source gives the split between the
+  two. The change is counted over the whole floor under the level, where
+  Soille floods from the pit: a nested pit that a rim above the level
+  cuts off from the path is raised with the rest, still a pit, and a
+  later pass ends it.
 - **The deposition's cap.** A cell keeps at most the sediment that
   reaches it. FastScape has no such cap; without it the deposition
   $G\,Q_s\,\bar p/Q$ grows without bound where the runoff, so $Q$,
@@ -366,7 +430,7 @@ on them.
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
-  grow (32 % to 53 % of the land on seed 7, world engine 28) while the
+  grow (32 % to 48 % of the land on seed 7, world engine 29) while the
   lakes shrink.
 - **The grid.** $K$ carries no correction for 15 to 60 km cells, which
   flatten slopes; none was found. Large rivers' profiles are the part
@@ -396,6 +460,10 @@ on them.
 - Study [90](https://github.com/cyboooooorg/map-generator/wiki/90-open-lakes-and-the-reliefs-depressions)
   of the Wiki, "Open lakes, the relief's depressions and the lakes'
   sediment": the overflowing lakes' sediment (#1415).
+- Study [92](https://github.com/cyboooooorg/map-generator/wiki/92-breaching-the-reliefs-open-depressions)
+  of the Wiki, "Breaching the relief's open depressions": ETOPO 2022's
+  depressions on the map's grid, where the map's come from, and the
+  breach (#1420).
 - Armitage, J. J. (2019). *Earth Surface Dynamics* 7, 67-75.
   [doi:10.5194/esurf-7-67-2019](https://doi.org/10.5194/esurf-7-67-2019).
 - Baldwin, J. A., Whipple, K. X., Tucker, G. E. (2003). *Journal of
@@ -428,6 +496,16 @@ on them.
   steepness and divide migration metrics. *Journal of Geophysical
   Research: Earth Surface* 126(10), e2020JF006060.
   [doi:10.1029/2020JF006060](https://doi.org/10.1029/2020JF006060).
+- García-Castellanos, D. (2006). Long-term evolution of tectonic
+  lakes: climatic controls on the development of internally drained
+  basins. In *Tectonics, Climate, and Landscape Evolution*, GSA Special
+  Paper 398, 283-294. Abstract read.
+  [doi:10.1130/2006.2398(17)](https://doi.org/10.1130/2006.2398(17)).
+- García-Castellanos, D., Vergés, J., Gaspar-Escribano, J., Cloetingh,
+  S. (2003). Interplay between tectonics, climate, and fluvial
+  transport during the Cenozoic evolution of the Ebro Basin (NE
+  Iberia). *Journal of Geophysical Research* 108(B7), 2347. Abstract
+  read. [doi:10.1029/2002JB002073](https://doi.org/10.1029/2002JB002073).
 - Guerit, L., Yuan, X. P., Carretier, S., Bonnet, S., Rohais, S., Braun,
   J., Rouby, D. (2019). Fluvial landscape evolution controlled by the
   sediment deposition coefficient: estimation from experimental and
@@ -450,6 +528,10 @@ on them.
   [doi:10.1002/esp.3462](https://doi.org/10.1002/esp.3462).
 - Leopold, L. B., Maddock, T. (1953). Not read; via Whipple & Tucker
   (1999), eq. 6.
+- Lindsay, J. B. (2016). Efficient hybrid breaching-filling sink
+  removal methods for flow path enforcement in digital elevation
+  models. *Hydrological Processes* 30, 846-857. Read.
+  [doi:10.1002/hyp.10648](https://doi.org/10.1002/hyp.10648).
 - Mann, W. R. (1953). Mean value methods in iteration. *Proceedings of
   the American Mathematical Society* 4(3), 506-510.
   [doi:10.1090/S0002-9939-1953-0054846-3](https://doi.org/10.1090/S0002-9939-1953-0054846-3).
@@ -478,6 +560,13 @@ on them.
 - Salles, T., Husson, L., Lorcery, M., Hadler Boggiani, B. (2023).
   *Nature* 624, 115-121.
   [doi:10.1038/s41586-023-06777-z](https://doi.org/10.1038/s41586-023-06777-z).
+- Soille, P. (2004a). Optimal removal of spurious pits in grid digital
+  elevation models. *Water Resources Research* 40, W12509. Abstract
+  read. [doi:10.1029/2004WR003060](https://doi.org/10.1029/2004WR003060).
+- Soille, P., Vogt, J., Colombo, R. (2003). Carving and adaptive
+  drainage enforcement of grid digital elevation models. *Water
+  Resources Research* 39(12), 1366. Not read; via Lindsay (2016).
+  [doi:10.1029/2002WR001879](https://doi.org/10.1029/2002WR001879).
 - Stock, J. D., Montgomery, D. R. (1999). *Journal of Geophysical
   Research* 104(B3), 4983-4993.
   [doi:10.1029/98JB02139](https://doi.org/10.1029/98JB02139); abstract
