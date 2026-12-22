@@ -1665,8 +1665,13 @@ pub(crate) fn column_temperatures(
 /// - from it up, the surface CO₂ whose partial pressure would be CO₂'s
 ///   critical pressure where the column's adiabat (no skin) cools through
 ///   the critical temperature: the surface's CO₂ scaled by the critical
-///   pressure over the CO₂ the column holds there, `ln p_CO₂` taken
-///   linear in `T` between the two levels around it. A column that cools
+///   pressure over the CO₂ the column holds there: the share of CO₂ of
+///   the level under the crossing, the last one that condenses none,
+///   times the grid's pressure there, `ln p` taken linear in `T` between
+///   the two levels around it. Not the CO₂ of the level above the
+///   crossing, which the column has already condensed to its saturation:
+///   read there, the kept CO₂ jumped by up to a third each time the
+///   crossing changed level (#1421). A column that cools
 ///   through the critical temperature above the critical pressure would
 ///   meet CO₂'s coexistence curve inside a dense fluid, which no source
 ///   read models as an atmosphere: von Paris et al. (§2.2) do not model
@@ -1693,12 +1698,13 @@ pub fn co2_kept(
     with_column(gases, surface.0, 0.0, gravity.0, profile, None, |c| {
         let t = c.temperature;
         let co2 = |i: usize| c.levels[i].co2;
+        let total = |i: usize| c.levels[i].total();
         let kept = (1..t.len())
             .find(|&i| t[i] < CO2_CRITICAL_TEMPERATURE && co2(i - 1) > 0.0 && co2(i) > 0.0)
             .map_or(f64::INFINITY, |i| {
                 let share = (t[i - 1] - CO2_CRITICAL_TEMPERATURE) / (t[i - 1] - t[i]);
-                let (below, above) = (co2(i - 1).ln(), co2(i).ln());
-                let there = (below + share * (above - below)).exp();
+                let (below, above) = (total(i - 1).ln(), total(i).ln());
+                let there = co2(i - 1) / total(i - 1) * (below + share * (above - below)).exp();
                 co2(0) * critical / there
             });
         Bar(kept)

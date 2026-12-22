@@ -330,4 +330,7 @@ use timeline::EngineVersion;
 /// mixing ratio.
 /// 96: #1377: the liquid under a cut ocean is relabelled at the ice V/VI
 /// triple point.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(96);
+/// 97: #1421: the CO₂ a surface keeps above CO₂'s critical point is
+/// read before the column condenses it: it jumped each time the
+/// crossing of the critical temperature changed level.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(97);
