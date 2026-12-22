@@ -1579,12 +1579,16 @@ fn a_thawed_water_layer_has_no_shell_and_keeps_its_layers() {
 /// Titan: an iron-free hydrated core of 2591 kg/m3 under its water
 /// (Petricca et al. 2025, study 89) lands on its moment of inertia, C/MR²
 /// 0.3414 (Iess et al. 2010), and its radius, 2574.7 km (NASA Saturnian
-/// satellite fact sheet), each within 2 %.
+/// satellite fact sheet), each within 2 %. It holds an ocean under its
+/// ice, from its tidal Love number (Iess et al. 2012,
+/// doi:10.1126/science.1219631), and a shell under #534's acceptance
+/// bound of 230 km, looser than every published shell (40 to 170 km,
+/// study 89; legacy's band, 50 to 200 km of ice). One test for both: each
+/// chain settles Titan's column again (#1437).
 #[test]
-#[ignore = "heavy: settles Titan's column, which condenses methane; 3 s alone, past 20 s on CI's runners (#1437)"]
-fn an_asked_titan_has_a_hydrated_core() {
+fn an_asked_titan_has_a_hydrated_core_and_an_ocean() {
     let mut trace = Trace::new();
-    let (_, chained) = asked_moon_chain(&TITAN_LIKE, &mut trace);
+    let (placement, chained) = asked_moon_chain(&TITAN_LIKE, &mut trace);
     let Body::Rocky(interior) = &chained.living.settled.bare.body else {
         panic!("a Titan is rocky");
     };
@@ -1592,7 +1596,11 @@ fn an_asked_titan_has_a_hydrated_core() {
     let radius = interior.structure.radius.0;
     assert!((moment / 0.3414 - 1.0).abs() < 0.02, "C/MR² {moment}");
     assert!((radius / 2574.7e3 - 1.0).abs() < 0.02, "radius {radius} m");
-    let state = asked_moon_state(&TITAN_LIKE);
+    let state = state_of(&placement, chained, &mut trace).unwrap();
+    state.validate().unwrap();
+    // Its one target, its methane stock, is published as reached (#1372).
+    let targets: Vec<_> = state.targets.iter().map(|t| *t.value()).collect();
+    assert_eq!(targets, [TargetOutcome::Reached]);
     let layers = &state.interior.layers;
     assert!(
         layers
@@ -1601,6 +1609,9 @@ fn an_asked_titan_has_a_hydrated_core() {
     );
     let core = layers[0].phase.as_ref().map(|p| *p.value());
     assert_eq!(core, Some(timeline::LayerPhase::HydratedSilicate));
+    let shell = shell_of(&state).expect("an ice shell");
+    assert!(shell.thickness.0 > 0.0 && shell.ocean.0 > 0.0, "{shell:?}");
+    assert!(shell.thickness.0 < 230e3, "{shell:?}");
 }
 
 /// Europa: an ice shell over a liquid ocean.
@@ -1609,21 +1620,6 @@ fn an_asked_europa_has_an_ocean() {
     let s = asked_shell(&EUROPA_LIKE);
     assert!(s.thickness.0 > 0.0 && s.ocean.0 > 0.0, "{s:?}");
     assert!(s.vent_cap.is_none(), "{s:?}");
-}
-
-/// Titan: an ocean under its ice, from its tidal Love number (Iess et
-/// al. 2012, doi:10.1126/science.1219631), and a shell under #534's
-/// acceptance bound of 230 km, looser than every published shell (40 to
-/// 170 km, study 89; legacy's band, 50 to 200 km of ice). Its one target,
-/// its methane stock, is published as reached (#1372).
-#[test]
-fn an_asked_titan_has_an_ocean() {
-    let state = asked_moon_state(&TITAN_LIKE);
-    let targets: Vec<_> = state.targets.iter().map(|t| *t.value()).collect();
-    assert_eq!(targets, [TargetOutcome::Reached]);
-    let s = shell_of(&state).expect("a shell");
-    assert!(s.thickness.0 > 0.0 && s.ocean.0 > 0.0, "{s:?}");
-    assert!(s.thickness.0 < 230e3, "{s:?}");
 }
 
 /// Ganymede: an ocean under about 150 km of ice, over high-pressure ice
