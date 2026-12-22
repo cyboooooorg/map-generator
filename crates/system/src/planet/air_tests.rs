@@ -23,6 +23,7 @@ use crate::sources::{light, sources};
 use crate::star::star;
 use science::constants::{PASCALS_PER_BAR, TITAN_METHANE_SEEN, TITAN_N2};
 use science::escape::{WATER_PER_HYDROGEN, energy_limited_loss, escape_velocity, shoreline_kept};
+use science::outgassing::column_pressure;
 use science::photochemistry::{
     CH4_MOLECULE_MASS, CH4_PER_LYMAN_ALPHA_PHOTON, LYMAN_ALPHA_PHOTON_ENERGY, methane_destroyed,
 };
@@ -826,15 +827,16 @@ fn each_partial_reads_in_chain_order() {
 }
 
 /// A Titan up to its core, lit as the system lights a planet: the sources
-/// of a star of the Sun's mass and of `metallicity` (the trial's own when
-/// `None`) `orbit` au away, and that star's age and metallicity on the
-/// trial, as `draw::place` builds them.
-fn lit_titan(metallicity: Option<Dex>, orbit: f64) -> Planet {
+/// of a star of `mass` and `metallicity` (the trial's own when `None`)
+/// `orbit` au away, and that star's age and metallicity on the trial, as
+/// `draw::place` builds them. Its composition is drawn at Titan's own
+/// orbit, beyond the ice line, however close a dim star holds it.
+fn lit_titan(mass: SolarMass, metallicity: Option<Dex>, orbit: f64) -> Planet {
     let mut trace = Trace::new();
-    let body = ReferenceBody { orbit, ..TITAN };
-    let (t, drawn) = reference_trial(&mut trace, &body);
+    let (_, drawn) = reference_trial(&mut trace, &TITAN);
+    let t = trial(&mut trace, 1, TITAN.mass, orbit, TITAN.eccentricity);
     let sun = star(
-        Some(SolarMass(1.0)),
+        Some(mass),
         crate::star::CLASSES,
         Some(metallicity.unwrap_or(*t.metallicity.value())),
         Some(*t.age.value()),
@@ -861,6 +863,18 @@ fn lit_titan(metallicity: Option<Dex>, orbit: f64) -> Planet {
     up_to_core(trace, t, drawn)
 }
 
+/// The whole CH4 of the birth inventory of `p`, drawn without scatter, as
+/// a weight, bar: its ice's.
+fn methane_inventory(p: &Planet) -> f64 {
+    let bulk = p.body.bulk();
+    column_pressure(
+        *p.surface.value() * ICE_CH4,
+        *bulk.surface_gravity.value(),
+        Metre::from(*bulk.radius.value()),
+    )
+    .0
+}
+
 /// Definition: the metallicity of a metal-rich star, +0.43 dex, the one
 /// seed 3 of #1372 draws, whose asked Titan lost all its methane.
 const METAL_RICH: Dex = Dex(0.43);
@@ -874,8 +888,8 @@ const METAL_RICH_ORBIT: f64 = 7.62;
 /// outgassing alone is scaled, keeps Titan's stock.
 #[test]
 fn an_asked_titan_keeps_its_methane_round_a_metal_rich_star() {
-    let mut free = lit_titan(Some(METAL_RICH), METAL_RICH_ORBIT);
-    let mut titan = lit_titan(Some(METAL_RICH), METAL_RICH_ORBIT);
+    let mut free = lit_titan(SolarMass(1.0), Some(METAL_RICH), METAL_RICH_ORBIT);
+    let mut titan = lit_titan(SolarMass(1.0), Some(METAL_RICH), METAL_RICH_ORBIT);
     titan.trial.archetype = Some(ArchetypeId(Code::of("titan-like")));
     let (free_air, air) = (free.air_held(true), titan.air_held(true));
     let photolysed = |p: &Planet, air: &Air| {
@@ -892,8 +906,9 @@ fn an_asked_titan_keeps_its_methane_round_a_metal_rich_star() {
         TITAN_METHANE_SEEN.0
     );
     // The outcome derives from the goal and the stock, the outgassed CH4
-    // from the goal and the shoreline, and the kept CH4 is still the
-    // outgassed one times the shoreline's share.
+    // from the goal, the shoreline and the star's light, under its whole
+    // inventory, and the kept CH4 is still the outgassed one times the
+    // shoreline's share.
     let trace = &titan.trace;
     let outcome = air.methane_target.unwrap();
     assert_eq!(*outcome.value(), TargetOutcome::Reached);
@@ -903,7 +918,18 @@ fn an_asked_titan_keeps_its_methane_round_a_metal_rich_star() {
     let from = derived_from(trace, kept(&titan, Gas::Ch4, ch4));
     let shoreline = from[1];
     let outgassed_from = derived_from(trace, from[0]);
-    assert!(outgassed_from.contains(&goal) && outgassed_from.contains(&shoreline));
+    let source = titan.trial.sources.primary();
+    for node in [
+        goal,
+        shoreline,
+        titan.trial.metallicity.node(),
+        titan.trial.age.node(),
+        source.flux.node(),
+        source.mass.node(),
+    ] {
+        assert!(outgassed_from.contains(&node), "{node:?}");
+    }
+    assert!(number(trace, from[0]) < methane_inventory(&titan));
     let kept = number(trace, kept(&titan, Gas::Ch4, ch4));
     assert_eq!(kept, number(trace, from[0]) * number(trace, shoreline));
     // No other gas's outgassing moves.
@@ -914,6 +940,31 @@ fn an_asked_titan_keeps_its_methane_round_a_metal_rich_star() {
             "{gas:?}"
         );
     }
+}
+
+/// Definition: the mass of a dim star, half the Sun's, whose ultraviolet
+/// is stronger for its light than the Sun's.
+const DIM_STAR: SolarMass = SolarMass(0.5);
+
+/// #1372: round a dim star that gives it the Sun's light at Titan, an
+/// asked Titan outgasses its whole birth inventory of CH4, no more, and
+/// records that its target is out of reach.
+#[test]
+fn an_asked_titan_outgasses_at_most_its_inventory() {
+    let flux = |p: &Planet| p.trial.sources.primary().flux.value().0;
+    let sun = lit_titan(SolarMass(1.0), None, TITAN.orbit);
+    let far = lit_titan(DIM_STAR, None, TITAN.orbit);
+    // Definition: the flux falls as the square of the distance.
+    let orbit = TITAN.orbit * (flux(&far) / flux(&sun)).sqrt();
+    let mut titan = lit_titan(DIM_STAR, None, orbit);
+    assert!((flux(&titan) / flux(&sun) - 1.0).abs() < SOLVED);
+    titan.trial.archetype = Some(ArchetypeId(Code::of("titan-like")));
+    let air = titan.air_held(true);
+    let ch4 = outgassed(&titan, Gas::Ch4, &air.atmosphere.partial[&Gas::Ch4]);
+    let inventory = methane_inventory(&titan);
+    assert!((ch4 / inventory - 1.0).abs() < SOLVED, "{ch4} {inventory}");
+    let outcome = air.methane_target.unwrap();
+    assert_eq!(*outcome.value(), TargetOutcome::Unreachable);
 }
 
 /// #1372: a target no inventory can scale is recorded, never silent: a
@@ -939,7 +990,7 @@ fn an_asked_titan_without_methane_misses_its_target() {
 // hold.
 #[test]
 fn the_photolysis_reads_the_timelines_lyman_alpha() {
-    let mut titan = lit_titan(None, TITAN.orbit);
+    let mut titan = lit_titan(SolarMass(1.0), None, TITAN.orbit);
     let a = titan.air().0;
     let photolysed = ancestor(
         &titan.trace,

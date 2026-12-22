@@ -76,11 +76,6 @@ pub const N2_PER_NH3: f64 = N2_MOLAR_MASS / (2.0 * NH3_MOLAR_MASS);
 /// [`crate::xuv`]'s corona boundary).
 const ONSET_BISECTION_STEPS: usize = 60;
 
-/// Definition: doublings of the methane supply [`methane_supply_for`]
-/// tries before it gives up bracketing the stock asked, 64: a factor 2^64
-/// (1.8e19) of the stock, far over any outgassing.
-const SUPPLY_DOUBLINGS: usize = 64;
-
 /// One star a planet sees in Lyman α: its present bolometric flux at the
 /// planet and its high-energy history.
 #[derive(Clone, Copy, Debug)]
@@ -192,44 +187,29 @@ pub fn methane_left(
     Bar((supplied - destroyed).max(0.0))
 }
 
-/// The methane `outgassed` past the shoreline, bar, that
-/// [`methane_left`] leaves as `left` on a body of surface `gravity` under
-/// the `sources` over its `age`: the inverse of [`methane_left`] in its
-/// first argument, at the same `pulse`.
+/// The methane past the shoreline, bar, that [`methane_left`] leaves as
+/// `left` on a body of surface `gravity` under the `sources` over its
+/// `age`: the inverse of [`methane_left`] in its first argument, at the
+/// same `pulse`, never over `most`, which leaves less than `left` when it
+/// is returned for want of supply.
 ///
 /// The stock is non-decreasing in the supply: the supply is linear in it
 /// and the destruction does not depend on it, so a larger supply
-/// overtakes the destruction earlier and gathers more. It is 0 under a
-/// threshold and at most the supply, so `left` is bracketed from above
-/// by doubling the supply from `left` until the stock reaches it, then
-/// bisected ([`ONSET_BISECTION_STEPS`] halvings). `left` of 0 or less
-/// returns 0; `age` of 0 or less returns `left`, as [`methane_left`]
-/// returns its supply then. Past [`SUPPLY_DOUBLINGS`] doublings with the
-/// stock still under `left` (a destruction no supply of this world
-/// outruns, or a non-finite input) the last supply tried is returned,
-/// which leaves less than `left`.
+/// overtakes the destruction earlier and gathers more. So `[0, most]` is
+/// bisected ([`ONSET_BISECTION_STEPS`] halvings).
 pub fn methane_supply_for(
     left: Bar,
+    most: Bar,
     pulse: f64,
     gravity: MetrePerSecondSquared,
     sources: &[LymanSource],
     age: Gyr,
 ) -> Bar {
-    if left.0 <= 0.0 {
-        return Bar(0.0);
-    }
     let short = |supply: f64| methane_left(Bar(supply), pulse, gravity, sources, age).0 < left.0;
-    let mut high = left.0;
-    for _ in 0..SUPPLY_DOUBLINGS {
-        if !short(high) {
-            // `high` leaves `left` or more, `high / 2` less (or `high` is
-            // `left`, whose stock is at most itself: it leaves `left`).
-            let low = if high > left.0 { 0.5 * high } else { high };
-            return Bar(bisect(low, high, ONSET_BISECTION_STEPS, short));
-        }
-        high *= 2.0;
+    if short(most.0) {
+        return most;
     }
-    Bar(0.5 * high)
+    Bar(bisect(0.0, most.0, ONSET_BISECTION_STEPS, short))
 }
 
 /// Whether methane survives the OH of water vapour on a body of this

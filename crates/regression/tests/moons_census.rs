@@ -566,10 +566,10 @@ const TITAN_AIR_METHANE_MIN: f64 = 0.01;
 /// private to that crate). Titan's 10 % round 1.467 bar waits for #1441.
 const TITAN_PRESSURE_BAR: (f64, f64) = (0.5, 5.0);
 
-/// #1372: an asked Titan keeps Titan's methane whatever flux its host
-/// draws: a hydrocarbon world (its seas need a stock over what the air
-/// holds), at Titan's temperature, with methane in its air, at a pressure
-/// of Titan's order, its methane target reached.
+/// #1372: an asked Titan keeps Titan's methane whatever metallicity and
+/// flux its host draws: a hydrocarbon world (its seas need a stock over
+/// what the air holds), at Titan's temperature, with methane in its air,
+/// at a pressure of Titan's order, its methane target reached.
 #[test]
 #[ignore = "heavy: draws 8 asked Titan systems with their moons"]
 fn an_asked_titan_keeps_its_methane_in_its_system() {

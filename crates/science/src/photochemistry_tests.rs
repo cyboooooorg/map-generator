@@ -289,6 +289,10 @@ const REFERENCE_AGE: Gyr = Gyr(4.567);
 /// relative tolerance of this test round it, 1 %, a test choice.
 const REFERENCE_SUPPLY: (f64, f64) = (7.656, 0.01);
 
+/// Definition: the most the search may supply in these tests, 100 bar, a
+/// test choice far over [`REFERENCE_SUPPLY`].
+const SUPPLY_MOST: Bar = Bar(100.0);
+
 /// Definition: the factors of the reference flux where the onset of the
 /// build-up moves (study on #1372: 4.097 Gyr up to the reference, 4.505 at 1.10).
 const FLUX_FACTORS: [f64; 3] = [0.92, 1.0, 1.10];
@@ -302,6 +306,7 @@ fn the_supply_for_titans_stock_is_the_calibrated_one() {
     }];
     let supply = methane_supply_for(
         TITAN_METHANE_SEEN,
+        SUPPLY_MOST,
         METHANE_PULSE_SHARE,
         titan_gravity(),
         &source,
@@ -324,6 +329,7 @@ fn the_supply_for_a_stock_leaves_that_stock_at_any_flux() {
         }];
         let supply = methane_supply_for(
             TITAN_METHANE_SEEN,
+            SUPPLY_MOST,
             METHANE_PULSE_SHARE,
             g,
             &source,
@@ -338,34 +344,21 @@ fn the_supply_for_a_stock_leaves_that_stock_at_any_flux() {
 }
 
 #[test]
-fn no_stock_asks_no_supply() {
+fn a_supply_too_small_for_the_stock_is_given_whole() {
     let h = sun(REFERENCE_AGE);
     let source = [LymanSource {
         flux: flux_at(reference_orbit()),
         history: &h,
     }];
+    // Half the calibrated supply never outruns the destruction.
+    let most = Bar(0.5 * REFERENCE_SUPPLY.0);
     let supply = methane_supply_for(
-        Bar(0.0),
+        TITAN_METHANE_SEEN,
+        most,
         METHANE_PULSE_SHARE,
         titan_gravity(),
         &source,
         REFERENCE_AGE,
     );
-    assert_eq!(supply, Bar(0.0));
-}
-
-#[test]
-fn a_destruction_no_supply_outruns_ends_the_search() {
-    // An infinite flux destroys everything: the doubling stops at its
-    // bound and returns a supply that leaves less than asked.
-    let h = sun(REFERENCE_AGE);
-    let source = [LymanSource {
-        flux: WattPerSquareMetre(f64::INFINITY),
-        history: &h,
-    }];
-    let (g, left) = (titan_gravity(), TITAN_METHANE_SEEN);
-    let supply = methane_supply_for(left, METHANE_PULSE_SHARE, g, &source, REFERENCE_AGE);
-    assert!(supply.0 > left.0, "{supply:?}");
-    let kept = methane_left(supply, METHANE_PULSE_SHARE, g, &source, REFERENCE_AGE);
-    assert!(kept.0 < left.0, "{kept:?}");
+    assert_eq!(supply, most);
 }

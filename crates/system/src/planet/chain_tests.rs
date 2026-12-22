@@ -1614,10 +1614,14 @@ fn an_asked_europa_has_an_ocean() {
 /// Titan: an ocean under its ice, from its tidal Love number (Iess et
 /// al. 2012, doi:10.1126/science.1219631), and a shell under #534's
 /// acceptance bound of 230 km, looser than every published shell (40 to
-/// 170 km, study 89; legacy's band, 50 to 200 km of ice).
+/// 170 km, study 89; legacy's band, 50 to 200 km of ice). Its one target,
+/// its methane stock, is published as reached (#1372).
 #[test]
 fn an_asked_titan_has_an_ocean() {
-    let s = asked_shell(&TITAN_LIKE);
+    let state = asked_moon_state(&TITAN_LIKE);
+    let targets: Vec<_> = state.targets.iter().map(|t| *t.value()).collect();
+    assert_eq!(targets, [TargetOutcome::Reached]);
+    let s = shell_of(&state).expect("a shell");
     assert!(s.thickness.0 > 0.0 && s.ocean.0 > 0.0, "{s:?}");
     assert!(s.thickness.0 < 230e3, "{s:?}");
 }

@@ -117,7 +117,9 @@ pub(crate) struct Air {
 ///    (`ArchetypeComposition::methane_stock`, #1372) outgasses instead the
 ///    CH4 that leaves it ([`methane_supply_for`] over the shoreline's
 ///    share, which reads no gas), from `planet.archetype.goal.methane`
-///    too; with no CH4 to scale or no share kept, the rule's stands.
+///    too, and never more than the whole CH4 of its birth inventory (the
+///    rule's with its scatter, before the shares that reach the air);
+///    with no CH4 to scale or no share kept, the rule's stands.
 ///    `planet.archetype.target.methane` records whether the photolysis
 ///    (step 3) left it.
 /// 2. **Shoreline** (`planet.air.shoreline-kept`): the share
@@ -211,7 +213,7 @@ pub(crate) fn air(
         }
         Some(goal) => {
             let shoreline = shoreline(trial, exposed, core, trace)?;
-            let ch4 = aimed_methane(trial, body, volatiles.of(Gas::Ch4), goal, shoreline, trace)?;
+            let ch4 = aimed_methane(trial, body, &volatiles, goal, shoreline, trace)?;
             (ch4, shoreline)
         }
     };
@@ -418,6 +420,9 @@ pub(crate) fn released(body: &Body, water: &Water) -> Fraction {
 struct Volatiles {
     /// Each gas, its partial pressure and the nodes it derives from.
     gases: Vec<(Gas, Bar, Vec<NodeId>)>,
+    /// The whole CH4 of the birth inventory, weighed before the shares
+    /// that reach the air: it reads the nodes the CH4 of `gases` cites.
+    methane_inventory: Bar,
 }
 
 impl Volatiles {
@@ -532,6 +537,7 @@ fn mantle(
     // The NH3 the interior decomposes comes up as N2, with the N2 itself.
     let ammonia = decomposed(scattered(rule.nh3, scatter.nh3));
     let n2 = scattered(rule.n2, scatter.n2) + ammonia.n2;
+    let ch4 = scattered(rule.ch4, scatter.ch4);
     let volatiles = [
         (
             Gas::N2,
@@ -545,12 +551,7 @@ fn mantle(
             vec![scatter.co2.node()],
             rest,
         ),
-        (
-            Gas::Ch4,
-            scattered(rule.ch4, scatter.ch4),
-            vec![scatter.ch4.node()],
-            rest,
-        ),
+        (Gas::Ch4, ch4, vec![scatter.ch4.node()], rest),
         (Gas::Nh3, ammonia.nh3, vec![scatter.nh3.node()], nitrogen),
         (
             Gas::So2,
@@ -568,7 +569,10 @@ fn mantle(
         })
         .collect();
     gases.push(argon(trial, body, water, regime));
-    Volatiles { gases }
+    Volatiles {
+        gases,
+        methane_inventory: Bar(weight(ch4)),
+    }
 }
 
 /// The radiogenic argon of `body` (step 1 of [`air`]), weighed: the
@@ -658,21 +662,26 @@ fn water_and_oxygen(
 
 /// The CH4 outgassed by an archetype that aims at the methane stock `goal`
 /// (step 1 of [`air`]): the one of which the `shoreline` keeps what
-/// [`methane_supply_for`] asks, under the light [`photolysed`] reads. The
-/// `rule`'s own CH4 stands when it is 0 or the shoreline keeps nothing.
+/// [`methane_supply_for`] asks, under the light [`photolysed`] reads, at
+/// most the whole CH4 of the birth inventory
+/// ([`Volatiles::methane_inventory`]): round a star whose ultraviolet asks
+/// for more, the photolysed stock misses the goal. The rule's own CH4
+/// stands when it is 0 or the shoreline keeps nothing.
 fn aimed_methane(
     trial: &Trial,
     body: &Body,
-    (rule, rule_from): (Bar, &[NodeId]),
+    volatiles: &Volatiles,
     goal: Traced<Bar>,
     shoreline: Traced<Fraction>,
     trace: &mut Trace,
 ) -> Result<Traced<Bar>, InteriorError> {
+    let (rule, rule_from) = volatiles.of(Gas::Ch4);
     let share = shoreline.value().get();
     let outgassed = if rule.0 > 0.0 && share > 0.0 {
         let histories = histories(trial)?;
         let supply = methane_supply_for(
             *goal.value(),
+            volatiles.methane_inventory * share,
             METHANE_PULSE_SHARE,
             *body.bulk().surface_gravity.value(),
             &lyman_sources(trial, &histories),
@@ -682,7 +691,8 @@ fn aimed_methane(
     } else {
         rule
     };
-    // The surface gravity is among the rule's own nodes.
+    // The surface gravity and all the inventory reads are among the rule's
+    // own nodes.
     let mut from = rule_from.to_vec();
     from.extend([goal.node(), shoreline.node()]);
     from.extend(lyman_nodes(trial));

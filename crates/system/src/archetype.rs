@@ -166,7 +166,8 @@ pub struct ArchetypeComposition {
     pub ch4: Option<f64>,
     /// The methane the stars' ultraviolet is to leave in the bare air, a
     /// weight (#1372): the air solves the CH4 it outgasses backwards for
-    /// it (`planet::air`, step 1), in place of the formation rule's.
+    /// it (`planet::air`, step 1), in place of the formation rule's, up to
+    /// the whole CH4 of its birth inventory.
     pub methane_stock: Option<Bar>,
     /// Whether a bistable planet takes its frozen state: `Some(false)`
     /// keeps the temperate one wherever its climate also has a frozen

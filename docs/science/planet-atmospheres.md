@@ -1634,8 +1634,11 @@ one, with 5.8 to 12.2 bar of methane outgassed (9.83 bar by the rule),
 and all eight are hydrocarbon worlds; seeds 3 and 4 settle at 88.9 K and
 89.0 K (1.26 and 1.27 bar) instead of collapsing, the other six keep
 their climate. Departure: the inventory is solved, not predicted, to
-Titan's stock whatever the host, with no upper bound set for an unusual
-host; the 5.8 to 12.2 bar it takes lies inside the 0.3 dex scatter of
+Titan's stock whatever the host, up to the whole methane of the birth
+inventory, about five times the rule's outgassing under a stagnant lid
+(whose share is 0.2). Round a dim star, whose ultraviolet strips the
+air, that is not enough and the target is then `unreachable`. The 5.8 to
+12.2 bar it takes on the eight seeds lies inside the 0.3 dex scatter of
 the volatile draws (0.59 to 1.24 times the rule's inventory before the
 fix). The surface pressure is not a target of this change: it spans
 1.26 to 1.79 bar against Titan's 1.467 (#1441).
@@ -2949,18 +2952,21 @@ Departure: Raoult's law ties the two numbers, whereas a non-ideal sea
 relative humidity; and the Huygens site is an equatorial plain, drier
 than the polar seas.
 
-Titan at Saturn's orbit (`titan-like`, seeds 1 to 40 of
-`archetype_census`) comes out at 92.4 to 94.5 K (mean 93.69 K, median
-93.75 K), 1.31 to 1.61 bar (median 1.48 bar, no seed under 1.3 bar
-since `titan-like` pins `n2 = 0.82`, see [atmospheres.md](atmospheres.md))
-and 5.5 to 5.9 % methane (median 5.7 %), against Titan's 93.7 K, 1.47 bar
-and 5.65 % (95.1 K and 6.6 % on the spectral column before the opacity
-was re-anchored; 91.0 to 93.3 K and 3.9 to 5.8 % before the anchor of
-issue #563; 90.4 to 94.5 K and 3.7 to 6.8 % before the anti-greenhouse).
-Seed 182's planet d of `planet_census` is a hydrocarbon world under the
-150 K line (129 K on the grey column, 136 K before the anchor, 149 K
-before the anti-greenhouse), with 0.9 bar of methane in its air (1.8 bar
-on the grey column) and the rest of its methane in its seas.
+The asked Titan (`titan-like`), which pins its N₂ and NH₃ factors at 1
+and aims at Titan's methane stock (see
+[atmospheres.md](atmospheres.md)), comes out at 86.3 to 92.1 K and 1.26
+to 1.79 bar on seeds 1 to 8, drawn in its system, against Titan's 93.7 K
+and 1.47 bar. Legacy's, at Saturn's orbit with `n2 = 0.82` (seeds 1 to
+40 of `archetype_census`), came out at 92.4 to 94.5 K (mean 93.69 K,
+median 93.75 K), 1.31 to 1.61 bar (median 1.48 bar) and 5.5 to 5.9 %
+methane (median 5.7 %), against Titan's 5.65 % (95.1 K and 6.6 % on the
+spectral column before the opacity was re-anchored; 91.0 to 93.3 K and
+3.9 to 5.8 % before the anchor of issue #563; 90.4 to 94.5 K and 3.7 to
+6.8 % before the anti-greenhouse). Seed 182's planet d of
+`planet_census` is a hydrocarbon world under the 150 K line (129 K on
+the grey column, 136 K before the anchor, 149 K before the
+anti-greenhouse), with 0.9 bar of methane in its air (1.8 bar on the
+grey column) and the rest of its methane in its seas.
 
 **The moist plateau.** On a saturated column the levels that radiate to
 space sit on water's saturation curve whatever the surface temperature,
