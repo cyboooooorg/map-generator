@@ -20,14 +20,12 @@ use super::tests::{
 use crate::Trial;
 use crate::sources::{light, sources};
 use crate::star::star;
-use science::constants::PASCALS_PER_BAR;
+use science::constants::{PASCALS_PER_BAR, TITAN_METHANE_SEEN, TITAN_N2};
 use science::escape::{WATER_PER_HYDROGEN, energy_limited_loss, escape_velocity, shoreline_kept};
 use science::photochemistry::{
     CH4_MOLECULE_MASS, CH4_PER_LYMAN_ALPHA_PHOTON, LYMAN_ALPHA_PHOTON_ENERGY, methane_destroyed,
 };
-use science::radiation::gases::{
-    AR_MOLAR_MASS, CH4_MOLAR_MASS, N2_MOLAR_MASS, PartialPressures, Weights,
-};
+use science::radiation::gases::{AR_MOLAR_MASS, PartialPressures, Weights};
 use science::units::{Bar, Fraction, Gyr, Kilogram, Metre, Pascal, SolarMass};
 use science::volatiles::{ICE_CH4, ICE_CO2, ROCK_CO2};
 use timeline::{
@@ -76,26 +74,6 @@ const NO_METHANE_OR_AMMONIA: f64 = 1e-3;
 /// `titan_keeps_its_methane`).
 const TITAN_METHANE_MIN: f64 = 0.01;
 
-/// Source: Titan's surface pressure, 1.467 bar (Fulchignoni et al. 2005,
-/// Nature 438, 785, doi:10.1038/nature04314).
-const TITAN_SURFACE_PRESSURE: f64 = 1.467;
-
-/// Source: Titan's CH4 at the surface, 5.65 % by volume (Niemann et al.
-/// 2010, J. Geophys. Res. 115, E12006, doi:10.1029/2010JE003659), the
-/// rest N2 (98.4 % N2 in the lower stratosphere, Niemann et al. 2010 as
-/// Scherf et al. 2020 quote it; the traces are left out).
-const TITAN_METHANE_BY_VOLUME: f64 = 0.0565;
-
-/// Definition: Titan's N2 as a weight, about 1.418 bar: the chain's
-/// partial pressures are weights (`column_pressure`, study 23), so the
-/// measured pressure [`TITAN_SURFACE_PRESSURE`] times the mass share of
-/// N2 in an air of [`TITAN_METHANE_BY_VOLUME`] CH4,
-/// `(1 - x) M_N2 / ((1 - x) M_N2 + x M_CH4)`, with the molar masses of
-/// `science::radiation::gases`. The surface's composition stands for the
-/// column's (study 28 of the Wiki).
-const TITAN_N2: f64 = TITAN_SURFACE_PRESSURE * (1.0 - TITAN_METHANE_BY_VOLUME) * N2_MOLAR_MASS
-    / ((1.0 - TITAN_METHANE_BY_VOLUME) * N2_MOLAR_MASS + TITAN_METHANE_BY_VOLUME * CH4_MOLAR_MASS);
-
 /// Definition: a tolerance round [`TITAN_N2`], 10 %, as
 /// [`EARTH_N2_TOLERANCE`]: not a fit, a test choice round a value the
 /// chain is fitted on (`science::outgassing::AMMONIA_DECOMPOSED`), so
@@ -111,24 +89,6 @@ pub(super) const TITAN_N2_TOLERANCE: f64 = 0.1;
 /// climate (its seas' methane not yet condensed), so the upper bound
 /// holds a fortiori after it.
 const TITAN_TOTAL: (f64, f64) = (0.5, 5.0);
-
-/// Source: Titan's lakes and seas hold over 7e4 km³ of liquid, about a
-/// metre over the globe, and the air's methane about 6 m of precipitable
-/// liquid, so the seas hold about a sixth of the air's methane (Birch et
-/// al. 2025, arXiv:2502.02556, § III.1, citing Hayes 2016, Annu. Rev.
-/// Earth Planet. Sci. 44, 57, doi:10.1146/annurev-earth-060115-012247,
-/// and Tokano et al. 2006, Nature 442, 432, doi:10.1038/nature04948). A
-/// ratio of liquid volumes, not of methane: the sea volume is a lower
-/// bound, though the seas also hold dissolved N₂ and some ethane.
-const TITAN_SEAS_PER_AIR: f64 = 1.0 / 6.0;
-
-/// Definition: the methane seen on Titan, its air's by weight
-/// ([`TITAN_SURFACE_PRESSURE`] less [`TITAN_N2`], 0.049 bar) and its
-/// seas' ([`TITAN_SEAS_PER_AIR`] of it), about 0.057 bar: the stock the
-/// young methane pulse is fitted on
-/// (`science::photochemistry::METHANE_PULSE_SHARE`, study 89 § 10; see
-/// *Titan's methane stock* in `docs/science/planet-atmospheres.md`).
-const TITAN_METHANE_SEEN: f64 = (TITAN_SURFACE_PRESSURE - TITAN_N2) * (1.0 + TITAN_SEAS_PER_AIR);
 
 /// Source: Earth's SO2 is a trace, well below a ppm of its bar (NASA
 /// Earth fact sheet lists none): legacy's test bound, 1e-6 bar.
@@ -694,8 +654,9 @@ fn titan_keeps_its_methane() {
     let photolysed = ancestor(&titan.trace, ch4.node(), codes::AIR_PHOTOLYSED_CH4);
     let left = number(&titan.trace, photolysed);
     assert!(
-        (left / TITAN_METHANE_SEEN - 1.0).abs() < TITAN_METHANE_TOLERANCE,
-        "{left} against {TITAN_METHANE_SEEN}"
+        (left / TITAN_METHANE_SEEN.0 - 1.0).abs() < TITAN_METHANE_TOLERANCE,
+        "{left} against {}",
+        TITAN_METHANE_SEEN.0
     );
 }
 
@@ -706,7 +667,7 @@ fn titan_holds_its_nitrogen() {
     let mut titan = planet(&TITAN);
     let a = titan.air().0;
     let n2 = partial(&a, Gas::N2);
-    assert!((n2 / TITAN_N2 - 1.0).abs() < TITAN_N2_TOLERANCE, "{a:?}");
+    assert!((n2 / TITAN_N2.0 - 1.0).abs() < TITAN_N2_TOLERANCE, "{a:?}");
     // The bare air, its N2 and the methane the photolysis left (over
     // `TITAN_METHANE_SEEN`, `titan_keeps_its_methane`), before the
     // climate condenses the seas.
