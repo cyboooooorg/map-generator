@@ -53,10 +53,10 @@ disallowed_types = "deny"
 [profile.dev.package."*"]
 opt-level = 3
 
-# Except science: its radiation column runs about 10x slower unoptimised
+# Science too: its radiation column runs about 10x slower unoptimised
 # (29 ms a column), which put Titan's settle at 13 s, over tier 1's 10 s
-# per-test cap. Opt-level 1 brings tier 1 from 75 s to 16 s for about
-# 1 s more on an incremental rebuild (#793). Floats are not reordered at
-# any opt-level, so the results stay bit-identical.
+# per-test cap (#793). Level 3 halves the CPU of level 1 on that settle,
+# for about 0.5 s more on an incremental rebuild (#1437). Floats are not
+# reordered at any opt-level, so the results stay bit-identical.
 [profile.dev.package.science]
-opt-level = 1
+opt-level = 3
