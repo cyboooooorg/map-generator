@@ -4328,7 +4328,10 @@ an emissivity of Triton measured apart from this balance.
   `Definition:` near legacy's column maximum (294.6 W/m² at 360 K; the
   rewrite's own peak was not measured, and no result depends on it);
   legacy's citation of Goldblatt et al. 2013 "Fig. 1" was wrong (that
-  figure shows spectra; the OLR curves are their Figs. 2 and 4).
+  figure shows spectra; the OLR curves are their Figs. 2 and 4). Only
+  whether the column sends out what the body absorbs is read there, so
+  its sum stops as soon as its first bins do, as they do for a body as
+  cold as Titan (`surely_sends_out`, #1437).
 - **Calibration of `THERMOSTAT_K`** (288 K, kept): Earth's "Average
   temperature: 288 K" (NASA Earth fact sheet, read). Searched and not
   found: a law for the temperature at which weathering regulates
@@ -4714,8 +4717,7 @@ Earth brighter, so its thermostat holds more CO₂ (0.013241 against
 0.010605 bar), and its snowball leaves global ice at its own `T_cov`
 (about 249 K, against the 254 K of the fixed `ICE_COVERED_TEMPERATURE`), so it thaws with less
 CO₂. The tier-3 test `earth_snowballs_as_often_as_hoffman_dates`
-holds Earth's chance in 0.013 to 0.016 on the full solve (65 s at the
-tier-1 opt-level); a tier-1 test of `system::climate::snowball` holds the
+holds Earth's chance in 0.013 to 0.016 on the full solve; a tier-1 test of `system::climate::snowball` holds the
 arithmetic of the fit on the measured `d⊕` and `rate⊕`.
 Not refitted for #851's layered ozone and cloud albedo (0.322 to
 0.321, the albedo still lit by diffuse light): the reference Earth
@@ -5208,7 +5210,7 @@ discretisation is a `Calibration:` held by a convergence test.
 | Constant | Value | Label | Held by | Tier |
 | --- | --- | --- | --- | --- |
 | `TOLERANCE_K` | 0.01 K | Calibration | the reference climates at a tenth of it move under 0.01 K (`the_fixed_points_are_converged`) | 1 |
-| `CONDENSE_TOLERANCE` (legacy `BRACKET_TOLERANCE_K`, `TOLERANCE_K` / 100, until #793) | `TOLERANCE_K` | Calibration | Mars, a Triton-like body and Titan at a tenth of it move under 0.01 K (`the_fixed_points_are_converged`, `titans_fixed_point_is_converged`) | 1, 3 (Titan) |
+| `CONDENSE_TOLERANCE` (legacy `BRACKET_TOLERANCE_K`, `TOLERANCE_K` / 100, until #793) | `TOLERANCE_K` | Calibration | Mars, a Triton-like body and Titan at a tenth of it move under 0.01 K (`the_fixed_points_are_converged`, `titans_fixed_point_is_converged`) | 1 |
 | `ITERATIONS` | 60 | Definition | the reference solves stop by tolerance under it | 1 |
 | `SCAN_RATIO` | 1.03 | Calibration | at 1.01 the same first balance, Earth and a sweep across `S_rg` | 3 |
 | `RUNAWAY_PROBE_K` | 380 K | Definition | the wet balance agrees with and without the probe | 1 |
@@ -5278,8 +5280,8 @@ The condensation loop's own search (`settle::under_light`) stops at
 points solves a climate good only to that tolerance, and legacy's
 hundredth of it made Titan's search land 6 or 7 times on the same
 0.01 K, each on an air a few bits apart that missed the column cache.
-With the seed, Titan's settle solves 30 climates instead of 42 and
-computes 196 columns instead of 464.
+With the seed, Titan's settle solved 30 climates instead of 42 and
+computed 196 columns instead of 464, as measured at #793.
 
 #### Calibration of `CONDENSE_TOLERANCE` (#793)
 
@@ -5293,8 +5295,8 @@ inner solve: each point of the search solves a climate good to
 `TOLERANCE`, so the search's excess `t − T(air(t))` is known to about
 that width, and legacy's 1e-4 K (`BRACKET_TOLERANCE_K`) split
 temperatures the inner solves do not tell apart. It is held by the
-tests `the_fixed_points_are_converged` (tier 1) and
-`titans_fixed_point_is_converged` (tier 3): at a tenth of it, 1e-3 K, Mars, a
+tests `the_fixed_points_are_converged` and
+`titans_fixed_point_is_converged` (tier 1): at a tenth of it, 1e-3 K, Mars, a
 Triton-like body and Titan move under 0.01 K. Measured against
 legacy's 1e-4 K on Titan's settle, with the seed: the same temperature
 to the bit.

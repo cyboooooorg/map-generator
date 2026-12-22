@@ -547,6 +547,48 @@ fn a_column_without_co2_or_water_radiates_through_its_pairs() {
     );
 }
 
+/// The most the first bins surely send out is what the whole column sends
+/// out in them, over the saturated column at 380 K of the runaway probe:
+/// more than the light of a body as cold as Titan (#1437).
+#[test]
+fn the_first_bins_surely_send_out_their_share_of_the_column() {
+    let [_, titan_n2, titan_ch4, titan_eq] = TITAN_COLUMN;
+    let earth = moist(EARTH_AIR, MOIST_SURFACE_K);
+    let titan = PartialPressures {
+        n2: titan_n2,
+        ch4: titan_ch4,
+        h2o: earth.h2o,
+        ..PartialPressures::default()
+    };
+    let (none, surface) = (DobsonUnit(0.0), Kelvin(MOIST_SURFACE_K));
+    let titan_light = STEFAN_BOLTZMANN * titan_eq.powi(4);
+    let cache = &mut ColumnCache::default();
+    let mut surely = |least: f64, (gases, skin, gravity), profile| {
+        let least = WattPerSquareMetre(least);
+        surely_sends_out(
+            least, gases, none, surface, skin, gravity, profile, None, cache,
+        )
+    };
+    let saturated = Profile::SATURATED;
+    for case in [
+        (&earth, plateau_skin(), EARTH),
+        (&titan, skin(titan_eq), TITAN),
+    ] {
+        let (gases, skin, gravity) = case;
+        let bands = with_column(gases, surface.0, skin.0, gravity.0, saturated, None, |c| {
+            radiate(c, &mut Scratch::new())
+        })
+        .expect("a column");
+        let first: f64 = bands[..BINS.div_ceil(LANES)].iter().sum();
+        assert!(first > titan_light, "{first} W/m²");
+        // Within a thousandth: the walk stops at the layer that settles it.
+        assert!(surely(0.999 * first, case, saturated), "{first} W/m²");
+        assert!(!surely(1.001 * first, case, saturated), "{first} W/m²");
+        // Under clouds the first bins do not answer.
+        assert!(!surely(0.0, case, Profile::CLIMATE));
+    }
+}
+
 #[test]
 fn the_fast_radiation_is_the_reference() {
     // The single-precision sum over the open bins against the
