@@ -18,6 +18,7 @@ use super::tests::{
     larger_exposed, reference_trial, trial, with_fluence,
 };
 use crate::Trial;
+use crate::archetype::ArchetypeId;
 use crate::sources::{light, sources};
 use crate::star::star;
 use science::constants::{PASCALS_PER_BAR, TITAN_METHANE_SEEN, TITAN_N2};
@@ -26,10 +27,11 @@ use science::photochemistry::{
     CH4_MOLECULE_MASS, CH4_PER_LYMAN_ALPHA_PHOTON, LYMAN_ALPHA_PHOTON_ENERGY, methane_destroyed,
 };
 use science::radiation::gases::{AR_MOLAR_MASS, PartialPressures, Weights};
-use science::units::{Bar, Fraction, Gyr, Kilogram, Metre, Pascal, SolarMass};
+use science::units::{Bar, Dex, Fraction, Gyr, Kilogram, Metre, Pascal, SolarMass};
 use science::volatiles::{ICE_CH4, ICE_CO2, ROCK_CO2};
 use timeline::{
-    Atmosphere, Code, Gas, NodeId, Provenance, Seed, TectonicRegime, Trace, Traced, Water,
+    Atmosphere, Code, Gas, NodeId, Provenance, Seed, TargetOutcome, TectonicRegime, Trace, Traced,
+    Water,
 };
 
 /// Definition: the surface pressure below which a world is airless, no
@@ -823,20 +825,18 @@ fn each_partial_reads_in_chain_order() {
     assert_eq!(air.frozen_co2.value().0, frozen);
 }
 
-// One code path: the photolysis reads the light the timeline carries. On
-// a Titan lit as the system lights a planet (the Sun's sources and the
-// star's age and metallicity on the trial, as `draw::place` builds
-// them), its node cites the stars' inputs, and the whole destruction it
-// computes from them is the yield times the Lyman α fluence the
-// timeline's sources hold.
-#[test]
-fn the_photolysis_reads_the_timelines_lyman_alpha() {
+/// A Titan up to its core, lit as the system lights a planet: the sources
+/// of a star of the Sun's mass and of `metallicity` (the trial's own when
+/// `None`) `orbit` au away, and that star's age and metallicity on the
+/// trial, as `draw::place` builds them.
+fn lit_titan(metallicity: Option<Dex>, orbit: f64) -> Planet {
     let mut trace = Trace::new();
-    let (t, drawn) = reference_trial(&mut trace, &TITAN);
+    let body = ReferenceBody { orbit, ..TITAN };
+    let (t, drawn) = reference_trial(&mut trace, &body);
     let sun = star(
         Some(SolarMass(1.0)),
         crate::star::CLASSES,
-        Some(*t.metallicity.value()),
+        Some(metallicity.unwrap_or(*t.metallicity.value())),
         Some(*t.age.value()),
         Seed::new(1),
         &mut trace,
@@ -858,7 +858,88 @@ fn the_photolysis_reads_the_timelines_lyman_alpha() {
         metallicity: sun.state.metallicity,
         ..t
     };
-    let mut titan = up_to_core(trace, t, drawn);
+    up_to_core(trace, t, drawn)
+}
+
+/// Definition: the metallicity of a metal-rich star, +0.43 dex, the one
+/// seed 3 of #1372 draws, whose asked Titan lost all its methane.
+const METAL_RICH: Dex = Dex(0.43);
+
+/// Definition: the distance from that star, au, where its light is the
+/// 0.01113 of Earth's that seed 3's host draws.
+const METAL_RICH_ORBIT: f64 = 7.62;
+
+/// #1372: round a metal-rich star, whose ultraviolet is stronger for its
+/// light, a Titan at the rule's methane keeps none, and an asked one, whose
+/// outgassing alone is scaled, keeps Titan's stock.
+#[test]
+fn an_asked_titan_keeps_its_methane_round_a_metal_rich_star() {
+    let mut free = lit_titan(Some(METAL_RICH), METAL_RICH_ORBIT);
+    let mut titan = lit_titan(Some(METAL_RICH), METAL_RICH_ORBIT);
+    titan.trial.archetype = Some(ArchetypeId(Code::of("titan-like")));
+    let (free_air, air) = (free.air_held(true), titan.air_held(true));
+    let photolysed = |p: &Planet, air: &Air| {
+        let ch4 = air.atmosphere.partial[&Gas::Ch4].node();
+        ancestor(&p.trace, ch4, codes::AIR_PHOTOLYSED_CH4)
+    };
+    assert_eq!(number(&free.trace, photolysed(&free, &free_air)), 0.0);
+    assert_eq!(free_air.methane_target, None);
+    let stock = photolysed(&titan, &air);
+    let left = number(&titan.trace, stock);
+    assert!(
+        (left / TITAN_METHANE_SEEN.0 - 1.0).abs() < SOLVED,
+        "{left} against {}",
+        TITAN_METHANE_SEEN.0
+    );
+    // The outcome derives from the goal and the stock, the outgassed CH4
+    // from the goal and the shoreline, and the kept CH4 is still the
+    // outgassed one times the shoreline's share.
+    let trace = &titan.trace;
+    let outcome = air.methane_target.unwrap();
+    assert_eq!(*outcome.value(), TargetOutcome::Reached);
+    let goal = ancestor(trace, outcome.node(), codes::ARCHETYPE_GOAL_METHANE);
+    assert_eq!(derived_from(trace, outcome.node()), vec![goal, stock]);
+    let ch4 = &air.atmosphere.partial[&Gas::Ch4];
+    let from = derived_from(trace, kept(&titan, Gas::Ch4, ch4));
+    let shoreline = from[1];
+    let outgassed_from = derived_from(trace, from[0]);
+    assert!(outgassed_from.contains(&goal) && outgassed_from.contains(&shoreline));
+    let kept = number(trace, kept(&titan, Gas::Ch4, ch4));
+    assert_eq!(kept, number(trace, from[0]) * number(trace, shoreline));
+    // No other gas's outgassing moves.
+    for gas in [Gas::N2, Gas::Nh3, Gas::So2, Gas::Ar] {
+        assert_eq!(
+            outgassed(&titan, gas, &air.atmosphere.partial[&gas]),
+            outgassed(&free, gas, &free_air.atmosphere.partial[&gas]),
+            "{gas:?}"
+        );
+    }
+}
+
+/// #1372: a target no inventory can scale is recorded, never silent: a
+/// Titan that formed without water, so without ice, outgasses no CH4.
+#[test]
+fn an_asked_titan_without_methane_misses_its_target() {
+    let mut titan = planet(&ReferenceBody {
+        water_fraction: 0.0,
+        ..TITAN
+    });
+    titan.trial.archetype = Some(ArchetypeId(Code::of("titan-like")));
+    let air = titan.air_held(true);
+    let ch4 = &air.atmosphere.partial[&Gas::Ch4];
+    assert_eq!(outgassed(&titan, Gas::Ch4, ch4), 0.0);
+    let outcome = air.methane_target.unwrap();
+    assert_eq!(*outcome.value(), TargetOutcome::Unreachable);
+}
+
+// One code path: the photolysis reads the light the timeline carries. On
+// a Titan lit as the system lights a planet ([`lit_titan`]), its node
+// cites the stars' inputs, and the whole destruction it computes from
+// them is the yield times the Lyman α fluence the timeline's sources
+// hold.
+#[test]
+fn the_photolysis_reads_the_timelines_lyman_alpha() {
+    let mut titan = lit_titan(None, TITAN.orbit);
     let a = titan.air().0;
     let photolysed = ancestor(
         &titan.trace,
