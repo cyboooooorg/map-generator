@@ -186,8 +186,8 @@ pub fn surface_vapour(t: Kelvin, available: Bar) -> Bar {
 /// Share of a disc under open ocean for `oceans` Earth oceans of liquid
 /// water on a body whose basins hold `capacity` Earth oceans
 /// ([`basin_capacity_oceans`](crate::classes::basin_capacity_oceans)):
-/// `1 - exp(-k x)`, with `x = oceans BASIN_OCEANS / capacity`, the water
-/// an Earth's basins would hold as full, and `k` putting Earth's one
+/// `1 - exp(-k x)`, with `x = oceans BASIN_OCEANS / capacity`, the Earth
+/// oceans that would fill Earth's basins to the same degree, and `k` putting Earth's one
 /// ocean at [`EARTH_OCEAN_COVER`]. A fit: a body's sea level follows its
 /// relief, which this law does not have; it rises fast while the water
 /// fills the basins and saturates as it drowns the continents. The

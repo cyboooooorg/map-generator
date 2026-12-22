@@ -3365,7 +3365,9 @@ theirs: the basins' area goes as `R²` and their depth as `1/g`, so with a
 relief of Earth's shape two bodies whose basins are filled alike have the
 same share under sea. At the capacity the fit gives 99 % on any body
 (`1 − 0.29^3.7`), where the paper drowns all land: the two agree there
-without being fitted to.
+without being fitted to. The capacity follows `1/g` at any gravity, while
+the world draws no relief above 2.49 times Earth's (`relief_scale`): under
+about Mars's gravity its basins are shallower than the capacity takes them.
 
 **Calibration of `SOIL_ALBEDO`** (0.25, kept): Mars's Bond albedo,
 0.250 (NASA Mars fact sheet, read), a thin air over dust. Searched and
@@ -6028,7 +6030,7 @@ recorded too for a water sea frozen over, whatever the plates, #794),
 and the basin capacity above is a second law, for
 where the land drowns. `ocean_fraction` reads the water against that
 capacity (#774), so the two agree on any size and gravity: an ocean
-world's sea covers 99 % of it or more.
+world's sea covers about 99 % of it or more.
 
 **The dense air.** `DENSE_AIR_BAR` is 1 bar, for the runaway greenhouse
 (Venus has 92 bar; a runaway that lost its air is a bare rock). No

@@ -8,10 +8,10 @@
 use super::ClimateInputs;
 use super::Numerics;
 use super::body::{ClimateBody, Path, Turning, threshold_root};
-use super::fixture::earth;
+use super::fixture::{earth, titan};
 use crate::planet::InteriorError;
 use science::balance::EARTH_DRY_AIR;
-use science::classes::BASIN_OCEANS;
+use science::classes::{BASIN_OCEANS, basin_capacity_oceans};
 use science::energy_balance::annual::{Edge, Orientation};
 use science::energy_balance::diffusion::{D_E, EARTH_SIDEREAL_DAY};
 use science::habitable::OCEAN_MASS;
@@ -19,8 +19,8 @@ use science::radiation::column::Profile;
 use science::radiation::gases::Weights;
 use science::radiation::ozone::ozone_column;
 use science::radiation::upper::UpperProfile;
-use science::surface::{ICE_LINE_TEMPERATURE, Ice, Sea, ice_reach, surface_vapour};
-use science::units::{Bar, Degree, Kelvin, Kilogram, Radian};
+use science::surface::{ICE_LINE_TEMPERATURE, Ice, Sea, ice_reach, ocean_fraction, surface_vapour};
+use science::units::{Bar, Degree, EarthRadius, Kelvin, Kilogram, Radian};
 
 /// Source: Earth's average surface temperature, 288 K (NASA Earth fact
 /// sheet, nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html).
@@ -273,6 +273,26 @@ fn a_dry_body_publishes_no_ice() {
     assert_eq!(published.edge, Edge::None, "{published:?}");
     assert_eq!(published.share.get(), 0.0, "{published:?}");
     assert_eq!(published.sunlit.get(), 0.0, "{published:?}");
+}
+
+#[test]
+fn the_sea_reads_the_capacity_of_its_own_basins() {
+    // Titan's basins, not Earth's (#774): Cowan & Abbot 2014's R²/g makes
+    // them larger, so the same water covers less.
+    let titan = titan();
+    let capacity = basin_capacity_oceans(EarthRadius::from(titan.radius), titan.gravity);
+    let oceans = titan.sea.water().0 / OCEAN_MASS.0;
+    assert!(
+        oceans > 0.0 && capacity > BASIN_OCEANS,
+        "{oceans} {capacity}"
+    );
+    let share = titan.sea.share().get();
+    let expected = ocean_fraction(oceans, capacity).get();
+    assert!((share - expected).abs() < 1e-12, "{share} {expected}");
+    assert!(
+        share < ocean_fraction(oceans, BASIN_OCEANS).get(),
+        "{share}"
+    );
 }
 
 #[test]
