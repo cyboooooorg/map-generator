@@ -119,7 +119,7 @@ arg "[budget]"
 run = '''
 cargo run -q -p guardrails -- history-record "target/nextest/$usage_profile/junit.xml" \
   "$(git rev-parse --git-common-dir)/test-runs.csv" "$usage_profile" "$usage_slow_over" \
-  --checkout "$PWD" --commit "$(git rev-parse --short HEAD)" --budget "${usage_budget:-}" \
+  --checkout "$PWD" --commit "$(git rev-parse --short HEAD)$(git diff --quiet HEAD || echo +)" --budget "${usage_budget:-}" \
   --load "$(uptime | awk -F'load averages?: ' '{split($2, a, /,? /); gsub(",", ".", a[1]); print a[1]}')"
 '''
 

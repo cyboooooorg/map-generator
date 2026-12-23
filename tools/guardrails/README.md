@@ -104,6 +104,7 @@ every worktree, never committed), failed runs included:
 timestamp,tier,checkout,commit,wall_s,budget_s,tests,failed,load,slow
 ```
 
+`commit` ends with `+` when the checkout had uncommitted changes.
 `slow` lists the tests past the profile's slow mark (5 s in tier 1,
 60 s in the others) as `name=seconds`. `mise run test:history [last]`
 prints, per tier, the last runs and the tests most often slow

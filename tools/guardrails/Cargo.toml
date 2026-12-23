@@ -1,6 +1,6 @@
 [package]
 name = "guardrails"
-description = "Architecture checks of the workspace (dependency direction, crate diagram, no human text in the domain, sourced constants, README length, clippy configs) and the test-tier budget gate"
+description = "Architecture checks of the workspace (dependency direction, crate diagram, no human text in the domain, sourced constants, README length, clippy configs) the test-tier budget gate and the local log of test runs"
 version.workspace = true
 edition.workspace = true
 publish = false
