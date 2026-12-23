@@ -38,8 +38,11 @@ pub(super) fn with_vapour(air: &Weights, t: f64, water: Bar) -> Weights {
 /// is that air's, as [`surface_temperature`](science::balance::surface_temperature) reads it (#681; legacy took
 /// it once, on `air`). A cooling planet stops at the first such
 /// temperature above the grey body of the dry air, which absorbs least
-/// (the vapour only lowers the outgoing radiation and raises the light
-/// absorbed, so no colder surface balances).
+/// (the vapour never lowers the light absorbed). Without an upper profile
+/// no colder surface balances: its column is nowhere warmer than the
+/// warmer of the surface and the skin, and the skin is never above the
+/// grey body. Above the grey body nothing orders the balances: a warmer
+/// surface can send out less, and wet air more than dry (#1443).
 ///
 /// `None` when the water runs away: the grey body is already at water's
 /// critical point, or no surface below it balances with its troposphere
