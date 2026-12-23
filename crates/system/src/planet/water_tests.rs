@@ -31,6 +31,7 @@ const IO: ReferenceBody = ReferenceBody {
     rock_density: None,
     orbit: 5.2,
     eccentricity: 0.0,
+    chondritic: true,
 };
 
 /// Source: Io's tidal heating in legacy's test, 1e14 W, about 2.4 W/m²
@@ -51,6 +52,7 @@ const DRY_SUPER_EARTH: ReferenceBody = ReferenceBody {
     rock_density: None,
     orbit: 1.5,
     eccentricity: 0.0,
+    chondritic: false,
 };
 
 /// Definition: two orbits of a runaway water world around the trial's

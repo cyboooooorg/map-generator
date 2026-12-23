@@ -246,6 +246,7 @@ fn sun_trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, e: f64) -> Trial 
         host_mass: lit_sources_mass,
         heliocentric: None,
         laplace: None,
+        chondritic: None,
         resonance: None,
     }
 }
@@ -426,6 +427,7 @@ fn an_asked_moon_draws_its_water_in_its_range() {
         archetype: Some(ArchetypeId(Code::of("europa-like"))),
         heliocentric: Some(t.orbit.clone()),
         laplace: None,
+        chondritic: None,
         resonance: None,
         ..t
     };
@@ -1144,6 +1146,7 @@ fn a_moon_draws_no_impact_moon() {
     let moon = Trial {
         heliocentric: Some(t.orbit.clone()),
         laplace: None,
+        chondritic: None,
         resonance: None,
         ..t
     };
@@ -1181,6 +1184,8 @@ fn a_rocky_planet_with_an_impact_moon_places_it() {
                 &mut trace,
             )
             .unwrap();
+            // A rocky planet's moons keep Earth's rock (#1354).
+            assert!(moons.iter().all(|moon| moon.trial.chondritic.is_none()));
             // Numbered closest first: a captured moon may sit inside it.
             let (k, moon) = moons
                 .iter()
@@ -1364,6 +1369,12 @@ fn asked_moon_chain(moon: &AskedMoon, trace: &mut Trace) -> (Placement, Chained)
             .leaf(Code::of("test.laplace"), true, Provenance::Input)
             .unwrap()
     });
+    // Every asked moon is a giant's: chondritic rock (#1354).
+    let chondritic = Some(
+        trace
+            .leaf(Code::of("test.chondritic"), true, Provenance::Input)
+            .unwrap(),
+    );
     // Definition: the planet's ice line, at its centre for an icy moon
     // (as `moons.rs` sets a captured moon's), beyond the moon's orbit for
     // a dry one.
@@ -1427,6 +1438,7 @@ fn asked_moon_chain(moon: &AskedMoon, trace: &mut Trace) -> (Placement, Chained)
         orbit,
         host_mass,
         laplace,
+        chondritic,
         resonance,
         ice_line,
         ..t
@@ -1640,12 +1652,35 @@ fn an_asked_ganymede_has_an_ocean_under_80_to_250_km() {
     assert!(s.ocean.0 > 0.0, "{s:?}");
 }
 
-/// Callisto: no ocean, or one deep down under a thick shell (Khurana et
-/// al. 1998, doi:10.1038/27394); legacy's band, an ocean under 120 km
-/// below more than 120 km of ice (`callisto_has_no_ocean_or_a_thin_one`).
+/// Callisto: an ocean of 120 to 180 km under a thick shell (Kuskov &
+/// Kronrod 2006, COSPAR2006-A-00761, abstract: heated by its rock's
+/// radioactivity alone, under 135 to 150 km of ice). The shell keeps
+/// legacy's bound, over 120 km; legacy's ocean, under 120 km, had no
+/// source (#1354).
 #[test]
-fn an_asked_callisto_has_no_ocean_or_a_thin_one() {
+fn an_asked_callisto_has_an_ocean_under_a_thick_shell() {
     let s = asked_shell(&CALLISTO_LIKE);
-    assert!(s.ocean.0 < 120e3, "{s:?}");
+    assert!((120e3..=180e3).contains(&s.ocean.0), "{s:?}");
     assert!(s.thickness.0 > 120e3, "{s:?}");
+}
+
+/// #1354: a chondritic moon's radiogenic heat is counted per kilogram of
+/// rock and iron, so it does not move with the core fraction; Earth's
+/// silicate part is counted per kilogram of mantle, which does.
+#[test]
+fn a_chondritic_moons_radiogenic_heat_ignores_its_core() {
+    use super::tests::{CALLISTO, ReferenceBody, derive};
+    let radiogenic = |core_mass_fraction, chondritic| {
+        let body = ReferenceBody {
+            core_mass_fraction,
+            chondritic,
+            ..CALLISTO
+        };
+        let mut trace = Trace::new();
+        let (t, drawn) = reference_trial(&mut trace, &body);
+        derive(&mut trace, &t, &drawn).1.radiogenic.value().0
+    };
+    let (small, large) = (radiogenic(0.1, true), radiogenic(0.6, true));
+    assert!((small / large - 1.0).abs() < 1e-12, "{small} {large}");
+    assert!(radiogenic(0.1, false) > 1.5 * radiogenic(0.6, false));
 }

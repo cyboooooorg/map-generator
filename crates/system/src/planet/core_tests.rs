@@ -29,6 +29,7 @@ const MOON: ReferenceBody = ReferenceBody {
     rock_density: None,
     orbit: 1.0,
     eccentricity: 0.0,
+    chondritic: false,
 };
 
 /// Definition: the Solar System's age, 4.567 Gyr, legacy's `NOW`.

@@ -343,4 +343,11 @@ use timeline::EngineVersion;
 /// 102: #1328: a body whose water is a layer of its structure, under an
 /// equilibrium temperature of 150 K, outgasses no CO2, with or without
 /// methane; the reducing air and its second climate solve are gone.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(102);
+/// 104: #1354: a giant's moons are made of chondritic rock (L/LL: U 13,
+/// Th 43 ng/g, K 870 ug/g of rock and iron), counted over their core and
+/// mantle, in the radiogenic heat and the argon. (103 was skipped.)
+/// 105: #1447: the CO₂ a surface keeps above CO₂'s critical point is read
+/// where the adiabat crosses the critical temperature with no CO₂
+/// condensing: read towards a level the latent heat had warmed, it folded
+/// once per level of the grid.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(105);

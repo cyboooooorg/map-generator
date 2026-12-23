@@ -72,7 +72,7 @@ sub-seed, so changing one draw moves no other.
 | Water inside the ice line | log-uniform | $10^{-5}$ to $10^{-2}$ of the mass | Mercury's $10^{-5}$ is the driest of the Solar System's planets (Raymond et al. 2007, Table 1); less than 1 wt % expected inside the snow line (Izidoro & Piani 2022, p. 7) |
 | Water beyond the line, or migrated | uniform | 0.1 to 0.67 | 0.67: the ice fraction of icy planets is at most 2/3 (Zeng et al. 2019); 0.1: ices are 10 to 60 % of the planetesimals beyond the snow line (Marboeuf et al. 2014, p. 11-12) |
 | Migration chance | n/a | 0.1 | calibration, below |
-| Radiogenic abundance (U and Th) | uniform in dex | $-0.5$ to $+0.5$ of Earth's | 1 to 99 % range of [Eu/Mg] in the Hypatia catalogue, "conservative" (Nimmo et al. 2020, p. 5 and appendix p. 13) |
+| Radiogenic abundance (U and Th) | uniform in dex | $-0.5$ to $+0.5$ of the rock's own | 1 to 99 % range of [Eu/Mg] in the Hypatia catalogue, "conservative" (Nimmo et al. 2020, p. 5 and appendix p. 13) |
 
 **What the bounds do not say.** The lower core fraction of 0 is a
 theoretical floor, not an observation, though the fits of measured planets
@@ -1128,7 +1128,7 @@ $$
 
 where $p_i$ is the isotope's power per kilogram today, $m_\mathrm{sil}$
 the silicate mass, $a$ the planet's abundance of uranium and thorium
-relative to Earth's (potassium stays at Earth's, see below),
+relative to its rock's, Earth's here (potassium is not drawn, see below),
 $\lambda_i = \ln 2 / t_{1/2,i}$, $t$ the age in Gyr and 4.5673 Gyr Earth's
 age (Connelly et al. 2012, read in its abstract). Earth's silicate mass
 is $4.03 \times 10^{24}$ kg (Dye 2012, Table 7).
@@ -1171,8 +1171,9 @@ above); the earlier models drew 0.23 and 0.15 dex. An asked `earth-like`
 sets $a = 1$.
 
 **Potassium is not drawn.** The abundance scales uranium and thorium
-only: potassium-40 stays at Earth's 280 µg/g whatever $a$ (Wiki study 76,
-issue #1092). The bound's source varies only uranium and thorium; it notes
+only: potassium-40 stays at its rock's value, Earth's 280 µg/g or a giant's
+moons' 870 µg/g, whatever $a$ (Wiki study 76, issue #1092). The
+bound's source varies only uranium and thorium; it notes
 that potassium, made by type II supernovae and the s-process, varies
 little from star to star, while its volatility spreads it between the
 bodies of one system in a way "much harder to predict a priori" (Nimmo et
@@ -1183,6 +1184,32 @@ at the draw's ends Earth's silicate part makes 9.0 and 55.8 TW today,
 against 6.4 and 64.0 TW had potassium followed (derived). The earlier
 model scaled all four isotopes by one abundance, with no source for
 potassium.
+
+**The moons of giants (#1354, Wiki study 94).** Every moon of a giant,
+drawn, asked or captured, takes the radiogenic rock of an L/LL chondrite
+in place of Earth's silicate: uranium 13 ng/g, thorium 43 ng/g and
+potassium 870 µg/g, the mean of the L group (13, 40, 880) and the LL
+group (13, 46, 860) of Lodders 2021 (Table 1, read). They are counted
+per kilogram of dry rock and iron, so the heat and the argon take the
+core and the mantle together, $(1 - w)\,M$, where Earth's silicate is
+counted per kilogram of mantle. Kuskov & Kronrod 2006 (abstract) find
+the rock-iron cores of the four Galilean moons alike and close to L/LL
+chondrites, and Kronrod et al. 2020 (abstract) take it for Titan. Today
+it makes $5.37 \times 10^{-12}$ W/kg (derived, 4.567 Gyr, the mean of
+the two groups), against Earth's silicate 5.03. It is not less than
+Earth's, though the first guess was that chondrites hold less: Earth's
+silicate is 2.65 times CI in uranium and thorium (McDonough 2025, read
+in study 94), but a chondrite is measured with its iron and without the
+water CI holds, its potassium is 1.9 to 3.1 times Earth's, and the
+mantle-only count lost up to 80 % of a moon's heat to its drawn core
+fraction (study 94, sections 1 and 4). L/LL on Callisto's rock gives 3.9
+to 4.0 mW/m² against Kuskov & Kronrod's 3.3 to 3.7 (derived); on Titan's
+5.8 to 5.9, against about 5.8. Planets and the moons of rocky planets
+keep Earth's silicate. The drawn abundance $a$ scales uranium and
+thorium only, around the rock's own value; an asked moon's 0 dex is the
+chondritic value itself. In the code: `science::heat::Rock`
+(`EarthSilicate`, `Chondritic`) and the mark `system.moons.chondritic`,
+imposed in `placed_moon`'s two giant callers.
 
 **Secular cooling.** A planet also loses the heat it was born with: its
 mantle and core cool. Earth loses 46.7 TW through its surface (Davies &
@@ -1604,6 +1631,16 @@ its shell is 64.6 to 143.6 km thick over 126.9 to 199.5 km of ocean
 (main: 85.6 to 249.0 km over 0 to 164 km, two seeds frozen through),
 under #534's bound of 230 km.
 
+With the chondritic rock of giants' moons (#1354, system engine 104; one
+asked moon per system, seeds 1 to 8), the shells thin as the heat rises.
+Callisto has 125 to 140 km of ice over 134 to 160 km of ocean (149 to
+264 km of ice before), against 135 to 150 km over 120 to 180 km in
+Kuskov & Kronrod 2006 (entry 184). Ganymede has 78 to 114 km over 134 to
+159 km, thinner than the about 150 km of ice of Saur et al. 2015 (entry
+188); Titan 64 to 108 km over 160 to 200 km; Triton 241 to 295 km over
+55 to 123 km, an ocean on every seed where five of the eight had none.
+Enceladus, heated by its tides, barely changes.
+
 **In words.** The more heat comes up from inside, the thinner the ice and
 the deeper the ocean; a colder surface thickens the ice, but only through
 the logarithm. Where the tides make the heat, the poles get more of it
@@ -1613,22 +1650,21 @@ faster than it comes and freezes its ocean, unless ammonia stops it.
 
 **Orders of magnitude** (asked moons, seeds 1 to 40, under the surface
 temperatures their icy albedos give, legacy's `albedo::icy_unit_albedo`,
-not ported, #560). Europa
-(8 % water, its tides from its resonances) gets a shell of 12 to 34 km,
-6 to 19 km at the poles, over an ocean of 80 to 158 km. Enceladus, under
-legacy's law (11 to 17 GW from its resonance with Dione), under a surface
-at 60 to 64 K, gets
-44.6 to 53.8 km of ice, 10.5 to 13.3 km at the poles, over 3 to 20 km of
+not ported, #560, and the earlier crate's rock, before #1354: the
+current shells are above). Europa (8 % water, its tides from its
+resonances) gets a shell of 12 to 34 km, 6 to 19 km at the poles, over
+an ocean of 80 to 158 km. Enceladus, under legacy's law (11 to 17 GW
+from its resonance with Dione), under a surface at 60 to 64 K, gets 44.6
+to 53.8 km of ice, 10.5 to 13.3 km at the poles, over 3 to 20 km of
 ocean. Ganymede, heated mostly by its rock, gets 131 to 189 km of ice
 and 75 to 126 km of ocean above ice V; Titan, with its ammonia, 125 to
 177 km over 63 to 120 km; Callisto, whose water layer above its mixed
 rock and ice is thin, and whose dark surface is at 111 to 119 K, gets
 155 to 240 km of ice over 0 to 99 km of ocean. The Solar System's moon
-archetypes pin uranium and thorium at the Earth's (0 dex), as `earth-like`
-does, not the ±0.5 dex drawn across stellar systems; their potassium, as
-every body's, stays at Earth's (study 76). What a chondritic rock holds,
-which legacy's 0.9 to 1.1 times the Earth's meant, is left to a study
-(#1354).
+archetypes pin uranium and thorium at 0 dex, not the ±0.5 dex drawn
+across stellar systems: for a moon of a giant that is the chondritic
+rock's own value (U 13 ng/g, Th 43 ng/g, K 870 µg/g, "The heat inside",
+issue 1354), and Earth's for `earth-like`.
 
 **Geysers.** The system crate decides whether a body vents and over
 what cap (`IceShell::vent_cap`); the world engine lays the fractures
@@ -1882,10 +1918,10 @@ class trial of the backward search the trial's seed.
   formed beyond the ice line (from its orbit and the ice line) and a
   migration flag, drawn or set by an asked archetype (`ocean-world`
   true, `super-earth` false), from which the water fraction derives.
-- **Radiogenic abundance.** Uniform in dex from -0.5 to +0.5 around
-  Earth's (Nimmo et al. 2020, see [the draws and their
-  bounds](#the-draws-and-their-bounds)), or Earth's own, set by an asked
-  `earth-like` as an input.
+- **Radiogenic abundance.** Uniform in dex from -0.5 to +0.5 around the
+  rock's own, Earth's or a giant's moons' (Nimmo et al. 2020, see [the
+  draws and their bounds](#the-draws-and-their-bounds)), or Earth's own,
+  set by an asked `earth-like` as an input.
 - **Layers.** Core alloy $c (1 - w) M$ and mantle $(1 - c)(1 - w) M$,
   integrated at zero surface pressure (the system has no atmosphere
   before the climate of the second pull request). The drawn $w$ is the
@@ -2056,6 +2092,22 @@ four are explained in "From layers to radius".
   mantle are taken as mass shares (the sources do not say). The iron mole
   fraction 0.12 becomes a mass share through molar masses computed from
   the table's $\rho_0$ and molar volumes, about 0.1 % off.
+- **One chondritic rock for every moon of a giant (#1354).** The
+  chondrite groups span 3.3 to 5.4e-12 W/kg, and no uranium, thorium or
+  potassium was ever measured in a moon's rock: L/LL is a model's choice
+  from density and moment of inertia (Kuskov & Kronrod 2006; Kronrod et
+  al. 2020, for Titan; study 94 lists the CI cores others take). It is 6
+  to 20 % high on Callisto and 25 % on Enceladus's bound, and it leaves
+  an asked Ganymede 78 to 114 km of ice, under the about 150 km of Saur
+  et al. 2015 (entry 188). Water bound in hydrated rock (Titan's core,
+  perhaps 10 % and more; an asked Europa inside its host's ice line,
+  whose water stays in its mantle, #1462) is counted as rock, which
+  overstates its heat by that share; potassium leached into Titan's
+  ocean (30 %, study 94) still heats the body, but not from its core.
+  The drawn core fraction of 0 to 0.8 is not L/LL's (20 to 22 % iron in
+  all, Lodders 2021): it still shapes the structure, no longer the
+  radiogenic heat. Planets beyond the ice line keep Earth's silicate
+  (#707).
 - **Not modelled.** No partial differentiation, no dynamo in the new
   interior; the earlier model's versions of these are described above
   and below. The ice shell is ported (see "The ice shell and the ocean
@@ -3166,6 +3218,31 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      *Science* 337, 457–459,
      [doi:10.1126/science.1219631](https://doi.org/10.1126/science.1219631):
      the tidal Love number that implies Titan's ocean (#534).
+183. Lodders, K. 2021, "Relative atomic solar system abundances, mass
+     fractions, and atomic masses of the elements and their isotopes,
+     composition of the solar photosphere, and compositions of the
+     major chondritic meteorite groups", *Space Science Reviews* 217,
+     44, Table 1 (read): U, Th and K of the L and LL chondrites.
+184. Kuskov, O. L. & Kronrod, V. A. 2006, COSPAR2006-A-00761 (abstract
+     read): the rock-iron cores of Io, Europa, Ganymede and Callisto
+     close to L/LL chondrites; Callisto's radiogenic flux, 3.3 to
+     3.7 mW/m².
+185. Kronrod, V. A., Dunaeva, A. N., Gudkova, T. V. & Kuskov, O. L. 2020,
+     *Solar System Research* 54, 405,
+     [doi:10.1134/S0038094620050044](https://doi.org/10.1134/S0038094620050044)
+     (abstract read): Titan's rock of L/LL type.
+186. Nimmo, F., Lunine, J., Zahnle, K. & Stixrude, L. 2024, *The Planetary
+     Science Journal* 5, 109,
+     [doi:10.3847/PSJ/ad3b93](https://doi.org/10.3847/PSJ/ad3b93)
+     (section 3 read): potassium stays chondritic beyond 10 au.
+187. Wiki study 94, [The chondritic rock of
+     moons](https://github.com/cyboooooorg/map-generator/wiki/94-chondritic-rock-of-moons)
+     (#1354): the abundances, the heat per kilogram and the checks.
+188. Saur, J. et al. 2015, *Journal of Geophysical Research: Space
+     Physics* 120, 1715,
+     [doi:10.1002/2014JA020778](https://doi.org/10.1002/2014JA020778)
+     (not read, cited by the test of the asked Ganymede): Ganymede's
+     ocean under about 150 km of ice.
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in

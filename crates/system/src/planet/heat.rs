@@ -8,9 +8,9 @@ use super::interior::Water;
 use super::interior::{Interior, InteriorError};
 use crate::Trial;
 use science::constants::ASTRONOMICAL_UNIT;
-use science::heat::{TidalKind, k2_over_q, radiogenic, secular, tidal};
+use science::heat::{Rock, TidalKind, k2_over_q, radiogenic, secular, tidal};
 use science::units::{Dex, Fraction, Kilogram, Metre, Watt};
-use timeline::{Code, Heat, Trace, Traced};
+use timeline::{Code, Heat, NodeId, Trace, Traced};
 
 /// Calibration: least share of the mass in hydrogen and helium that makes
 /// a body respond to tides as an enveloped one, 0.001. Searched: a
@@ -131,8 +131,36 @@ pub(crate) fn heat(
     })
 }
 
+/// The rock whose uranium, thorium and potassium make the heat and the
+/// argon of `interior`, the mass they are counted per and the nodes that
+/// mass comes from: a chondritic moon's (`trial.chondritic`, #1354) core
+/// and mantle together, whose abundances are per kilogram of rock and
+/// iron; otherwise Earth's silicate, the mantle alone.
+pub(super) fn radioactive_rock(
+    trial: &Trial,
+    interior: &Interior,
+) -> (Rock, Kilogram, Vec<NodeId>) {
+    match &trial.chondritic {
+        Some(mark) => (
+            Rock::Chondritic,
+            Kilogram(interior.core_mass.value().0 + interior.mantle_mass.value().0),
+            vec![
+                interior.core_mass.node(),
+                interior.mantle_mass.node(),
+                mark.node(),
+            ],
+        ),
+        None => (
+            Rock::EarthSilicate,
+            *interior.mantle_mass.value(),
+            vec![interior.mantle_mass.node()],
+        ),
+    }
+}
+
 /// The radiogenic and secular power of a condensed interior, from its
-/// mantle at the age of the trial.
+/// rock ([`radioactive_rock`]) and its mantle (secular) at the age of the
+/// trial.
 fn condensed(
     trial: &Trial,
     interior: &Interior,
@@ -141,14 +169,17 @@ fn condensed(
 ) -> Result<(Traced<Watt>, Traced<Watt>), InteriorError> {
     let silicate = interior.mantle_mass;
     let age = trial.age;
+    let (rock, rock_mass, mut from) = radioactive_rock(trial, interior);
+    from.extend([abundance.node(), age.node()]);
     let radiogenic_power = trace.record(
         Code::of(codes::HEAT_RADIOGENIC),
         radiogenic(
-            *silicate.value(),
+            rock,
+            rock_mass,
             10f64.powf(abundance.value().0),
             *age.value(),
         ),
-        &[silicate.node(), abundance.node(), age.node()],
+        &from,
     )?;
     let secular_power = trace.record(
         Code::of(codes::HEAT_SECULAR),

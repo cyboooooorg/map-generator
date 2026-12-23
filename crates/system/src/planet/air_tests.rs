@@ -158,8 +158,9 @@ const VENUS_AR_MOL: (f64, f64) = (4.03e17, 2.0);
 /// Source: Titan's Ar-40, 3.39 ± 0.12e-5 of its air (Niemann et al. 2010,
 /// J. Geophys. Res. 115, E12006, eq. 10) over its 9.04e18 kg at 27.34
 /// g/mol, 1.121e16 mol (study 29, derived), and study 29's tolerance, a
-/// factor 3 (its rock's potassium is not Earth's, its ocean and shoreline
-/// are the model's).
+/// factor 3 (its rock's potassium is the chondritic 870 ug/g since #1354,
+/// which puts the model at 1.7 times the measured argon; its ocean and
+/// shoreline are the model's).
 const TITAN_AR_MOL: (f64, f64) = (1.121e16, 3.0);
 
 /// Source: Mars's Ar-40, 1.93 % of its 2.5e16 kg of air at 43.49 g/mol

@@ -147,6 +147,9 @@ mod codes {
     /// of three or more, not its innermost): drawn from the chain, or an
     /// archetype's input.
     pub(crate) const LAPLACE: &str = "system.moons.laplace";
+    /// Whether the moon is made of chondritic rock (#1354): imposed on
+    /// every moon of a giant, drawn, asked or captured.
+    pub(crate) const CHONDRITIC: &str = "system.moons.chondritic";
     /// The heaviest moon the giant's tides leave it over the age.
     pub(crate) const MAX_MASS: &str = "system.moons.max-mass";
     /// A moon above [`MAX_MASS`], removed with its mass.
@@ -1606,7 +1609,7 @@ pub(crate) fn of_rocky(
             number,
             planet,
             (traced.mass, orbit, host_mass, planet.trial.ice_line),
-            (None, None, None),
+            (None, None, None, None),
             trace,
         )?;
         moons.push(placement);
@@ -1709,6 +1712,15 @@ impl Nodes {
     }
 }
 
+/// A moon's archetype, `laplace`, `resonance` and `chondritic` marks, as
+/// [`Trial`] holds them.
+type MoonMarks = (
+    Option<ArchetypeId>,
+    Option<Traced<bool>>,
+    Option<Traced<Watt>>,
+    Option<Traced<bool>>,
+);
+
 /// Moon `number` of the planet at `rank`, of `mass` on `orbit` round
 /// `host_mass`, its composition by `ice_line` and its asked `archetype`'s
 /// (#1095), its Laplace-chain flag and its 2:1 pair's heat (#1371): its
@@ -1729,11 +1741,7 @@ fn placed_moon(
         Traced<SolarMass>,
         Traced<AstronomicalUnit>,
     ),
-    (archetype, laplace, resonance): (
-        Option<ArchetypeId>,
-        Option<Traced<bool>>,
-        Option<Traced<Watt>>,
-    ),
+    (archetype, laplace, resonance, chondritic): MoonMarks,
     trace: &mut Trace,
 ) -> Result<(Placement, Traced<KilogramPerCubicMetre>), SystemError> {
     let designation = Designation::moon(system, rank, number)?;
@@ -1751,6 +1759,7 @@ fn placed_moon(
         host_mass,
         heliocentric: Some(planet.trial.orbit.clone()),
         laplace,
+        chondritic,
         resonance,
     };
     let Classified { outcome, chain } = chained_in(&trial, trace)?;
@@ -2275,7 +2284,12 @@ fn of_giant_with(
             number,
             planet,
             (moon_mass, orbit, giant.host_mass, giant.ice_line),
-            (archetype, laplace, resonance),
+            (
+                archetype,
+                laplace,
+                resonance,
+                Some(trace.leaf(Code::of(codes::CHONDRITIC), true, Provenance::Imposed)?),
+            ),
             trace,
         )?;
         // Numbers stay contiguous: a moon inside the Roche limit takes none.
@@ -2334,6 +2348,7 @@ fn of_giant_with(
                 captured.as_ref().map(|(moon, _)| moon.id.clone()),
                 None,
                 None,
+                Some(trace.leaf(Code::of(codes::CHONDRITIC), true, Provenance::Imposed)?),
             ),
             trace,
         )?;

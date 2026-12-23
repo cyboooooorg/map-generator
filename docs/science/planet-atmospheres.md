@@ -2369,6 +2369,15 @@ McDonough 2020 (*JGR Solid Earth*, doi:10.1029/2020JB020245, abstract) find a
 MORB K/U of 13 900 ± 200. The spread, 190 to 280 ppm, is the main uncertainty of
 the law, as large as the share degassed.
 
+A moon of a giant has the potassium of an L/LL chondrite instead, 870 µg/g per
+kilogram of rock and iron (Lodders 2021, Table 1: L 880, LL 860; #1354, Wiki
+study 94, and "The moons of giants" in planet-interiors.md): Kuskov & Kronrod
+2006 and Kronrod et al. 2020 (abstracts) find the moons' rock close to L/LL,
+and Nimmo et al. 2024 (section 3) hold potassium chondritic beyond 10 au, which
+leaves out the moons of a Jupiter. The law is linear in it, so the argon of a
+giant's moon is 3.1 times what Earth's potassium gives, more where the core is
+large (its mass counts too).
+
 **⁴⁰Ar produced.** A body whose silicate part has the mass `M` and the age `t`
 has made, since it formed,
 
@@ -2378,8 +2387,10 @@ n_{40}(t) = b \, \frac{c_K x_{40}}{m_K} \, M \,
 $$
 
 moles of ⁴⁰Ar, with `b` = 0.10439 the share to ⁴⁰Ar, `c_K` = 280e-6 the
-potassium of Earth's silicate part, whatever the body's radiogenic abundance
-(the draw `radiogenic_abundance` scales U and Th only, Wiki study 76, #1092),
+potassium of its rock (Earth's silicate part, or an L/LL chondrite's 870e-6
+per kilogram of core and mantle for a moon of a giant, #1354), whatever the
+body's radiogenic abundance (the draw `radiogenic_abundance` scales U and Th
+only, Wiki study 76, #1092),
 `x₄₀/m_K` = 2.9843e-3 mol of ⁴⁰K per kg of
 potassium, `λ = ln 2 / 1.2522 Gyr` and `t⊕` = 4.5673 Gyr: the ⁴⁰K a body holds
 at its formation is Earth's at its own (the heat's convention,
@@ -2388,7 +2399,7 @@ Earth (4.03e24 kg of silicate, 4.5673 Gyr) it is 4.053e18 mol, 1.006e-6 mol per
 kg of silicate (derived; Marty 2012, p. 15: 3.9 ± 0.9e18 mol over 4.5 Gyr from
 280 ± 60 ppm). With the former `HALF_LIFE_K40`, 1.277 Gyr, it would be
 3.842e18 mol (−5 %). In the code: `science::heat::potassium_40_decayed` (the
-heat's `POTASSIUM_ABUNDANCE`, `K40_ATOM_SHARE` and `POTASSIUM_MOLAR_MASS`)
+heat's potassium of the `Rock`, `K40_ATOM_SHARE` and `POTASSIUM_MOLAR_MASS`)
 times `science::outgassing::ARGON_40_BRANCH` is `radiogenic_argon`; the test
 `earths_rock_made_martys_argon` holds it within 0.5 % of 4.053e18 mol and
 inside Marty's 1σ.
@@ -2578,24 +2589,27 @@ assumption for the check):
 | Pluto | 1.303e22 kg, 1188 km | about 13 µbar | 37.1 K | 0.8 to 1.1 Pa | 0.020; 0.033 Pa | 0.20 to 0.33 µbar, 1.5 to 2.5 % | about 5e-7 Pa; 3e-5 Pa | Ar I 1048 Å under 0.14 R (3σ) |
 | The model's Triton-like body (study 28) | 0.0036 M⊕ at 30 au | 25 µbar | 38.17 K | about 1.3 to 1.8 Pa | 0.044; 0.070 Pa | 0.44 to 0.70 µbar, 1.8 to 2.8 % | | |
 
+The argon made is at Earth's potassium; a giant's moon makes at least 3.1 times
+it (#1354), which only thickens the frost: the air's share does not change.
 Triton's 14 µbar is Voyager's (see *Moons* above); Pluto's is the fact sheet's
 "~13 microbar" (read). The Raoult and detailed-balancing columns take an N₂
-reservoir of 0.34 to 0.5 bar, the ice N₂ of study 28's Triton-like body (argon's
-mole fraction 2e-5 to 3e-5). In every picture the frost takes almost all the
-argon: the air holds at most 0.36 µbar of the 1.3 to 1.8 Pa made. New Horizons'
-Alice saw no argon at Pluto: 0.14 R at 1048 Å (3σ) is 1.8e15 cm⁻² of argon above
-the 480 km where methane turns the line opaque, but in a Pluto atmosphere of
-small eddy mixing (Young et al. 2018) the line stays under that limit "even if
-the density of argon and (molecular) nitrogen were equal at Pluto's surface"
-(Steffl et al. 2020, *AJ* 159, 274, doi:10.3847/1538-3881/ab8d1c, § 5.2, read):
-the limit does not bound the surface's argon. Triton's argon was never measured
-(Zhang 2024, arXiv:2410.04595, a review: "the lack of ... data on noble gases
-such as argon"); a Voyager ultraviolet limit was not found. Mousis et al. 2013
+reservoir of 0.34 to 0.5 bar, the ice N₂ of study 28's Triton-like body
+(argon's mole fraction 2e-5 to 3e-5). In every picture the frost takes almost
+all the argon: the air holds at most 0.36 µbar of the 1.3 to 1.8 Pa made. New
+Horizons' Alice saw no argon at Pluto: 0.14 R at 1048 Å (3σ) is 1.8e15 cm⁻² of
+argon above the 480 km where methane turns the line opaque, but in a Pluto
+atmosphere of small eddy mixing (Young et al. 2018) the line stays under that
+limit "even if the density of argon and (molecular) nitrogen were equal at
+Pluto's surface" (Steffl et al. 2020, *AJ* 159, 274,
+doi:10.3847/1538-3881/ab8d1c, § 5.2, read): the limit does not bound the
+surface's argon. Triton's argon was never measured (Zhang 2024,
+arXiv:2410.04595, a review: "the lack of ... data on noble gases such as
+argon"); a Voyager ultraviolet limit was not found. Mousis et al. 2013
 (*Icarus* 225, 856, doi:10.1016/j.icarus.2013.03.008, arXiv:1303.4595, read)
 found with Fray & Schmitt's fits that pure argon ice condenses at about 39.5 K
 on Pluto at its protosolar share of the air, and that on Triton, at 38 K,
-condensation "would largely remove" the noble gases from the air: the same frost
-the law gives.
+condensation "would largely remove" the noble gases from the air: the same
+frost the law gives.
 
 **Escape.** Argon is too heavy for Jeans escape. Mars lost it to sputtering by
 the ions of its own upper air, which takes the lighter ³⁶Ar more than ³⁸Ar:
@@ -2615,17 +2629,18 @@ of its air (`(2 × 0.4306 / 0.3578)^6` ≈ 194 against 1, derived from the law),
 while its argon lost 66 % to 95 % of itself, and its ⁴⁰Ar came out after most of
 the early escape (*Departures*).
 
-**Checks on bodies.** The law above, run by hand on the reference bodies' inputs
-at 4.5673 Gyr (silicate `(1 − f)(1 − w)(1 − cmf) M`, as `air.rs` builds it; the
-ocean's and the shoreline's shares by hand from their laws, at the Sun's present
-light, the planets without a dynamo), against the measured ⁴⁰Ar:
+**Checks on bodies.** The law above, run by hand on the reference bodies'
+inputs at 4.5673 Gyr (silicate `(1 − f)(1 − w)(1 − cmf) M`, as `air.rs` builds
+it, and Titan's rock `(1 − w) M` at the chondrite's potassium, #1354; the
+ocean's and the shoreline's shares by hand from their laws, at the Sun's
+present light, the planets without a dynamo), against the measured ⁴⁰Ar:
 
 | Body | Silicate (kg) | ⁴⁰Ar made (mol) | Share, then ocean and shoreline | ⁴⁰Ar in the air (mol) | Measured (mol) | Model / measured |
 | --- | --- | --- | --- | --- | --- | --- |
 | Earth | 4.031e24 | 4.053e18 | 0.41 | 1.662e18 | 1.649e18 | 1.01 |
 | Venus | 3.358e24 | 3.378e18 | 0.0863, shoreline about 0.96 | 2.8e17 | 4.03 ± 1.35e17 | 0.69 |
 | Mars | 4.857e23 | 4.885e17 | 0.0863, shoreline about 0.005 | 2e14 | 1.11e16 | 0.02 |
-| Titan | 5.912e22 | 5.947e16 | 0.0863, ocean 0.991, shoreline 0.9964 | 5.07e15 | 1.121e16 | 0.45 |
+| Titan | 9.03e22 | 2.82e17 | 0.0863, ocean 0.999, shoreline 0.779 | 1.90e16 | 1.121e16 | 1.69 |
 
 The measured column, all derived from the sources: Earth above. Venus holds
 (1.61 ± 0.54)e16 kg of ⁴⁰Ar (Kaula 1999, *Icarus* 139, 32, as Warren & Kite
@@ -2649,26 +2664,30 @@ Tolerances the tests can take from the sources: Earth within 10 % of 0.0127 bar
 (Marty's ±0.9e18 on 3.9e18 is ±23 %, but the share is fitted on Earth's air, so
 the test checks the chain, as the N₂ test does); Venus within a factor of 2 of
 4.03e17 mol (Kaula's ±34 % and the spread of the potassium); Titan within a
-factor of 3 of 1.12e16 mol (its rock's potassium is not Earth's, and its ocean
+factor of 3 of 1.12e16 mol (its rock's potassium is a chondrite's, and its ocean
 and shoreline are the model's); Mars as a departure, under its measured ⁴⁰Ar.
 
 **In the chain.** `system::planet::air` outgasses the argon at step 1 of the
-air: `radiogenic_argon` of the interior's mantle mass (the mass the heat's
-potassium is in, a dry planet's mantle water included, as the heat takes it)
-and the trial's age, times
+air: `radiogenic_argon` of the heat's rock and mass
+(`planet::heat::radioactive_rock`: the mantle at Earth's potassium, a dry
+planet's mantle water included, as the heat takes it; a moon of a giant's
+core and mantle together at the L/LL chondrite's, marked
+`system.moons.chondritic`, #1354) and the trial's age, times
 `argon_degassed_share` (a lid for a stagnant or an episodic regime) and
 `released_under_ocean`, weighed by `column_pressure`; the shoreline keeps its
-share as of every gas, and no later step of the air changes it. Its node cites
-the mantle mass, the age, the regime, the water and the bulk's
-gravity and radius. On the reference bodies (tests `earth_weighs_its_argon`,
+share as of every gas, and no later step of the air changes it. Its node
+cites the mantle mass (and, for a giant's moon, its core mass and its mark),
+the age, the regime, the water and the bulk's gravity and radius. On the
+reference bodies (tests `earth_weighs_its_argon`,
 `venus_titan_and_mars_hold_their_argon`): Earth 0.01294 bar (+1.9 % on 0.0127
-bar), Venus 2.80e17 mol (0.70 of Kaula's), Titan 5.09e15 mol (0.45), Mars
-2.08e14 mol (0.019, the departure below): the hand values of the table above
-within 2 % (the chain's Earth has its own radius, gravity and mantle). The
-climate's Triton-like body (`triton_like`, 1.8 Pa of argon, test
-`a_triton_like_body_keeps_its_argon_as_frost`) settles at 37.97 K with 0.38
-µbar of argon's partial pressure in its air (its frost pressure; 0.54 µbar by
-weight, #749), 1.7 % of its moles, the rest frost.
+bar), Venus 2.80e17 mol (0.70 of Kaula's), Titan 1.89e16 mol (1.69 of the
+measured 1.12e16, inside its factor of 3; 0.54 before its rock was
+chondritic), Mars 2.08e14 mol (0.019, the departure below): the hand values
+of the table above within 2 % (the chain's Earth has its own radius, gravity
+and mantle). The climate's Triton-like body (`triton_like`, 1.8 Pa of argon,
+test `a_triton_like_body_keeps_its_argon_as_frost`) settles at 37.97 K with
+0.38 µbar of argon's partial pressure in its air (its frost pressure; 0.54
+µbar by weight, #749), 1.7 % of its moles, the rest frost.
 
 **In the climate column.** Argon weighs: on Earth 0.0127 bar, 1.29 % of the air.
 It joins the column's partial pressures as a gas of 39.95 g/mol that absorbs
@@ -2737,9 +2756,15 @@ wired into the system draw (#659); it is since engine 4.
 - An episodic lid degasses its argon as a stagnant lid and its other volatiles
   as plates: a choice drawn from Venus's ⁴⁰Ar, so the Venus test
   (`venus_titan_and_mars_hold_their_argon`) does not check it independently.
-- The potassium is Earth's for every body, whatever its radiogenic abundance
-  (Wiki study 76): Venus's and Mars's K/U are not followed, since what sets
-  a body's potassium is its volatility, which the generator does not draw.
+- The potassium is Earth's for every body but a giant's moons, whatever its
+  radiogenic abundance (Wiki study 76): Venus's and Mars's K/U are not
+  followed, since what sets a body's potassium is its volatility, which the
+  generator does not draw. A giant's moons take the L/LL chondrite's 870 µg/g
+  (#1354): one composition for all of them, where the chondrite groups span 3.3
+  to 5.4e-12 W/kg, and Titan's argon, 1.69 of the measured, is high with it.
+  Nimmo et al. 2024's argument starts at 10 au: it does not cover the moons of
+  a Jupiter at 5.2 au or of a warmer giant, whose potassium rests on the
+  L/LL rock alone, and it covers far planets, which keep Earth's (#707).
 - The shoreline takes the same share of argon as of the early air; on Mars it
   leaves 0.019 of the measured ⁴⁰Ar, where MAVEN's 66 % loss would leave about
   1.3 times it (derived: 0.0863 × 4.885e17 × 0.34 = 1.43e16 mol). The test
@@ -4307,12 +4332,17 @@ over the air's other gases (`Weights::weight_at`):
   scaled by the critical pressure over the CO₂ the adiabat holds where
   it crosses 304.1282 K. That CO₂ is the CO₂ of the last level under
   the crossing (the warmer one), which condenses no CO₂, thinned in
-  step with the grid's pressure up to the crossing. The level above it
-  (the colder one) has already had its CO₂ condensed to saturation by
-  the column. Read there, as before #1421 (Wiki study 93), the kept CO₂
-  jumped by about 30 % each time the crossing changed level, and a
-  collapse could land on any of its teeth. A column that cools through
-  the critical temperature above the critical pressure would meet
+  step with the pressure up to the crossing. The crossing is read on
+  that level's air lifted along the column's own step with none of its
+  CO₂ condensing, so nothing is read from the level above it (the
+  colder one): the column has already condensed that level's CO₂ to
+  saturation and warmed it by the latent heat. Read from its CO₂, as
+  before #1421, the kept CO₂ jumped by about 30 % each time the crossing
+  changed level; from its temperature, as before #1447, it grew faster
+  than the air's CO₂ once per level of the grid, however fine: one
+  starlight could then have several balances, and the albedo of some
+  dry steam runs cycled between them (Wiki study 93, § 6 and 7). A
+  column that cools through the critical temperature above the critical pressure would meet
   CO₂'s coexistence curve inside a dense fluid, which no source read
   models as an atmosphere (von Paris et al. 2013, §2.2, stop there).
   This bound is the model's domain, not a law; Venus's 92 bar at 737 K (NASA Venus Fact Sheet) keep their air, whose
@@ -6796,8 +6826,13 @@ another paper, from memory) is said where it is used.
 - Krissansen-Totton, Fortney and Nimmo 2021, *Planet. Sci. J.* 2, 216,
   doi:10.3847/PSJ/ac2580, the argon degassing law of their Appendix A.3
   (read, open access).
+- Kronrod, Dunaeva, Gudkova and Kuskov 2020, *Solar System Research* 54,
+  405, doi:10.1134/S0038094620050044, Titan's rock of L/LL type (abstract
+  read).
 - Kurokawa and Nakamoto 2014, *ApJ* 783, 54, arXiv:1401.2511, runaway
   escape of close giants with small cores (read).
+- Kuskov and Kronrod 2006, COSPAR2006-A-00761, the Galilean moons' rock
+  close to L/LL chondrites (abstract read).
 - Lacis and Oinas 1991, *J. Geophys. Res.* 96, 9027,
   doi:10.1029/90JD01945, the random overlap of the g-points.
 - Lacis et al. 2010, doi:10.1126/science.1190653.
@@ -6851,6 +6886,8 @@ another paper, from memory) is said where it is used.
   doi:10.1016/j.icarus.2020.114072, supplementary Table 2 (read, and
   its appendix Table 2 in arXiv:2009.02277, argon's row read
   2026-11-25).
+- Lodders 2021, *Space Sci. Rev.* 217, 44, Table 1, U, Th and K of the L and
+  LL chondrites (read).
 - Loeb et al. 2020, *J. Climate* 33, 61, doi:10.1175/JCLI-D-19-0381.1,
   Table 3, CERES's clear sky of the same air without its clouds
   (read; study 32).
@@ -6986,6 +7023,8 @@ another paper, from memory) is said where it is used.
   doi:10.1029/2010JE003659, Titan's methane at the Huygens site
   (abstract read; supersedes their 2005 results); its argon, eq. 7 and
   10 and § 4.5 (read in the NASA author copy, NTRS 20110008599).
+- Nimmo, Lunine, Zahnle and Stixrude 2024, *Planet. Sci. J.* 5, 109,
+  doi:10.3847/PSJ/ad3b93, potassium chondritic beyond 10 au (section 3 read).
 - Nimmo 2015, the core's heat flow.
 - Nimmo and Stevenson 2000, doi:10.1029/1999JE001216.
 - NIST Atomic Spectra Database, the H I Lyman α multiplet.
@@ -7243,6 +7282,8 @@ another paper, from memory) is said where it is used.
   measured response of the air to the volatile factors, and the targets.
 - Wiki study 76, potassium in the radiogenic draw (#1092): why the air's
   ⁴⁰Ar no longer follows the radiogenic abundance.
+- Wiki study 94, the chondritic rock of moons (#1354): why a giant's moons
+  take L/LL's potassium, and Titan's argon with it.
 - Wiki study 82, a convective layer cut off from the ground, and a
   balance that returns its lower bound (#850): why the grey body is no
   balance under an upper profile, and when it still is.

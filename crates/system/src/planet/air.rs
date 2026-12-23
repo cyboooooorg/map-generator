@@ -24,6 +24,7 @@ use super::codes::{self, AIR_GASES};
 use super::core::CoreRecord;
 use super::draws::Drawn;
 use super::enveloped::{Body, Exposed};
+use super::heat::radioactive_rock;
 use super::interior::{Interior, InteriorError, Water as Held};
 use crate::Trial;
 use crate::archetype;
@@ -97,9 +98,9 @@ pub(crate) struct Air {
 ///    only in a runaway, and then the whole inventory: it is the ocean,
 ///    not a volatile of the mantle, so neither the regime nor the
 ///    seafloor holds it back. No O2 (imposed: life makes it). Argon is
-///    the Ar-40 the mantle's potassium made ([`radiogenic_argon`] of the
-///    interior's mantle mass and the age, at Earth's potassium whatever
-///    the radiogenic abundance, as the heat's), times its own share
+///    the Ar-40 the rock's potassium made ([`radiogenic_argon`] of the
+///    heat's rock and mass, [`radioactive_rock`], and the age, whatever
+///    the radiogenic abundance), times its own share
 ///    ([`argon_degassed_share`], under a stagnant or episodic lid less)
 ///    instead of the regime's, and the
 ///    share the water lets through; subduction does not recycle it. A body
@@ -583,15 +584,15 @@ fn mantle(
 }
 
 /// The radiogenic argon of `body` (step 1 of [`air`]), weighed: the
-/// Ar-40 its mantle made over the trial's age ([`radiogenic_argon`] of the
-/// interior's mantle mass, the mass the heat's potassium is in, at
-/// Earth's potassium: the radiogenic abundance scales uranium and thorium
-/// only, study 76), times the share that reaches
-/// the air under the regime ([`argon_degassed_share`]: a stagnant lid
-/// degasses less, and so, by a documented choice, does an episodic lid,
-/// though its other volatiles take the plates' share in `mantle`) and the
-/// share the water lets through ([`released`]). A giant, which has no
-/// mantle of its own, makes none.
+/// Ar-40 its rock made over the trial's age ([`radiogenic_argon`] of the
+/// heat's rock and mass, [`radioactive_rock`]: the mantle at Earth's
+/// potassium, a chondritic moon's core and mantle at the chondrite's; the
+/// radiogenic abundance scales uranium and thorium only, study 76), times
+/// the share that reaches the air under the regime
+/// ([`argon_degassed_share`]: a stagnant lid degasses less, and so, by a
+/// documented choice, does an episodic lid, though its other volatiles take
+/// the plates' share in `mantle`) and the share the water lets through
+/// ([`released`]). A giant, which has no mantle of its own, makes none.
 fn argon(
     trial: &Trial,
     body: &Body,
@@ -606,11 +607,13 @@ fn argon(
         bulk.surface_gravity.node(),
         bulk.radius.node(),
     ];
-    let mantle = match body {
-        Body::Rocky(interior) | Body::MiniNeptune { core: interior, .. } => interior.mantle_mass,
+    let (rock, mass, rock_nodes) = match body {
+        Body::Rocky(interior) | Body::MiniNeptune { core: interior, .. } => {
+            radioactive_rock(trial, interior)
+        }
         Body::Giant(_) => return (Gas::Ar, Bar(0.0), from),
     };
-    from.insert(0, mantle.node());
+    from.splice(0..0, rock_nodes);
     // An episodic lid degasses its argon as a stagnant one (Venus's Ar-40
     // came out through the lid of its later Gyr), not as its CO2 and N2:
     // see `argon_degassed_share`.
@@ -618,7 +621,7 @@ fn argon(
         regime.value(),
         TectonicRegime::Stagnant | TectonicRegime::Episodic
     );
-    let made = radiogenic_argon(*mantle.value(), *trial.age.value());
+    let made = radiogenic_argon(rock, mass, *trial.age.value());
     let share = argon_degassed_share(lid).get() * released(body, water).get();
     let weight = column_pressure(
         argon_mass(made) * share,
