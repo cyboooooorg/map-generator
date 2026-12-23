@@ -3221,55 +3221,97 @@ fn a_column_cooling_through_the_critical_point_above_its_pressure_keeps_less() {
     assert!(kept < gases.co2 && kept > critical, "{kept} bar");
 }
 
+/// The air of the two tests below at `co2` bar and its surface's
+/// temperature, a test input shaped like a dry steam run of #1421's seed
+/// 103: its surface warms with its CO₂ (430 K at 514 bar, 290 K at 60 bar,
+/// as that run's collapse scanned at a fixed starlight).
+fn steam_run(co2: f64) -> (PartialPressures, Kelvin) {
+    let t = 290.0 + 140.0 * (co2 / 60.0).ln() / (514.0_f64 / 60.0).ln();
+    let gases = PartialPressures {
+        co2,
+        n2: 3.0,
+        so2: 0.08,
+        ..PartialPressures::default()
+    };
+    (gases, Kelvin(t))
+}
+
 /// The CO₂ a surface keeps from CO₂'s critical temperature up is read
 /// where the adiabat cools through it, before any CO₂ condenses there
-/// (Wiki study 85): a continuous function of the air, whichever two
-/// levels of the grid the crossing falls between. Before #1421 the rule
-/// interpolated into the level the column had already condensed, and
-/// the kept CO₂ jumped by about 30 % each time the crossing changed
-/// level. The air is a test input shaped like a dry steam run of #1421's
-/// seed 103: its surface warms with its CO₂ (430 K at 514 bar, 290 K at
-/// 60 bar, as that run's collapse scanned at a fixed starlight).
+/// (Wiki studies 85 and 93): whichever two levels of the grid the crossing
+/// falls between, it grows with the air's CO₂, and more slowly than it.
+/// Faster, the gap a collapse closes (`c − kept(c)`) would fold and one
+/// starlight could have several balances: before #1447 it folded once per
+/// level of the grid, on any grid, and the albedo of dry steam runs cycled
+/// between them (Wiki study 93 § 6).
 #[test]
-fn the_co2_kept_above_the_critical_point_is_continuous_in_the_air() {
-    // 1000 airs spaced by 0.1 % of CO₂, from 450 down to 165 bar.
-    let air = |step: i32| {
-        let co2 = 450.0 * 0.999_f64.powi(step);
-        let t = 290.0 + 140.0 * (co2 / 60.0).ln() / (514.0_f64 / 60.0).ln();
-        let gases = PartialPressures {
-            co2,
-            n2: 3.0,
-            so2: 0.08,
-            ..PartialPressures::default()
-        };
-        let kept = co2_kept(&gases, Kelvin(t), STANDARD_GRAVITY, Profile::CLIMATE)
-            .expect("an air")
-            .0;
-        // The first level of the grid colder than the critical point.
-        let (_, temperature) =
-            column_temperatures(&gases, t, 0.0, STANDARD_GRAVITY.0, Profile::CLIMATE)
-                .expect("an air");
-        let crossing = temperature
-            .iter()
-            .position(|&level| level < CO2_CRITICAL_TEMPERATURE);
-        (co2, kept, crossing)
-    };
-    let airs: Vec<(f64, f64, Option<usize>)> = (0..1000).map(air).collect();
-    // The sweep carries the crossing across several levels of the grid,
-    // where the old rule jumped.
-    let changes = airs.windows(2).filter(|w| w[0].2 != w[1].2).count();
-    assert!(changes >= 3, "{changes} changes of level");
-    for pair in airs.windows(2) {
-        let [(c0, k0, _), (c1, k1, _)] = pair else {
-            unreachable!()
-        };
-        // Each step of the air moves the kept CO₂ by no more than a few
-        // times its own step: no jump. Measured on #1421's branch, the
-        // rule moves it by at most 1.32 times the step; the old one
-        // jumped by about 240 times (329.8 to 418.9 bar over 0.1 %).
-        let moved = (k1 / k0).ln().abs();
-        let step = (c1 / c0).ln().abs();
-        assert!(moved < 4.0 * step, "{c0} → {c1} bar: kept {k0} → {k1} bar");
+fn the_co2_kept_above_the_critical_point_never_outruns_the_air() {
+    for profile in [Profile::CLIMATE, Profile::CO2_PLATEAU] {
+        // 1000 airs spaced by 0.1 % of CO₂, from 450 down to 165 bar.
+        let airs: Vec<(f64, f64, Option<usize>)> = (0..1000)
+            .map(|step| {
+                let co2 = 450.0 * 0.999_f64.powi(step);
+                let (gases, t) = steam_run(co2);
+                let kept = co2_kept(&gases, t, STANDARD_GRAVITY, profile)
+                    .expect("an air")
+                    .0;
+                // The first level of the grid colder than the critical point.
+                let (_, temperature) =
+                    column_temperatures(&gases, t.0, 0.0, STANDARD_GRAVITY.0, profile)
+                        .expect("an air");
+                let crossing = temperature
+                    .iter()
+                    .position(|&level| level < CO2_CRITICAL_TEMPERATURE);
+                (co2, kept, crossing)
+            })
+            .collect();
+        // The sweep carries the crossing across several levels of the grid.
+        let changes = airs.windows(2).filter(|w| w[0].2 != w[1].2).count();
+        assert!(changes >= 3, "{changes} changes of level");
+        for pair in airs.windows(2) {
+            let [(c0, k0, _), (c1, k1, _)] = pair else {
+                unreachable!()
+            };
+            let slope = (k1 / k0).ln() / (c1 / c0).ln();
+            assert!(
+                slope > 0.0 && slope < 1.0,
+                "{profile:?}, {c0} → {c1} bar: kept {k0} → {k1} bar, slope {slope}"
+            );
+        }
+    }
+}
+
+/// The CO₂ kept above the critical point is the adiabat's, not the
+/// grid's: the grid a collapse whose CO₂ condenses searches on
+/// ([`Profile::CO2_PLATEAU`]) gives what one twice as fine gives (Wiki
+/// study 93 § 6), in a dry air and in airs whose water saturates on the
+/// way up to the crossing or at the surface. Measured at most 2.3e-5
+/// apart (1.7e-4 for [`Profile::CLIMATE`], in the wettest air).
+#[test]
+fn the_co2_kept_above_the_critical_point_does_not_depend_on_the_grid() {
+    /// Calibration: a copy of `system::climate::COLLAPSE_TOLERANCE` (study
+    /// 25), the share by which a collapsed climate's CO₂ may exceed what
+    /// its surface keeps: the grid moves a collapse by less than its search
+    /// resolves.
+    const WITHIN: f64 = 1e-4;
+    for h2o in [0.0, 0.1, 5.0] {
+        for step in 0..60 {
+            let (dry, t) = steam_run(450.0 * 0.98_f64.powi(step));
+            let gases = PartialPressures { h2o, ..dry };
+            let kept = |profile| {
+                co2_kept(&gases, t, STANDARD_GRAVITY, profile)
+                    .expect("an air")
+                    .0
+            };
+            let grid = Profile::CO2_PLATEAU;
+            let fine = kept(grid.on(2.0 * CO2_PLATEAU_LEVELS_PER_DECADE));
+            let off = (kept(grid) / fine - 1.0).abs();
+            assert!(
+                off < WITHIN,
+                "{} bar of CO₂, {h2o} of H₂O: {off} off {fine} bar",
+                gases.co2
+            );
+        }
     }
 }
 

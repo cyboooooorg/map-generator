@@ -4307,12 +4307,17 @@ over the air's other gases (`Weights::weight_at`):
   scaled by the critical pressure over the CO₂ the adiabat holds where
   it crosses 304.1282 K. That CO₂ is the CO₂ of the last level under
   the crossing (the warmer one), which condenses no CO₂, thinned in
-  step with the grid's pressure up to the crossing. The level above it
-  (the colder one) has already had its CO₂ condensed to saturation by
-  the column. Read there, as before #1421 (Wiki study 93), the kept CO₂
-  jumped by about 30 % each time the crossing changed level, and a
-  collapse could land on any of its teeth. A column that cools through
-  the critical temperature above the critical pressure would meet
+  step with the pressure up to the crossing. The crossing is read on
+  that level's air lifted along the column's own step with none of its
+  CO₂ condensing, so nothing is read from the level above it (the
+  colder one): the column has already condensed that level's CO₂ to
+  saturation and warmed it by the latent heat. Read from its CO₂, as
+  before #1421, the kept CO₂ jumped by about 30 % each time the crossing
+  changed level; from its temperature, as before #1447, it grew faster
+  than the air's CO₂ once per level of the grid, however fine: one
+  starlight could then have several balances, and the albedo of some
+  dry steam runs cycled between them (Wiki study 93, § 6 and 7). A
+  column that cools through the critical temperature above the critical pressure would meet
   CO₂'s coexistence curve inside a dense fluid, which no source read
   models as an atmosphere (von Paris et al. 2013, §2.2, stop there).
   This bound is the model's domain, not a law; Venus's 92 bar at 737 K (NASA Venus Fact Sheet) keep their air, whose

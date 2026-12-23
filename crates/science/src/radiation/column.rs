@@ -1030,6 +1030,46 @@ struct Parcel {
     ch4_saturated: bool,
 }
 
+/// The step of a column's adiabat that cools through CO₂'s critical
+/// temperature: the air it lifts, its gases, its pressure, bar, and the
+/// step's height in `ln p`, as [`climb`] takes them.
+#[derive(Clone, Copy)]
+struct CriticalStep {
+    parcel: Parcel,
+    level: PartialPressures,
+    p_here: f64,
+    h: f64,
+}
+
+impl CriticalStep {
+    /// The height, in `ln p` above the step's start, at which its air
+    /// (`air` without its condensates) reaches CO₂'s critical temperature
+    /// when none of its CO₂ condenses.
+    fn crossing(&self, air: &DryAir) -> f64 {
+        let Self {
+            parcel, p_here, h, ..
+        } = *self;
+        // Without CO₂ in its level, a step finds no CO₂ onset.
+        let level = PartialPressures {
+            co2: 0.0,
+            ..self.level
+        };
+        let cooled = |g: f64| {
+            let mut lifted = parcel;
+            climb(
+                air,
+                &mut lifted,
+                &level,
+                p_here,
+                p_here * (-g * h).exp(),
+                g * h,
+            );
+            CO2_CRITICAL_TEMPERATURE - lifted.temperature_k
+        };
+        onset_fraction(cooled) * h
+    }
+}
+
 /// One step of the column's adiabat ([`built_column`]): `parcel`, at the
 /// level of gases `level` and pressure `p_here`, lifted by `h` in `ln p`
 /// to `p`, its temperature and its saturations moved there.
@@ -1731,14 +1771,17 @@ pub(crate) fn column_temperatures(
 /// - from it up, the surface CO₂ whose partial pressure would be CO₂'s
 ///   critical pressure where the column's adiabat (no skin) cools through
 ///   the critical temperature: the surface's CO₂ scaled by the critical
-///   pressure over the CO₂ the column holds there: the CO₂ of the level
-///   under the crossing (the warmer one), the last that condenses no
-///   CO₂, thinned in step with the grid's pressure up to the crossing,
-///   the grid's `ln p` taken linear in `T` between the two levels around
-///   it. Not the CO₂ of the level above the crossing (the colder one),
-///   which the column has already condensed to its saturation: read
-///   there, the kept CO₂ jumped by about 30 % each time the crossing
-///   changed level (#1421, Wiki study 93). A column that cools through
+///   pressure over the CO₂ the column holds there. That is the CO₂ of
+///   the last level that condenses none (the one under the crossing),
+///   thinned in step with the pressure up to the crossing, itself read on
+///   that level's air lifted along the column's own step with no CO₂
+///   condensing ([`CriticalStep::crossing`]). Nothing is read from the
+///   level above the crossing (the colder one): the column has already
+///   condensed its CO₂ to its saturation there (read there, the kept CO₂
+///   jumped by about 30 % each time the crossing changed level, #1421)
+///   and warmed it by the latent heat (the crossing interpolated towards
+///   its temperature, the kept CO₂ folded once per level, #1447, Wiki
+///   study 93 § 6). A column that cools through
 ///   the critical temperature above the critical pressure would meet
 ///   CO₂'s coexistence curve inside a dense fluid, which no source
 ///   read models as an atmosphere: von Paris et al. (§2.2) do not model
@@ -1762,20 +1805,21 @@ pub fn co2_kept(
     if gases.co2 <= critical {
         return Some(Bar(f64::INFINITY));
     }
-    with_column(gases, surface.0, 0.0, gravity.0, profile, None, |c| {
-        let t = c.temperature;
-        let co2 = |i: usize| c.levels[i].co2;
-        let kept = (1..t.len())
-            .find(|&i| t[i] < CO2_CRITICAL_TEMPERATURE && co2(i - 1) > 0.0)
-            .map_or(f64::INFINITY, |i| {
-                let share = (t[i - 1] - CO2_CRITICAL_TEMPERATURE) / (t[i - 1] - t[i]);
-                // Level i − 1's CO₂, uncondensed, thinned with the grid's
-                // pressure up to the crossing.
-                let there = co2(i - 1) * (-share * c.span(i - 1)).exp();
-                co2(0) * critical / there
-            });
-        Bar(kept)
-    })
+    built_column(
+        gases,
+        surface.0,
+        0.0,
+        gravity.0,
+        profile,
+        None,
+        &[],
+        |c, _, _, critical_step| {
+            Bar(critical_step.map_or(f64::INFINITY, |step| {
+                let up = step.crossing(&DryAir::of(gases, 0.0));
+                c.levels[0].co2 * critical / (step.level.co2 * (-up).exp())
+            }))
+        },
+    )
 }
 
 /// The adiabat of [`column_temperatures`] (no skin) continued from each
@@ -1815,7 +1859,9 @@ pub(crate) fn continued_adiabat(
         profile,
         None,
         temperature_k,
-        |c, _, continued| (c.temperature.len() == temperature_k.len()).then(|| continued.to_vec()),
+        |c, _, continued, _| {
+            (c.temperature.len() == temperature_k.len()).then(|| continued.to_vec())
+        },
     )
     .flatten()
 }
@@ -1905,7 +1951,7 @@ fn with_column<R>(
         profile,
         upper,
         &[],
-        |c, _, _| use_column(c),
+        |c, _, _, _| use_column(c),
     )
 }
 
@@ -1932,16 +1978,17 @@ pub fn co2_saturates(
         profile,
         None,
         &[],
-        |_, co2, _| co2,
+        |_, co2, _, _| co2,
     )
     .unwrap_or(false)
 }
 
 /// [`with_column`], `use_column` also told whether the column's CO₂
-/// saturated anywhere and, for each level `i` under the top that `from`
+/// saturated anywhere, for each level `i` under the top that `from`
 /// holds a temperature for (none when it is empty), the temperature its
 /// adiabat continued from there reaches at level `i + 1`
-/// ([`continued_adiabat`]).
+/// ([`continued_adiabat`]), and the first step that cools through CO₂'s
+/// critical temperature, if any does ([`co2_kept`]).
 #[expect(
     clippy::too_many_arguments,
     reason = "the inputs of one column, the levels to continue and its use"
@@ -1954,7 +2001,7 @@ fn built_column<R>(
     profile: Profile,
     upper: Option<&UpperProfile>,
     from: &[f64],
-    use_column: impl FnOnce(&Column, bool, &[f64]) -> R,
+    use_column: impl FnOnce(&Column, bool, &[f64], Option<&CriticalStep>) -> R,
 ) -> Option<R> {
     let Profile {
         sky,
@@ -1991,6 +2038,7 @@ fn built_column<R>(
     // Temperature and gases of each level, from the surface up.
     let mut temperature = [0.0; MAX_LEVELS + 1];
     let mut continued = Vec::new();
+    let mut critical_step = None;
     let mut levels = [PartialPressures::default(); MAX_LEVELS + 1];
     let mut saturated = !supercritical && steam >= vapour_saturation_bar(surface_k);
     let mut frozen = false;
@@ -2145,7 +2193,20 @@ fn built_column<R>(
                 ch4_share,
                 ch4_saturated,
             };
+            let lifted = parcel;
             climb(&air, &mut parcel, &level, p_here, p, h);
+            if critical_step.is_none()
+                && level.co2 > 0.0
+                && t >= CO2_CRITICAL_TEMPERATURE
+                && parcel.temperature_k < CO2_CRITICAL_TEMPERATURE
+            {
+                critical_step = Some(CriticalStep {
+                    parcel: lifted,
+                    level,
+                    p_here,
+                    h,
+                });
+            }
             (t, saturated, co2_saturated, n2_saturated, ch4_saturated) = (
                 parcel.temperature_k,
                 parcel.saturated,
@@ -2289,7 +2350,12 @@ fn built_column<R>(
         #[cfg(test)]
         ground: None,
     };
-    Some(use_column(&column, co2_saturated, &continued))
+    Some(use_column(
+        &column,
+        co2_saturated,
+        &continued,
+        critical_step.as_ref(),
+    ))
 }
 
 /// Span in `ln p` of the layer above level `i` of a column of `n`
