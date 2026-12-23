@@ -175,12 +175,14 @@ the budgets.
 - A pull request does not retake the reference (#1454). Its
   `mise run test:heavy` needs no quiet window: it runs beside the other
   sessions' work, which goes on, and is not run again after merging
-  `main` unless the merge conflicted in an engine. A pull request that
-  moves the times on purpose says why. The reference is retaken on
-  `main`, in a pull request of its own
+  `main` unless the merge conflicted in an engine: the output pasted
+  before the merge stands. The reference is retaken on a branch from
+  `main` that holds nothing else, with its own pull request
   (`mise run test:heavy`, then `mise run test:heavy:reference`), at most
   once a day, with the other sessions idle: only that run asks them for
-  a window.
+  a window. It is due when the gate warns of cases on one side only. One
+  exception: a pull request that slows an archetype past the margin on
+  purpose retakes the reference itself, in a window, and says why.
 
 ## Branches and pull requests
 

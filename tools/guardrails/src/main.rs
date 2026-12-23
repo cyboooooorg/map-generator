@@ -166,8 +166,14 @@ fn generation_time(
             // gate holds on the cases both sides have, and the reference is
             // retaken on main, not in each pull request (#1454).
             if !missing.is_empty() {
+                // An archetype with no case on both sides has no line above.
+                let unchecked: std::collections::BTreeSet<&str> = missing
+                    .iter()
+                    .map(|(a, ..)| a.as_str())
+                    .filter(|a| !archetypes.iter().any(|(b, ..)| b == a))
+                    .collect();
                 eprintln!(
-                    "WARNING generation time: {} cases on one side only, NOT COMPARED (retaken with the reference on main)",
+                    "WARNING generation time: {} cases on one side only, NOT COMPARED (retaken with the reference on main); archetypes with no case compared: {unchecked:?}",
                     missing.len()
                 );
             }
@@ -213,7 +219,7 @@ mod tests {
     }
 
     #[test]
-    fn the_gate_fails_on_a_missing_file_or_case_and_reports_without_a_margin() {
+    fn the_gate_fails_on_a_missing_file_and_leaves_out_a_one_sided_case() {
         let slow = "earth-like,1,world,50,50\n";
         let reference = "earth-like,1,world,10,10\n";
         assert!(run(&dir("none", &[]), "0.25").is_err(), "no measure");
@@ -254,7 +260,21 @@ mod tests {
             ],
         );
         assert!(run(&extra_slow, "0.25").is_err(), "one side only, slow");
-        let _ = std::fs::remove_dir_all(extra_slow);
+        // A newly accepted seed, however slow, is on the measure's side only.
+        let new_seed = dir(
+            "newseed",
+            &[
+                (
+                    "m.csv",
+                    "earth-like,1,world,10,10\nearth-like,2,world,99,99\n",
+                ),
+                ("r.csv", reference),
+            ],
+        );
+        assert_eq!(run(&new_seed, "0.25"), Ok(()), "a new seed");
+        for d in [extra_slow, new_seed] {
+            let _ = std::fs::remove_dir_all(d);
+        }
         let empty = dir("empty", &[("m.csv", ""), ("r.csv", "")]);
         assert!(run(&empty, "").is_err(), "empty files");
         for d in [apart, extra, empty] {

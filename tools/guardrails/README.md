@@ -109,7 +109,7 @@ past the margin, its cases with their ratios; it exits 1 on an archetype
 past `reference x (1 + margin)`, a missing or unreadable file, a
 malformed margin or no case on both sides. A case on one side only (a
 change of output moved the seeds the oracle accepts) is left out with a
-warning on stderr: the reference is retaken on `main`, not in each pull
-request (#1454). When the machines differ it exits 0 with a warning
+warning on stderr that names the archetypes left with no case compared:
+the reference is retaken on `main`, not in each pull request (#1454). When the machines differ it exits 0 with a warning
 on stderr, nothing compared; an empty margin only reports the times.
 `mise run test:heavy` calls it with `GENERATION_TIME_MARGIN`.

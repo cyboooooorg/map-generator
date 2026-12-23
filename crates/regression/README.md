@@ -160,10 +160,12 @@ the gate is per archetype, on the CPU time summed over the cases both
 files have, with the margin `GENERATION_TIME_MARGIN`. A pull request
 does not retake the reference (#1454): its `test:heavy` runs beside the
 other sessions' work, since CPU times moved by at most 11 % under load
-against a margin of 25 % (`mise.toml`), and a change that moves the
-times on purpose says why in its description. The reference is retaken
-on `main` in a pull request of its own, at most once a day, when the
-gate warns of cases on one side only or after such a change.
+against a margin of 25 % (`mise.toml`). The reference is retaken on a
+branch from `main` that holds nothing else, with its own pull request,
+at most once a day, when the gate warns of cases on one side only. One
+exception: a pull request that slows an archetype past the margin on
+purpose retakes the reference itself, with the other sessions idle, and
+says why in its description.
 
 ## Ports
 
