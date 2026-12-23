@@ -95,6 +95,21 @@ file on it; `mise run ci` and the CI's `fmt-lint` job
 run it. It guards pull requests only: on a push to `main`, `origin/main`
 is the pushed commit, so the file is compared with itself.
 
+It keeps a local log of the test runs (#1461). `mise run test:tier1`,
+`test:tier2` and `test:heavy` end with `history-record`, which appends
+one line to `test-runs.csv` in git's common directory (one file for
+every worktree, never committed), failed runs included:
+
+```text
+timestamp,tier,checkout,commit,wall_s,budget_s,tests,failed,load,slow
+```
+
+`commit` ends with `+` when the checkout had uncommitted changes.
+`slow` lists the tests past the profile's slow mark (5 s in tier 1,
+60 s in the others) as `name=seconds`. `mise run test:history [last]`
+prints, per tier, the last runs and the tests most often slow
+(`history-show`). A build that failed ran no test and logs nothing.
+
 It also compares the oracle's generation times to a reference (#866):
 
 ```bash

@@ -9,6 +9,7 @@ pub mod deps;
 pub mod diagram;
 pub mod engine_digests;
 pub mod generation_time;
+pub mod history;
 pub mod human_text;
 pub mod lints;
 pub mod literals;
