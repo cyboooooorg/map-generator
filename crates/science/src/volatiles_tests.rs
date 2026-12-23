@@ -844,6 +844,15 @@ fn titans_ice_holds_no_nitrogen_and_tritons_does() {
 }
 
 #[test]
+fn a_cold_ice_stores_its_co2() {
+    // Definition: Titan's and Earth's equilibrium temperatures at albedo
+    // 0.3, K; the line itself is warm enough.
+    assert!(ice_stores_co2(Kelvin(82.4)));
+    assert!(!ice_stores_co2(ICE_STORES_CO2_BELOW));
+    assert!(!ice_stores_co2(Kelvin(255.0)));
+}
+
+#[test]
 fn only_a_cold_ice_carries_its_nitrogen() {
     let ice = Kilogram(EARTH_MASS.0);
     let rock = Kilogram(EARTH_MASS.0);

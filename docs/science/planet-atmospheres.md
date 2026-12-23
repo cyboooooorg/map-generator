@@ -1112,14 +1112,14 @@ O₂ and Ar (`Gases`, with `total()`; the argon since study 29, see
 `outgassed`, `atmosphere`, `non_thermal_loss`, `methane_photolysis`,
 `cold_trap`, `photochemistry`. The rewrite has so far `outgassed`, the
 shoreline of `atmosphere`, the SO₂ wash-out, `methane_photolysis`,
-`cold_trap` and `photochemistry` (with the reducing air's CO₂ hold-back):
+`cold_trap` and `photochemistry` (with the icy bodies' CO₂ storage):
 `system::planet::air::air` chains the outgassing (`science::outgassing`, the shares `MOBILE_SHARE`,
 `LID_SHARE`, `RECYCLED_UNDER_PLATES`, `NITROGEN_RECYCLED_UNDER_PLATES`), the
 cosmic shoreline (`science::escape::shoreline_kept`), the runaway's steam and
 the wash-out (`science::outgassing::so2_kept`) on the pre-steam trial and
-the post-steam body, then the photolysis, the reducing test, the cold trap
-and the photochemistry. The non-thermal loss waits for #658;
-the fallback and the climate are the solver's (2d-3a, see "The climate
+the post-steam body, then the photolysis, the icy bodies' CO₂ test, the cold
+trap and the photochemistry. The non-thermal loss waits for #658;
+the climate is the solver's (2d-3a, see "The climate
 solver of the rewrite" below), and the climate is solved again after
 oxygenation (planet PR 2d-4, #659). The carbonate
 thermostat of the climate takes Earth's CO₂ away afterwards, and life
@@ -1153,14 +1153,16 @@ the paper was not read, its companion abstract gives no single pressure),
 and the ices' own volatiles stay dissolved in the ocean or locked in
 clathrates. The 3.7 GPa and the power 4.1 are calibrations with no source:
 Earth's ocean (0.03 GPa) changes nothing, Titan (1.0 GPa in the model),
-Ganymede (1.1 GPa) and Callisto keep 98 % or more of their air (the power
-4 left Ganymede 97.9 %), and a 1 M⊕ planet of 30 % water lets out about
+Ganymede (1.1 GPa) and Callisto let 98 % or more of their volatiles through
+to the air (this released share is what passes through the water and
+reaches the air, not what stays inside; the power 4 left Ganymede
+97.9 %), and a 1 M⊕ planet of 30 % water lets out about
 1e-3 of it, a few bar of CO₂ before the thermostat. Legacy set the half
 point at 3 GPa, for a seafloor of 17 GPa under that planet; the rewrite's
 interior makes it smaller (1.143 R⊕ against 1.187) and its seafloor
 deeper (20.2 GPa), so the half point was retuned to keep the target:
 `P½ = 20.2 GPa / 999^(1/4.1) = 3.74 GPa`, rounded to 3.7 GPa (the planet
-then lets out 9.6e-4, Ganymede keeps 99.3 %). A
+then lets out 9.6e-4, Ganymede 99.3 %). A
 runaway's steam weighs on the rock as its ocean did, so the share holds
 in a runaway too; the steam itself is not held back, by this share or by
 the regime's: it is the ocean, not a volatile of the mantle. The rewrite
@@ -1316,6 +1318,9 @@ the step comes before the cold trap, a frost of an exhausted gas is gone
 too: Ganymede and Callisto no longer have the CO₂ frost that brightened
 them (`surface::frost` reads what the cold trap froze out of what is
 left), and the carbon cycle's inventory is what is left of their CO₂.
+Since #1328 the rewrite's bodies with a water layer under 150 K,
+Ganymede and Callisto among them, outgas no CO₂, so the port of this
+loss (#658) must check its calibration on Callisto's CO₂ again.
 
 A moon of a giant meets its giant's plasma in two places. The
 shoreline already takes it as unshielded (*Moons* below: its own dynamo
@@ -1673,53 +1678,73 @@ sees, where legacy had one; the onset is a 60-step bisection, not an
 analytic form; the supply carries the young pulse; and no non-thermal
 loss precedes the photolysis (#658).
 
-**Reducing air** (`reducing`, `without_co2_if_reducing`, issue #557).
-A body whose methane survives the ultraviolet (the air the photolysis
-leaves holds some) under an equilibrium temperature of 150 K (the line
-of *Photochemistry* below, a calibration) has a reducing air. The chain
-first solves it without CO₂; it keeps that air if the climate then leaves a Titan's
-dense, hazy air (`titan_like_air`: methane still in it, over methane's
-triple-point pressure of 0.1169 bar, the line of the hydrocarbon-world
-class), and is solved again with its CO₂ otherwise. Titan's interior holds CO₂,
-likely its most abundant gas (up to 3 % of its mass), but stores it,
-mostly dissolved in its ocean, and what reaches the air is a moderate
-outgassing of methane (Tobie, Gautier & Hersant 2012, ApJ 752, 125,
-doi:10.1088/0004-637X/752/2/125; abstract checked). The CO₂ of its air,
-about 15 ppb in the stratosphere (Cassini CIRS: de Kok et al. 2007,
-Coustenis et al. 2010, doi:10.1016/j.icarus.2009.11.027), is made there
-from oxygen falling in from outside, most likely from Enceladus (Hörst,
-Vuitton & Yelle 2008, doi:10.1029/2008JE003135; checked). Before, the
-model's Titan froze out 40 to 150 bar of outgassed CO₂, a frost over its
-whole disc under its haze, and census seed 387's planet d, a dim Titan
-at about 74 K, was bright enough under its CO₂ frost to freeze its
-nitrogen out and end an ice world; it now keeps its seas at 95 K. The
-pressure tree shows the missing CO₂ with the note `reducing_air`.
-Departures: the storage in an ocean would hold for any ice-covered
-ocean, but only Titan's case is checked, so the CO₂ of bodies whose air
-is not reducing is kept (Europa's surface shows some); Titan's N₂ comes
-from the ammonia its interior decomposes (*Titan's nitrogen* below),
-though ammonia dissolves in an ocean as well.
-Triton's trace of methane makes its air reducing too, but its thin
-nitrogen air is no Titan's: it keeps its CO₂ frost, as Triton's surface
-shows CO₂ ice (Cruikshank et al. 1993, Science 261, 742; Quirico et al.
-1999, Icarus 139, 159). The model's triton-likes freeze 6 to 32 bar of
-it under their nitrogen frost, far more than a surface veneer.
+**Icy bodies keep their CO₂** (`ice_stores_co2`, `ICE_STORES_CO2_BELOW`,
+issues #557 and #1328). A body whose water is a layer of its structure
+(`interior::Water::Layer`) and whose equilibrium temperature is under
+150 K outgasses no CO₂, whether its air holds methane or not. The line
+is the one of `METHANE_SURVIVES` (*Photochemistry* below), extended
+from methane to the CO₂ of icy bodies: a **declared calibration**, 150 K
+chosen with the user, not a measured threshold. Bodies whose water is
+counted in the mantle (`Water::InMantle`), dry ones and the asked
+Europas, a body whose water is beyond the water laws
+(`BeyondLaw`, 355 K or more), steam and a layer of no mass (an ice-free
+Io beyond the ice line) keep the ordinary outgassing.
+Titan's interior holds CO₂, likely its most abundant gas (up to 3 % of
+its mass), but stores it, mostly dissolved in its ocean, and what reaches
+the air is a moderate outgassing of methane (Tobie, Gautier & Hersant
+2012, ApJ 752, 125, doi:10.1088/0004-637X/752/2/125; abstract checked).
+A CO₂ clathrate holds 5.75 H₂O per CO₂ at full occupancy, so an ice of
+5 mole % CO₂ (`ICE_CO2`) can be stored entirely (Levi, Sasselov &
+Podolak 2017, arXiv:1609.08185; read). Ganymede's CO₂ is not expected as
+pure ice: it is trapped in a host material (Bockelée-Morvan et al. 2024,
+arXiv:2310.13982; partly read). The CO₂ of Titan's air, about 15 ppb in
+the stratosphere (Cassini CIRS: de Kok et al. 2007, Coustenis et al.
+2010, doi:10.1016/j.icarus.2009.11.027), is made there from oxygen
+falling in from outside, most likely from Enceladus (Hörst, Vuitton &
+Yelle 2008, doi:10.1029/2008JE003135; checked).
 
-**How the rewrite computes the reducing air** (`science::photochemistry::reducing`;
-`system::planet::air`). The air is solved in one pass: the step reads the
-methane the photolysis leaves and the combined equilibrium temperature
-(`planet.equilibrium-temperature`, as the cold trap below), records `planet.air.reducing`, and the CO₂ is outgassed (or not) after
-that node, so a reducing air's `planet.air.outgassed.co2` cites the
-reducing node only. Legacy solved the air without CO₂, then solved it
-again with CO₂ when the climate did not leave a Titan's air. The
-rewrite does the same in `system::planet::settled`: the test on the
-climate's result (the fallback to the air with CO₂, `titan_like_air`)
-is wired into generation since planet PR 2d-4 (#659): the planet chain
-runs `settled` on every eccentric trial the draw classifies and on the
-compact slope's two probes (since engine 5, #771; `model` reuses the
-kept trial's chain). The frozen CO₂ is
-booked as legacy does, a frost of what the cold trap removes, which
-gives Callisto 5 bar of it (#590).
+**How the rewrite computes it** (`science::volatiles::ice_stores_co2`;
+`system::planet::air`). The step reads the combined equilibrium
+temperature (`planet.equilibrium-temperature`, as the cold trap below)
+and, for a water layer, the layer's mass node, and records
+`planet.air.co2-stored`; the CO₂ is outgassed (or not) after that node,
+so a stored CO₂'s `planet.air.outgassed.co2` is 0 bar, derived from that
+node only. The air is solved in one pass. Legacy did otherwise (history,
+issue #557): it solved the air without CO₂ for a reducing air (methane
+left by the photolysis, under 150 K), kept it if the climate then left a
+Titan's dense, hazy air (`titan_like_air`), and solved it again with its
+CO₂ otherwise. The rewrite ported that fallback first and then deleted
+it (`hold_back`, `titan_like_air`, `photochemistry::reducing`).
+
+**Why the fallback went** (#1328). Measured on 487 distinct bodies under
+150 K (main 70c8d50c, seven tier-3 tests): 387 have a water layer, 313
+of them outgassing CO₂, 63 over 300 bar (at most 6013 bar); the other
+100 have their water in the mantle and none had a reducing air. The 44
+bodies that took the fallback (their CO₂ given back) change by at most
+0.06 K and 0.003 of Bond albedo (their N₂ frost already covers them).
+The bodies that changed are the methane-free icy moons, which the old
+rule left to freeze their CO₂ into a bright frost: of 280 drawn icy moons, 87 warm by more than 1 K (median of those 10.2 K). No climate
+state changes; three drawn moons gain a nitrogen sea and four lose
+theirs. The asked moons, Bond albedo and temperature:
+
+| Moon | Before | After |
+|---|---|---|
+| Ganymede | 0.77, 96.8 K | 0.65, 106.5 K |
+| Callisto | 0.76, 88.3 K | 0.61, 98.8 K |
+| Titan | unchanged | unchanged |
+| Triton | unchanged | unchanged |
+
+**Known departures.** Triton loses its CO₂ ice, though its surface shows
+some (Cruikshank et al. 1993, Science 261, 742; Quirico et al. 1999,
+Icarus 139, 159): this is the CO₂ half of #590, and its CH₄ half stays
+open. A body whose water is beyond the water laws (355 K or more) is not
+covered. Dry Io-like moons keep a CO₂ frost until the plasma loss
+(#658) exists. Europa thus keeps its outgassed CO₂ (the asked Europas
+hold 6 to 10 % of water, counted in the mantle), with little effect:
+with its CO₂ removed, the asked Europas move by at most 0.2 K and 0.003
+of Bond albedo. Titan's N₂ comes from the ammonia its interior
+decomposes (*Titan's nitrogen* below), though ammonia dissolves in an
+ocean as well. Callisto stays too bright (#560).
 
 **Cold trap** (`cold_trap`). A gas whose triple point lies above the
 body's equilibrium temperature frosts onto the ground until its partial
@@ -1778,7 +1803,9 @@ scaled β curve at the transition, which moves it by about 6.1 %,
 derived), and under 10 K, where the α polynomial turns
 over, the curve goes on with its slope there. It gives 1.4e-5 bar at
 37.2 K: Triton's N₂ ice, at 37 to 38 K, is β-N₂. This freezes Titan's
-NH₃ (its CO₂ is not outgassed: *Reducing air* above). Above the triple point the
+NH₃ (its CO₂ is not outgassed: *Icy bodies keep their CO₂* above).
+Above the
+triple point the
 gas stays; whether it rains out depends on the surface temperature,
 which the climate sets. Water is left to the climate, and so are methane
 (issue #443) and nitrogen (issue #464): their air moves the surface
@@ -1799,7 +1826,8 @@ frost (0.63, see *Volcanic SO₂*).
 The CO₂ and the NH₃ of the kept air are each held to their frost pressure at one combined
 equilibrium temperature, the fourth root of the sum of every star's
 `T_eq⁴` (`science::orbit::combined_equilibrium`, recorded as
-`planet.equilibrium-temperature`; one star's own with a single star), which the reducing test and the methane line read too. The air
+`planet.equilibrium-temperature`; one star's own with a single star), which the
+CO₂ storage test and the methane line read too. The air
 keeps weights, so each keeps the weight whose partial pressure, over the
 air as it stands (its photolysed methane, its washed SO₂), is its frost
 pressure (`science::surface::cold_trapped`, the closed form of *Weights
@@ -1956,8 +1984,8 @@ shoreline kept before it and as its column the surface pressure, the
 sum of the weights; then the cold trap (`cold_trapped`, *How the
 rewrite computes the cold trap*), with the SO₂ washed. The chain's O₂ is 0 until
 life gives it some (the second solve, which runs after this step), so the
-wash-out's reading moves no reference body; the trap moves Callisto's CO₂
-alone among them.
+wash-out's reading moves no reference body; the trap moved Callisto's CO₂
+alone among them, before #1328 kept it in the ice.
 
 **Calibration of `NITROGEN_RECYCLED_UNDER_PLATES`** (0.7965; studies 23,
 part 5, and 28). Study 23 fitted it first: legacy's 0.8 gave the
@@ -5391,14 +5419,16 @@ solar days is zonal for any non-locked rotator, so the flag is
   tier-3 `venus_prints_its_temperature` in release) is not a source and not
   a tier-2 pin: it stays a printed tier-3 number (#594).
 
-#### The reducing-air fallback
+#### The CO₂ storage line of icy bodies
 
-A reducing body keeps the air solved with its CO₂ held back only if
-its climate leaves methane and a total pressure over methane's
-triple-point pressure (0.11696 bar, Setzmann & Wagner 1991 as `volatiles_tests.rs` cites
-it, read as `volatiles::methane_triple_pressure`, methane's saturation
-at the triple-point temperature: a `Definition:`, one code path); otherwise it is solved
-again with its CO₂. No new constant.
+An icy body, one whose water is a layer of its structure, keeps its CO₂
+inside under `ICE_STORES_CO2_BELOW`, 150 K of equilibrium temperature
+(`science::volatiles::ice_stores_co2`, strict `<`). **Calibration**,
+declared with the user in #1328: the line of `METHANE_SURVIVES`
+extended, no new measurement. It replaced the reducing-air fallback (a
+second air solve kept when the climate left methane and a total pressure
+over methane's triple-point pressure), whose giving the CO₂ back
+changed those bodies by at most 0.06 K: see *Icy bodies keep their CO₂*.
 
 #### Earth's longwave against CERES (study 32)
 
@@ -5565,7 +5595,7 @@ legacy; where they differ, this sub-section holds for the rewrite.
 - **After the boil.** The steam escapes at the energy-limited rate, 9 kg
   of water per kg of hydrogen (study 21, unchanged). In the rewrite
   (`settled::settled_with`): a first run (`settled::run`: the surface
-  pass, the air, the climate and its reducing-air fallback) from the
+  pass, the air and the climate) from the
   water its light leaves (`water::water`), then its verdict
   (`settled::verdict`, the `planet.climate.boils` node, which reads the
   solver's settled state, never a second solve). No boil: that run
@@ -5990,8 +6020,7 @@ The first rule that holds wins. Its thresholds are in `science::classes`
 ice crust's `ICY_MIN_WATER` (the icy bulk's share, which the tides read
 too) and `ICE_CRUST_MIN_LAYER`, and, in `science::classes`, the basins' capacity
 `basin_capacity_oceans` (`BASIN_OCEANS`); methane's triple-point pressure is
-`science::volatiles::methane_triple_pressure`, which `titan_like_air`
-reads too.
+`science::volatiles::methane_triple_pressure`.
 
 | Order | Class | Rule |
 | --- | --- | --- |
@@ -6466,6 +6495,8 @@ another paper, from memory) is said where it is used.
 - Blakley et al. 2024, *Planet. Space Sci.*,
   doi:10.1016/j.pss.2024.105863, arXiv:2403.09917, NH₃'s sublimation
   pressure at 80 to 120 K.
+- Bockelée-Morvan et al. 2024, arXiv:2310.13982, Ganymede's CO₂ is
+  trapped in a host material, not pure ice (partly read).
 - Bono et al. 2019, the age of Earth's inner core.
 - Borucki et al. 2011, *ApJ* 736, 19, doi:10.1088/0004-637X/736/1/19,
   arXiv:1102.0541, the Kepler size classes (read).
@@ -6860,6 +6891,8 @@ another paper, from memory) is said where it is used.
   properties of Pluto's and Charon's surfaces from Spitzer
   observations", *Icarus* 214, 701-716, the N₂ ice emissivity 0.8 (not
   read; cited through Meza et al. 2019).
+- Levi, Sasselov and Podolak 2017, arXiv:1609.08185, a CO₂ clathrate
+  holds 5.75 H₂O per CO₂ at full occupancy (read).
 - McDonough 2003, *Treatise on Geochemistry* 2.15.
 - McEwen et al. 1998, *Science* 281, 87, Io's lavas.
 - McGehee and Lehman 2012, *SIAM J. Appl. Dyn. Syst.* 11(2), 684,

@@ -2,16 +2,15 @@
 //! body, the boil-off and the escape of its envelope, its heat and, for a planet with a
 //! surface, its water, its tectonic regime, its core and its air: what it
 //! outgasses, what the cosmic shoreline keeps, the methane photolysis, the
-//! reducing air (its CO2 held back), the cold trap at the equilibrium
-//! temperature and the photochemistry, before any climate. Ported from
+//! cold trap at the equilibrium temperature and the photochemistry, before
+//! any climate. Ported from
 //! `legacy-final:crates/mapgen/src/planet/mod.rs` (`chain`, l.480-640,
 //! and `bare_air`, l.895-1075), in their order, with the boil-off of
 //! study 30 (not in legacy) between the body and the escape.
 //!
 //! Not in this chain: the climate, which [`super::settled`] chains after
-//! it (the condensation it drives, and the reducing-air fallback that
-//! reads it, which calls [`bare_air`] again on the same ground); the
-//! boiling loop and life (#659); the non-thermal loss and a giant's
+//! it (with the condensation it drives); the boiling loop and life
+//! (#659); the non-thermal loss and a giant's
 //! magnetosphere over its moons (#658). PR 2d replaces the end of the
 //! chain with the climate.
 
@@ -87,9 +86,6 @@ pub(crate) struct BareSurface {
     /// The CO2 the cold trap froze out, which the climate's carbon cycle
     /// reads.
     pub frozen_co2: Traced<Bar>,
-    /// Whether the air is reducing, Titan's: its CO2 was held back. The
-    /// climate's fallback reads it.
-    pub reducing: Traced<bool>,
     /// Whether the air kept the methane stock its asked archetype aims at
     /// (`planet.archetype.target.methane`); `None` without one.
     pub methane_target: Option<Traced<TargetOutcome>>,
@@ -119,10 +115,9 @@ pub(crate) fn bare(trial: &Trial, seed: Seed, trace: &mut Trace) -> Result<Bare,
 ///    bulk water, a water world's whole water) and the water its light
 ///    leaves of it ([`water`]); after a runaway, the planet its steam
 ///    left ([`after_steam`]), its body and heat built again;
-/// 4. its regime ([`regime`]), its core ([`core`]) and its air ([`air`],
-///    a reducing air's CO2 held back), the air reading the trial and
-///    composition from before the steam's loss so that the volatiles keep
-///    their mass;
+/// 4. its regime ([`regime`]), its core ([`core`]) and its air ([`air`]),
+///    the air reading the trial and composition from before the steam's
+///    loss so that the volatiles keep their mass;
 /// 5. after a runaway whose cosmic shoreline took some of the vapour, the
 ///    planet left once more ([`after_steam`] of the planet before the
 ///    steam with the water kept) and its body built again, keeping the
@@ -142,7 +137,7 @@ pub(crate) fn bare_with(
         Ground::Formed(f) => {
             let w = water(&f.trial, &f.body.exposed(), f.surface, trace)?;
             let ground = surface_pass(&f, w, None, trace)?;
-            bare_air(&ground, true, trace)
+            bare_air(&ground, trace)
         }
     }
 }
@@ -186,8 +181,7 @@ pub(super) struct Formed {
 }
 
 /// The ground of a planet with a surface: everything the chain derives
-/// before its air, which [`bare_air`] reads once or twice (the climate's
-/// reducing-air fallback runs it again without rebuilding the ground).
+/// before its air ([`bare_air`]).
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Surfaced {
     /// The trial and composition before a runaway's steam loss: the air
@@ -342,21 +336,15 @@ pub(super) fn surface_pass(
     })
 }
 
-/// The air of `ground` (the rest of steps 4 and 5 of [`bare_with`]): [`air`] (a
-/// reducing air's CO2 held back when `hold_back`), then, after a runaway
-/// whose cosmic shoreline took some of the vapour, the planet left once
-/// more and its body built again, keeping the heat of the first loss. The
-/// ground is not rebuilt: the climate's fallback calls this a second time
-/// on the same ground.
+/// The air of `ground` (the rest of steps 4 and 5 of [`bare_with`]): [`air`],
+/// then, after a runaway whose cosmic shoreline took some of the vapour,
+/// the planet left once more and its body built again, keeping the heat
+/// of the first loss.
 ///
 /// # Errors
 ///
 /// The errors of each step.
-pub(super) fn bare_air(
-    ground: &Surfaced,
-    hold_back: bool,
-    trace: &mut Trace,
-) -> Result<Bare, InteriorError> {
+pub(super) fn bare_air(ground: &Surfaced, trace: &mut Trace) -> Result<Bare, InteriorError> {
     let (before_trial, before_drawn) = &ground.before;
     let made = air(
         before_trial,
@@ -367,7 +355,6 @@ pub(super) fn bare_air(
         &ground.water,
         &ground.regime,
         &ground.core,
-        hold_back,
         trace,
     )?;
     let kept = made.water;
@@ -398,7 +385,6 @@ pub(super) fn bare_air(
             atmosphere: made.atmosphere,
             outgassed_co2: made.outgassed_co2,
             frozen_co2: made.frozen_co2,
-            reducing: made.reducing,
             methane_target: made.methane_target,
         }),
     })

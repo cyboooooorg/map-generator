@@ -108,6 +108,27 @@ pub const ICE_NH3: f64 = 7e-3;
 /// planets found (study 21, part 1).
 pub const VOLATILE_SPREAD: Dex = Dex(0.3);
 
+/// Calibration: the equilibrium temperature under which the ice of a body
+/// with a water layer keeps its CO2, 150 K: the line of
+/// [`crate::photochemistry::METHANE_SURVIVES`], extended to the CO2 of icy
+/// bodies (the user's choice, #1328). Searched and not found: a published
+/// threshold. What supports the store: CO2 clathrate holds one CO2 for
+/// 5.75 H2O, over three times the ice's own ([`ICE_CO2`]; Levi, Sasselov
+/// & Podolak 2017, arXiv:1609.08185), and Titan stores its CO2, mostly
+/// dissolved in its ocean (Tobie, Gautier & Hersant 2012, ApJ 752, 125,
+/// doi:10.1088/0004-637X/752/2/125, abstract). Known departure: Triton
+/// shows some CO2 ice. See `docs/science/planet-atmospheres.md`, *Icy
+/// bodies keep their CO₂*.
+pub const ICE_STORES_CO2_BELOW: Kelvin = Kelvin(150.0);
+
+/// Whether the ice of a body with a water layer stores its CO2, so that
+/// none is outgassed, at this `equilibrium` temperature: under
+/// [`ICE_STORES_CO2_BELOW`]. Whether the body has that layer is the
+/// caller's.
+pub fn ice_stores_co2(equilibrium: Kelvin) -> bool {
+    equilibrium < ICE_STORES_CO2_BELOW
+}
+
 /// The volatiles a body carries at formation, each as the mass of its own
 /// gas, except `s`, the mass of sulphur (it comes up as SO2).
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -575,8 +596,7 @@ pub(crate) fn methane_latent_j_mol_over(t_k: f64, condensate: Condensate) -> f64
 
 /// Methane's triple-point pressure, 0.117 bar: its saturation at
 /// `METHANE_TRIPLE_TEMPERATURE` (Setzmann and Wagner 1991), under which no
-/// liquid methane is stable. The Titan-like air and the hydrocarbon world
-/// read it.
+/// liquid methane is stable. The hydrocarbon world reads it.
 pub fn methane_triple_pressure() -> Bar {
     Bar(methane_saturation_bar(METHANE_TRIPLE_TEMPERATURE))
 }

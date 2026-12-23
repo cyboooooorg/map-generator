@@ -380,12 +380,11 @@ pub(crate) const AIR_KEPT_AR: &str = "planet.air.kept.ar";
 /// (`science::photochemistry::methane_left`), from the surface gravity,
 /// each star's flux and history (its mass, the metallicity and the age).
 pub(crate) const AIR_PHOTOLYSED_CH4: &str = "planet.air.photolysed.ch4";
-/// Whether the air is reducing, Titan's: methane left by the photolysis
-/// and an equilibrium temperature cold enough for it to survive
-/// (`science::photochemistry::reducing`); always false when the chain
-/// does not hold a reducing air's CO2 back. A reducing air outgasses no
-/// CO2 ([`AIR_OUTGASSED_CO2`] is then 0 and derives from it).
-pub(crate) const AIR_REDUCING: &str = "planet.air.reducing";
+/// Whether the body's ice stores its CO2: a water layer, at an
+/// equilibrium temperature cold enough for it
+/// (`science::volatiles::ice_stores_co2`). None is then outgassed
+/// ([`AIR_OUTGASSED_CO2`] is 0 and derives from it).
+pub(crate) const AIR_CO2_STORED: &str = "planet.air.co2-stored";
 /// Weight of CO2 the cold trap leaves as gas: the kept one, capped at
 /// the weight whose partial pressure, over the rest of the air as it
 /// stands, is the CO2 frost pressure at the equilibrium temperature below
@@ -396,7 +395,7 @@ pub(crate) const AIR_TRAPPED_CO2: &str = "planet.air.trapped.co2";
 pub(crate) const AIR_TRAPPED_NH3: &str = "planet.air.trapped.nh3";
 /// CO2 the cold trap froze out, bar: the photolysed CO2 (the photolysis
 /// leaves it as kept) less the trapped one. Legacy books all of it as a
-/// frost, which overstates it on small icy bodies (#590).
+/// frost, which overstates it on small cold bodies (#590).
 pub(crate) const AIR_FROZEN_CO2: &str = "planet.air.frozen-co2";
 /// Weight of N2 once the photochemistry has run: the kept N2
 /// plus the N2 the trapped NH3 leaves once photolysed

@@ -14,9 +14,8 @@
 //!
 //! It also holds what the photochemistry does to the air once the gases
 //! are known: whether methane survives the OH of water vapour (a
-//! temperature test), whether the air is reducing (Titan's), and the N₂
-//! that photolysed NH₃ leaves. See the page's *Reducing air* and
-//! *Photochemistry*.
+//! temperature test), and the N₂ that photolysed NH₃ leaves. See the
+//! page's *Photochemistry*.
 
 use crate::constants::{AVOGADRO, PASCALS_PER_BAR, PLANCK, SPEED_OF_LIGHT};
 use crate::numeric::bisect;
@@ -216,12 +215,6 @@ pub fn methane_supply_for(
 /// `equilibrium` temperature: it does under [`METHANE_SURVIVES`].
 pub fn methane_survives(equilibrium: Kelvin) -> bool {
     equilibrium < METHANE_SURVIVES
-}
-
-/// Whether the air is reducing, Titan's: `methane` is left in it and the
-/// body is cold enough for it to survive ([`methane_survives`]).
-pub fn reducing(methane: Bar, equilibrium: Kelvin) -> bool {
-    methane.0 > 0.0 && methane_survives(equilibrium)
 }
 
 /// The N₂ that `ammonia` (as a weight) leaves once photolysed,

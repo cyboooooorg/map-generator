@@ -251,7 +251,7 @@ fn recondensing_water() -> f64 {
             .unwrap();
         let steam = boiled(&f.trial, &exposed, f.surface, verdict, &mut trace).unwrap();
         let ground = surface_pass(&f, steam, None, &mut trace).unwrap();
-        bare_air(&ground, true, &mut trace).unwrap();
+        bare_air(&ground, &mut trace).unwrap();
         let kept = nodes_of(&trace, planet_codes::AIR_SHORELINE_KEPT);
         let NodeValue::Number { value: share, .. } = kept.last().unwrap().1 else {
             panic!("a share: {kept:?}");

@@ -262,13 +262,9 @@ fn photolysis_conserves_nitrogen() {
 }
 
 #[test]
-fn titans_air_is_reducing_and_earths_is_not() {
-    let methane = Bar(1.0);
+fn methane_survives_on_titan_and_not_on_earth() {
     assert!(methane_survives(titan_equilibrium()));
-    assert!(reducing(methane, titan_equilibrium()));
     assert!(!methane_survives(Kelvin(EQUILIBRIUM_AT_1_AU)));
-    assert!(!reducing(methane, Kelvin(EQUILIBRIUM_AT_1_AU)));
-    assert!(!reducing(Bar(0.0), titan_equilibrium()));
 }
 
 /// Source: Saturn's semi-major axis, 1432.0e6 km (NASA Saturn fact

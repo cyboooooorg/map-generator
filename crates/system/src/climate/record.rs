@@ -434,33 +434,6 @@ pub(crate) fn record(
     })
 }
 
-/// Whether the climate's air (`air`, as recorded) is a Titan's, recorded
-/// as `planet.climate.titan-like` from the air's nodes and the reducing
-/// flag: the test of the reducing-air fallback.
-///
-/// # Errors
-///
-/// The errors of the trace.
-pub(crate) fn record_titan_like(
-    climate: &Climate,
-    air: &Weights,
-    reducing: &Traced<bool>,
-    trace: &mut Trace,
-) -> Result<Traced<bool>, InteriorError> {
-    let mut from: Vec<NodeId> = climate
-        .atmosphere
-        .partial
-        .values()
-        .map(Traced::node)
-        .collect();
-    from.push(reducing.node());
-    Ok(trace.record(
-        Code::of(codes::CLIMATE_TITAN_LIKE),
-        science::surface::titan_like_air(air),
-        &from,
-    )?)
-}
-
 /// Whether the water the climate kept boils (`verdict`, from
 /// [`super::wet::boils`]), recorded as `planet.climate.boils` from the
 /// climate's Bond albedo and emissivity, each partial of its

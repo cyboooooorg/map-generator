@@ -340,4 +340,7 @@ use timeline::EngineVersion;
 /// 101: #774: the ocean share reads the water against the basins' capacity
 /// (Cowan & Abbot 2014), so a body's size and gravity move its sea; Earth's
 /// share stays.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(101);
+/// 102: #1328: a body whose water is a layer of its structure, under an
+/// equilibrium temperature of 150 K, outgasses no CO2, with or without
+/// methane; the reducing air and its second climate solve are gone.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(102);

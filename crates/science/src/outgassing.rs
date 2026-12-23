@@ -58,12 +58,14 @@ pub const LID_SHARE: f64 = 0.2;
 /// the volatiles reach the air, 3.7 GPa. Fitted so that a 1 M_earth planet
 /// of 30 % water at 1 au lets out about 1e-3 of its air (a few bar of CO2
 /// before the thermostat, within the 0.2 to 20 bar Kite & Ford 2018 find
-/// on waterworlds) while Titan, Ganymede (1.1 GPa) and Callisto keep 98 %
-/// or more of it. Retuned from legacy's 3 GPa for the rewrite's interior,
+/// on waterworlds) while the oceans of Titan, Ganymede (1.1 GPa) and
+/// Callisto let 98 % or more of their volatiles through (their CO2 stays
+/// in their ice whatever this share, `volatiles::ice_stores_co2`,
+/// #1328). Retuned from legacy's 3 GPa for the rewrite's interior,
 /// which makes that planet smaller (1.143 R_earth against legacy's 1.187)
 /// and its seafloor deeper (P = 2.016e5 bar against 1.735e5): with
 /// `P / P½ = 999^(1/k)`, `k = 4.1`, `P½ = 2.016e5 / 5.39 = 3.74e4` bar,
-/// rounded to 3.7e4 (the planet then lets out 9.6e-4; Ganymede keeps
+/// rounded to 3.7e4 (the planet then lets out 9.6e-4; Ganymede lets out
 /// 99.3 %). Kite & Ford 2018 (ApJ 864, 75, doi:10.3847/1538-4357/aad6e0,
 /// Fig. 5) find 3 GPa a full shutoff of a stagnant lid's melting, not a
 /// half point: a shutoff there leaves a planet of 30 % water no air at
@@ -72,7 +74,7 @@ pub const SEAFLOOR_HALF_PRESSURE: Bar = Bar(3.7e4);
 
 /// Calibration: steepness `k` of the release across
 /// [`SEAFLOOR_HALF_PRESSURE`], `1 / (1 + (P / P½)^k)`: the least that
-/// keeps Ganymede at 98 % (4 left it 97.9 %). No source (study 21,
+/// lets 98 % out of Ganymede (4 let out 97.9 %). No source (study 21,
 /// part 5).
 pub const SEAFLOOR_STEEPNESS: f64 = 4.1;
 
@@ -196,7 +198,8 @@ pub fn column_mass(pressure: Bar, gravity: MetrePerSecondSquared, radius: Metre)
 /// that outgasses the mantle (Kite & Ford 2018), high-pressure ice at its
 /// base seals the rock (Noack et al. 2016, Icarus 277, 215,
 /// doi:10.1016/j.icarus.2016.05.009, record only), and the ice's own
-/// volatiles stay dissolved or in clathrates: one share for all. A
+/// volatiles stay dissolved or in clathrates: one share for all (a cold
+/// icy body's CO2 stays in whole: `volatiles::ice_stores_co2`). A
 /// runaway's steam weighs on the rock as its ocean did, so the share
 /// holds in a runaway too. Takes a finite pressure.
 pub fn released_under_ocean(seafloor: Bar) -> Fraction {

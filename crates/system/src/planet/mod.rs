@@ -46,8 +46,8 @@
 //! the water it keeps under its stars' light and the planet left after a
 //! runaway's steam, [`regime`] its tectonic regime, [`core`] its iron core
 //! and its dynamo, [`air`] the air it outgasses and the cosmic shoreline
-//! keeps, what the stars' ultraviolet leaves of its methane, whether it is
-//! reducing (its CO2 then held back), what the cold of its equilibrium
+//! keeps, whether its ice stores its CO2, what the stars' ultraviolet
+//! leaves of its methane, what the cold of its equilibrium
 //! temperature traps and what the photochemistry makes of it. [`bare`]
 //! chains them in legacy's order, from the draw to the bare air, before
 //! any climate. The climate solver is a sibling module, `crate::climate`
@@ -65,10 +65,10 @@
 //! In order, `chain` runs: the draw; the ground ([`bare`]'s `formed`: a
 //! planet that kept an envelope stops there, with no spin and no
 //! surface); the rotation (the obliquity, and `locked` from the spin
-//! state the star's tides left, #604); [`settled`]: the ground and the air, the climate, the
-//! reducing-air fallback, the boil loop (a wet planet with no wet balance
-//! boils: run again from the steam forced on its ocean, its leftover
-//! condensed again when that run does not boil) and the steam world (its
+//! state the star's tides left, #604); [`settled`]: the ground and the
+//! air, the climate, the boil loop (a wet planet with no wet balance boils:
+//! run again from the steam forced on its ocean, its leftover condensed
+//! again when that run does not boil) and the steam world (its
 //! envelope and its inflated radius); [`life`]: the life stage, the air
 //! it oxygenated and the climate solved again on that air; [`classify`]:
 //! the class. Every value is recorded in the system's cause `Trace`, with
