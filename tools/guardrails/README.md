@@ -113,5 +113,6 @@ warning on stderr that names the archetypes left with no case compared:
 the reference is retaken on `main`, not in each pull request (#1454).
 When the machines differ it exits 0 with a warning on stderr, nothing
 compared; an empty margin only reports the times.
-`mise run test:heavy` calls it with no margin, `mise run test:heavy:gate`
-with `GENERATION_TIME_MARGIN`.
+With `--report-only` an archetype past the margin is printed and does
+not fail. Both `mise run test:heavy` (with `--report-only`) and
+`mise run test:heavy:gate` call it with `GENERATION_TIME_MARGIN`.

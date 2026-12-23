@@ -2,6 +2,18 @@
 # Run `mise install` once, then `mise tasks` to list the available tasks.
 # `mise run ci` runs what the GitHub pipeline runs for Rust and Markdown.
 
+[env]
+# Generation-time gate (#866): the allowed relative excess of an archetype's
+# summed CPU time over crates/regression/data/generation-time.csv. Left
+# unset, the check only reports. Calibration: per-archetype sum of CPU time
+# over the oracle's accepted cases, archetypes run in sequence. Two oracle
+# runs under load (load average up to 83) against one run with the other
+# sessions idle: ratios 0.967 to 1.114 (venus-like, the smallest at 42 s);
+# the two loaded runs differed by 0.91 to 1.03. Apple M1 Pro, 2026-12-08,
+# reference on ff4723d4 (#866 comments). An earlier measure with one thread
+# per archetype reached 1.239. The user kept 0.25.
+GENERATION_TIME_MARGIN = "0.25"
+
 [tools]
 rust = { version = "1.99", components = "clippy,rustfmt" }
 cargo-nextest = "0.9.152"
@@ -112,23 +124,13 @@ run = [
   # keeps its per-test cap, which `nice` and fewer threads do not give
   # (#1454, measured in crates/regression/README.md).
   "eval $(command -v taskpolicy >/dev/null && echo 'taskpolicy -c utility') cargo nextest run --profile heavy --release --workspace --run-ignored only --no-tests pass ${usage_nextest_args:-}",
-  # No margin: beside the other sessions' work the times only report,
-  # `test:heavy:gate` holds them to the margin on an idle machine (#1454).
-  "cargo run -q -p guardrails -- generation-time target/generation-time.csv crates/regression/data/generation-time.csv ''",
+  # Beside the other sessions' work the times only report; on an idle
+  # machine `test:heavy:gate` holds them to the margin (#1454).
+  "cargo run -q -p guardrails -- generation-time --report-only target/generation-time.csv crates/regression/data/generation-time.csv \"$GENERATION_TIME_MARGIN\"",
 ]
 
 [tasks."test:heavy:gate"]
 description = "Hold the last oracle measure (target/generation-time.csv) to the reference's margin; run it after a `test:heavy` on main with the other sessions idle, before retaking the reference (#1454)"
-# Generation-time gate (#866): the allowed relative excess of an archetype's
-# summed CPU time over crates/regression/data/generation-time.csv. Left
-# unset, the check only reports. Calibration: per-archetype sum of CPU time
-# over the oracle's accepted cases, archetypes run in sequence. Two oracle
-# runs under load (load average up to 83) against one run with the other
-# sessions idle: ratios 0.967 to 1.114 (venus-like, the smallest at 42 s);
-# the two loaded runs differed by 0.91 to 1.03. Apple M1 Pro, 2026-12-08,
-# reference on ff4723d4 (#866 comments). An earlier measure with one thread
-# per archetype reached 1.239. The user kept 0.25.
-env.GENERATION_TIME_MARGIN = "0.25"
 run = "cargo run -q -p guardrails -- generation-time target/generation-time.csv crates/regression/data/generation-time.csv \"$GENERATION_TIME_MARGIN\""
 
 [tasks."test:heavy:reference"]

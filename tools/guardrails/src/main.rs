@@ -37,6 +37,9 @@ enum Command {
         reference: PathBuf,
         /// Allowed relative excess, e.g. 0.25; empty: report only.
         margin: String,
+        /// Print the archetypes past the margin without failing on them.
+        #[arg(long)]
+        report_only: bool,
     },
     /// Fail when a pinned engine digest changed against main's without its engine version raised.
     EngineDigests {
@@ -58,7 +61,8 @@ fn main() -> ExitCode {
             measured,
             reference,
             margin,
-        } => generation_time(&measured, &reference, &margin),
+            report_only,
+        } => generation_time(&measured, &reference, &margin, report_only),
         Command::EngineDigests { current, main } => engine_digests(&current, &main),
     };
     match outcome {
@@ -90,6 +94,7 @@ fn generation_time(
     measured: &std::path::Path,
     reference: &std::path::Path,
     margin: &str,
+    report_only: bool,
 ) -> Result<(), String> {
     use guardrails::generation_time::{Outcome, check, parse};
     let read = |path: &std::path::Path| {
@@ -153,10 +158,12 @@ fn generation_time(
                 "generation time: {} archetypes past the margin, {} cases on one side only{}",
                 slower.len(),
                 missing.len(),
-                if gated {
-                    ""
-                } else {
+                if !gated {
                     " (no margin set: report only)"
+                } else if report_only {
+                    " (report only)"
+                } else {
+                    ""
                 }
             );
             if cases.is_empty() {
@@ -177,7 +184,8 @@ fn generation_time(
                     missing.len()
                 );
             }
-            if gated && !slower.is_empty() {
+            // Beside other work the times pass the margin on their own (#1454).
+            if gated && !report_only && !slower.is_empty() {
                 return Err("generation time: past the margin".to_owned());
             }
         }
@@ -215,7 +223,7 @@ mod tests {
     }
 
     fn run(dir: &Path, margin: &str) -> Result<(), String> {
-        generation_time(&dir.join("m.csv"), &dir.join("r.csv"), margin)
+        generation_time(&dir.join("m.csv"), &dir.join("r.csv"), margin, false)
     }
 
     #[test]
@@ -283,6 +291,13 @@ mod tests {
         let both = dir("both", &[("m.csv", slow), ("r.csv", reference)]);
         assert_eq!(run(&both, ""), Ok(()), "no margin: report only");
         assert!(run(&both, "0.25").is_err(), "past the margin");
+        let report = generation_time(&both.join("m.csv"), &both.join("r.csv"), "0.25", true);
+        assert_eq!(report, Ok(()), "report only: past the margin passes");
+        let no_file = generation_time(&both.join("x.csv"), &both.join("r.csv"), "0.25", true);
+        assert!(
+            no_file.is_err(),
+            "report only: a missing measure still fails"
+        );
         for bad in ["0,25", "NaN", "-1"] {
             assert!(run(&both, bad).is_err(), "bad margin {bad}");
         }
