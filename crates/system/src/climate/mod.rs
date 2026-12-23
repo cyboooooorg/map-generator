@@ -242,8 +242,8 @@ pub(crate) const CONDENSE_ITERATIONS: usize = 100;
 /// point of that search solves the climate of its air, whose temperature
 /// is good only to that tolerance, so a narrower bracket only splits
 /// temperatures the inner solves do not tell apart. Held by the
-/// convergence tests `the_fixed_points_are_converged` and
-/// `titans_fixed_point_is_converged` (tier 1): at a tenth of it, Mars, a
+/// convergence tests `the_fixed_points_are_converged` (tier 1) and
+/// `titans_fixed_point_is_converged` (tier 3): at a tenth of it, Mars, a
 /// Triton-like body and Titan move under 0.01 K. No source sets a
 /// numerical tolerance (`docs/science/planet-atmospheres.md`,
 /// "Calibration of `CONDENSE_TOLERANCE` (#793)"). Legacy's
