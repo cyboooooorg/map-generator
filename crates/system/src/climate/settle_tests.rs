@@ -389,7 +389,7 @@ fn the_fixed_points_are_converged() {
 /// Titan's fixed point settles by its tolerances, its condensation loop
 /// running and stopping under its cap (study 25, "Solver constants").
 /// The convergence of its constants is `titans_fixed_point_is_converged`
-/// (#1153).
+/// (tier 3, #1153).
 #[test]
 fn titans_fixed_point_settles() {
     let titan = settled(&titan(), Numerics::DEFAULT);
@@ -401,6 +401,7 @@ fn titans_fixed_point_settles() {
 }
 
 #[test]
+#[ignore = "heavy: four settles of Titan, about 2 s at opt-level 0 on an idle machine, past tier 1's cap beside a heavy run (#1461)"]
 fn titans_fixed_point_is_converged() {
     // Titan's condensation search brackets its temperature (a methane
     // sea that freezes as the surface cools), so it holds
