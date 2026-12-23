@@ -2127,11 +2127,11 @@ the stock went from 0 to 1.30 bar and seeds 3 and 4 collapsed to frost
 seed, from 5.8 to 12.2 bar of methane outgassed, and the eight keep 1.26
 to 1.79 bar of air at 86.3 to 92.1 K with 0.0175 to 0.0406 bar of
 methane in the air, the rest condensed (seeds 3 and 4: 88.9 and 89.0 K,
-1.26 and 1.27 bar); the pressure is left to #1441. The drawn icy moons take their N₂ from ammonia,
-whose share goes from 0.120 to 0.224 (about ×1.86): Callisto-like
-0.025 to 0.735 bar on main, 0.047 to 1.370 bar here; Ganymede-like 0.105
-to 3.575 bar, 0.193 to 6.669 bar; the Triton-like and Europa-like moons
-do not move.
+1.26 and 1.27 bar); the pressure is left to #1441. The drawn icy moons
+take their N₂ from ammonia, whose share goes from 0.120 to 0.224 (about
+×1.86): Callisto-like 0.025 to 0.735 bar on main, 0.047 to 1.370 bar here;
+Ganymede-like 0.105 to 3.575 bar, 0.193 to 6.669 bar; the Triton-like and
+Europa-like moons do not move.
 
 **Effect on the reference bodies** (#679; the bare air before the
 climate, before and after). Titan: N₂ 2.876 to 1.422 bar, CH₄ unchanged

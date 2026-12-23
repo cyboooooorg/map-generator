@@ -89,10 +89,8 @@ pub(crate) const TITAN_PRESSURE_BAR: f64 = crate::constants::TITAN_SURFACE_PRESS
 /// confirms).
 pub(crate) const TITAN_SURFACE_K: f64 = 93.65;
 
-/// Source: the methane share of Titan's air near its surface, 5.65 % (+-
-/// 0.18 %; Niemann et al. 2010, *J. Geophys. Res. Planets* 115, E12006,
-/// doi:10.1029/2010JE003659, as the audit confirms).
-pub(crate) const TITAN_METHANE_SHARE: f64 = 0.0565;
+/// Source: [`crate::constants::TITAN_METHANE_BY_VOLUME`].
+pub(crate) const TITAN_METHANE_SHARE: f64 = crate::constants::TITAN_METHANE_BY_VOLUME;
 
 /// Source: Titan's effective temperature, 82 K (McKay, Pollack & Courtin
 /// 1991, *Science* 253, 1118, doi:10.1126/science.11538492, as the audit
