@@ -373,7 +373,9 @@ cell to the sea, each through at least two neighbours.
   rate makes it (a dry pit is, like the Dead Sea's shores).
 - The sea level is still the height that leaves the system's ocean
   share under it. The detached sets' water now follows their balance,
-  so the connected sea covers a little less than that share (#773).
+  so the connected sea covers less than that share, much less where
+  sills keep large basins apart from it ([the sea level after the
+  erosion](erosion.md#where-it-departs-from-the-science); #773, #1423).
 - The relief is eroded by its rivers before the lakes are found
   ([how rivers wear the land down](erosion.md#in-the-app), #635), but
   over 2.5 million years only: the pass breaches some pits and fills
