@@ -4,6 +4,7 @@
 //! clear and cloudy sky against the satellites and the cache's.
 
 use super::*;
+use crate::classes::BASIN_OCEANS;
 use crate::constants::{EARTH_MEAN_RADIUS, SOLAR_EFFECTIVE_TEMPERATURE, STANDARD_GRAVITY};
 use crate::habitable::OCEAN_MASS;
 use crate::radiation::clouds::cloud_cover;
@@ -364,7 +365,7 @@ pub(crate) fn earth_cover_ground() -> Fraction {
     let t = Kelvin(EARTH_SURFACE_K);
     let covered = cover(
         t,
-        Sea::of(OCEAN_MASS),
+        Sea::of(OCEAN_MASS, BASIN_OCEANS),
         EARTH_MEAN_RADIUS,
         &crate::radiation::gases::Weights::default(),
         Ice::Extent(earth_ice(t, Radian::from(Degree(EARTH_OBLIQUITY_DEGREES)))),

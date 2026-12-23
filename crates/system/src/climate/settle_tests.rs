@@ -17,6 +17,7 @@ use super::{
 };
 use crate::planet::InteriorError;
 use science::balance::{Point, Root, regula_falsi};
+use science::classes::BASIN_OCEANS;
 use science::constants::STEFAN_BOLTZMANN;
 use science::energy_balance::annual::Edge;
 use science::radiation::gases::{PartialPressures, Weights};
@@ -182,7 +183,7 @@ pub(super) fn triton_like() -> ClimateInputs {
             n2: TRITON_N2.0,
             ..Weights::default()
         },
-        sea: Sea::of(Kilogram(0.0)),
+        sea: Sea::DRY,
         heat_flux: WattPerSquareMetre(0.0),
         carbon: Bar(0.0),
         frozen_co2: Bar(0.0),
@@ -247,7 +248,7 @@ fn two_half_suns_are_one_sun() {
 #[test]
 fn no_water_no_ocean() {
     let dry = ClimateInputs {
-        sea: Sea::of(Kilogram(0.0)),
+        sea: Sea::DRY,
         ..earth()
     };
     let c = settled(&dry, Numerics::DEFAULT);
@@ -271,7 +272,7 @@ pub(super) fn cold_methane_world() -> ClimateInputs {
             ozone: ozone_column(Bar(COLD_AIR.o2), COLD_STAR),
         }],
         air: COLD_AIR,
-        sea: Sea::of(COLD_WATER),
+        sea: Sea::of(COLD_WATER, BASIN_OCEANS),
         runaway: false,
         plates: false,
         heat_flux: COLD_HEAT,
@@ -296,7 +297,7 @@ fn a_methane_greenhouse_cannot_warm_a_cold_world() {
 fn a_hot_locked_earth_has_lava() {
     let bare = ClimateInputs {
         air: Weights::default(),
-        sea: Sea::of(Kilogram(0.0)),
+        sea: Sea::DRY,
         ..moved(&earth(), HOT_ORBIT)
     };
     let spinning = settled(&bare, Numerics::DEFAULT);
@@ -1059,7 +1060,7 @@ fn a_runaway_is_never_hotter_than_its_star() {
     let mut inputs = ClimateInputs {
         air: STEAM_AIR,
         runaway: true,
-        sea: Sea::of(Kilogram(0.0)),
+        sea: Sea::DRY,
         ..earth()
     };
     for light in &mut inputs.sources {

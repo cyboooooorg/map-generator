@@ -37,9 +37,7 @@ use science::surface::{
     ICE_COVERED_TEMPERATURE, ICE_FREE_TEMPERATURE, ICE_LINE_TEMPERATURE, Ice, Sea, condensables,
     condense, cover, frost, frost_emissivity, ground_albedo, ice_reach,
 };
-use science::units::{
-    Bar, Fraction, Kelvin, Kilogram, Radian, WattPerSquareMetre, WattPerSquareMetreKelvin,
-};
+use science::units::{Bar, Fraction, Kelvin, Radian, WattPerSquareMetre, WattPerSquareMetreKelvin};
 use std::cell::OnceCell;
 use std::collections::BTreeMap;
 
@@ -440,7 +438,7 @@ impl<'a> ClimateBody<'a> {
         let sea = if self.wet() {
             self.inputs.sea
         } else {
-            Sea::of(Kilogram(0.0))
+            Sea::DRY
         };
         let frost = self.frost(t, air);
         let covered = cover(t, sea, self.inputs.radius, &frost, ice);
