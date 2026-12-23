@@ -142,9 +142,10 @@ pub struct ArchetypeComposition {
     /// end and its seed, and starts at this floor, so the planet is born
     /// with an envelope its class can keep.
     pub envelope_floor: Option<f64>,
-    /// Radiogenic abundance at formation, dex of Earth's (U and Th per
-    /// kilogram of silicate, `science::heat::radiogenic`; K stays at
-    /// Earth's): 0 is Earth's.
+    /// Radiogenic abundance at formation, dex of the rock's own (U and Th
+    /// per kilogram of its `science::heat::Rock`, `science::heat::radiogenic`;
+    /// K stays the rock's): 0 is Earth's silicate's for a planet and the
+    /// chondritic rock's for a giant's moon.
     pub radiogenic_abundance: Option<f64>,
     /// Whether a planet inside the ice line formed beyond it and migrated
     /// in, when water is not set: `true` makes it a water world, its
@@ -693,6 +694,11 @@ const FREE: ArchetypeComposition = ArchetypeComposition {
 /// Source: the compositions archetypes impose, by id, each with its
 /// sources beside it; an archetype absent here draws its whole
 /// composition.
+///
+/// The seven moons' radiogenic abundance is 0 dex (D3, #1095): the
+/// chondritic value itself, L/LL's U, Th and K, as every moon of a giant
+/// has (#1354, Wiki study 94). Legacy drew [0.9, 1.1], a calibration
+/// without a source for its 10 %.
 static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
     (
         // Earth's: its core (`EARTH_CORE_MASS_FRACTION`), its bulk water
@@ -885,12 +891,6 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
         // Spohn & McKinnon 2004, Interior composition, structure and dynamics
         // of the Galilean satellites, in Jupiter: the planet, satellites and
         // magnetosphere, Cambridge UP). Legacy-final archetypes/io-like.toml.
-        // Its radiogenic abundance is Earth's, 0 dex (D3, #1095): U and Th
-        // pinned at Earth's as `earth-like` does; K stays at Earth's (Wiki
-        // study 76). Legacy drew [0.9, 1.1], a calibration without a
-        // source for its 10 %. Chondritic rock holds less U and Th than the
-        // bulk silicate Earth (its refractory lithophiles are 2.5 to 2.7
-        // times CI, McDonough 2025, arXiv:2505.02641): left to #1354.
         "io-like",
         ArchetypeComposition {
             radiogenic_abundance: Some(0.0),
@@ -902,12 +902,6 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
         // Ice: a water layer 80 to 170 km thick over rock, 6 to 10 % of its
         // mass (Anderson et al. 1998, doi:10.1126/science.281.5385.2019).
         // Legacy-final archetypes/europa-like.toml.
-        // Its radiogenic abundance is Earth's, 0 dex (D3, #1095): U and Th
-        // pinned at Earth's as `earth-like` does; K stays at Earth's (Wiki
-        // study 76). Legacy drew [0.9, 1.1], a calibration without a
-        // source for its 10 %. Chondritic rock holds less U and Th than the
-        // bulk silicate Earth (its refractory lithophiles are 2.5 to 2.7
-        // times CI, McDonough 2025, arXiv:2505.02641): left to #1354.
         "europa-like",
         ArchetypeComposition {
             radiogenic_abundance: Some(0.0),
@@ -919,12 +913,6 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
         // Ice: water and ices about half its mass, from its 1.94 g/cm3 and
         // moment of inertia 0.311 (Schubert et al. 2004, as io-like). Legacy-
         // final archetypes/ganymede-like.toml.
-        // Its radiogenic abundance is Earth's, 0 dex (D3, #1095): U and Th
-        // pinned at Earth's as `earth-like` does; K stays at Earth's (Wiki
-        // study 76). Legacy drew [0.9, 1.1], a calibration without a
-        // source for its 10 %. Chondritic rock holds less U and Th than the
-        // bulk silicate Earth (its refractory lithophiles are 2.5 to 2.7
-        // times CI, McDonough 2025, arXiv:2505.02641): left to #1354.
         "ganymede-like",
         ArchetypeComposition {
             radiogenic_abundance: Some(0.0),
@@ -936,12 +924,6 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
         // Ice: water and ices about half its mass, from its 1.83 g/cm3 and
         // moment of inertia 0.355 (Schubert et al. 2004, as io-like). Legacy-
         // final archetypes/callisto-like.toml.
-        // Its radiogenic abundance is Earth's, 0 dex (D3, #1095): U and Th
-        // pinned at Earth's as `earth-like` does; K stays at Earth's (Wiki
-        // study 76). Legacy drew [0.9, 1.1], a calibration without a
-        // source for its 10 %. Chondritic rock holds less U and Th than the
-        // bulk silicate Earth (its refractory lithophiles are 2.5 to 2.7
-        // times CI, McDonough 2025, arXiv:2505.02641): left to #1354.
         "callisto-like",
         ArchetypeComposition {
             radiogenic_abundance: Some(0.0),
@@ -957,12 +939,6 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
         // 2010, doi:10.1126/science.1182583), which legacy-final
         // archetypes/titan-like.toml's iron core and 0.40 to 0.50 of ice
         // missed.
-        // Its radiogenic abundance is Earth's, 0 dex (D3, #1095): U and Th
-        // pinned at Earth's as `earth-like` does; K stays at Earth's (Wiki
-        // study 76). Legacy drew [0.9, 1.1], a calibration without a
-        // source for its 10 %. Chondritic rock holds less U and Th than the
-        // bulk silicate Earth (its refractory lithophiles are 2.5 to 2.7
-        // times CI, McDonough 2025, arXiv:2505.02641): left to #1354.
         // Its N2, NH3 and CH4 factors are pinned at the rule itself, as
         // the reference Titan of `science` is fitted (ammonia share and
         // methane pulse, study 89 sections 8 to 10). Pinned, its methane
@@ -991,12 +967,6 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
         // g/cm3 (McKinnon, Lunine & Banfield 1995, Origin and evolution of
         // Triton, in Neptune and Triton, University of Arizona Press). Legacy-
         // final archetypes/triton-like.toml.
-        // Its radiogenic abundance is Earth's, 0 dex (D3, #1095): U and Th
-        // pinned at Earth's as `earth-like` does; K stays at Earth's (Wiki
-        // study 76). Legacy drew [0.9, 1.1], a calibration without a
-        // source for its 10 %. Chondritic rock holds less U and Th than the
-        // bulk silicate Earth (its refractory lithophiles are 2.5 to 2.7
-        // times CI, McDonough 2025, arXiv:2505.02641): left to #1354.
         "triton-like",
         ArchetypeComposition {
             radiogenic_abundance: Some(0.0),
@@ -1009,12 +979,6 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
         // core of about 2.4 g/cm3 under water and ice of 0.95 to 1.0 (Iess et
         // al. 2014, doi:10.1126/science.1250551), 32 to 36 % by mass balance.
         // Legacy-final archetypes/enceladus-like.toml.
-        // Its radiogenic abundance is Earth's, 0 dex (D3, #1095): U and Th
-        // pinned at Earth's as `earth-like` does; K stays at Earth's (Wiki
-        // study 76). Legacy drew [0.9, 1.1], a calibration without a
-        // source for its 10 %. Chondritic rock holds less U and Th than the
-        // bulk silicate Earth (its refractory lithophiles are 2.5 to 2.7
-        // times CI, McDonough 2025, arXiv:2505.02641): left to #1354.
         "enceladus-like",
         ArchetypeComposition {
             radiogenic_abundance: Some(0.0),
