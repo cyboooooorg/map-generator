@@ -529,8 +529,8 @@ pub(crate) fn record_hides_surface(
 /// The share of the surface under water: the share of the `sea` the
 /// climate's cover read ([`Climate::sea`]), recorded, not computed again;
 /// `sea` must be the sea of `water`, whose inventory node the share
-/// cites (checked in debug builds). Recorded for a liquid that is water, and for a water
-/// sea that froze over (`frozen`, the climate's
+/// cites (checked in debug builds). Recorded for a liquid that is water,
+/// and for a water sea that froze over (`frozen`, the climate's
 /// [`Climate::frozen_over`] node, given when there is no liquid and the
 /// water did not run away): the ice lies where the sea was. `None` for
 /// another liquid, and for no liquid on a sea that did not freeze. The

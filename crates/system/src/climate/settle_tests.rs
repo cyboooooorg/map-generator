@@ -183,7 +183,7 @@ pub(super) fn triton_like() -> ClimateInputs {
             n2: TRITON_N2.0,
             ..Weights::default()
         },
-        sea: Sea::of(Kilogram(0.0), BASIN_OCEANS),
+        sea: Sea::DRY,
         heat_flux: WattPerSquareMetre(0.0),
         carbon: Bar(0.0),
         frozen_co2: Bar(0.0),
@@ -248,7 +248,7 @@ fn two_half_suns_are_one_sun() {
 #[test]
 fn no_water_no_ocean() {
     let dry = ClimateInputs {
-        sea: Sea::of(Kilogram(0.0), BASIN_OCEANS),
+        sea: Sea::DRY,
         ..earth()
     };
     let c = settled(&dry, Numerics::DEFAULT);
@@ -297,7 +297,7 @@ fn a_methane_greenhouse_cannot_warm_a_cold_world() {
 fn a_hot_locked_earth_has_lava() {
     let bare = ClimateInputs {
         air: Weights::default(),
-        sea: Sea::of(Kilogram(0.0), BASIN_OCEANS),
+        sea: Sea::DRY,
         ..moved(&earth(), HOT_ORBIT)
     };
     let spinning = settled(&bare, Numerics::DEFAULT);
@@ -1060,7 +1060,7 @@ fn a_runaway_is_never_hotter_than_its_star() {
     let mut inputs = ClimateInputs {
         air: STEAM_AIR,
         runaway: true,
-        sea: Sea::of(Kilogram(0.0), BASIN_OCEANS),
+        sea: Sea::DRY,
         ..earth()
     };
     for light in &mut inputs.sources {

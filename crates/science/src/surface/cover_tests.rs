@@ -41,7 +41,7 @@ fn no_frost() -> Weights {
 fn dry(t: f64) -> Cover {
     cover(
         Kelvin(t),
-        Sea::of(Kilogram(0.0), BASIN_OCEANS),
+        Sea::DRY,
         EARTH_MEAN_RADIUS,
         &no_frost(),
         Ice::Full,
@@ -225,15 +225,7 @@ fn bare_rock_is_all_land() {
 
 #[test]
 fn frost_brightens_a_body_in_proportion_to_its_amount() {
-    let at = |frost: &Weights| {
-        cover(
-            Kelvin(40.0),
-            Sea::of(Kilogram(0.0), BASIN_OCEANS),
-            EARTH_MEAN_RADIUS,
-            frost,
-            Ice::Full,
-        )
-    };
+    let at = |frost: &Weights| cover(Kelvin(40.0), Sea::DRY, EARTH_MEAN_RADIUS, frost, Ice::Full);
     let half = at(&nitrogen(FROST_LAYER.0 / 2.0));
     assert!((half.frost.get() - 0.5).abs() < TIGHT, "{half:?}");
     assert!((half.land.get() - 0.5).abs() < TIGHT, "{half:?}");

@@ -429,7 +429,7 @@ on them.
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
-  grow (32 % to 48 % of the land on seed 7, world engine 29) while the
+  grow (32 % to 47 % of the land on seed 7, world engine 30) while the
   lakes shrink.
 - **The grid.** $K$ carries no correction for 15 to 60 km cells, which
   flatten slopes; none was found. Large rivers' profiles are the part

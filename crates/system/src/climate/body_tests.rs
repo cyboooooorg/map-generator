@@ -93,7 +93,7 @@ fn tilted(obliquity: Degree) -> ClimateInputs {
 /// [`earth_inputs`] with no water.
 fn dry() -> ClimateInputs {
     ClimateInputs {
-        sea: Sea::of(Kilogram(0.0), BASIN_OCEANS),
+        sea: Sea::DRY,
         ..earth_inputs()
     }
 }
@@ -389,7 +389,7 @@ fn a_thick_dry_air_has_its_thresholds() {
     // all its 200 steps on this air; the bracketed root settles.
     let inputs = ClimateInputs {
         air: THICK_DRY_AIR,
-        sea: Sea::of(Kilogram(0.0), BASIN_OCEANS),
+        sea: Sea::DRY,
         runaway: true,
         ..super::fixture::moved(&earth_inputs(), HOT_ORBIT_AU)
     };

@@ -5,10 +5,9 @@ use super::body::ClimateBody;
 use super::branches::{IcyStart, Solved, THAW_FLOOR, frozen_branch, solve, thaw_search};
 use super::fixture::{earth, moved};
 use super::settle::{frozen_at, frozen_start, settle, warm_start};
-use science::classes::BASIN_OCEANS;
 use science::radiation::gases::Weights;
 use science::surface::{Ice, Liquid, Sea};
-use science::units::{Bar, Kilogram};
+use science::units::Bar;
 use timeline::ClimateState;
 
 /// Source: the share of its history Earth spent in dated snowball
@@ -111,7 +110,7 @@ fn far_planets_only_freeze_whatever_the_draw() {
 #[test]
 fn a_dry_cold_body_is_temperate() {
     let inputs = ClimateInputs {
-        sea: Sea::of(Kilogram(0.0), BASIN_OCEANS),
+        sea: Sea::DRY,
         ..moved(&earth(), FARTHER_ORBIT_AU)
     };
     let solved = solve(&inputs, COLD_DRAW).unwrap();

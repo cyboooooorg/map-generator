@@ -187,13 +187,13 @@ pub fn surface_vapour(t: Kelvin, available: Bar) -> Bar {
 /// water on a body whose basins hold `capacity` Earth oceans
 /// ([`basin_capacity_oceans`](crate::classes::basin_capacity_oceans)):
 /// `1 - exp(-k x)`, with `x = oceans BASIN_OCEANS / capacity`, the Earth
-/// oceans that would fill Earth's basins to the same degree, and `k` putting Earth's one
-/// ocean at [`EARTH_OCEAN_COVER`]. A fit: a body's sea level follows its
-/// relief, which this law does not have; it rises fast while the water
-/// fills the basins and saturates as it drowns the continents. The
-/// capacity carries the size and the gravity (Cowan & Abbot 2014: the
-/// basins' depth scales as `1/g`, their area as `R²`), the shape of the
-/// relief being Earth's on every body (#774). Page:
+/// oceans that would fill Earth's basins to the same degree, and `k`
+/// putting Earth's one ocean at [`EARTH_OCEAN_COVER`]. A fit: a body's
+/// sea level follows its relief, which this law does not have; it rises
+/// fast while the water fills the basins and saturates as it drowns the
+/// continents. The capacity carries the size and the gravity (Cowan &
+/// Abbot 2014: the basins' depth scales as `1/g`, their area as `R²`),
+/// the shape of the relief being Earth's on every body (#774). Page:
 /// `docs/science/planet-atmospheres.md`, "Calibration of
 /// `ocean_fraction`".
 pub fn ocean_fraction(oceans: f64, capacity: f64) -> Fraction {
@@ -204,9 +204,9 @@ pub fn ocean_fraction(oceans: f64, capacity: f64) -> Fraction {
 
 /// A body's surface water, liquid and ice, with the share of the disc
 /// its open sea would cover: [`ocean_fraction`] of its Earth oceans
-/// ([`OCEAN_MASS`]) in its basins. The sea term of [`cover`], taken once where the
-/// water is known, so that what records the share reads the value the
-/// cover used (#1193).
+/// ([`OCEAN_MASS`]) in its basins. The sea term of [`cover`], taken once
+/// where the water is known, so that what records the share reads the
+/// value the cover used (#1193).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Sea {
     water: Kilogram,
@@ -214,6 +214,12 @@ pub struct Sea {
 }
 
 impl Sea {
+    /// Definition: no water, so no sea, whatever the basins.
+    pub const DRY: Sea = Sea {
+        water: Kilogram(0.0),
+        share: Fraction::new(0.0).unwrap(),
+    };
+
     /// The sea of `water` kg on a body whose basins hold `capacity` Earth
     /// oceans ([`crate::classes::basin_capacity_oceans`]).
     pub fn of(water: Kilogram, capacity: f64) -> Sea {
