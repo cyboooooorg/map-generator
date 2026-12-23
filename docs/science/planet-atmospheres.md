@@ -3985,6 +3985,28 @@ and pressure, in this order:
   nitrogen sea: the map of such a body is its icy surface;
 - `none` otherwise.
 
+**Known departure: ammonia water is frozen at pure water's melting point**
+(#1384, measured on system engine 104, kept). The `water` window above,
+`branches::frozen_over` and the ice line (`ICE_LINE_TEMPERATURE`,
+−5 °C) all leave out the ammonia, while the ice shell reads the ammonia
+of its ocean, which stays liquid down to 176.2 K at 32.6 % (*Ammonia*,
+in [planet interiors](planet-interiors.md#the-ice-shell-and-the-ocean-beneath)).
+A body whose surface is warmer than the melting point of its ammonia
+water is therefore frozen to the climate, with the albedo of ice, and
+has no ice shell. A census of 379 drawn and asked bodies with a frozen
+surface over a water layer found 2, neither an asked moon: 0.19 M⊕ at
+231 K, whose ammonia water (28 %) melts at 202 K, and 0.16 M⊕ at 265 K
+(12 %, 255 K). It is kept for two reasons:
+
+- the 2 bodies depend on the shell's rule that ice excludes all the
+  ammonia, high-pressure ice included, which makes their oceans 11 to 16
+  times richer than their water layers. Spread through the whole layer,
+  the ammonia would melt none of the 379. Searched and not found: a
+  measured partitioning of ammonia between ice VI and the liquid;
+- an open ocean would feed the air with ammonia, which photolysis turns
+  into N₂: whether it stays rich in ammonia over billions of years is
+  not computed.
+
 The laws live in `science::surface::liquids` (`liquid`, `frost`,
 `melting`, `frozen_share`). The liquidus of methane and nitrogen
 (`hydrocarbon_freezes`) is solved in closed form, which is legacy's own

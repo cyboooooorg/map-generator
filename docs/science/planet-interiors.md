@@ -1404,9 +1404,11 @@ issue #537: the laws are in `crates/science/src/ice.rs` and the solver in
 `crates/system/src/planet/ice_shell.rs`. The shell is computed from the
 settled climate only, and only when the body's water is a layer (not kept
 in the mantle, not steam) and its surface is below 0 °C with no liquid
-water on it. Any other body has no shell. What is not ported yet is
-named where it comes: the geysers' fallout, ring and jets
-(#560, #609, #610), Enceladus's
+water on it. Any other body has no shell, nor has one whose surface is
+warmer than the melting point of its ammonia water (a known departure of
+the climate, [planet atmospheres](planet-atmospheres.md#climate-and-surface-liquid)).
+What is not ported yet is named where it comes: the geysers' fallout,
+ring and jets (#560, #609, #610), Enceladus's
 thickness (#536) and the partial differentiation of drawn icy moons and
 Callisto (#1407); Titan's core itself is ported (#534). The figures below
 are the earlier model's, except where the rewrite's are said (see "In the
