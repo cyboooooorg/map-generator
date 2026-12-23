@@ -34,7 +34,7 @@
 //! [21](https://github.com/cyboooooorg/map-generator/wiki/21-escape-outgassing-audit),
 //! parts 5 and 6; see `docs/science/planet-atmospheres.md`, "Atmosphere".
 
-use crate::heat::potassium_40_decayed;
+use crate::heat::{Rock, potassium_40_decayed};
 use crate::photochemistry::N2_PER_NH3;
 use crate::radiation::gases::AR_MOLAR_MASS;
 use crate::units::{
@@ -249,13 +249,13 @@ pub const ARGON_40_BRANCH: f64 = 0.10439;
 pub const ARGON_DEGASSED_UNDER_PLATES: f64 = 0.41;
 
 /// Ar-40 a body's rock has made since it formed: [`ARGON_40_BRANCH`] of
-/// the K-40 of its `silicate` part, at Earth's potassium whatever its
-/// radiogenic abundance (study 76), that decayed over `age`
+/// the K-40 of its `mass` of `rock`, at the rock's potassium whatever the
+/// body's radiogenic abundance (study 76), that decayed over `age`
 /// (`crate::heat::potassium_40_decayed`, the
 /// heat's potassium and half-life). On Earth, 4.05e18 mol (Marty 2012:
 /// 3.9 ± 0.9e18).
-pub fn radiogenic_argon(silicate: Kilogram, age: Gyr) -> Mole {
-    Mole(ARGON_40_BRANCH * potassium_40_decayed(silicate, age).0)
+pub fn radiogenic_argon(rock: Rock, mass: Kilogram, age: Gyr) -> Mole {
+    Mole(ARGON_40_BRANCH * potassium_40_decayed(rock, mass, age).0)
 }
 
 /// Mass of an `amount` of argon at its standard atomic weight,
