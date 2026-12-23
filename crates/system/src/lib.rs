@@ -334,7 +334,10 @@ use timeline::EngineVersion;
 /// leaves the stock seen on Titan, whatever its star's metallicity and
 /// flux, up to its whole birth inventory, and publishes whether it kept it
 /// (`planet.archetype.target.methane`). (97 was skipped.)
-/// 99: #774: the ocean share reads the water against the basins' capacity
+/// 100: #1421: the CO₂ a surface keeps above CO₂'s critical point is
+/// read before the column condenses it: it jumped each time the
+/// crossing of the critical temperature changed level. (99 was skipped.)
+/// 101: #774: the ocean share reads the water against the basins' capacity
 /// (Cowan & Abbot 2014), so a body's size and gravity move its sea; Earth's
 /// share stays.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(99);
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(101);
