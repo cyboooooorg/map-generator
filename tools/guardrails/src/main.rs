@@ -37,6 +37,9 @@ enum Command {
         reference: PathBuf,
         /// Allowed relative excess, e.g. 0.25; empty: report only.
         margin: String,
+        /// Print the archetypes past the margin without failing on them.
+        #[arg(long)]
+        report_only: bool,
     },
     /// Fail when a pinned engine digest changed against main's without its engine version raised.
     EngineDigests {
@@ -58,7 +61,8 @@ fn main() -> ExitCode {
             measured,
             reference,
             margin,
-        } => generation_time(&measured, &reference, &margin),
+            report_only,
+        } => generation_time(&measured, &reference, &margin, report_only),
         Command::EngineDigests { current, main } => engine_digests(&current, &main),
     };
     match outcome {
@@ -90,6 +94,7 @@ fn generation_time(
     measured: &std::path::Path,
     reference: &std::path::Path,
     margin: &str,
+    report_only: bool,
 ) -> Result<(), String> {
     use guardrails::generation_time::{Outcome, check, parse};
     let read = |path: &std::path::Path| {
@@ -153,21 +158,34 @@ fn generation_time(
                 "generation time: {} archetypes past the margin, {} cases on one side only{}",
                 slower.len(),
                 missing.len(),
-                if gated {
-                    ""
-                } else {
+                if !gated {
                     " (no margin set: report only)"
+                } else if report_only {
+                    " (report only)"
+                } else {
+                    ""
                 }
             );
             if cases.is_empty() {
                 return Err("generation time: no case on both sides, nothing compared".to_owned());
             }
+            // A change of output moves the seeds the oracle accepts: the
+            // gate holds on the cases both sides have, and the reference is
+            // retaken on main, not in each pull request (#1454).
             if !missing.is_empty() {
-                return Err(
-                    "generation time: cases on one side only (retake the reference)".to_owned(),
+                // An archetype with no case on both sides has no line above.
+                let unchecked: std::collections::BTreeSet<&str> = missing
+                    .iter()
+                    .map(|(a, ..)| a.as_str())
+                    .filter(|a| !archetypes.iter().any(|(b, ..)| b == a))
+                    .collect();
+                eprintln!(
+                    "WARNING generation time: {} cases on one side only, NOT COMPARED (retaken with the reference on main); archetypes with no case compared: {unchecked:?}",
+                    missing.len()
                 );
             }
-            if gated && !slower.is_empty() {
+            // Beside other work the times pass the margin on their own (#1454).
+            if gated && !report_only && !slower.is_empty() {
                 return Err("generation time: past the margin".to_owned());
             }
         }
@@ -205,11 +223,11 @@ mod tests {
     }
 
     fn run(dir: &Path, margin: &str) -> Result<(), String> {
-        generation_time(&dir.join("m.csv"), &dir.join("r.csv"), margin)
+        generation_time(&dir.join("m.csv"), &dir.join("r.csv"), margin, false)
     }
 
     #[test]
-    fn the_gate_fails_on_a_missing_file_or_case_and_reports_without_a_margin() {
+    fn the_gate_fails_on_a_missing_file_and_leaves_out_a_one_sided_case() {
         let slow = "earth-like,1,world,50,50\n";
         let reference = "earth-like,1,world,10,10\n";
         assert!(run(&dir("none", &[]), "0.25").is_err(), "no measure");
@@ -236,11 +254,35 @@ mod tests {
                 ),
             ],
         );
-        assert!(
-            run(&extra, "")
-                .unwrap_err()
-                .contains("retake the reference")
+        // A case on one side only is left out, not a failure (#1454): the
+        // case both sides have still passes or fails on its own.
+        assert_eq!(run(&extra, "0.25"), Ok(()), "one side only");
+        let extra_slow = dir(
+            "extraslow",
+            &[
+                ("m.csv", slow),
+                (
+                    "r.csv",
+                    "earth-like,1,world,10,10\nearth-like,2,world,1,1\n",
+                ),
+            ],
         );
+        assert!(run(&extra_slow, "0.25").is_err(), "one side only, slow");
+        // A newly accepted seed, however slow, is on the measure's side only.
+        let new_seed = dir(
+            "newseed",
+            &[
+                (
+                    "m.csv",
+                    "earth-like,1,world,10,10\nearth-like,2,world,99,99\n",
+                ),
+                ("r.csv", reference),
+            ],
+        );
+        assert_eq!(run(&new_seed, "0.25"), Ok(()), "a new seed");
+        for d in [extra_slow, new_seed] {
+            let _ = std::fs::remove_dir_all(d);
+        }
         let empty = dir("empty", &[("m.csv", ""), ("r.csv", "")]);
         assert!(run(&empty, "").is_err(), "empty files");
         for d in [apart, extra, empty] {
@@ -249,6 +291,13 @@ mod tests {
         let both = dir("both", &[("m.csv", slow), ("r.csv", reference)]);
         assert_eq!(run(&both, ""), Ok(()), "no margin: report only");
         assert!(run(&both, "0.25").is_err(), "past the margin");
+        let report = generation_time(&both.join("m.csv"), &both.join("r.csv"), "0.25", true);
+        assert_eq!(report, Ok(()), "report only: past the margin passes");
+        let no_file = generation_time(&both.join("x.csv"), &both.join("r.csv"), "0.25", true);
+        assert!(
+            no_file.is_err(),
+            "report only: a missing measure still fails"
+        );
         for bad in ["0,25", "NaN", "-1"] {
             assert!(run(&both, bad).is_err(), "bad margin {bad}");
         }

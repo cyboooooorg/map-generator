@@ -159,21 +159,34 @@ the budgets.
 - Tier 3 has no time budget but a generation-time gate: the oracle times
   each case's system draw and world on the process's CPU clock, one
   archetype after the other
-  (`target/generation-time.csv`), and `mise run test:heavy` runs
-  `guardrails generation-time` against the committed
-  `crates/regression/data/generation-time.csv`. An archetype whose
-  CPU time, summed over its cases, is past the reference by
-  `GENERATION_TIME_MARGIN` (`mise.toml`, the user's to fix) fails it,
-  on the reference's machine only; unset, the times only report. On any
-  machine and margin, the gate fails when the measure or the reference
-  is missing (a filtered run that skips the oracle). On the reference's
-  machine it also fails when no case is compared or when a case is on
-  one side only: a change that makes the oracle accept or refuse another
-  seed retakes the reference. Another machine skips the comparison with
-  a warning: the engines' bytes, so the seeds the oracle accepts, can
-  differ between platforms (`engine-digests.csv`, #1263).
-  `mise run test:heavy:reference` rewrites the reference, by hand, and
-  the pull request says why the times moved.
+  (`target/generation-time.csv`), and `guardrails generation-time`
+  compares it to the committed
+  `crates/regression/data/generation-time.csv`, per archetype, on the
+  CPU time summed over its cases. `mise run test:heavy` only reports the
+  ratios: beside the other sessions' work they move by more than the
+  margin (#1454). `mise run test:heavy:gate` fails on an archetype past
+  the reference by `GENERATION_TIME_MARGIN` (`mise.toml`, the user's to
+  fix), on the reference's machine only. Both fail when the measure or
+  the reference is missing (a filtered run that skips the oracle) and,
+  on the reference's machine, when no case is compared; a case on one
+  side only (a change that makes the oracle accept or refuse another
+  seed) is left out with a warning. Another machine skips the comparison
+  with a warning: the engines' bytes, so the seeds the oracle accepts,
+  can differ between platforms (`engine-digests.csv`, #1263).
+- A pull request does not retake the reference (#1454). Its
+  `mise run test:heavy` needs no quiet window: it runs in macOS's
+  utility class beside the other sessions' work, which goes on, and is
+  not run again after merging `main` unless the merge conflicted in an
+  engine: the output pasted before the merge stands. A pull request that
+  slows an archetype on purpose says so in its description. The
+  reference is retaken on a branch from `main` that holds nothing else,
+  with its own pull request, at most once a day, with the other sessions
+  idle (only that run asks them for a window): `mise run test:heavy`,
+  `mise run test:heavy:gate`, then `mise run test:heavy:reference`. An
+  archetype past the margin there is explained in that pull request (the
+  merged change that moved it) before the reference is rewritten, or
+  filed as a regression. The retake is due when `test:heavy` warns of
+  cases on one side only or reports a ratio past the margin.
 
 ## Branches and pull requests
 
