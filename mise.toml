@@ -101,6 +101,28 @@ run = [
   "cargo run -q -p guardrails -- budget target/nextest/tier2/junit.xml 480 'tier 2'",
 ]
 
+[tasks."test:status"]
+description = "List the test runs and builds going on on this machine: checkout, tier, elapsed time, and the load average"
+quiet = true
+run = '''
+uptime | sed 's/.*load average/load average/'
+found=
+# cargo-nextest is a test run; a bare cargo is a build, a lint or the guardrails.
+for pid in $(pgrep -x cargo-nextest; pgrep -x cargo); do
+  args=$(ps -o args= -p "$pid") || continue
+  case "$args" in
+    *cargo-nextest*) what=$(printf '%s' "$args" | sed -n 's/.*--profile \([a-z0-9-]*\).*/\1/p'); what="tests ${what:-default}" ;;
+    *" nextest "*) continue ;;
+    *" build"*|*" clippy"*|*" run "*|*" check"*) what=$(printf '%s' "$args" | sed 's/^[^ ]* //' | cut -c1-40) ;;
+    *) continue ;;
+  esac
+  cwd=$(lsof -a -p "$pid" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')
+  printf '%-10s %-42s %s\n' "$(ps -o etime= -p "$pid" | tr -d ' ')" "$what" "$cwd"
+  found=1
+done
+[ -n "$found" ] || echo "no test run or build"
+'''
+
 [tasks."oracle:legacy"]
 description = "Build the legacy-final binary the oracle runs, in target/legacy-final (once: the tag never moves)"
 run = '''

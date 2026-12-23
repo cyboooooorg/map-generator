@@ -70,6 +70,7 @@ The tasks check the workspace:
 | `mise run test:tier2` | Regression tests on shared reference systems (budget 8 min) |
 | `mise run test:heavy` | Tier 3: full-size worlds, oracle, censuses (release, no time budget, no quiet window; reports generation times per archetype against the reference) |
 | `mise run test:heavy:gate` | Fail when the last oracle measure is past the reference by the margin (on `main`, other sessions idle, before retaking the reference) |
+| `mise run test:status` | List the test runs and builds going on on this machine (checkout, tier, elapsed time) and the load average |
 | `mise run test:heavy:reference` | Write the last oracle measure as the generation-time reference (by hand, on the reference machine, on a branch from `main` that holds only the reference) |
 | `mise run oracle:legacy` | Build the `legacy-final` binary the oracle runs (once, in `target/legacy-final`; `test:heavy` runs it first) |
 | `mise run fmt` | Format the code |
