@@ -1734,13 +1734,13 @@ pub(crate) fn column_temperatures(
 ///   pressure over the CO₂ the column holds there: the CO₂ of the level
 ///   under the crossing (the warmer one), the last that condenses no
 ///   CO₂, thinned in step with the grid's pressure up to the crossing,
-///   `ln p` taken linear in `T` between the two levels around it. Not
-///   the CO₂ of the level above the crossing (the colder one), which the
-///   column has already condensed to its saturation: read there, the
-///   kept CO₂ jumped by about 30 % each time the crossing changed level
-///   (#1421, Wiki study 93). A column that cools through the critical
-///   temperature above the critical pressure would
-///   meet CO₂'s coexistence curve inside a dense fluid, which no source
+///   the grid's `ln p` taken linear in `T` between the two levels around
+///   it. Not the CO₂ of the level above the crossing (the colder one),
+///   which the column has already condensed to its saturation: read
+///   there, the kept CO₂ jumped by about 30 % each time the crossing
+///   changed level (#1421, Wiki study 93). A column that cools through
+///   the critical temperature above the critical pressure would meet
+///   CO₂'s coexistence curve inside a dense fluid, which no source
 ///   read models as an atmosphere: von Paris et al. (§2.2) do not model
 ///   it. This bound is the model's domain, not a law (study 85, § 4); it
 ///   leaves Venus's 92 bar at 737 K in the air, whose adiabat reaches the
@@ -1766,7 +1766,7 @@ pub fn co2_kept(
         let t = c.temperature;
         let co2 = |i: usize| c.levels[i].co2;
         let kept = (1..t.len())
-            .find(|&i| t[i] < CO2_CRITICAL_TEMPERATURE && co2(i - 1) > 0.0 && co2(i) > 0.0)
+            .find(|&i| t[i] < CO2_CRITICAL_TEMPERATURE && co2(i - 1) > 0.0)
             .map_or(f64::INFINITY, |i| {
                 let share = (t[i - 1] - CO2_CRITICAL_TEMPERATURE) / (t[i - 1] - t[i]);
                 // Level i − 1's CO₂, uncondensed, thinned with the grid's
