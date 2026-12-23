@@ -1,6 +1,7 @@
 //! Sourced physical constants, and the properties of the archetypes' host
 //! stars (`G2V_MASS`, `K0V_MASS`, `K2V_MASS`, `SOLAR_AGE`).
 
+use crate::radiation::gases::{CH4_MOLAR_MASS, N2_MOLAR_MASS};
 use crate::units::{
     Bar, EarthMass, Gyr, Kelvin, Kilogram, KilogramPerCubicMetre, Metre, MetrePerSecond,
     MetrePerSecondSquared, Pascal, Second, SolarMass, Watt, WattPerSquareMetre,
@@ -294,6 +295,47 @@ pub const EARTH_CO2_WEIGHT: Bar = Bar(6.30e-4);
 /// nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html, read
 /// 2026-12-09). Wiki study 74.
 pub const MARS_SURFACE_PRESSURE: Bar = Bar(6.36e-3);
+
+/// Source: Titan's surface pressure, 1.467 bar (Fulchignoni et al. 2005,
+/// Nature 438, 785, doi:10.1038/nature04314).
+pub const TITAN_SURFACE_PRESSURE: Bar = Bar(1.467);
+
+/// Source: Titan's CH4 at the surface, 5.65 % by volume (Niemann et al.
+/// 2010, J. Geophys. Res. 115, E12006, doi:10.1029/2010JE003659), the
+/// rest N2 (98.4 % N2 in the lower stratosphere, Niemann et al. 2010 as
+/// Scherf et al. 2020 quote it; the traces are left out).
+pub const TITAN_METHANE_BY_VOLUME: f64 = 0.0565;
+
+/// Definition: Titan's N2 as a weight, about 1.418 bar: the chain's
+/// partial pressures are weights (`column_pressure`, study 23), so the
+/// measured pressure [`TITAN_SURFACE_PRESSURE`] times the mass share of
+/// N2 in an air of [`TITAN_METHANE_BY_VOLUME`] CH4,
+/// `(1 - x) M_N2 / ((1 - x) M_N2 + x M_CH4)`, with the molar masses of
+/// `science::radiation::gases`. The surface's composition stands for the
+/// column's (study 28 of the Wiki).
+pub const TITAN_N2: Bar = Bar(TITAN_SURFACE_PRESSURE.0
+    * (1.0 - TITAN_METHANE_BY_VOLUME)
+    * N2_MOLAR_MASS
+    / ((1.0 - TITAN_METHANE_BY_VOLUME) * N2_MOLAR_MASS + TITAN_METHANE_BY_VOLUME * CH4_MOLAR_MASS));
+
+/// Source: Titan's lakes and seas hold over 7e4 km³ of liquid, about a
+/// metre over the globe, and the air's methane about 6 m of precipitable
+/// liquid, so the seas hold about a sixth of the air's methane (Birch et
+/// al. 2025, arXiv:2502.02556, § III.1, citing Hayes 2016, Annu. Rev.
+/// Earth Planet. Sci. 44, 57, doi:10.1146/annurev-earth-060115-012247,
+/// and Tokano et al. 2006, Nature 442, 432, doi:10.1038/nature04948). A
+/// ratio of liquid volumes, not of methane: the sea volume is a lower
+/// bound, though the seas also hold dissolved N₂ and some ethane.
+pub const TITAN_SEAS_PER_AIR: f64 = 1.0 / 6.0;
+
+/// Definition: the methane seen on Titan, its air's by weight
+/// ([`TITAN_SURFACE_PRESSURE`] less [`TITAN_N2`], 0.049 bar) and its
+/// seas' ([`TITAN_SEAS_PER_AIR`] of it), about 0.057 bar: the stock the
+/// young methane pulse is fitted on
+/// (`science::photochemistry::METHANE_PULSE_SHARE`, study 89 § 10; see
+/// *Titan's methane stock* in `docs/science/planet-atmospheres.md`).
+pub const TITAN_METHANE_SEEN: Bar =
+    Bar((TITAN_SURFACE_PRESSURE.0 - TITAN_N2.0) * (1.0 + TITAN_SEAS_PER_AIR));
 
 /// Source: Venus's surface pressure, 92 bar (NASA Venus Fact Sheet,
 /// nssdc.gsfc.nasa.gov/planetary/factsheet/venusfact.html, read

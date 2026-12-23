@@ -187,6 +187,31 @@ pub fn methane_left(
     Bar((supplied - destroyed).max(0.0))
 }
 
+/// The methane past the shoreline, bar, that [`methane_left`] leaves as
+/// `left` on a body of surface `gravity` under the `sources` over its
+/// `age`: the inverse of [`methane_left`] in its first argument, at the
+/// same `pulse`, never over `most`, which leaves less than `left` when it
+/// is returned for want of supply.
+///
+/// The stock is non-decreasing in the supply: the supply is linear in it
+/// and the destruction does not depend on it, so a larger supply
+/// overtakes the destruction earlier and gathers more. So `[0, most]` is
+/// bisected ([`ONSET_BISECTION_STEPS`] halvings).
+pub fn methane_supply_for(
+    left: Bar,
+    most: Bar,
+    pulse: f64,
+    gravity: MetrePerSecondSquared,
+    sources: &[LymanSource],
+    age: Gyr,
+) -> Bar {
+    let short = |supply: f64| methane_left(Bar(supply), pulse, gravity, sources, age).0 < left.0;
+    if short(most.0) {
+        return most;
+    }
+    Bar(bisect(0.0, most.0, ONSET_BISECTION_STEPS, short))
+}
+
 /// Whether methane survives the OH of water vapour on a body of this
 /// `equilibrium` temperature: it does under [`METHANE_SURVIVES`].
 pub fn methane_survives(equilibrium: Kelvin) -> bool {

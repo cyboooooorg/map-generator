@@ -330,7 +330,11 @@ use timeline::EngineVersion;
 /// mixing ratio.
 /// 96: #1377: the liquid under a cut ocean is relabelled at the ice V/VI
 /// triple point.
-/// 97: #1421: the CO₂ a surface keeps above CO₂'s critical point is
+/// 98: #1372: the asked Titan outgasses the methane whose photolysis
+/// leaves the stock seen on Titan, whatever its star's metallicity and
+/// flux, up to its whole birth inventory, and publishes whether it kept it
+/// (`planet.archetype.target.methane`). (97 was skipped.)
+/// 100: #1421: the CO₂ a surface keeps above CO₂'s critical point is
 /// read before the column condenses it: it jumped each time the
-/// crossing of the critical temperature changed level.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(97);
+/// crossing of the critical temperature changed level. (99 was skipped.)
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(100);

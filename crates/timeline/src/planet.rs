@@ -815,8 +815,9 @@ contract_enum! {
 }
 
 contract_enum! {
-    /// Whether the archetype's backward search reached one of its
-    /// targets; the target is the node's code, the reasons its sources.
+    /// Whether the archetype's backward search, or its air solved
+    /// backwards, reached one of its targets; the target is the node's
+    /// code, the reasons its sources.
     TargetOutcome {
         Reached => "reached",
         Unreachable => "unreachable",

@@ -1,5 +1,5 @@
 use super::*;
-use crate::constants::{PASCALS_PER_BAR, SOLAR_IRRADIANCE};
+use crate::constants::{ASTRONOMICAL_UNIT, PASCALS_PER_BAR, SOLAR_IRRADIANCE, TITAN_METHANE_SEEN};
 use crate::radiation::gases::{N2_MOLAR_MASS, NH3_MOLAR_MASS};
 use crate::units::{Dex, Kelvin, Pascal, Second, SolarMass, Year};
 use crate::xuv::{History, LYMAN_ALPHA, history};
@@ -269,4 +269,96 @@ fn titans_air_is_reducing_and_earths_is_not() {
     assert!(!methane_survives(Kelvin(EQUILIBRIUM_AT_1_AU)));
     assert!(!reducing(methane, Kelvin(EQUILIBRIUM_AT_1_AU)));
     assert!(!reducing(Bar(0.0), titan_equilibrium()));
+}
+
+/// Source: Saturn's semi-major axis, 1432.0e6 km (NASA Saturn fact
+/// sheet), in au: the 9.572 au of the reference Titan on which
+/// [`METHANE_PULSE_SHARE`] is fitted (`docs/science/planet-atmospheres.md`,
+/// *Titan's methane stock*).
+fn reference_orbit() -> f64 {
+    1432.0e9 / ASTRONOMICAL_UNIT.0
+}
+
+/// Definition: the age of the reference Titan, 4.567 Gyr, the one
+/// [`METHANE_PULSE_SHARE`] is fitted at.
+const REFERENCE_AGE: Gyr = Gyr(4.567);
+
+/// Definition: the methane the reference Titan outgasses past the
+/// shoreline, 7.656 bar, from the calibration of [`METHANE_PULSE_SHARE`]
+/// (about: the calibration keeps two digits of the share), and the
+/// relative tolerance of this test round it, 1 %, a test choice.
+const REFERENCE_SUPPLY: (f64, f64) = (7.656, 0.01);
+
+/// Definition: the most the search may supply in these tests, 100 bar, a
+/// test choice far over [`REFERENCE_SUPPLY`].
+const SUPPLY_MOST: Bar = Bar(100.0);
+
+/// Definition: the factors of the reference flux where the onset of the
+/// build-up moves (study on #1372: 4.097 Gyr up to the reference, 4.505 at 1.10).
+const FLUX_FACTORS: [f64; 3] = [0.92, 1.0, 1.10];
+
+#[test]
+fn the_supply_for_titans_stock_is_the_calibrated_one() {
+    let h = sun(REFERENCE_AGE);
+    let source = [LymanSource {
+        flux: flux_at(reference_orbit()),
+        history: &h,
+    }];
+    let supply = methane_supply_for(
+        TITAN_METHANE_SEEN,
+        SUPPLY_MOST,
+        METHANE_PULSE_SHARE,
+        titan_gravity(),
+        &source,
+        REFERENCE_AGE,
+    );
+    assert!(
+        relative(supply.0, REFERENCE_SUPPLY.0) < REFERENCE_SUPPLY.1,
+        "{supply:?}"
+    );
+}
+
+#[test]
+fn the_supply_for_a_stock_leaves_that_stock_at_any_flux() {
+    let h = sun(REFERENCE_AGE);
+    let g = titan_gravity();
+    for factor in FLUX_FACTORS {
+        let source = [LymanSource {
+            flux: flux_at(reference_orbit()) * factor,
+            history: &h,
+        }];
+        let supply = methane_supply_for(
+            TITAN_METHANE_SEEN,
+            SUPPLY_MOST,
+            METHANE_PULSE_SHARE,
+            g,
+            &source,
+            REFERENCE_AGE,
+        );
+        let left = methane_left(supply, METHANE_PULSE_SHARE, g, &source, REFERENCE_AGE);
+        assert!(
+            relative(left.0, TITAN_METHANE_SEEN.0) < ROUNDING,
+            "{factor}: {supply:?} leaves {left:?}"
+        );
+    }
+}
+
+#[test]
+fn a_supply_too_small_for_the_stock_is_given_whole() {
+    let h = sun(REFERENCE_AGE);
+    let source = [LymanSource {
+        flux: flux_at(reference_orbit()),
+        history: &h,
+    }];
+    // Half the calibrated supply never outruns the destruction.
+    let most = Bar(0.5 * REFERENCE_SUPPLY.0);
+    let supply = methane_supply_for(
+        TITAN_METHANE_SEEN,
+        most,
+        METHANE_PULSE_SHARE,
+        titan_gravity(),
+        &source,
+        REFERENCE_AGE,
+    );
+    assert_eq!(supply, most);
 }

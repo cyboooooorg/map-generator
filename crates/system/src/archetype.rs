@@ -58,8 +58,8 @@ use std::collections::BTreeMap;
 use science::constants::{
     EARTH_CO2_WEIGHT, EARTH_CORE_MASS_FRACTION, EARTH_N2_WEIGHT, G2V_MASS, K0V_MASS, K2V_MASS,
     MARS_CORE_MASS_FRACTION, MARS_SURFACE_PRESSURE, MERCURY_CORE_MASS_FRACTION, SOLAR_AGE,
-    TITAN_CORE_DENSITY, TITAN_MASS, TITAN_WATER_FRACTION, VENUS_CORE_MASS_FRACTION,
-    VENUS_SURFACE_PRESSURE,
+    TITAN_CORE_DENSITY, TITAN_MASS, TITAN_METHANE_SEEN, TITAN_WATER_FRACTION,
+    VENUS_CORE_MASS_FRACTION, VENUS_SURFACE_PRESSURE,
 };
 use science::habitable::{EARTH_BULK_WATER_FRACTION, MARS_BULK_WATER_FRACTION};
 use science::units::{Bar, Day, Degree, EarthFlux, EarthMass, Gyr, SolarMass};
@@ -164,6 +164,11 @@ pub struct ArchetypeComposition {
     /// Factor on the CH4 formation rule, as [`Self::co2`] (legacy `ch4`,
     /// Titan's).
     pub ch4: Option<f64>,
+    /// The methane the stars' ultraviolet is to leave in the bare air, a
+    /// weight (#1372): the air solves the CH4 it outgasses backwards for
+    /// it (`planet::air`, step 1), in place of the formation rule's, up to
+    /// the whole CH4 of its birth inventory.
+    pub methane_stock: Option<Bar>,
     /// Whether a bistable planet takes its frozen state: `Some(false)`
     /// keeps the temperate one wherever its climate also has a frozen
     /// one, `Some(true)` the frozen one wherever it exists. Sets the
@@ -680,6 +685,7 @@ const FREE: ArchetypeComposition = ArchetypeComposition {
     n2: None,
     nh3: None,
     ch4: None,
+    methane_stock: None,
     snowball: None,
     targets: &[],
 };
@@ -724,6 +730,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
             n2: Some(1.0),
             nh3: Some(1.0),
             ch4: None,
+            methane_stock: None,
             snowball: Some(false),
             targets: &[
                 AirTarget {
@@ -958,10 +965,14 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
         // times CI, McDonough 2025, arXiv:2505.02641): left to #1354.
         // Its N2, NH3 and CH4 factors are pinned at the rule itself, as
         // the reference Titan of `science` is fitted (ammonia share and
-        // methane pulse, study 89 sections 8 to 10): with a drawn 0.3 dex
-        // scatter the methane stock (supply less destruction over the
-        // 470 Myr pulse window) is zero on about half the seeds (#534
-        // review). Its CO2 stays drawn.
+        // methane pulse, study 89 sections 8 to 10). Pinned, its methane
+        // stock (supply less destruction over the 470 Myr pulse window)
+        // still went from 0 to 1.30 bar on seeds 1-8 (#1372): its host pins
+        // its star's mass and age, not its metallicity, which sets the XUV
+        // and Lyman α per unit of light, so the shoreline's share and the
+        // photolysis, and draws its flux in a band. So its CH4 aims at the
+        // methane seen on Titan (`TITAN_METHANE_SEEN`), the factor 1 being
+        // the inventory it replaces. Its CO2 stays drawn.
         "titan-like",
         ArchetypeComposition {
             radiogenic_abundance: Some(0.0),
@@ -971,6 +982,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
             n2: Some(1.0),
             nh3: Some(1.0),
             ch4: Some(1.0),
+            methane_stock: Some(TITAN_METHANE_SEEN),
             ..FREE
         },
     ),
@@ -1246,6 +1258,11 @@ mod tests {
             (titan.n2, titan.nh3, titan.ch4),
             (Some(1.0), Some(1.0), Some(1.0))
         );
+        // #1372: it alone aims at a methane stock, Titan's.
+        for (name, c) in &COMPOSITIONS {
+            let stock = (*name == "titan-like").then_some(TITAN_METHANE_SEEN);
+            assert_eq!(c.methane_stock, stock, "{name}");
+        }
         // Study 74: each target's factors are ones the archetype sets.
         for (name, c) in &COMPOSITIONS {
             for target in c.targets {
