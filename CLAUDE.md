@@ -167,13 +167,20 @@ the budgets.
   on the reference's machine only; unset, the times only report. On any
   machine and margin, the gate fails when the measure or the reference
   is missing (a filtered run that skips the oracle). On the reference's
-  machine it also fails when no case is compared or when a case is on
-  one side only: a change that makes the oracle accept or refuse another
-  seed retakes the reference. Another machine skips the comparison with
+  machine it also fails when no case is compared; a case on one side
+  only (a change that makes the oracle accept or refuse another seed) is
+  left out with a warning. Another machine skips the comparison with
   a warning: the engines' bytes, so the seeds the oracle accepts, can
   differ between platforms (`engine-digests.csv`, #1263).
-  `mise run test:heavy:reference` rewrites the reference, by hand, and
-  the pull request says why the times moved.
+- A pull request does not retake the reference (#1454). Its
+  `mise run test:heavy` needs no quiet window: it runs beside the other
+  sessions' work, which goes on, and is not run again after merging
+  `main` unless the merge conflicted in an engine. A pull request that
+  moves the times on purpose says why. The reference is retaken on
+  `main`, in a pull request of its own
+  (`mise run test:heavy`, then `mise run test:heavy:reference`), at most
+  once a day, with the other sessions idle: only that run asks them for
+  a window.
 
 ## Branches and pull requests
 

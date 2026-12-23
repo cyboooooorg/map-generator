@@ -154,11 +154,16 @@ prints the median and max CPU per archetype and writes
 `target/generation-time.csv` (machine and commit, then
 `archetype,seed,step,cpu_s,wall_s`). `mise run test:heavy` then runs
 `guardrails generation-time` against `data/generation-time.csv` (written by
-`mise run test:heavy:reference` after a `test:heavy` run, so that it is
-measured in oracle conditions, with the other sessions idle); the gate is
-per archetype, on the CPU time summed over its cases, with the margin
-`GENERATION_TIME_MARGIN`. A change that moves the times on purpose takes
-the reference again and says why in its pull request.
+`mise run test:heavy:reference` after a `test:heavy` run on `main`, so
+that it is measured in oracle conditions, with the other sessions idle);
+the gate is per archetype, on the CPU time summed over the cases both
+files have, with the margin `GENERATION_TIME_MARGIN`. A pull request
+does not retake the reference (#1454): its `test:heavy` runs beside the
+other sessions' work, since CPU times moved by at most 11 % under load
+against a margin of 25 % (`mise.toml`), and a change that moves the
+times on purpose says why in its description. The reference is retaken
+on `main` in a pull request of its own, at most once a day, when the
+gate warns of cases on one side only or after such a change.
 
 ## Ports
 

@@ -162,9 +162,13 @@ fn generation_time(
             if cases.is_empty() {
                 return Err("generation time: no case on both sides, nothing compared".to_owned());
             }
+            // A change of output moves the seeds the oracle accepts: the
+            // gate holds on the cases both sides have, and the reference is
+            // retaken on main, not in each pull request (#1454).
             if !missing.is_empty() {
-                return Err(
-                    "generation time: cases on one side only (retake the reference)".to_owned(),
+                eprintln!(
+                    "WARNING generation time: {} cases on one side only, NOT COMPARED (retaken with the reference on main)",
+                    missing.len()
                 );
             }
             if gated && !slower.is_empty() {
@@ -236,11 +240,21 @@ mod tests {
                 ),
             ],
         );
-        assert!(
-            run(&extra, "")
-                .unwrap_err()
-                .contains("retake the reference")
+        // A case on one side only is left out, not a failure (#1454): the
+        // case both sides have still passes or fails on its own.
+        assert_eq!(run(&extra, "0.25"), Ok(()), "one side only");
+        let extra_slow = dir(
+            "extraslow",
+            &[
+                ("m.csv", slow),
+                (
+                    "r.csv",
+                    "earth-like,1,world,10,10\nearth-like,2,world,1,1\n",
+                ),
+            ],
         );
+        assert!(run(&extra_slow, "0.25").is_err(), "one side only, slow");
+        let _ = std::fs::remove_dir_all(extra_slow);
         let empty = dir("empty", &[("m.csv", ""), ("r.csv", "")]);
         assert!(run(&empty, "").is_err(), "empty files");
         for d in [apart, extra, empty] {
