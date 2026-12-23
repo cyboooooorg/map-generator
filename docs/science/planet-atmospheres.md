@@ -1031,7 +1031,10 @@ inventory, 1.4 to 64 times Earth's weight today (420 ppm) on seeds 1 to
 16 (#1168), so its target moves no factor and is recorded unreachable.
 On seeds 1 to 16 the search gives Mars 6.35 to 6.39 mbar (4.1 to 29
 before) and Venus 91.7 to 92.8 bar (28 to 188 drawn); Earth's N₂, 0.7458
-bar, already lay within 1 %.
+bar, already lay within 1 %. One target is not a factor: the asked
+Titan's methane stock (`planet.archetype.goal.methane`), solved
+backwards in the air (*Titan's methane stock* below), with its own
+outcome `planet.archetype.target.methane`.
 
 The rewrite's ice is the **surface water** (`planet.water.surface`, see
 [Surface water](#surface-water)): a dry planet's ocean, the surface share
@@ -1607,6 +1610,39 @@ the stock within 10 % of the methane seen; no reference system of tier
 2 has a Titan on which to pin it. Departure: the share and the window
 are Titan's, applied to every body that outgasses methane.
 
+**The asked Titan's stock is a target** (#1372). Its CH₄ factor pinned at
+1 (the inventory the rule gives) is not enough: on seeds 1 to 8 of
+`titan-like` drawn in its system the stock still went from 0 to 1.30 bar,
+and seeds 3 and 4 collapsed to 65 K and 0.17 bar. The host pins its
+star's mass and age, not its metallicity, which sets the XUV and
+Lyman α per unit of light: a metal-rich star ([Fe/H] +0.42, +0.43 on
+seeds 3 and 4) lets a smaller share of the methane past the shoreline
+(0.68 against 0.96 at −0.70) and destroys more of what is kept, and the
+flux, drawn in a band, moves both again. So `titan-like` aims at
+`TITAN_METHANE_SEEN`: the air solves the methane it outgasses backwards
+(`science::photochemistry::methane_supply_for`, the supply past the
+shoreline whose `methane_left` is the goal, found by bisection), divided
+by the shoreline's share, which reads no gas, so that no second chain
+run is needed and the kept methane is still the outgassed one times that
+share. The photolysis then runs unchanged. `planet.archetype.goal.methane`
+records the goal (an input), `planet.air.outgassed.ch4` cites it with the
+share, the gravity, each star's flux and mass, the metallicity and the
+age, and `planet.archetype.target.methane` is `reached` when the stock
+lies within 1 % of the goal. A body with no CH₄ to scale or no share kept
+keeps the rule's. On the eight seeds the stock is 0.05675 bar on every
+one, with 5.8 to 12.2 bar of methane outgassed (9.83 bar by the rule),
+and all eight are hydrocarbon worlds; seeds 3 and 4 settle at 88.9 K and
+89.0 K (1.26 and 1.27 bar) instead of collapsing, the other six keep
+their climate. Departure: the inventory is solved, not predicted, to
+Titan's stock whatever the host, up to the whole methane of the birth
+inventory, about five times the rule's outgassing under a stagnant lid
+(whose share is 0.2). Round a dim star, whose ultraviolet strips the
+air, that is not enough and the target is then `unreachable`. The 5.8 to
+12.2 bar it takes on the eight seeds lies inside the 0.3 dex scatter of
+the volatile draws (0.59 to 1.24 times the rule's inventory before the
+fix). The surface pressure is not a target of this change: it spans
+1.26 to 1.79 bar against Titan's 1.467 (#1441).
+
 The stock is all the methane the chain gives the climate, so the seas
 form only where the air cannot hold it: at the model's settled
 temperature, the air holds 0.0518 bar of methane at 94 K and all of
@@ -1627,7 +1663,9 @@ chain's: `planet.air.outgassed.ch4` (outgassing), then the shoreline's
 kept node (`planet.air.kept.ch4`, the SO₂ wash-out aside, which reads
 the kept air of another gas), then the photolysed node, which cites the
 kept methane, the gravity, each source's flux and mass, and the trial's
-metallicity and age. Nothing recomputes the destroyed amount to explain
+metallicity and age. The asked Titan's outgassed node is solved backwards
+from its goal through the same law (*Titan's methane stock* above).
+Nothing recomputes the destroyed amount to explain
 it. Where it departs from legacy: `Y` is fitted again, 14.1 for legacy's
 13.9, on the history of #622 (a share of the ZAMS light times the
 history's scale); the destruction is summed over every star the planet
@@ -2082,18 +2120,18 @@ Titan's composition; its climate, set by the N₂ frost, settles at 38.27
 K (38.17 K). Earth, Venus and Mars do not move.
 
 The asked Titan (`titan-like`, drawn in its system, seeds 1 to 8) pins
-its N₂, NH₃ and CH₄ factors at 1: the methane stock is a knife's edge
-under a 0.3 dex scatter on those factors, and fell to zero on about
-half the seeds. Six seeds keep 1.50 to 1.71 bar of air at 92.5 to
-94.6 K with 0.043 to 0.055 bar of methane; seeds 3 and 4 have their
-nitrogen collapsed to frost (0.17 bar, 64.9 K), as they also do on main,
-so that is not this branch's change. On main (b4d2df8b) the same seeds
-gave 0.17 to 2.03 bar, 64.8 to 97.1 K and 0 to 0.074 bar of methane,
-two seeds collapsed. The drawn icy moons take their N₂ from ammonia,
-whose share goes from 0.120 to 0.224 (about ×1.86): Callisto-like
-0.025 to 0.735 bar on main, 0.047 to 1.370 bar here; Ganymede-like 0.105
-to 3.575 bar, 0.193 to 6.669 bar; the Triton-like and Europa-like moons
-do not move.
+its N₂ and NH₃ factors at 1 and aims its methane at the stock seen on
+Titan, 0.0567 bar (#1372, *Titan's methane stock* above): pinned alone,
+the stock went from 0 to 1.30 bar and seeds 3 and 4 collapsed to frost
+(0.17 bar, 64.9 K). Now the photolysed stock is 0.05675 bar on every
+seed, from 5.8 to 12.2 bar of methane outgassed, and the eight keep 1.26
+to 1.79 bar of air at 86.3 to 92.1 K with 0.0175 to 0.0406 bar of
+methane in the air, the rest condensed (seeds 3 and 4: 88.9 and 89.0 K,
+1.26 and 1.27 bar); the pressure is left to #1441. The drawn icy moons
+take their N₂ from ammonia, whose share goes from 0.120 to 0.224 (about
+×1.86): Callisto-like 0.025 to 0.735 bar on main, 0.047 to 1.370 bar here;
+Ganymede-like 0.105 to 3.575 bar, 0.193 to 6.669 bar; the Triton-like and
+Europa-like moons do not move.
 
 **Effect on the reference bodies** (#679; the bare air before the
 climate, before and after). Titan: N₂ 2.876 to 1.422 bar, CH₄ unchanged
@@ -2914,18 +2952,21 @@ Departure: Raoult's law ties the two numbers, whereas a non-ideal sea
 relative humidity; and the Huygens site is an equatorial plain, drier
 than the polar seas.
 
-Titan at Saturn's orbit (`titan-like`, seeds 1 to 40 of
-`archetype_census`) comes out at 92.4 to 94.5 K (mean 93.69 K, median
-93.75 K), 1.31 to 1.61 bar (median 1.48 bar, no seed under 1.3 bar
-since `titan-like` pins `n2 = 0.82`, see [atmospheres.md](atmospheres.md))
-and 5.5 to 5.9 % methane (median 5.7 %), against Titan's 93.7 K, 1.47 bar
-and 5.65 % (95.1 K and 6.6 % on the spectral column before the opacity
-was re-anchored; 91.0 to 93.3 K and 3.9 to 5.8 % before the anchor of
-issue #563; 90.4 to 94.5 K and 3.7 to 6.8 % before the anti-greenhouse).
-Seed 182's planet d of `planet_census` is a hydrocarbon world under the
-150 K line (129 K on the grey column, 136 K before the anchor, 149 K
-before the anti-greenhouse), with 0.9 bar of methane in its air (1.8 bar
-on the grey column) and the rest of its methane in its seas.
+The asked Titan (`titan-like`), which pins its N₂ and NH₃ factors at 1
+and aims at Titan's methane stock (see
+[atmospheres.md](atmospheres.md)), comes out at 86.3 to 92.1 K and 1.26
+to 1.79 bar on seeds 1 to 8, drawn in its system, against Titan's 93.7 K
+and 1.47 bar. Legacy's, at Saturn's orbit with `n2 = 0.82` (seeds 1 to
+40 of `archetype_census`), came out at 92.4 to 94.5 K (mean 93.69 K,
+median 93.75 K), 1.31 to 1.61 bar (median 1.48 bar) and 5.5 to 5.9 %
+methane (median 5.7 %), against Titan's 5.65 % (95.1 K and 6.6 % on the
+spectral column before the opacity was re-anchored; 91.0 to 93.3 K and
+3.9 to 5.8 % before the anchor of issue #563; 90.4 to 94.5 K and 3.7 to
+6.8 % before the anti-greenhouse). Seed 182's planet d of
+`planet_census` is a hydrocarbon world under the 150 K line (129 K on
+the grey column, 136 K before the anchor, 149 K before the
+anti-greenhouse), with 0.9 bar of methane in its air (1.8 bar on the
+grey column) and the rest of its methane in its seas.
 
 **The moist plateau.** On a saturated column the levels that radiate to
 space sit on water's saturation curve whatever the surface temperature,
