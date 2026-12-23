@@ -639,8 +639,12 @@ files, each with its source in
    captured moon, read on the same uniforms, and is always retrograde.
 7. **Its composition.** Its ice share is the archetype's, whatever its
    host's ice line (a capture, `triton-like` has none: 0 au); its uranium
-   and thorium are the Earth's, as the rocky archetypes' are (the
-   planet-interiors chapter says why), and its potassium too.
+   and thorium are the chondritic rock's own values, not Earth's (0 dex
+   of the abundance draw), and its potassium is that rock's too: every
+   moon of a giant, drawn, asked or captured, has the uranium 13 ng/g,
+   thorium 43 ng/g and potassium 870 µg/g of an L/LL chondrite, per
+   kilogram of rock and iron (the planet-interiors chapter says why,
+   #1354).
 8. **Does it last.** An asked moon goes through the checks of a drawn one:
    its reach, the Roche limit and the tidal bound. One that fails them
    cannot be placed, and the request fails with `system.asked-moon-lost`

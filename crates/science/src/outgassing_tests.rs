@@ -140,7 +140,7 @@ fn argon_40_takes_ddeps_branches() {
 
 #[test]
 fn earths_rock_made_martys_argon() {
-    let made = radiogenic_argon(EARTH_SILICATE_MASS, EARTH_AGE).0;
+    let made = radiogenic_argon(Rock::EarthSilicate, EARTH_SILICATE_MASS, EARTH_AGE).0;
     assert!(
         (MARTY_ARGON_MADE.0..=MARTY_ARGON_MADE.1).contains(&made),
         "{made}"
@@ -150,14 +150,17 @@ fn earths_rock_made_martys_argon() {
         "{made}"
     );
     // Twice the rock, twice the argon; none at formation.
-    let more = radiogenic_argon(EARTH_SILICATE_MASS * 2.0, EARTH_AGE).0;
+    let more = radiogenic_argon(Rock::EarthSilicate, EARTH_SILICATE_MASS * 2.0, EARTH_AGE).0;
     assert!((more / made - 2.0).abs() < ROUND_OFF, "{more}");
-    assert_eq!(radiogenic_argon(EARTH_SILICATE_MASS, Gyr(0.0)).0, 0.0);
+    assert_eq!(
+        radiogenic_argon(Rock::EarthSilicate, EARTH_SILICATE_MASS, Gyr(0.0)).0,
+        0.0
+    );
 }
 
 #[test]
 fn earths_air_weighs_its_argon() {
-    let made = radiogenic_argon(EARTH_SILICATE_MASS, EARTH_AGE);
+    let made = radiogenic_argon(Rock::EarthSilicate, EARTH_SILICATE_MASS, EARTH_AGE);
     let air = argon_mass(made) * argon_degassed_share(false).get();
     let p = column_pressure(air, STANDARD_GRAVITY, EARTH_MEAN_RADIUS).0;
     assert!(

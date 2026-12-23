@@ -127,17 +127,76 @@ pub const POTASSIUM_MOLAR_MASS: f64 = 39.0983e-3;
 /// the U-238/U-235 split). With [`POTASSIUM_40`], over
 /// [`EARTH_SILICATE_MASS`], they sum to about 20 TW
 /// ([`earth_radiogenic_power`]).
-const URANIUM_THORIUM: [(f64, Gyr); 3] = [
-    (
-        URANIUM_ABUNDANCE * HEAT_PER_KG_U * U238_SHARE_OF_U,
-        HALF_LIFE_U238,
-    ),
-    (
-        URANIUM_ABUNDANCE * HEAT_PER_KG_U * (1.0 - U238_SHARE_OF_U),
-        HALF_LIFE_U235,
-    ),
-    (THORIUM_ABUNDANCE * HEAT_PER_KG_TH, HALF_LIFE_TH232),
-];
+const URANIUM_THORIUM: [(f64, Gyr); 3] = uranium_thorium(URANIUM_ABUNDANCE, THORIUM_ABUNDANCE);
+
+/// The three isotopes of [`URANIUM_THORIUM`] for a rock of `uranium` and
+/// `thorium` abundances (kg per kg of rock).
+const fn uranium_thorium(uranium: f64, thorium: f64) -> [(f64, Gyr); 3] {
+    [
+        (uranium * HEAT_PER_KG_U * U238_SHARE_OF_U, HALF_LIFE_U238),
+        (
+            uranium * HEAT_PER_KG_U * (1.0 - U238_SHARE_OF_U),
+            HALF_LIFE_U235,
+        ),
+        (thorium * HEAT_PER_KG_TH, HALF_LIFE_TH232),
+    ]
+}
+
+/// Source: uranium of the L and LL ordinary chondrites, 13 ng/g per kg of
+/// dry rock and iron, the mean of L (0.013 ug/g) and LL (0.013 ug/g)
+/// (Lodders 2021, Space Sci. Rev. 217, 44, Table 1). L/LL is the rock
+/// Kuskov & Kronrod 2006 (COSPAR2006-A-00761) fit to the four Galilean
+/// moons and Kronrod et al. 2020 (doi:10.1134/S0038094620050044) to Titan.
+const CHONDRITIC_URANIUM_ABUNDANCE: f64 = 13e-9;
+/// Source: thorium of the L and LL ordinary chondrites, 43 ng/g, the mean
+/// of L (0.040 ug/g) and LL (0.046 ug/g) (Lodders 2021, Table 1), as
+/// [`CHONDRITIC_URANIUM_ABUNDANCE`].
+const CHONDRITIC_THORIUM_ABUNDANCE: f64 = 43e-9;
+/// Source: potassium of the L and LL ordinary chondrites, 870 ug/g, the
+/// mean of L (880) and LL (860) (Lodders 2021, Table 1), as
+/// [`CHONDRITIC_URANIUM_ABUNDANCE`].
+const CHONDRITIC_POTASSIUM_ABUNDANCE: f64 = 870e-6;
+const CHONDRITIC_URANIUM_THORIUM: [(f64, Gyr); 3] =
+    uranium_thorium(CHONDRITIC_URANIUM_ABUNDANCE, CHONDRITIC_THORIUM_ABUNDANCE);
+const CHONDRITIC_POTASSIUM_40: (f64, Gyr) = (
+    CHONDRITIC_POTASSIUM_ABUNDANCE * HEAT_PER_KG_K,
+    HALF_LIFE_K40,
+);
+
+/// The rock a body's radioactive heat and argon are counted in, and the
+/// mass each is counted per.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Rock {
+    /// Earth's silicate part (U, Th, K above), per kilogram of silicate:
+    /// the mass without the iron core.
+    EarthSilicate,
+    /// L/LL ordinary chondrite (U, Th, K above), per kilogram of rock and
+    /// iron together: the mass of the core and the mantle.
+    Chondritic,
+}
+
+impl Rock {
+    fn uranium_thorium(self) -> &'static [(f64, Gyr); 3] {
+        match self {
+            Rock::EarthSilicate => &URANIUM_THORIUM,
+            Rock::Chondritic => &CHONDRITIC_URANIUM_THORIUM,
+        }
+    }
+
+    fn potassium_40(self) -> (f64, Gyr) {
+        match self {
+            Rock::EarthSilicate => POTASSIUM_40,
+            Rock::Chondritic => CHONDRITIC_POTASSIUM_40,
+        }
+    }
+
+    fn potassium_abundance(self) -> f64 {
+        match self {
+            Rock::EarthSilicate => POTASSIUM_ABUNDANCE,
+            Rock::Chondritic => CHONDRITIC_POTASSIUM_ABUNDANCE,
+        }
+    }
+}
 
 /// Definition: potassium-40's present power per kilogram of Earth's
 /// silicate part, W/kg, and its half-life, as [`URANIUM_THORIUM`]'s. A
@@ -158,18 +217,18 @@ pub fn earth_radiogenic_power() -> Watt {
     Watt((uranium_thorium + POTASSIUM_40.0) * EARTH_SILICATE_MASS.0)
 }
 
-/// K-40 a body's silicate part has lost to decay since it formed, mol:
-/// the potassium of the heat (`POTASSIUM_ABUNDANCE` of Earth's silicate
-/// part, whatever the body's radiogenic abundance, as [`radiogenic`]
-/// takes it) times [`K40_ATOM_SHARE`] over [`POTASSIUM_MOLAR_MASS`], over
-/// the `silicate` mass, carried to formation by its decay and decayed
+/// K-40 a body's rock has lost to decay since it formed, mol:
+/// the potassium of the heat (`rock`'s own abundance, whatever the
+/// body's radiogenic abundance, as [`radiogenic`] takes it) times
+/// [`K40_ATOM_SHARE`] over [`POTASSIUM_MOLAR_MASS`], over the `mass` of
+/// `rock`, carried to formation by its decay and decayed
 /// over `age`: `c_K x40 / m_K M e^(lambda t_earth) (1 - e^(-lambda t))`,
 /// `lambda = ln 2 / HALF_LIFE_K40`. The heat's convention: a body forms
 /// with the K-40 Earth had at its formation. None at a negative age.
-pub fn potassium_40_decayed(silicate: Kilogram, age: Gyr) -> Mole {
+pub fn potassium_40_decayed(rock: Rock, mass: Kilogram, age: Gyr) -> Mole {
     let lambda = LN_2 / HALF_LIFE_K40.0;
-    let at_formation = POTASSIUM_ABUNDANCE * K40_ATOM_SHARE / POTASSIUM_MOLAR_MASS
-        * silicate.0
+    let at_formation = rock.potassium_abundance() * K40_ATOM_SHARE / POTASSIUM_MOLAR_MASS
+        * mass.0
         * (lambda * EARTH_AGE.0).exp();
     Mole(at_formation * -(-lambda * age.0.max(0.0)).exp_m1())
 }
@@ -194,16 +253,16 @@ pub const SECULAR_COOLING_TIME: Gyr = Gyr(10.0);
 const COOLING_MASS_EXPONENT: f64 = 2.0 / 3.0;
 
 /// Radiogenic power of a body: each isotope's present power per kilogram
-/// scaled by the silicate mass, carried from Earth's age to `age` by its
+/// of `rock` scaled by its `mass`, carried from Earth's age to `age` by its
 /// decay, uranium's and thorium's times the `abundance` at formation
-/// (Earth = 1), potassium-40's at Earth's:
+/// (1 = the rock's own), potassium-40's at the rock's:
 /// `m (a sum_UTh p_i e^(lambda_i (t_earth - t)) + p_K e^(lambda_K (t_earth - t)))`,
 /// `lambda_i = ln 2 / t_half`. Potassium is held because its spread is set
 /// by its volatility, not by the star (Nimmo et al. 2020, arXiv:2011.04791,
 /// pp. 4-5; study 76).
-pub fn radiogenic(silicate: Kilogram, abundance: f64, age: Gyr) -> Watt {
-    let uranium_thorium: f64 = URANIUM_THORIUM.iter().map(|&i| at_age(i, age)).sum();
-    Watt((abundance * uranium_thorium + at_age(POTASSIUM_40, age)) * silicate.0)
+pub fn radiogenic(rock: Rock, mass: Kilogram, abundance: f64, age: Gyr) -> Watt {
+    let uranium_thorium: f64 = rock.uranium_thorium().iter().map(|&i| at_age(i, age)).sum();
+    Watt((abundance * uranium_thorium + at_age(rock.potassium_40(), age)) * mass.0)
 }
 
 /// Secular cooling of a body: the heat its interior loses as it cools,
@@ -368,7 +427,8 @@ mod tests {
 
     #[test]
     fn earth_today_is_inside_the_published_range() {
-        let radiogenic_today = radiogenic(EARTH_SILICATE_MASS, 1.0, EARTH_AGE).0 / TW;
+        let radiogenic_today =
+            radiogenic(Rock::EarthSilicate, EARTH_SILICATE_MASS, 1.0, EARTH_AGE).0 / TW;
         // Dye 2012, Table 7: 11-38 TW.
         assert!(
             (11.0..=38.0).contains(&radiogenic_today),
@@ -413,8 +473,8 @@ mod tests {
 
     #[test]
     fn heat_scales_with_silicate_mass() {
-        let one = radiogenic(Kilogram(1e24), 1.0, Gyr(3.0)).0;
-        let two = radiogenic(Kilogram(2e24), 1.0, Gyr(3.0)).0;
+        let one = radiogenic(Rock::EarthSilicate, Kilogram(1e24), 1.0, Gyr(3.0)).0;
+        let two = radiogenic(Rock::EarthSilicate, Kilogram(2e24), 1.0, Gyr(3.0)).0;
         assert!((two / one - 2.0).abs() < 1e-12);
         assert!(secular(Kilogram(1e24), Gyr(1.0)).0 > 0.0);
         assert!(secular(Kilogram(0.0), Gyr(1.0)).0 == 0.0);
@@ -424,19 +484,64 @@ mod tests {
     fn the_abundance_leaves_potassium_at_earths() {
         // With no uranium or thorium, Earth's silicate part keeps today the
         // heat of its potassium: Arevalo's 280 ug/g times potassium's heat.
-        let potassium = radiogenic(EARTH_SILICATE_MASS, 0.0, EARTH_AGE).0;
+        let potassium = radiogenic(Rock::EarthSilicate, EARTH_SILICATE_MASS, 0.0, EARTH_AGE).0;
         let expected = POTASSIUM_ABUNDANCE * HEAT_PER_KG_K * EARTH_SILICATE_MASS.0;
         assert!((potassium / expected - 1.0).abs() < 1e-12, "{potassium}");
         // At another age it decays with its own half-life alone.
-        let young = radiogenic(EARTH_SILICATE_MASS, 0.0, Gyr(3.0)).0;
+        let young = radiogenic(Rock::EarthSilicate, EARTH_SILICATE_MASS, 0.0, Gyr(3.0)).0;
         let carried = expected * (LN_2 / HALF_LIFE_K40.0 * (EARTH_AGE.0 - 3.0)).exp();
         assert!((young / carried - 1.0).abs() < 1e-12, "{young}");
         // The abundance scales the rest, uranium's and thorium's, alone.
-        let earth = radiogenic(EARTH_SILICATE_MASS, 1.0, EARTH_AGE).0;
-        let thrice = radiogenic(EARTH_SILICATE_MASS, 3.0, EARTH_AGE).0;
+        let earth = radiogenic(Rock::EarthSilicate, EARTH_SILICATE_MASS, 1.0, EARTH_AGE).0;
+        let thrice = radiogenic(Rock::EarthSilicate, EARTH_SILICATE_MASS, 3.0, EARTH_AGE).0;
         assert!(
             ((thrice - potassium) / (earth - potassium) - 3.0).abs() < 1e-12,
             "{thrice}"
         );
+    }
+
+    #[test]
+    fn chondritic_rock_makes_kuskov_and_kronrods_callisto_flux() {
+        /// Source: Callisto's mass, 1.0759e23 kg (Anderson et al. 2001).
+        const MASS: f64 = 1.0759e23;
+        /// Source: Callisto's mean radius, 2410.3 km (Archinal et al. 2018).
+        const RADIUS: f64 = 2.4103e6;
+        /// Source: Callisto's water share, 48 to 55 % (Kuskov & Kronrod
+        /// 2006, COSPAR2006-A-00761, abstract).
+        const WATER: [f64; 2] = [0.48, 0.55];
+        /// Source: radiogenic flux of Callisto, 3.3 to 3.7 mW/m^2 (Kuskov
+        /// & Kronrod 2006, COSPAR2006-A-00761), L/LL rock.
+        const PUBLISHED: [f64; 2] = [3.3e-3, 3.7e-3];
+        /// Definition: Lodders's L and LL abundances spread 10 %; the water
+        /// share's 48 to 55 % leaves the rock a share of 0.45 to 0.52, 7.2 %
+        /// each way of their mean. Both widen the published band, added.
+        const TOLERANCE: f64 = 0.10 + (0.52 - 0.45) / (0.52 + 0.45);
+        let water = (WATER[0] + WATER[1]) / 2.0;
+        let rock = Kilogram(MASS * (1.0 - water));
+        let flux = radiogenic(Rock::Chondritic, rock, 1.0, EARTH_AGE).0
+            / (4.0 * std::f64::consts::PI * RADIUS * RADIUS);
+        let band = PUBLISHED[0] * (1.0 - TOLERANCE)..=PUBLISHED[1] * (1.0 + TOLERANCE);
+        assert!(band.contains(&flux), "{flux}");
+    }
+
+    #[test]
+    fn the_abundance_scales_chondritic_uranium_and_thorium_alone() {
+        let m = EARTH_SILICATE_MASS;
+        let potassium = radiogenic(Rock::Chondritic, m, 0.0, EARTH_AGE).0;
+        let one = radiogenic(Rock::Chondritic, m, 1.0, EARTH_AGE).0;
+        let thrice = radiogenic(Rock::Chondritic, m, 3.0, EARTH_AGE).0;
+        assert!(potassium > 0.0 && one > potassium);
+        assert!(((thrice - potassium) / (one - potassium) - 3.0).abs() < 1e-12);
+        let expected = CHONDRITIC_POTASSIUM_ABUNDANCE * HEAT_PER_KG_K * m.0;
+        assert!((potassium / expected - 1.0).abs() < 1e-12, "{potassium}");
+    }
+
+    #[test]
+    fn chondritic_rock_holds_three_times_earths_potassium() {
+        // 870 against 280 ug/g, per kilogram of rock: the K-40 follows it.
+        let earth = potassium_40_decayed(Rock::EarthSilicate, Kilogram(1.0), EARTH_AGE).0;
+        let chondrite = potassium_40_decayed(Rock::Chondritic, Kilogram(1.0), EARTH_AGE).0;
+        let ratio = CHONDRITIC_POTASSIUM_ABUNDANCE / POTASSIUM_ABUNDANCE;
+        assert!((chondrite / earth / ratio - 1.0).abs() < 1e-12);
     }
 }

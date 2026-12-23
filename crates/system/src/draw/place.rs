@@ -728,6 +728,7 @@ impl<C: Classify> Placer<'_, '_, C> {
             host_mass: *host,
             heliocentric: None,
             laplace: None,
+            chondritic: None,
             resonance: None,
         })
     }

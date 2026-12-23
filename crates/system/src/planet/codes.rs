@@ -342,9 +342,9 @@ pub(crate) const AIR_OUTGASSED_NH3: &str = "planet.air.outgassed.nh3";
 pub(crate) const AIR_OUTGASSED_SO2: &str = "planet.air.outgassed.so2";
 /// Weight of O2 outgassed: 0 bar, imposed (life makes it).
 pub(crate) const AIR_OUTGASSED_O2: &str = "planet.air.outgassed.o2";
-/// Weight of Ar-40 outgassed: the argon the mantle's potassium
-/// made over the age (`science::outgassing::radiogenic_argon`, from the
-/// mantle's mass at Earth's potassium), times the share it
+/// Weight of Ar-40 outgassed: the argon the rock's potassium made over
+/// the age (`science::outgassing::radiogenic_argon`, of the heat's rock
+/// and mass, `planet::heat::radioactive_rock`), times the share it
 /// degasses under the regime (`argon_degassed_share`, less under a
 /// stagnant or episodic lid) and the share the water lets through.
 pub(crate) const AIR_OUTGASSED_AR: &str = "planet.air.outgassed.ar";
