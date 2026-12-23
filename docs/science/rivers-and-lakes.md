@@ -371,10 +371,11 @@ cell to the sea, each through at least two neighbours.
   cells take the land's temperature at the height of their floor, not
   of their water: a deep pit's lake is as warm as its floor's lapse
   rate makes it (a dry pit is, like the Dead Sea's shores).
-- The sea level is still the height that leaves the system's ocean
-  share under it. The detached sets' water now follows their balance,
-  so the connected sea covers less than that share, much less where
-  sills keep large basins apart from it ([the sea level after the
+- The sea level is still the height that leaves the system's ocean share
+  under it. That share counts the detached sets too, whose water now
+  follows their own balance, so the connected sea covers less than that
+  share, much less where sills keep large basins apart from it ([the sea
+  level after the
   erosion](erosion.md#where-it-departs-from-the-science); #773, #1423).
 - The relief is eroded by its rivers before the lakes are found
   ([how rivers wear the land down](erosion.md#in-the-app), #635), but

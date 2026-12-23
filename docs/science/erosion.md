@@ -427,18 +427,19 @@ pass does not run on them.
   eroded: the stream-power law is for rivers, and glacial erosion
   (Egholm et al. 2009) is not modelled (#1340).
 - **The sea level after the pass.** The pass keeps the ocean share,
-  which the system's climate reads, not the sea's volume. The level is a
-  quantile of every cell, detached basins included, so the sediment that
-  fills low ground away from the sea raises it although no water was
-  added. The rise floods low coasts, and can drown the sills of basins
-  that were already under the level and join them to the sea. Measured
-  on `super-earth` seed 16 at 15 km (world engine 30): the level rises
-  by 483 m and the connected sea goes from 41.3 % to 47.6 % of the
-  sphere, for a share of 49.2 %; under the old level the eroded relief
-  keeps a sea of 41.4 %. The connected sea can stay far under the share:
-  seed 12 ends at 10.7 % for 20.1 %, the rest being basins its sills
-  keep apart. Whether the level should count those basins, or keep the
-  sea's volume, is open (#773).
+  which the system's climate reads, not the sea's volume: on the four
+  `super-earth` seeds measured, the connected sea ends nearer to that
+  share than before the pass. The level is a quantile of every cell,
+  detached basins included, so the sediment that fills low ground away
+  from the sea raises it although no water was added. The rise floods
+  low coasts, and can drown the sills of basins that were already under
+  the level and join them to the sea. Measured on `super-earth` seed 16
+  at 15 km (world engine 30): the level rises by 483 m and the connected
+  sea goes from 41.3 % to 47.6 % of the sphere, for a share of 49.2 %;
+  under the old level the eroded relief keeps a sea of 41.4 %. The
+  connected sea can stay far under the share: seed 12 ends at 10.7 % for
+  20.1 %, the rest being basins its sills keep apart. Whether the level
+  should count those basins, or keep the sea's volume, is open (#773).
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
