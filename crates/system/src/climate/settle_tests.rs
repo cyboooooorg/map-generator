@@ -411,7 +411,9 @@ fn titans_fixed_point_is_converged() {
 }
 
 /// Source: the argon a Triton made into its air, 1.8 Pa, the upper end
-/// of study 29b's 1.3 to 1.8 Pa ("Checks on the cold bodies"), in bar.
+/// of study 29b's 1.3 to 1.8 Pa ("Checks on the cold bodies"), in bar. That is
+/// at Earth's potassium; a giant's moon makes at least 3.1 times it
+/// (#1354), and the frost holds the air at the same pressure.
 const TRITON_ARGON: Bar = Bar(1.8e-5);
 
 /// Definition: the test's margin on the share of a Triton-like air its

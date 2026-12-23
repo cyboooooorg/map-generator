@@ -1037,8 +1037,17 @@ fn an_asked_enceladus_brings_its_dione_mass() {
 /// these tests under tier 1's per-test cap on CI (#1406). The tests
 /// check the resonance's structure, not the size of its heat.
 fn jupiter_moons(resonant: bool, asked: &[ArchetypeId]) -> (Vec<Placement>, Trace) {
+    giant_moons((318.0, 5.2), resonant, asked)
+}
+
+/// As [`jupiter_moons`], round a giant of `mass` Earth masses at `au`.
+fn giant_moons(
+    (mass, au): (f64, f64),
+    resonant: bool,
+    asked: &[ArchetypeId],
+) -> (Vec<Placement>, Trace) {
     let mut trace = Trace::new();
-    let trial = crate::families::tests::placed(&mut trace, 318.0, 5.2, 0.0, false).trial;
+    let trial = crate::families::tests::placed(&mut trace, mass, au, 0.0, false).trial;
     let outcome = crate::planet::class_of(&trial, &trace).unwrap();
     let spin = crate::draw::placed_spin(
         outcome.class,
@@ -1132,4 +1141,19 @@ fn an_asked_europa_is_heated_with_its_partner() {
             .count(),
         1
     );
+}
+
+/// #1354: every moon of a giant is chondritic: drawn, asked or captured,
+/// here round Neptune (17.15 Earth masses at 30.07 au, NASA planetary fact
+/// sheet).
+#[test]
+fn a_giants_moons_are_chondritic() {
+    let asked = ["enceladus-like", "triton-like"].map(|id| ArchetypeId(Code::of(id)));
+    let (moons, trace) = giant_moons((17.15, 30.07), false, &asked);
+    for id in &asked {
+        assert!(moons.iter().any(|m| m.trial.archetype.as_ref() == Some(id)));
+    }
+    assert!(moons.iter().any(|m| m.trial.archetype.is_none()));
+    assert!(moons.iter().all(|m| m.trial.chondritic.is_some()));
+    assert_eq!(count_of(&trace, "system.moons.chondritic"), moons.len());
 }

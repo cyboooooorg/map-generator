@@ -126,6 +126,7 @@ pub(super) fn trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, ecc: f64) 
         host_mass: lit_sources_mass,
         heliocentric: None,
         laplace: None,
+        chondritic: None,
         resonance: None,
     }
 }
@@ -1373,6 +1374,8 @@ pub(crate) struct ReferenceBody {
     pub orbit: f64,
     /// Orbital eccentricity.
     pub eccentricity: f64,
+    /// Whether the body is a giant's moon of chondritic rock (#1354).
+    pub chondritic: bool,
 }
 
 /// Source: NASA planetary fact sheet (nssdc.gsfc.nasa.gov/planetary/factsheet):
@@ -1386,6 +1389,7 @@ pub(super) const MERCURY: ReferenceBody = ReferenceBody {
     rock_density: None,
     orbit: 0.387,
     eccentricity: 0.2056,
+    chondritic: false,
 };
 
 /// Source: NASA planetary fact sheet: 0.815 M_E at 0.723 au, eccentricity
@@ -1398,6 +1402,7 @@ pub(super) const VENUS: ReferenceBody = ReferenceBody {
     rock_density: None,
     orbit: 0.723,
     eccentricity: 0.0068,
+    chondritic: false,
 };
 
 /// Source: NASA planetary fact sheet: 1 M_E at 1 au, eccentricity 0.0167;
@@ -1412,6 +1417,7 @@ pub(crate) const EARTH: ReferenceBody = ReferenceBody {
     rock_density: None,
     orbit: 1.0,
     eccentricity: 0.0167,
+    chondritic: false,
 };
 
 /// Definition: a Ganymede-size test body, 2634 km (the radius the #1006
@@ -1430,6 +1436,7 @@ pub(crate) const MARS: ReferenceBody = ReferenceBody {
     rock_density: None,
     orbit: 1.524,
     eccentricity: 0.0934,
+    chondritic: false,
 };
 
 /// Source: Titan, 0.0225 M_E (JPL satellite physical parameters, GM
@@ -1449,6 +1456,7 @@ pub(crate) const TITAN: ReferenceBody = ReferenceBody {
     rock_density: Some(TITAN_CORE_DENSITY),
     orbit: 9.57,
     eccentricity: 0.052,
+    chondritic: true,
 };
 
 /// Source: Callisto, 0.0180 M_E (JPL satellite physical parameters, GM
@@ -1470,6 +1478,7 @@ pub(super) const CALLISTO: ReferenceBody = ReferenceBody {
     rock_density: None,
     orbit: 5.20,
     eccentricity: 0.049,
+    chondritic: true,
 };
 
 /// Definition: Venus given Earth's bulk water, so Earth's ocean share of
@@ -1538,7 +1547,7 @@ pub(crate) fn with_fluence(trace: &mut Trace, t: &Trial, fluence: f64) -> Trial 
 /// composition set by hand: Earth's radiogenic abundance, no envelope,
 /// not migrated when it formed inside the ice line, no volatile scatter.
 pub(crate) fn reference_trial(trace: &mut Trace, body: &ReferenceBody) -> (Trial, Drawn) {
-    let t = trial(trace, 1, body.mass, body.orbit, body.eccentricity);
+    let mut t = trial(trace, 1, body.mass, body.orbit, body.eccentricity);
     let inside = t.orbit.semi_major_axis.value().0 < t.ice_line.value().0;
     let mut drawn = Drawn::fixed(
         &t,
@@ -1555,6 +1564,11 @@ pub(crate) fn reference_trial(trace: &mut Trace, body: &ReferenceBody) -> (Trial
     drawn.rock_density = body.rock_density.map(|d| {
         trace
             .leaf(Code::of(codes::ROCK_DENSITY), d, Provenance::Input)
+            .unwrap()
+    });
+    t.chondritic = body.chondritic.then(|| {
+        trace
+            .leaf(Code::of("test.chondritic"), true, Provenance::Input)
             .unwrap()
     });
     (t, drawn)

@@ -59,6 +59,10 @@ pub struct Trial {
     /// Malhotra 1997's scope). `None` for a planet and a moon in no such
     /// chain; only ever `Some(true)`.
     pub laplace: Option<Traced<bool>>,
+    /// Whether this moon is made of chondritic rock (L/LL, #1354, Wiki
+    /// study 94): every moon of a giant. `None` for a planet and a rocky
+    /// planet's moon; only ever `Some(true)`.
+    pub chondritic: Option<Traced<bool>>,
     /// The equilibrium heat of the 2:1 pair this moon is the inner member
     /// of (the resonance module); `None` for a planet and a moon in no
     /// pair.
