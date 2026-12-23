@@ -380,11 +380,11 @@ loses 29 m on average (median; −5 to 57 m: the drop of its mean height
 above the sea, the sea level placed back included). `super-earth` erodes
 on 10 of its 16 seeds, by 29 m (median of the ten; −1 to 252 m): its
 rivers end mostly in closed basins, whose floors the pass does not
-erode. On seed 16 the land falls from 59 % to 52 % of the sphere once
-the sea level is placed back at the ocean share (#1423). `mars-like`,
-`venus-like`, `mercury-like` and `lava-world` have no sea or no liquid
-water at the surface, and `ocean-world` no land: the pass does not run
-on them.
+erode. On seed 16 the land falls from 59 % to 52 % of the sphere: the
+sea level placed back at the ocean share rises and floods land (#1423,
+below). `mars-like`, `venus-like`, `mercury-like` and `lava-world` have
+no sea or no liquid water at the surface, and `ocean-world` no land: the
+pass does not run on them.
 
 ### Where it departs from the science
 
@@ -426,6 +426,20 @@ on them.
 - **Ice.** A cell under perennial ice receives deposition but is not
   eroded: the stream-power law is for rivers, and glacial erosion
   (Egholm et al. 2009) is not modelled (#1340).
+- **The sea level after the pass.** The pass keeps the ocean share,
+  which the system's climate reads, not the sea's volume: on the four
+  `super-earth` seeds measured, the connected sea ends nearer to that
+  share than before the pass. The level is a quantile of every cell,
+  detached basins included, so the sediment that fills low ground away
+  from the sea raises it although no water was added. The rise floods
+  low coasts, and can drown the sills of basins that were already under
+  the level and join them to the sea. Measured on `super-earth` seed 16
+  at 15 km (world engine 30): the level rises by 483 m and the connected
+  sea goes from 41.3 % to 47.6 % of the sphere, for a share of 49.2 %;
+  under the old level the eroded relief keeps a sea of 41.4 %. The
+  connected sea can stay far under the share: seed 12 ends at 10.7 % for
+  20.1 %, the rest being basins its sills keep apart. Whether the level
+  should count those basins, or keep the sea's volume, is open (#773).
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
