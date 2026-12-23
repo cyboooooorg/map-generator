@@ -153,19 +153,32 @@ so it runs in tier 2: the domain crates may not read a clock. The oracle
 prints the median and max CPU per archetype and writes
 `target/generation-time.csv` (machine and commit, then
 `archetype,seed,step,cpu_s,wall_s`). `mise run test:heavy` then runs
-`guardrails generation-time` against `data/generation-time.csv` (written by
-`mise run test:heavy:reference` after a `test:heavy` run on `main`, so
-that it is measured in oracle conditions, with the other sessions idle);
-the gate is per archetype, on the CPU time summed over the cases both
-files have, with the margin `GENERATION_TIME_MARGIN`. A pull request
-does not retake the reference (#1454): its `test:heavy` runs beside the
-other sessions' work, since CPU times moved by at most 11 % under load
-against a margin of 25 % (`mise.toml`). The reference is retaken on a
-branch from `main` that holds nothing else, with its own pull request,
-at most once a day, when the gate warns of cases on one side only. One
-exception: a pull request that slows an archetype past the margin on
-purpose retakes the reference itself, with the other sessions idle, and
-says why in its description.
+`guardrails generation-time` against `data/generation-time.csv`, per
+archetype, on the CPU time summed over the cases both files have. It
+only reports the ratios; `mise run test:heavy:gate` holds the same
+measure to the margin `GENERATION_TIME_MARGIN`.
+
+A pull request does not retake the reference, and its `test:heavy` needs
+no quiet window (#1454). Measured on an Apple M1 Pro, 2026-12-23, on
+70c8d50c:
+
+- A heavy run makes another session's tier 1 fail its 10 s per-test cap
+  (27 s and a slowest test of 2.1 s when idle; a timeout beside four
+  heavy tests, also under `nice -n 19` and with `RAYON_NUM_THREADS` at 1
+  or 2). Under `taskpolicy -c utility` the same tier 1 passed in 39 s,
+  its slowest test at 4.5 s; beside a whole heavy run it passed in
+  54.5 s, two tests past 5 s. `test:heavy` therefore runs in that class.
+- That whole run, beside the other sessions' work, took 103 min against
+  74 idle, and every archetype's CPU time came out 14 to 27 % above the
+  reference of the same commit, one past the margin of 25 %. So the
+  gate cannot fail a pull request's run: it reports there.
+
+The reference is retaken on a branch from `main` that holds nothing
+else, with its own pull request, at most once a day, with the other
+sessions idle: `mise run test:heavy`, `mise run test:heavy:gate`, then
+`mise run test:heavy:reference`. An archetype past the margin is
+explained in that pull request, or filed as a regression, before the
+reference is rewritten.
 
 ## Ports
 

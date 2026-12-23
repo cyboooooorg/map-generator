@@ -100,10 +100,25 @@ cargo build --release --locked -p map-generator --manifest-path target/legacy-fi
 '''
 
 [tasks."test:heavy"]
-description = "Tier 3 (heavy: 15 km worlds, oracle, censuses), release build, no budget; paste its output in a pull request that changes what the engines produce"
+description = "Tier 3 (heavy: 15 km worlds, oracle, censuses), release build, no budget; generation times reported, not gated; paste its output in a pull request that changes what the engines produce"
 depends = ["oracle:legacy"]
 usage = 'arg "[nextest_args]..." var=#true'
 env.MAPGEN_LEGACY_BIN = "{{config_root}}/target/legacy-final/target/release/map-generator"
+run = [
+  # A filtered run that skips the oracle must not be checked against a
+  # stale measure: without the oracle's measure the gate fails (#1184).
+  "rm -f target/generation-time.csv",
+  # macOS's utility class: beside this run, another session's tier 1
+  # keeps its per-test cap, which `nice` and fewer threads do not give
+  # (#1454, measured in crates/regression/README.md).
+  "eval $(command -v taskpolicy >/dev/null && echo 'taskpolicy -c utility') cargo nextest run --profile heavy --release --workspace --run-ignored only --no-tests pass ${usage_nextest_args:-}",
+  # No margin: beside the other sessions' work the times only report,
+  # `test:heavy:gate` holds them to the margin on an idle machine (#1454).
+  "cargo run -q -p guardrails -- generation-time target/generation-time.csv crates/regression/data/generation-time.csv ''",
+]
+
+[tasks."test:heavy:gate"]
+description = "Hold the last oracle measure (target/generation-time.csv) to the reference's margin; run it after a `test:heavy` on main with the other sessions idle, before retaking the reference (#1454)"
 # Generation-time gate (#866): the allowed relative excess of an archetype's
 # summed CPU time over crates/regression/data/generation-time.csv. Left
 # unset, the check only reports. Calibration: per-archetype sum of CPU time
@@ -114,13 +129,7 @@ env.MAPGEN_LEGACY_BIN = "{{config_root}}/target/legacy-final/target/release/map-
 # reference on ff4723d4 (#866 comments). An earlier measure with one thread
 # per archetype reached 1.239. The user kept 0.25.
 env.GENERATION_TIME_MARGIN = "0.25"
-run = [
-  # A filtered run that skips the oracle must not be checked against a
-  # stale measure: without the oracle's measure the gate fails (#1184).
-  "rm -f target/generation-time.csv",
-  "eval cargo nextest run --profile heavy --release --workspace --run-ignored only --no-tests pass ${usage_nextest_args:-}",
-  "cargo run -q -p guardrails -- generation-time target/generation-time.csv crates/regression/data/generation-time.csv \"$GENERATION_TIME_MARGIN\"",
-]
+run = "cargo run -q -p guardrails -- generation-time target/generation-time.csv crates/regression/data/generation-time.csv \"$GENERATION_TIME_MARGIN\""
 
 [tasks."test:heavy:reference"]
 description = "Copy the last oracle measure (target/generation-time.csv) to the committed reference; run it by hand on the reference machine, on a branch from main that holds only the reference (#1454)"
