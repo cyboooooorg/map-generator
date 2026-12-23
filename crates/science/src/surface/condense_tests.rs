@@ -52,13 +52,6 @@ const SWEEP_BAR: [f64; 4] = [0.0, 1e-3, 1.0, 10.0];
 /// Definition: the temperatures of the sweep, 30 to 200 K by 5 K.
 const SWEEP_K: (f64, f64, f64) = (30.0, 200.0, 5.0);
 
-/// Source: Triton's surface pressure, 14 +- 1 ubar, 1.4e-5 bar (Voyager 2
-/// radio occultation, Gurrola 1995, as quoted by Sicardy et al. 2024,
-/// arXiv:2402.02476; as `volatiles_tests.rs` cites it).
-const TRITON_PRESSURE: Bar = Bar(1.4e-5);
-/// Definition: a methane trace in a Triton-like air, 1e-9 bar.
-const CH4_TRACE: Bar = Bar(1e-9);
-
 /// Titan's measured air ([`TITAN_SURFACE_AIR`], by volume) as weights.
 fn titan_air() -> Weights {
     TITAN_SURFACE_AIR.weights()
@@ -223,20 +216,6 @@ fn condensed_air_changes_only_what_condenses() {
         ],
         [air.co2, air.h2o, air.nh3, air.so2, air.o2]
     );
-}
-
-/// A Titan's air is dense and holds methane; a Triton's thin nitrogen
-/// air with a trace of methane is not one, nor is Earth's.
-#[test]
-fn titan_like_air_is_dense_and_methane_bearing() {
-    assert!(titan_like_air(&titan_air()));
-    let triton = Weights {
-        n2: TRITON_PRESSURE.0,
-        ch4: CH4_TRACE.0,
-        ..Weights::default()
-    };
-    assert!(!titan_like_air(&triton));
-    assert!(!titan_like_air(&EARTH_AIR.weights()));
 }
 
 /// Source: the argon a Triton made into its air, 1.3 to 1.8 Pa, and a

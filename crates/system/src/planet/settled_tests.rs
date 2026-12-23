@@ -34,7 +34,7 @@ use science::habitable::OCEAN_MASS;
 use science::radiation::gases::{PartialPressures, Weights};
 use science::radiation::ozone::ozone_column;
 use science::steam::STEAM_WORLD_MIN_BAR;
-use science::surface::{Sea, condense, ocean_fraction, titan_like_air};
+use science::surface::{Sea, condense, ocean_fraction};
 use science::units::{
     Bar, Degree, DobsonUnit, EarthFlux, Fraction, Kelvin, Kilogram, WattPerSquareMetre,
 };
@@ -91,9 +91,8 @@ const TITAN_WINDOW: Kelvin = Kelvin(8.0);
 const CAP_SLACK: f64 = 1e-6;
 
 /// Definition: an icy body of 0.0036 Earth masses at 30 au, a Triton-like
-/// test input (its methane survives, its air is thin): the body the
-/// reducing-air fallback is tested on. Its composition is [`TITAN`]'s,
-/// a test choice.
+/// test input (its methane survives, its air is thin). Its composition is
+/// [`TITAN`]'s, a test choice.
 const TRITON_LIKE: ReferenceBody = ReferenceBody {
     mass: 0.0036,
     orbit: 30.0,
@@ -420,16 +419,9 @@ fn titan_has_its_seas() {
     assert_eq!(*c.global.state.value(), ClimateState::Temperate);
     // Frozen over but not bistable: no snowball branch to record.
     assert!(c.snowball.is_none(), "{c:?}");
-    // Its air is a Titan's, kept as the chain made it, without its CO₂,
-    // once (the Triton-like body's air is not: see
-    // `a_triton_like_air_is_made_again_with_its_co2`).
+    // Its ice stores its CO₂ (#1328), and its climate is solved once.
     let surface = titan.bare.surface.as_ref().unwrap();
-    assert!(*surface.reducing.value());
     assert_eq!(surface.outgassed_co2.value().0, 0.0);
-    assert!(titan_like_air(&air));
-    let like = nodes_of(&trace, climate_codes::CLIMATE_TITAN_LIKE);
-    assert_eq!(like.len(), 1);
-    assert_eq!(like[0].1, NodeValue::Flag(true));
     assert_eq!(
         nodes_of(&trace, climate_codes::CLIMATE_SURFACE_TEMPERATURE).len(),
         1
@@ -461,9 +453,8 @@ fn the_climate_records_its_causes() {
             assert_eq!(*c.global.state.value(), ClimateState::Temperate, "{c:?}");
         }
         // Each code is there, with a value: the snowball nodes, the
-        // condensates, the liquid and the Titan test only where their
-        // condition holds, which a body that is not bistable, dry and not
-        // reducing does not meet.
+        // condensates and the liquid only where their condition holds,
+        // which a dry body that is not bistable does not meet.
         assert!(c.snowball.is_none(), "{name}");
         assert!(c.liquid.is_none() && c.condensate.is_empty(), "{name}");
         for (code, id) in [
@@ -509,7 +500,6 @@ fn the_climate_records_its_causes() {
             climate_codes::CLIMATE_THAW_CO2,
             climate_codes::CLIMATE_SNOWBALL_CHANCE,
             climate_codes::CLIMATE_SNOWBALL_DRAW,
-            climate_codes::CLIMATE_TITAN_LIKE,
             climate_codes::CLIMATE_CONDENSATE_N2,
             climate_codes::CLIMATE_CONDENSATE_CH4,
             climate_codes::SURFACE_LIQUID,
@@ -682,34 +672,20 @@ fn an_unreachable_thaw_records_no_infinity() {
 }
 
 #[test]
-fn a_triton_like_air_is_made_again_with_its_co2() {
-    // A Triton-like body: its methane survives, but its thin air is not
-    // a Titan's, so the air is made again with its CO₂ and settled again;
-    // the first pass stays in the trace.
+fn a_triton_like_body_settles_once_without_co2() {
+    // #1328: its ice stores its CO₂, however thin its air: none is
+    // outgassed nor frozen, and no second air or climate is made.
     let (triton, _, trace) = settled_of(&TRITON_LIKE, TITAN_OBLIQUITY);
     let surface = triton.bare.surface.as_ref().unwrap();
-    assert!(!surface.reducing.value());
-    assert!(surface.outgassed_co2.value().0 > 0.0);
-    let reducing: Vec<_> = nodes_of(&trace, codes::AIR_REDUCING)
-        .into_iter()
-        .map(|(_, v)| v)
-        .collect();
-    assert_eq!(reducing, [NodeValue::Flag(true), NodeValue::Flag(false)]);
-    let outgassed: Vec<_> = nodes_of(&trace, codes::AIR_OUTGASSED_CO2)
-        .into_iter()
-        .map(|(_, v)| v)
-        .collect();
-    assert_eq!(outgassed.len(), 2);
-    assert!(matches!(outgassed[0], NodeValue::Number { value, .. } if value == 0.0));
-    assert!(matches!(outgassed[1], NodeValue::Number { value, .. } if value > 0.0));
-    let like = nodes_of(&trace, climate_codes::CLIMATE_TITAN_LIKE);
-    assert_eq!(like.len(), 1);
-    assert_eq!(like[0].1, NodeValue::Flag(false));
-    assert_eq!(
-        nodes_of(&trace, climate_codes::CLIMATE_SURFACE_TEMPERATURE).len(),
-        2
-    );
-    assert!(!titan_like_air(&air_of(climate(&triton))));
+    assert_eq!(surface.outgassed_co2.value().0, 0.0);
+    assert_eq!(surface.frozen_co2.value().0, 0.0);
+    assert_eq!(air_of(climate(&triton)).co2, 0.0);
+    for code in [
+        codes::AIR_OUTGASSED_CO2,
+        climate_codes::CLIMATE_SURFACE_TEMPERATURE,
+    ] {
+        assert_eq!(nodes_of(&trace, code).len(), 1, "{code}");
+    }
 }
 
 /// The temperature of the wet climate of `inputs` under `air`, at the
@@ -979,8 +955,6 @@ fn a_dry_steam_run_is_not_condensed() {
     };
     let w = water(&f.trial, &f.body.exposed(), f.surface, &mut trace).unwrap();
     let mut steam = run(&f, w, &rot, SNOWBALL, &mut trace).unwrap();
-    // Its air is not reducing: the air with its CO2 held back stands.
-    assert!(steam.hold_back);
     let dry = trace
         .leaf(Code::of("test.dry"), Kilogram(0.0), Provenance::Imposed)
         .unwrap();

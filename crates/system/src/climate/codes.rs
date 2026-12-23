@@ -65,10 +65,6 @@ pub(crate) const CLIMATE_SNOWBALL_CHANCE: &str = "planet.climate.snowball-chance
 /// The snowball draw, uniform in (0, 1), from the `planet/snowball`
 /// sub-seed; recorded only for a bistable body.
 pub(crate) const CLIMATE_SNOWBALL_DRAW: &str = "planet.climate.snowball-draw";
-/// Whether the climate's air is a Titan's (`science::surface::titan_like_air`):
-/// recorded for a reducing body only, the test of the reducing-air
-/// fallback.
-pub(crate) const CLIMATE_TITAN_LIKE: &str = "planet.climate.titan-like";
 /// Whether the water the climate kept boils: no wet balance exists under
 /// its light, its air and its heat, its thermostat holding it or not. A
 /// flag.

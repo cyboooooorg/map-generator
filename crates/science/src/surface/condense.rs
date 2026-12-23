@@ -3,7 +3,7 @@
 //!
 //! Ported from `legacy-final` (`planet/atmosphere.rs` l.760-885:
 //! `Condensable`, `CONDENSING`, `methane_activity`, `condense`,
-//! `condensed_air`; l.1183: `titan_like_air`), with the saturation curves
+//! `condensed_air`), with the saturation curves
 //! of `science::volatiles` (Span et al. 2000 for liquid nitrogen instead
 //! of legacy's Clausius-Clapeyron; Setzmann and Wagner 1991 for methane)
 //! and the sea of `super::liquids`. Study
@@ -19,7 +19,7 @@ use crate::radiation::gases::{
 use crate::units::{Bar, Kelvin};
 use crate::volatiles::{
     ammonia_frost_pressure, argon_saturation_pressure, co2_frost_pressure, methane_saturation_bar,
-    methane_triple_pressure, nitrogen_saturation_pressure,
+    nitrogen_saturation_pressure,
 };
 
 /// What a surface leaves of an inventory of gases: the air and the
@@ -187,16 +187,6 @@ pub fn condensables(air: &Weights, inventory: &Weights) -> Weights {
         ar: inventory.ar,
         ..*air
     }
-}
-
-/// Whether the air a climate leaves (bar, weights) is a Titan's: it
-/// still holds methane, which makes its haze, and its total pressure is
-/// over methane's triple-point pressure (0.117 bar,
-/// [`methane_triple_pressure`]), dense enough for a hydrocarbon liquid.
-/// A Triton's thin nitrogen air, a few microbar, is not one. A
-/// `Definition:` (study 25, "The reducing-air fallback").
-pub fn titan_like_air(air: &Weights) -> bool {
-    air.ch4 > 0.0 && air.total() > methane_triple_pressure().0
 }
 
 #[cfg(test)]

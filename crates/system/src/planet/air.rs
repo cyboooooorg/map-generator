@@ -1,23 +1,21 @@
 //! The air of a planet with a surface: what its interior outgasses (its
 //! radiogenic argon too, study 29), what the cosmic shoreline keeps of
 //! it, the water a runaway keeps as vapour, the SO2 its wash-out leaves,
-//! what the stars' ultraviolet leaves of its
-//! methane, whether the air is reducing (and then outgasses no CO2), what
-//! the cold of its equilibrium temperature traps as gas and what the
-//! photochemistry makes of it. Ported from
+//! whether its ice stores its CO2 (none is then outgassed), what the
+//! stars' ultraviolet leaves of its methane, what the cold of its
+//! equilibrium temperature traps as gas and what the photochemistry makes
+//! of it. Ported from
 //! `legacy-final:crates/mapgen/src/planet/atmosphere.rs` (`outgassed`,
-//! `atmosphere`, `wash_out`, `methane_photolysis`, `reducing`,
-//! `without_co2_if_reducing`, `cold_trap`, `photochemistry`),
-//! `planet/mod.rs` (`bare_air`, `Water::keeping` in a runaway) and
+//! `atmosphere`, `wash_out`, `methane_photolysis`, `cold_trap`,
+//! `photochemistry`), `planet/mod.rs` (`bare_air`, `Water::keeping` in a runaway) and
 //! `planet/climate.rs` (`washed`); the laws are in `science::outgassing`,
 //! `science::volatiles`, `science::escape` and `science::photochemistry`.
 //!
 //! The climate's condensation (`condense`, the N2, SO2 and argon frost
-//! curves, the methane of the seas) and the reducing-air fallback, which
-//! read the surface temperature, are the climate's (`super::climate`, chained by
-//! `super::settled`). The non-thermal
-//! loss is not in the rewrite (#658): the photolysis reads the air the
-//! shoreline kept.
+//! curves, the methane of the seas), which reads the surface temperature,
+//! is the climate's (`super::climate`, chained by `super::settled`). The
+//! non-thermal loss is not in the rewrite (#658): the photolysis reads
+//! the air the shoreline kept.
 
 use std::collections::BTreeMap;
 
@@ -26,7 +24,7 @@ use super::codes::{self, AIR_GASES};
 use super::core::CoreRecord;
 use super::draws::Drawn;
 use super::enveloped::{Body, Exposed};
-use super::interior::InteriorError;
+use super::interior::{Interior, InteriorError, Water as Held};
 use crate::Trial;
 use crate::archetype;
 use crate::climate::weights;
@@ -38,12 +36,12 @@ use science::outgassing::{
 };
 use science::photochemistry::{
     LymanSource, METHANE_PULSE_SHARE, methane_left, methane_supply_for, methane_survives,
-    nitrogen_from_ammonia, reducing,
+    nitrogen_from_ammonia,
 };
 use science::radiation::gases::Weights;
 use science::surface::cold_trapped;
-use science::units::{Bar, Dex, Fraction, Kilogram, Metre, WattPerSquareMetre};
-use science::volatiles::{disc_temperature, inventory, traps_nitrogen};
+use science::units::{Bar, Dex, Fraction, Kelvin, Kilogram, Metre, WattPerSquareMetre};
+use science::volatiles::{disc_temperature, ice_stores_co2, inventory, traps_nitrogen};
 use science::xuv::{History, history};
 use timeline::{
     Atmosphere, Code, Gas, NodeId, Provenance, TargetOutcome, TectonicRegime, Trace, Traced, Water,
@@ -65,9 +63,6 @@ pub(crate) struct Air {
     /// The CO2 the cold trap froze out (`planet.air.frozen-co2`), which
     /// the climate's carbon cycle reads.
     pub frozen_co2: Traced<Bar>,
-    /// Whether the air is reducing, Titan's (`planet.air.reducing`): its
-    /// CO2 was then held back.
-    pub reducing: Traced<bool>,
     /// Whether the photolysis left the methane stock the asked archetype
     /// aims at (`planet.archetype.target.methane`); `None` without one.
     pub methane_target: Option<Traced<TargetOutcome>>,
@@ -77,11 +72,7 @@ pub(crate) struct Air {
 /// before a runaway's steam loss (`super::escape::Escaped`), of body
 /// `body` after it, with its surface water before its stars' light
 /// `surface` (`super::water::surface_water`), its water `water`, its
-/// tectonic regime `regime` and its core `core`; a reducing air's CO2
-/// held back when `hold_back` (the climate's fallback runs it without).
-/// In order (legacy ran the escape twice to hold the CO2 back; the
-/// shoreline's share and the photolysis do not read the CO2, so one pass
-/// gives the same values):
+/// tectonic regime `regime` and its core `core`. In order:
 ///
 /// 1. **Outgassing** (`planet.air.outgassed.<gas>`, one node per gas):
 ///    the volatiles at formation ([`inventory`] of the refractory mass
@@ -111,9 +102,11 @@ pub(crate) struct Air {
 ///    the radiogenic abundance, as the heat's), times its own share
 ///    ([`argon_degassed_share`], under a stagnant or episodic lid less)
 ///    instead of the regime's, and the
-///    share the water lets through; subduction does not recycle it. The
-///    CH4 comes first: the CO2 waits on the reducing air (step 4). An
-///    asked archetype with a methane stock
+///    share the water lets through; subduction does not recycle it. A body
+///    whose ice stores its CO2 outgasses none (`planet.air.co2-stored`,
+///    [`ice_stores_co2`] at the stars' equilibrium temperature of a body
+///    with a water layer, #1328): `planet.air.outgassed.co2` is then
+///    0 bar, from that node. An asked archetype with a methane stock
 ///    (`ArchetypeComposition::methane_stock`, #1372) outgasses instead the
 ///    CH4 that leaves it ([`methane_supply_for`] over the shoreline's
 ///    share, which reads no gas), from `planet.archetype.goal.methane`
@@ -138,37 +131,31 @@ pub(crate) struct Air {
 ///    flux and Lyman α history ([`history`] at the star's mass and the
 ///    trial's metallicity and age), over the trial's age, a share
 ///    [`METHANE_PULSE_SHARE`] of it released as a young pulse.
-/// 4. **Reducing air** (`planet.air.reducing`): [`reducing`] of the
-///    photolysed CH4 at the stars' equilibrium temperature
-///    (`planet.equilibrium-temperature`, which cites each star's
-///    `equilibrium` node), false without `hold_back`. A reducing air outgasses no CO2:
-///    `planet.air.outgassed.co2` is then 0 bar, from the reducing node.
-///    The other gases are outgassed and kept as in steps 1 and 2.
-/// 5. **Runaway**: the water inventory becomes the vapour kept, the
+/// 4. **Runaway**: the water inventory becomes the vapour kept, the
 ///    inventory times the shoreline's share (`planet.water.inventory`,
 ///    from the inventory and the share); the caller derives the body
 ///    again from it. Out of a runaway the water is returned as given.
-/// 6. **Wash-out** (`planet.air.so2-kept`): [`so2_kept`], wet when the
+/// 5. **Wash-out** (`planet.air.so2-kept`): [`so2_kept`], wet when the
 ///    water keeps a wet balance (out of a runaway, some water kept),
 ///    with the O2's partial pressure and the surface pressure (the sum of
 ///    the weights) of the air as it stands before it: the kept gases,
 ///    the photolysed CH4 and the SO2 the shoreline kept; the SO2's weight
 ///    is the outgassed one times the shoreline's share and this one.
-/// 7. **Cold trap** (`planet.air.trapped.co2`, `planet.air.trapped.nh3`):
+/// 6. **Cold trap** (`planet.air.trapped.co2`, `planet.air.trapped.nh3`):
 ///    the CO2 and the NH3 (the photolysis leaves them as kept) of the
 ///    same air with its SO2 washed, each capped at
 ///    the weight whose partial pressure is its frost pressure at the
 ///    equilibrium temperature ([`cold_trapped`]), uncapped at or above
 ///    its triple point; they derive from the whole air. `planet.air.frozen-co2`
 ///    is the photolysed CO2 less the trapped CO2: legacy books all of it
-///    as a frost, which overstates it on small icy bodies (#590).
-/// 8. **Photochemistry** (`planet.air.photochemistry.<gas>`): the trapped
+///    as a frost, which overstates it on small cold bodies (#590).
+/// 7. **Photochemistry** (`planet.air.photochemistry.<gas>`): the trapped
 ///    NH3 becomes N2 ([`nitrogen_from_ammonia`], added to the kept N2)
 ///    and leaves 0 bar; the photolysed CH4 stays where it survives the OH
 ///    of water vapour ([`methane_survives`] at the equilibrium
 ///    temperature), 0 bar otherwise. H2O, SO2, O2 and Ar stay as kept:
 ///    argon's frost is the climate's (`science::surface::condense`).
-/// 9. **Pressure** (`planet.air.pressure`): the sum of the final
+/// 8. **Pressure** (`planet.air.pressure`): the sum of the final
 ///    partials.
 ///
 /// # Errors
@@ -189,7 +176,6 @@ pub(crate) fn air(
     water: &Water,
     regime: &Traced<TectonicRegime>,
     core: &CoreRecord,
-    hold_back: bool,
     trace: &mut Trace,
 ) -> Result<Air, InteriorError> {
     let traps = ice_traps_nitrogen(trial, trace)?;
@@ -231,8 +217,8 @@ pub(crate) fn air(
         )
     };
 
-    // Steps 1 to 4: the methane, what the light leaves of it, and whether
-    // the air is reducing.
+    // Steps 1 to 3: the methane, what the light leaves of it, and the
+    // other gases.
     let mut outgassed = BTreeMap::new();
     let mut partial = BTreeMap::new();
     outgassed.insert(Gas::Ch4, ch4);
@@ -253,17 +239,13 @@ pub(crate) fn air(
         })
         .transpose()?;
     let equilibrium = trial.received.equilibrium;
-    let reducing = trace.record(
-        Code::of(codes::AIR_REDUCING),
-        hold_back && reducing(*photolysed.value(), *equilibrium.value()),
-        &[photolysed.node(), equilibrium.node()],
-    )?;
+    let co2_stored = co2_stored(body, equilibrium, trace)?;
     for gas in [Gas::N2, Gas::Co2, Gas::Nh3, Gas::So2, Gas::Ar] {
-        let p = if gas == Gas::Co2 && *reducing.value() {
+        let p = if gas == Gas::Co2 && *co2_stored.value() {
             trace.record(
                 Code::of(codes::AIR_OUTGASSED_CO2),
                 Bar(0.0),
-                &[reducing.node()],
+                &[co2_stored.node()],
             )?
         } else {
             volatiles.record(gas, trace)?
@@ -277,7 +259,7 @@ pub(crate) fn air(
         }
     }
 
-    // Step 5: a runaway keeps its water as the vapour the shoreline kept.
+    // Step 4: a runaway keeps its water as the vapour the shoreline kept.
     let kept_water = if runaway {
         Water {
             inventory: trace.record(
@@ -291,7 +273,7 @@ pub(crate) fn air(
         water.clone()
     };
 
-    // Step 6: the wash-out, on the air as it stands: its methane is the
+    // Step 5: the wash-out, on the air as it stands: its methane is the
     // photolysed one, and the SO2 the shoreline keeps, before its
     // wash-out, weighs in the column the wash-out reads.
     let so2 = outgassed[&Gas::So2];
@@ -327,7 +309,7 @@ pub(crate) fn air(
     )?;
     partial.insert(Gas::So2, p);
 
-    // Step 7: the cold trap, at the equilibrium temperature, on the same
+    // Step 6: the cold trap, at the equilibrium temperature, on the same
     // air with its SO2 washed.
     let standing = Weights {
         so2: p.value().0,
@@ -356,7 +338,7 @@ pub(crate) fn air(
     )?;
     partial.insert(Gas::Co2, trapped_co2);
 
-    // Step 8: the photochemistry.
+    // Step 7: the photochemistry.
     let n2 = partial[&Gas::N2];
     let n2 = trace.record(
         Code::of(codes::AIR_PHOTOCHEMISTRY_N2),
@@ -381,7 +363,7 @@ pub(crate) fn air(
     )?;
     partial.insert(Gas::Ch4, ch4);
 
-    // Step 9: the pressure.
+    // Step 8: the pressure.
     let from: Vec<NodeId> = partial.values().map(Traced::node).collect();
     let surface_pressure = trace.record(
         Code::of(codes::AIR_PRESSURE),
@@ -396,7 +378,6 @@ pub(crate) fn air(
         water: kept_water,
         outgassed_co2: outgassed[&Gas::Co2],
         frozen_co2,
-        reducing,
         methane_target,
     })
 }
@@ -468,6 +449,32 @@ fn ice_traps_nitrogen(trial: &Trial, trace: &mut Trace) -> Result<Traced<bool>, 
         Code::of(codes::VOLATILE_ICE_TRAPS_N2),
         traps_nitrogen(*disc.value()),
         &[disc.node()],
+    )?)
+}
+
+/// Whether the ice of `body` stores its CO2 (`planet.air.co2-stored`):
+/// [`ice_stores_co2`] at the `equilibrium` temperature, for a body whose
+/// water is a layer of its structure. A layer of no mass stores nothing; nor
+/// does the water of a dry body, one beyond the water laws or steam.
+fn co2_stored(
+    body: &Body,
+    equilibrium: Traced<Kelvin>,
+    trace: &mut Trace,
+) -> Result<Traced<bool>, InteriorError> {
+    let mut from = vec![equilibrium.node()];
+    let mut icy = false;
+    if let Body::Rocky(Interior {
+        water: Held::Layer { mass, .. },
+        ..
+    }) = body
+    {
+        from.push(mass.node());
+        icy = mass.value().0 > 0.0;
+    }
+    Ok(trace.record(
+        Code::of(codes::AIR_CO2_STORED),
+        icy && ice_stores_co2(*equilibrium.value()),
+        &from,
     )?)
 }
 

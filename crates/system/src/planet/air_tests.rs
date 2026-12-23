@@ -1,6 +1,6 @@
 //! Tier 1: the air of a planet, its outgassing, the cosmic shoreline, the
-//! SO2 wash-out, the methane photolysis, the reducing air, the cold trap
-//! and the photochemistry, ported from
+//! SO2 wash-out, the methane photolysis, the CO2 an ice stores, the cold
+//! trap and the photochemistry, ported from
 //! `legacy-final:crates/mapgen/src/planet/atmosphere.rs` (its planet
 //! tests, l.1358-1825) on the reference bodies of `planet/tests.rs`, with
 //! the targets of studies 21 and 23.
@@ -28,7 +28,9 @@ use science::photochemistry::{
     CH4_MOLECULE_MASS, CH4_PER_LYMAN_ALPHA_PHOTON, LYMAN_ALPHA_PHOTON_ENERGY, methane_destroyed,
 };
 use science::radiation::gases::{AR_MOLAR_MASS, PartialPressures, Weights};
-use science::units::{Bar, Dex, Fraction, Gyr, Kilogram, Metre, Pascal, SolarMass};
+use science::units::{
+    AstronomicalUnit, Bar, Dex, Fraction, Gyr, Kilogram, Metre, Pascal, SolarMass,
+};
 use science::volatiles::{ICE_CH4, ICE_CO2, ROCK_CO2};
 use timeline::{
     Atmosphere, Code, Gas, NodeId, Provenance, Seed, TargetOutcome, TectonicRegime, Trace, Traced,
@@ -184,16 +186,14 @@ struct Planet {
 }
 
 impl Planet {
-    /// The air of the planet, recorded in its trace, a reducing air's CO2
-    /// held back as the chain does.
+    /// The atmosphere and the water of [`Self::made`].
     fn air(&mut self) -> (Atmosphere, Water) {
-        let a = self.air_held(true);
+        let a = self.made();
         (a.atmosphere, a.water)
     }
 
-    /// The air of the planet, a reducing air's CO2 held back when
-    /// `hold_back`.
-    fn air_held(&mut self, hold_back: bool) -> Air {
+    /// The air of the planet, recorded in its trace.
+    fn made(&mut self) -> Air {
         air(
             &self.trial,
             &self.drawn,
@@ -203,7 +203,6 @@ impl Planet {
             &self.water,
             &self.regime,
             &self.core,
-            hold_back,
             &mut self.trace,
         )
         .unwrap()
@@ -237,6 +236,33 @@ fn planet(body: &ReferenceBody) -> Planet {
     let mut trace = Trace::new();
     let (t, drawn) = reference_trial(&mut trace, body);
     up_to_core(trace, t, drawn)
+}
+
+/// Definition: a Callisto that formed inside its ice line, at 10 au: a dry
+/// body, its water in its mantle, as cold as Callisto.
+const FAR_ICE_LINE: AstronomicalUnit = AstronomicalUnit(10.0);
+
+/// The dry Callisto of [`FAR_ICE_LINE`], up to its core.
+fn dry_callisto() -> Planet {
+    let mut trace = Trace::new();
+    let mut t = trial(&mut trace, 1, CALLISTO.mass, CALLISTO.orbit, 0.0);
+    t.ice_line = trace
+        .leaf(Code::of("test.ice-line"), FAR_ICE_LINE, Provenance::Input)
+        .unwrap();
+    let drawn = Drawn::fixed(
+        &t,
+        &mut trace,
+        CALLISTO.core_mass_fraction,
+        0.0,
+        0.0,
+        Some(false),
+        0.0,
+        None,
+        None,
+    );
+    let p = up_to_core(trace, t, drawn);
+    assert!(matches!(&p.body, Body::Rocky(rocky) if rocky.water == Held::InMantle));
+    p
 }
 
 /// The partial pressure of `gas`, bar.
@@ -709,51 +735,58 @@ fn callisto_loses_its_methane() {
     assert!(outgassed(&callisto, Gas::Ch4, ch4) > 0.0, "{a:?}");
 }
 
+/// #1328: the ice of a cold icy body stores its CO2, with the methane of
+/// a Titan or without, like Callisto: none comes out, so none freezes.
 #[test]
-fn titan_outgasses_no_co2() {
-    let mut titan = planet(&TITAN);
-    let air = titan.air_held(true);
-    assert!(*air.reducing.value());
-    let co2 = &air.atmosphere.partial[&Gas::Co2];
-    assert_eq!(co2.value().0, 0.0);
-    assert_eq!(air.frozen_co2.value().0, 0.0);
-    let out = ancestor(&titan.trace, co2.node(), codes::AIR_OUTGASSED_CO2);
-    assert_eq!(number(&titan.trace, out), 0.0);
-    assert_eq!(derived_from(&titan.trace, out), vec![air.reducing.node()]);
-    // The reducing air reads the very methane node the final CH4 derives
-    // from (one pass; the chain order is `each_partial_reads_in_chain_order`'s)
-    // and the equilibrium temperature.
-    let from = derived_from(&titan.trace, air.reducing.node());
-    let ch4 = air.atmosphere.partial[&Gas::Ch4].node();
-    assert_eq!(from[0], derived_from(&titan.trace, ch4)[0]);
-    assert!(cites_combined(
-        &titan.trace,
-        &from,
-        codes::EQUILIBRIUM_TEMPERATURE,
-        titan.trial.sources.primary().equilibrium.node(),
-    ));
+fn a_cold_icy_body_outgasses_no_co2() {
+    for body in [&CALLISTO, &TITAN] {
+        let mut p = planet(body);
+        let air = p.made();
+        assert_eq!(air.outgassed_co2.value().0, 0.0);
+        assert_eq!(air.frozen_co2.value().0, 0.0);
+        assert_eq!(partial(&air.atmosphere, Gas::Co2), 0.0);
+        let out = air.outgassed_co2.node();
+        // The 0 cites the store, which reads the equilibrium temperature
+        // and the water layer.
+        let stored = ancestor(&p.trace, out, codes::AIR_CO2_STORED);
+        assert_eq!(derived_from(&p.trace, out), vec![stored]);
+        let Body::Rocky(rocky) = &p.body else {
+            panic!("a planet with a surface is rocky")
+        };
+        let Held::Layer { mass, .. } = rocky.water else {
+            panic!("{:?}", rocky.water)
+        };
+        assert_eq!(
+            derived_from(&p.trace, stored),
+            vec![p.trial.received.equilibrium.node(), mass.node()]
+        );
+    }
 }
 
-// Review Focus 5: on a wet body (Titan) the hold-back changes the
-// outgassed CO2 alone; every other gas, the photolysis and the rest of
-// the chain read the same. A dry body's SO2 wash-out reads the lighter
-// column, so its SO2 differs.
+/// Definition: an orbit just inside the line where the ice stores the CO2,
+/// 2.8 au, beyond the trial's ice line (2.7 au): 152 K.
+const WARM_ICE_ORBIT: f64 = 2.8;
+
+/// #1328: a body too warm for its ice to store the CO2, and a cold one
+/// without ice, dry or of a water layer of no mass, outgas theirs.
 #[test]
-fn a_held_back_air_differs_only_by_its_co2() {
-    let held = planet(&TITAN).air_held(true);
-    let free = planet(&TITAN).air_held(false);
-    assert!(*held.reducing.value() && !*free.reducing.value());
-    for (gas, p) in &held.atmosphere.partial {
-        if *gas != Gas::Co2 {
-            assert_eq!(p.value(), free.atmosphere.partial[gas].value(), "{gas:?}");
-        }
+fn a_warm_icy_body_and_a_cold_dry_one_outgas_their_co2() {
+    let warm = planet(&ReferenceBody {
+        orbit: WARM_ICE_ORBIT,
+        ..CALLISTO
+    });
+    let iceless = planet(&ReferenceBody {
+        water_fraction: 0.0,
+        ..CALLISTO
+    });
+    for (name, mut p) in [
+        ("warm", warm),
+        ("dry", dry_callisto()),
+        ("iceless", iceless),
+    ] {
+        let co2 = p.made().outgassed_co2;
+        assert!(co2.value().0 > 0.0, "{name}: {co2:?}");
     }
-    assert_eq!(held.atmosphere.partial[&Gas::Co2].value().0, 0.0);
-    // Without the hold-back Titan outgasses CO2, and its cold traps it
-    // as frost. A structural check, no value: that the hold-back is what
-    // keeps the frost away, whatever its amount.
-    assert!(free.frozen_co2.value().0 > 0.0, "{:?}", free.frozen_co2);
-    assert_eq!(held.water, free.water);
 }
 
 #[test]
@@ -761,10 +794,10 @@ fn venus_and_mars_keep_their_co2() {
     // Venus is above CO2's triple point, so no cap; Mars is below it,
     // but its CO2 stays under the frost pressure. Their totals are
     // `venus_has_ninety_bars_of_co2`'s and `mars_keeps_a_trace`'s.
-    let venus = planet(&VENUS).air_held(true);
-    let mars = planet(&MARS).air_held(true);
+    let venus = planet(&VENUS).made();
+    let mars = planet(&MARS).made();
     for air in [&venus, &mars] {
-        assert!(!*air.reducing.value());
+        assert!(air.outgassed_co2.value().0 > 0.0, "{air:?}");
         assert_eq!(air.frozen_co2.value().0, 0.0, "{air:?}");
     }
 }
@@ -772,7 +805,7 @@ fn venus_and_mars_keep_their_co2() {
 #[test]
 fn each_partial_reads_in_chain_order() {
     let mut titan = planet(&TITAN);
-    let air = titan.air_held(false);
+    let air = titan.made();
     let trace = &titan.trace;
     let code = |id| trace.node(id).unwrap().code.clone();
     // Every final partial derives from the one the shoreline kept.
@@ -891,7 +924,7 @@ fn an_asked_titan_keeps_its_methane_round_a_metal_rich_star() {
     let mut free = lit_titan(SolarMass(1.0), Some(METAL_RICH), METAL_RICH_ORBIT);
     let mut titan = lit_titan(SolarMass(1.0), Some(METAL_RICH), METAL_RICH_ORBIT);
     titan.trial.archetype = Some(ArchetypeId(Code::of("titan-like")));
-    let (free_air, air) = (free.air_held(true), titan.air_held(true));
+    let (free_air, air) = (free.made(), titan.made());
     let photolysed = |p: &Planet, air: &Air| {
         let ch4 = air.atmosphere.partial[&Gas::Ch4].node();
         ancestor(&p.trace, ch4, codes::AIR_PHOTOLYSED_CH4)
@@ -959,7 +992,7 @@ fn an_asked_titan_outgasses_at_most_its_inventory() {
     let mut titan = lit_titan(DIM_STAR, None, orbit);
     assert!((flux(&titan) / flux(&sun) - 1.0).abs() < SOLVED);
     titan.trial.archetype = Some(ArchetypeId(Code::of("titan-like")));
-    let air = titan.air_held(true);
+    let air = titan.made();
     let ch4 = outgassed(&titan, Gas::Ch4, &air.atmosphere.partial[&Gas::Ch4]);
     let inventory = methane_inventory(&titan);
     assert!((ch4 / inventory - 1.0).abs() < SOLVED, "{ch4} {inventory}");
@@ -976,7 +1009,7 @@ fn an_asked_titan_without_methane_misses_its_target() {
         ..TITAN
     });
     titan.trial.archetype = Some(ArchetypeId(Code::of("titan-like")));
-    let air = titan.air_held(true);
+    let air = titan.made();
     let ch4 = &air.atmosphere.partial[&Gas::Ch4];
     assert_eq!(outgassed(&titan, Gas::Ch4, ch4), 0.0);
     let outcome = air.methane_target.unwrap();
@@ -1041,7 +1074,6 @@ fn the_shoreline_reads_the_exposed_body() {
             &p.water,
             &p.regime,
             &p.core,
-            true,
             &mut p.trace,
         )
         .unwrap();
@@ -1150,14 +1182,21 @@ fn argon_comes_from_the_mantle_the_heat_reads() {
     );
 }
 
-/// The cold trap holds a cold body's CO2 at its frost pressure: on
-/// Callisto, under CO2's triple point, the trapped CO2's partial
-/// pressure in the air as it stands is the frost pressure at its
-/// equilibrium temperature (`science::surface::cold_trapped`, #749).
+/// The cold trap holds a cold body's CO2 at its frost pressure: on a dry
+/// Callisto (an icy one outgasses none, #1328), under CO2's triple point,
+/// the trapped CO2's partial pressure in the air as it stands is the frost
+/// pressure at its equilibrium temperature
+/// (`science::surface::cold_trapped`, #749), and the rest is frozen out.
 #[test]
-fn the_cold_trap_holds_callistos_co2_at_its_frost_pressure() {
-    let mut callisto = planet(&CALLISTO);
-    let a = callisto.air().0;
+fn the_cold_trap_holds_a_dry_callistos_co2_at_its_frost_pressure() {
+    let mut callisto = dry_callisto();
+    let air = callisto.made();
+    let a = air.atmosphere;
+    let co2 = &a.partial[&Gas::Co2];
+    let kept = number(&callisto.trace, kept(&callisto, Gas::Co2, co2));
+    let frozen = air.frozen_co2.value().0;
+    assert!(frozen > 0.0, "{frozen}");
+    assert_eq!(frozen, kept - co2.value().0);
     let t = *callisto.trial.sources.primary().equilibrium.value();
     let frost = science::volatiles::co2_frost_pressure(t)
         .expect("under CO2's triple point")

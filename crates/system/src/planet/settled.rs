@@ -2,9 +2,8 @@
 //! then runs from a water entry to a climate ([`run`]: the surface pass,
 //! the air of [`bare_air`], the climate the solver settles on it,
 //! [`climate::branches::solve`], recorded in the cause trace,
-//! [`climate::record::record`], and the reducing-air fallback that reads
-//! it), the boil loop that judges them ([`verdict`], [`after_boil`]) and
-//! the steam world ([`steam_world`]).
+//! [`climate::record::record`]), the boil loop that judges them
+//! ([`verdict`], [`after_boil`]) and the steam world ([`steam_world`]).
 //! A separate step, so that `bare` and `bare_with` keep their cost and
 //! their tests do not run the climate. Ported from
 //! `legacy-final:crates/mapgen/src/planet/mod.rs` (`chain`, l.517-604,
@@ -31,9 +30,7 @@ use crate::climate::ClimateInputs;
 use crate::climate::Rotation;
 use crate::climate::branches::solve;
 use crate::climate::rce_loop::upper_loop;
-use crate::climate::record::{
-    Climate, record, record_boils, record_hides_surface, record_titan_like,
-};
+use crate::climate::record::{Climate, record, record_boils, record_hides_surface};
 use crate::climate::settle::Settle;
 use crate::climate::wet::boils;
 use science::radiation::upper::UpperProfile;
@@ -77,8 +74,7 @@ pub(super) enum Entry {
 }
 
 /// One run of the planet from a water entry to its climate: the surface
-/// pass, the air, the climate and its reducing-air fallback (legacy
-/// `Ran::bare`).
+/// pass, the air and the climate (legacy `Ran::bare`).
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Run {
     /// The planet and the air its climate was solved on.
@@ -92,8 +88,6 @@ pub(super) struct Run {
     /// The upper profile the climate settled under ([`upper_loop`]),
     /// which [`verdict`] reads; `None`: the column's own.
     pub upper: Option<UpperProfile>,
-    /// Whether its air held its CO2 back (the fallback's choice).
-    pub hold_back: bool,
 }
 
 /// The planet `trial` drawn from `seed` ([`draw`]), chained to its bare
@@ -217,7 +211,7 @@ pub(crate) fn settled_on(
 /// 3. one more pass from the same entry, its loss read on the inflated
 ///    body ([`water`] or [`boiled`] with the first verdict, then
 ///    [`surface_pass`] with the envelope's radius and mass for the
-///    shoreline, and [`bare_air`] with the kept run's choice of CO2),
+///    shoreline, and [`bare_air`]),
 ///    without a climate: one pass, no fixed point; its `boiled` is the
 ///    kept run's node;
 /// 4. the line read again on the water that pass kept, its air's H₂O
@@ -273,7 +267,7 @@ pub(super) fn steam_world(
         Entry::Boiled(verdict) => boiled(&formed.trial, &exposed, formed.surface, verdict, trace)?,
     };
     let ground = surface_pass(formed, again, Some(&exposed), trace)?;
-    let mut bare = bare_air(&ground, kept.hold_back, trace)?;
+    let mut bare = bare_air(&ground, trace)?;
     let surface = bare.surface.as_mut().expect("a ground has a surface");
     surface.water.boiled = kept_boiled;
     let still = record_hides_surface(
@@ -301,15 +295,8 @@ pub(super) fn steam_world(
 
 /// One run of the planet `formed` from the water entry `water` under
 /// `rotation` and the snowball draw `draw`: the surface pass
-/// ([`surface_pass`]), the air with a reducing air's CO2 held back
-/// ([`bare_air`]) and its climate ([`climate_of`]).
-///
-/// A reducing air whose climate leaves no Titan-like air (a Triton's thin
-/// nitrogen, `titan_like_air`) keeps its CO2: the air is made again
-/// without holding it back ([`bare_air`], on the same ground) and the
-/// climate settled again (legacy `mod` l.889-893). The first pass's
-/// nodes stay in the trace; the `planet.climate.titan-like` node records
-/// the decision.
+/// ([`surface_pass`]), the air ([`bare_air`]) and its climate
+/// ([`climate_of`]).
 ///
 /// # Errors
 ///
@@ -322,22 +309,7 @@ pub(super) fn run(
     trace: &mut Trace,
 ) -> Result<Run, InteriorError> {
     let ground = surface_pass(formed, water, None, trace)?;
-    let held = bare_air(&ground, true, trace)?;
-    let (climate, inputs, settle, upper) = climate_of(&held, rotation, draw, trace)?;
-    let surface = held.surface.as_ref().expect("a ground has a surface");
-    let keeps_held = !*surface.reducing.value()
-        || *record_titan_like(&climate, &settle.air, &surface.reducing, trace)?.value();
-    if keeps_held {
-        return Ok(Run {
-            bare: held,
-            climate,
-            inputs,
-            settle,
-            upper,
-            hold_back: true,
-        });
-    }
-    let bare = bare_air(&ground, false, trace)?;
+    let bare = bare_air(&ground, trace)?;
     let (climate, inputs, settle, upper) = climate_of(&bare, rotation, draw, trace)?;
     Ok(Run {
         bare,
@@ -345,7 +317,6 @@ pub(super) fn run(
         inputs,
         settle,
         upper,
-        hold_back: false,
     })
 }
 
