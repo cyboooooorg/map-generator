@@ -1490,7 +1490,7 @@ fn a_dry_acid_air_settles_through_the_deck_onset() {
     let mars = inputs_at(&MARS, 1.0, SUN);
     let dry = ClimateInputs {
         air: ACID_AIR.weights(),
-        sea: Sea::of(science::units::Kilogram(0.0)),
+        sea: Sea::DRY,
         runaway: false,
         carbon: Bar(ACID_AIR.weights().co2),
         ..mars
