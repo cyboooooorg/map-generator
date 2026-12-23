@@ -21,12 +21,14 @@
 
 use std::collections::BTreeMap;
 
+use super::chain::within;
 use super::codes::{self, AIR_GASES};
 use super::core::CoreRecord;
 use super::draws::Drawn;
 use super::enveloped::{Body, Exposed};
 use super::interior::InteriorError;
 use crate::Trial;
+use crate::archetype;
 use crate::climate::weights;
 use science::escape::{escape_velocity, shoreline_kept};
 use science::outgassing::{
@@ -35,15 +37,17 @@ use science::outgassing::{
     radiogenic_argon, released_under_ocean, so2_kept,
 };
 use science::photochemistry::{
-    LymanSource, METHANE_PULSE_SHARE, methane_left, methane_survives, nitrogen_from_ammonia,
-    reducing,
+    LymanSource, METHANE_PULSE_SHARE, methane_left, methane_supply_for, methane_survives,
+    nitrogen_from_ammonia, reducing,
 };
 use science::radiation::gases::Weights;
 use science::surface::cold_trapped;
 use science::units::{Bar, Dex, Fraction, Kilogram, Metre, WattPerSquareMetre};
 use science::volatiles::{disc_temperature, inventory, traps_nitrogen};
 use science::xuv::{History, history};
-use timeline::{Atmosphere, Code, Gas, NodeId, Provenance, TectonicRegime, Trace, Traced, Water};
+use timeline::{
+    Atmosphere, Code, Gas, NodeId, Provenance, TargetOutcome, TectonicRegime, Trace, Traced, Water,
+};
 
 /// The air of a planet with a surface, and what its making leaves.
 #[derive(Clone, Debug, PartialEq)]
@@ -64,6 +68,9 @@ pub(crate) struct Air {
     /// Whether the air is reducing, Titan's (`planet.air.reducing`): its
     /// CO2 was then held back.
     pub reducing: Traced<bool>,
+    /// Whether the photolysis left the methane stock the asked archetype
+    /// aims at (`planet.archetype.target.methane`); `None` without one.
+    pub methane_target: Option<Traced<TargetOutcome>>,
 }
 
 /// The air of the planet `trial` of composition `drawn`, both as they were
@@ -105,7 +112,16 @@ pub(crate) struct Air {
 ///    ([`argon_degassed_share`], under a stagnant or episodic lid less)
 ///    instead of the regime's, and the
 ///    share the water lets through; subduction does not recycle it. The
-///    CH4 comes first: the CO2 waits on the reducing air (step 4).
+///    CH4 comes first: the CO2 waits on the reducing air (step 4). An
+///    asked archetype with a methane stock
+///    (`ArchetypeComposition::methane_stock`, #1372) outgasses instead the
+///    CH4 that leaves it ([`methane_supply_for`] over the shoreline's
+///    share, which reads no gas), from `planet.archetype.goal.methane`
+///    too, and never more than the whole CH4 of its birth inventory (the
+///    rule's with its scatter, before the shares that reach the air);
+///    with no CH4 to scale or no share kept, the rule's stands.
+///    `planet.archetype.target.methane` records whether the photolysis
+///    (step 3) left it.
 /// 2. **Shoreline** (`planet.air.shoreline-kept`): the share
 ///    [`shoreline_kept`] at the escape velocity of the whole mass
 ///    and the radius of the [`Exposed`] view: the bulk's, with the bulk
@@ -178,8 +194,29 @@ pub(crate) fn air(
 ) -> Result<Air, InteriorError> {
     let traps = ice_traps_nitrogen(trial, trace)?;
     let volatiles = mantle(trial, drawn, body, surface, water, regime, traps);
-    let ch4 = volatiles.record(Gas::Ch4, trace)?;
-    let shoreline = shoreline(trial, exposed, core, trace)?;
+    let goal = trial
+        .archetype
+        .as_ref()
+        .and_then(archetype::composition)
+        .and_then(|a| a.methane_stock)
+        .map(|stock| {
+            let code = Code::of(codes::ARCHETYPE_GOAL_METHANE);
+            trace.leaf(code, stock, Provenance::Input)
+        })
+        .transpose()?;
+    // The shoreline's share comes after the CH4 it does not read, but
+    // before a CH4 solved backwards through it.
+    let (ch4, shoreline) = match goal {
+        None => {
+            let ch4 = volatiles.record(Gas::Ch4, trace)?;
+            (ch4, shoreline(trial, exposed, core, trace)?)
+        }
+        Some(goal) => {
+            let shoreline = shoreline(trial, exposed, core, trace)?;
+            let ch4 = aimed_methane(trial, body, &volatiles, goal, shoreline, trace)?;
+            (ch4, shoreline)
+        }
+    };
     let share = shoreline.value().get();
     let runaway = *water.runaway.value();
     let keep = |gas: Gas, out: Traced<Bar>, trace: &mut Trace| {
@@ -201,6 +238,20 @@ pub(crate) fn air(
     outgassed.insert(Gas::Ch4, ch4);
     partial.insert(Gas::Ch4, keep(Gas::Ch4, ch4, trace)?);
     let photolysed = photolysed(trial, body, partial[&Gas::Ch4], trace)?;
+    let methane_target = goal
+        .map(|goal| {
+            let outcome = if within(photolysed.value().0, goal.value().0) {
+                TargetOutcome::Reached
+            } else {
+                TargetOutcome::Unreachable
+            };
+            trace.record(
+                Code::of(codes::ARCHETYPE_TARGET_METHANE),
+                outcome,
+                &[goal.node(), photolysed.node()],
+            )
+        })
+        .transpose()?;
     let equilibrium = trial.received.equilibrium;
     let reducing = trace.record(
         Code::of(codes::AIR_REDUCING),
@@ -346,6 +397,7 @@ pub(crate) fn air(
         outgassed_co2: outgassed[&Gas::Co2],
         frozen_co2,
         reducing,
+        methane_target,
     })
 }
 
@@ -368,22 +420,31 @@ pub(crate) fn released(body: &Body, water: &Water) -> Fraction {
 struct Volatiles {
     /// Each gas, its partial pressure and the nodes it derives from.
     gases: Vec<(Gas, Bar, Vec<NodeId>)>,
+    /// The whole CH4 of the birth inventory, weighed before the shares
+    /// that reach the air: it reads the nodes the CH4 of `gases` cites.
+    methane_inventory: Bar,
 }
 
 impl Volatiles {
-    /// Records the outgassed partial pressure of `gas`
-    /// (`planet.air.outgassed.<gas>`).
-    fn record(&self, gas: Gas, trace: &mut Trace) -> Result<Traced<Bar>, InteriorError> {
+    /// The partial pressure of `gas` and the nodes it derives from.
+    fn of(&self, gas: Gas) -> (Bar, &[NodeId]) {
         let (_, p, from) = self
             .gases
             .iter()
             .find(|(g, ..)| *g == gas)
             .expect("a volatile of the mantle");
+        (*p, from)
+    }
+
+    /// Records the outgassed partial pressure of `gas`
+    /// (`planet.air.outgassed.<gas>`).
+    fn record(&self, gas: Gas, trace: &mut Trace) -> Result<Traced<Bar>, InteriorError> {
+        let (p, from) = self.of(gas);
         let (_, code, _) = AIR_GASES
             .into_iter()
             .find(|&(g, ..)| g == gas)
             .expect("every volatile is a gas of the air");
-        Ok(trace.record(Code::of(code), *p, from)?)
+        Ok(trace.record(Code::of(code), p, from)?)
     }
 }
 
@@ -476,6 +537,7 @@ fn mantle(
     // The NH3 the interior decomposes comes up as N2, with the N2 itself.
     let ammonia = decomposed(scattered(rule.nh3, scatter.nh3));
     let n2 = scattered(rule.n2, scatter.n2) + ammonia.n2;
+    let ch4 = scattered(rule.ch4, scatter.ch4);
     let volatiles = [
         (
             Gas::N2,
@@ -489,12 +551,7 @@ fn mantle(
             vec![scatter.co2.node()],
             rest,
         ),
-        (
-            Gas::Ch4,
-            scattered(rule.ch4, scatter.ch4),
-            vec![scatter.ch4.node()],
-            rest,
-        ),
+        (Gas::Ch4, ch4, vec![scatter.ch4.node()], rest),
         (Gas::Nh3, ammonia.nh3, vec![scatter.nh3.node()], nitrogen),
         (
             Gas::So2,
@@ -512,7 +569,10 @@ fn mantle(
         })
         .collect();
     gases.push(argon(trial, body, water, regime));
-    Volatiles { gases }
+    Volatiles {
+        gases,
+        methane_inventory: Bar(weight(ch4)),
+    }
 }
 
 /// The radiogenic argon of `body` (step 1 of [`air`]), weighed: the
@@ -600,6 +660,56 @@ fn water_and_oxygen(
     Ok([(Gas::H2o, h2o), (Gas::O2, o2)])
 }
 
+/// The CH4 outgassed by an archetype that aims at the methane stock `goal`
+/// (step 1 of [`air`]): the one of which the `shoreline` keeps what
+/// [`methane_supply_for`] asks, under the light [`photolysed`] reads, at
+/// most the whole CH4 of the birth inventory
+/// ([`Volatiles::methane_inventory`]): round a star whose ultraviolet asks
+/// for more, the photolysed stock misses the goal. The rule's own CH4
+/// stands when it is 0 or the shoreline keeps nothing.
+fn aimed_methane(
+    trial: &Trial,
+    body: &Body,
+    volatiles: &Volatiles,
+    goal: Traced<Bar>,
+    shoreline: Traced<Fraction>,
+    trace: &mut Trace,
+) -> Result<Traced<Bar>, InteriorError> {
+    let (rule, rule_from) = volatiles.of(Gas::Ch4);
+    let share = shoreline.value().get();
+    let outgassed = if rule.0 > 0.0 && share > 0.0 {
+        let histories = histories(trial)?;
+        let supply = methane_supply_for(
+            *goal.value(),
+            volatiles.methane_inventory * share,
+            METHANE_PULSE_SHARE,
+            *body.bulk().surface_gravity.value(),
+            &lyman_sources(trial, &histories),
+            *trial.age.value(),
+        );
+        Bar(supply.0 / share)
+    } else {
+        rule
+    };
+    // The surface gravity and all the inventory reads are among the rule's
+    // own nodes.
+    let mut from = rule_from.to_vec();
+    from.extend([goal.node(), shoreline.node()]);
+    from.extend(lyman_nodes(trial));
+    Ok(trace.record(Code::of(codes::AIR_OUTGASSED_CH4), outgassed, &from)?)
+}
+
+/// The nodes the photolysis reads the light of `trial` from: each star's
+/// flux and mass, the metallicity and the age ([`histories`],
+/// [`lyman_sources`]).
+fn lyman_nodes(trial: &Trial) -> Vec<NodeId> {
+    let stars = trial.sources.iter();
+    stars
+        .flat_map(|s| [s.flux.node(), s.mass.node()])
+        .chain([trial.metallicity.node(), trial.age.node()])
+        .collect()
+}
+
 /// The CH4 the stars' ultraviolet leaves of the `kept` one (step 3 of
 /// [`air`]): each star's history is built at its mass and the trial's
 /// metallicity and age.
@@ -613,10 +723,7 @@ fn photolysed(
     let histories = histories(trial)?;
     let sources = lyman_sources(trial, &histories);
     let mut from = vec![kept.node(), gravity.node()];
-    for s in trial.sources.iter() {
-        from.extend([s.flux.node(), s.mass.node()]);
-    }
-    from.extend([trial.metallicity.node(), trial.age.node()]);
+    from.extend(lyman_nodes(trial));
     Ok(trace.record(
         Code::of(codes::AIR_PHOTOLYSED_CH4),
         methane_left(

@@ -18,20 +18,21 @@ use super::tests::{
     larger_exposed, reference_trial, trial, with_fluence,
 };
 use crate::Trial;
+use crate::archetype::ArchetypeId;
 use crate::sources::{light, sources};
 use crate::star::star;
-use science::constants::PASCALS_PER_BAR;
+use science::constants::{PASCALS_PER_BAR, TITAN_METHANE_SEEN, TITAN_N2};
 use science::escape::{WATER_PER_HYDROGEN, energy_limited_loss, escape_velocity, shoreline_kept};
+use science::outgassing::column_pressure;
 use science::photochemistry::{
     CH4_MOLECULE_MASS, CH4_PER_LYMAN_ALPHA_PHOTON, LYMAN_ALPHA_PHOTON_ENERGY, methane_destroyed,
 };
-use science::radiation::gases::{
-    AR_MOLAR_MASS, CH4_MOLAR_MASS, N2_MOLAR_MASS, PartialPressures, Weights,
-};
-use science::units::{Bar, Fraction, Gyr, Kilogram, Metre, Pascal, SolarMass};
+use science::radiation::gases::{AR_MOLAR_MASS, PartialPressures, Weights};
+use science::units::{Bar, Dex, Fraction, Gyr, Kilogram, Metre, Pascal, SolarMass};
 use science::volatiles::{ICE_CH4, ICE_CO2, ROCK_CO2};
 use timeline::{
-    Atmosphere, Code, Gas, NodeId, Provenance, Seed, TectonicRegime, Trace, Traced, Water,
+    Atmosphere, Code, Gas, NodeId, Provenance, Seed, TargetOutcome, TectonicRegime, Trace, Traced,
+    Water,
 };
 
 /// Definition: the surface pressure below which a world is airless, no
@@ -76,26 +77,6 @@ const NO_METHANE_OR_AMMONIA: f64 = 1e-3;
 /// `titan_keeps_its_methane`).
 const TITAN_METHANE_MIN: f64 = 0.01;
 
-/// Source: Titan's surface pressure, 1.467 bar (Fulchignoni et al. 2005,
-/// Nature 438, 785, doi:10.1038/nature04314).
-const TITAN_SURFACE_PRESSURE: f64 = 1.467;
-
-/// Source: Titan's CH4 at the surface, 5.65 % by volume (Niemann et al.
-/// 2010, J. Geophys. Res. 115, E12006, doi:10.1029/2010JE003659), the
-/// rest N2 (98.4 % N2 in the lower stratosphere, Niemann et al. 2010 as
-/// Scherf et al. 2020 quote it; the traces are left out).
-const TITAN_METHANE_BY_VOLUME: f64 = 0.0565;
-
-/// Definition: Titan's N2 as a weight, about 1.418 bar: the chain's
-/// partial pressures are weights (`column_pressure`, study 23), so the
-/// measured pressure [`TITAN_SURFACE_PRESSURE`] times the mass share of
-/// N2 in an air of [`TITAN_METHANE_BY_VOLUME`] CH4,
-/// `(1 - x) M_N2 / ((1 - x) M_N2 + x M_CH4)`, with the molar masses of
-/// `science::radiation::gases`. The surface's composition stands for the
-/// column's (study 28 of the Wiki).
-const TITAN_N2: f64 = TITAN_SURFACE_PRESSURE * (1.0 - TITAN_METHANE_BY_VOLUME) * N2_MOLAR_MASS
-    / ((1.0 - TITAN_METHANE_BY_VOLUME) * N2_MOLAR_MASS + TITAN_METHANE_BY_VOLUME * CH4_MOLAR_MASS);
-
 /// Definition: a tolerance round [`TITAN_N2`], 10 %, as
 /// [`EARTH_N2_TOLERANCE`]: not a fit, a test choice round a value the
 /// chain is fitted on (`science::outgassing::AMMONIA_DECOMPOSED`), so
@@ -111,24 +92,6 @@ pub(super) const TITAN_N2_TOLERANCE: f64 = 0.1;
 /// climate (its seas' methane not yet condensed), so the upper bound
 /// holds a fortiori after it.
 const TITAN_TOTAL: (f64, f64) = (0.5, 5.0);
-
-/// Source: Titan's lakes and seas hold over 7e4 km³ of liquid, about a
-/// metre over the globe, and the air's methane about 6 m of precipitable
-/// liquid, so the seas hold about a sixth of the air's methane (Birch et
-/// al. 2025, arXiv:2502.02556, § III.1, citing Hayes 2016, Annu. Rev.
-/// Earth Planet. Sci. 44, 57, doi:10.1146/annurev-earth-060115-012247,
-/// and Tokano et al. 2006, Nature 442, 432, doi:10.1038/nature04948). A
-/// ratio of liquid volumes, not of methane: the sea volume is a lower
-/// bound, though the seas also hold dissolved N₂ and some ethane.
-const TITAN_SEAS_PER_AIR: f64 = 1.0 / 6.0;
-
-/// Definition: the methane seen on Titan, its air's by weight
-/// ([`TITAN_SURFACE_PRESSURE`] less [`TITAN_N2`], 0.049 bar) and its
-/// seas' ([`TITAN_SEAS_PER_AIR`] of it), about 0.057 bar: the stock the
-/// young methane pulse is fitted on
-/// (`science::photochemistry::METHANE_PULSE_SHARE`, study 89 § 10; see
-/// *Titan's methane stock* in `docs/science/planet-atmospheres.md`).
-const TITAN_METHANE_SEEN: f64 = (TITAN_SURFACE_PRESSURE - TITAN_N2) * (1.0 + TITAN_SEAS_PER_AIR);
 
 /// Source: Earth's SO2 is a trace, well below a ppm of its bar (NASA
 /// Earth fact sheet lists none): legacy's test bound, 1e-6 bar.
@@ -694,8 +657,9 @@ fn titan_keeps_its_methane() {
     let photolysed = ancestor(&titan.trace, ch4.node(), codes::AIR_PHOTOLYSED_CH4);
     let left = number(&titan.trace, photolysed);
     assert!(
-        (left / TITAN_METHANE_SEEN - 1.0).abs() < TITAN_METHANE_TOLERANCE,
-        "{left} against {TITAN_METHANE_SEEN}"
+        (left / TITAN_METHANE_SEEN.0 - 1.0).abs() < TITAN_METHANE_TOLERANCE,
+        "{left} against {}",
+        TITAN_METHANE_SEEN.0
     );
 }
 
@@ -706,7 +670,7 @@ fn titan_holds_its_nitrogen() {
     let mut titan = planet(&TITAN);
     let a = titan.air().0;
     let n2 = partial(&a, Gas::N2);
-    assert!((n2 / TITAN_N2 - 1.0).abs() < TITAN_N2_TOLERANCE, "{a:?}");
+    assert!((n2 / TITAN_N2.0 - 1.0).abs() < TITAN_N2_TOLERANCE, "{a:?}");
     // The bare air, its N2 and the methane the photolysis left (over
     // `TITAN_METHANE_SEEN`, `titan_keeps_its_methane`), before the
     // climate condenses the seas.
@@ -862,20 +826,19 @@ fn each_partial_reads_in_chain_order() {
     assert_eq!(air.frozen_co2.value().0, frozen);
 }
 
-// One code path: the photolysis reads the light the timeline carries. On
-// a Titan lit as the system lights a planet (the Sun's sources and the
-// star's age and metallicity on the trial, as `draw::place` builds
-// them), its node cites the stars' inputs, and the whole destruction it
-// computes from them is the yield times the Lyman α fluence the
-// timeline's sources hold.
-#[test]
-fn the_photolysis_reads_the_timelines_lyman_alpha() {
+/// A Titan up to its core, lit as the system lights a planet: the sources
+/// of a star of `mass` and `metallicity` (the trial's own when `None`)
+/// `orbit` au away, and that star's age and metallicity on the trial, as
+/// `draw::place` builds them. Its composition is drawn at Titan's own
+/// orbit, beyond the ice line, however close a dim star holds it.
+fn lit_titan(mass: SolarMass, metallicity: Option<Dex>, orbit: f64) -> Planet {
     let mut trace = Trace::new();
-    let (t, drawn) = reference_trial(&mut trace, &TITAN);
+    let (_, drawn) = reference_trial(&mut trace, &TITAN);
+    let t = trial(&mut trace, 1, TITAN.mass, orbit, TITAN.eccentricity);
     let sun = star(
-        Some(SolarMass(1.0)),
+        Some(mass),
         crate::star::CLASSES,
-        Some(*t.metallicity.value()),
+        Some(metallicity.unwrap_or(*t.metallicity.value())),
         Some(*t.age.value()),
         Seed::new(1),
         &mut trace,
@@ -897,7 +860,137 @@ fn the_photolysis_reads_the_timelines_lyman_alpha() {
         metallicity: sun.state.metallicity,
         ..t
     };
-    let mut titan = up_to_core(trace, t, drawn);
+    up_to_core(trace, t, drawn)
+}
+
+/// The whole CH4 of the birth inventory of `p`, drawn without scatter, as
+/// a weight, bar: its ice's.
+fn methane_inventory(p: &Planet) -> f64 {
+    let bulk = p.body.bulk();
+    column_pressure(
+        *p.surface.value() * ICE_CH4,
+        *bulk.surface_gravity.value(),
+        Metre::from(*bulk.radius.value()),
+    )
+    .0
+}
+
+/// Definition: the metallicity of a metal-rich star, +0.43 dex, the one
+/// seed 3 of #1372 draws, whose asked Titan lost all its methane.
+const METAL_RICH: Dex = Dex(0.43);
+
+/// Definition: the distance from that star, au, where its light is the
+/// 0.01113 of Earth's that seed 3's host draws.
+const METAL_RICH_ORBIT: f64 = 7.62;
+
+/// #1372: round a metal-rich star, whose ultraviolet is stronger for its
+/// light, a Titan at the rule's methane keeps none, and an asked one, whose
+/// outgassing alone is scaled, keeps Titan's stock.
+#[test]
+fn an_asked_titan_keeps_its_methane_round_a_metal_rich_star() {
+    let mut free = lit_titan(SolarMass(1.0), Some(METAL_RICH), METAL_RICH_ORBIT);
+    let mut titan = lit_titan(SolarMass(1.0), Some(METAL_RICH), METAL_RICH_ORBIT);
+    titan.trial.archetype = Some(ArchetypeId(Code::of("titan-like")));
+    let (free_air, air) = (free.air_held(true), titan.air_held(true));
+    let photolysed = |p: &Planet, air: &Air| {
+        let ch4 = air.atmosphere.partial[&Gas::Ch4].node();
+        ancestor(&p.trace, ch4, codes::AIR_PHOTOLYSED_CH4)
+    };
+    assert_eq!(number(&free.trace, photolysed(&free, &free_air)), 0.0);
+    assert_eq!(free_air.methane_target, None);
+    let stock = photolysed(&titan, &air);
+    let left = number(&titan.trace, stock);
+    assert!(
+        (left / TITAN_METHANE_SEEN.0 - 1.0).abs() < SOLVED,
+        "{left} against {}",
+        TITAN_METHANE_SEEN.0
+    );
+    // The outcome derives from the goal and the stock, the outgassed CH4
+    // from the goal, the shoreline and the star's light, under its whole
+    // inventory, and the kept CH4 is still the outgassed one times the
+    // shoreline's share.
+    let trace = &titan.trace;
+    let outcome = air.methane_target.unwrap();
+    assert_eq!(*outcome.value(), TargetOutcome::Reached);
+    let goal = ancestor(trace, outcome.node(), codes::ARCHETYPE_GOAL_METHANE);
+    assert_eq!(derived_from(trace, outcome.node()), vec![goal, stock]);
+    let ch4 = &air.atmosphere.partial[&Gas::Ch4];
+    let from = derived_from(trace, kept(&titan, Gas::Ch4, ch4));
+    let shoreline = from[1];
+    let outgassed_from = derived_from(trace, from[0]);
+    let source = titan.trial.sources.primary();
+    for node in [
+        goal,
+        shoreline,
+        titan.trial.metallicity.node(),
+        titan.trial.age.node(),
+        source.flux.node(),
+        source.mass.node(),
+    ] {
+        assert!(outgassed_from.contains(&node), "{node:?}");
+    }
+    assert!(number(trace, from[0]) < methane_inventory(&titan));
+    let kept = number(trace, kept(&titan, Gas::Ch4, ch4));
+    assert_eq!(kept, number(trace, from[0]) * number(trace, shoreline));
+    // No other gas's outgassing moves.
+    for gas in [Gas::N2, Gas::Nh3, Gas::So2, Gas::Ar] {
+        assert_eq!(
+            outgassed(&titan, gas, &air.atmosphere.partial[&gas]),
+            outgassed(&free, gas, &free_air.atmosphere.partial[&gas]),
+            "{gas:?}"
+        );
+    }
+}
+
+/// Definition: the mass of a dim star, half the Sun's, whose ultraviolet
+/// is stronger for its light than the Sun's.
+const DIM_STAR: SolarMass = SolarMass(0.5);
+
+/// #1372: round a dim star that gives it the Sun's light at Titan, an
+/// asked Titan outgasses its whole birth inventory of CH4, no more, and
+/// records that its target is out of reach.
+#[test]
+fn an_asked_titan_outgasses_at_most_its_inventory() {
+    let flux = |p: &Planet| p.trial.sources.primary().flux.value().0;
+    let sun = lit_titan(SolarMass(1.0), None, TITAN.orbit);
+    let far = lit_titan(DIM_STAR, None, TITAN.orbit);
+    // Definition: the flux falls as the square of the distance.
+    let orbit = TITAN.orbit * (flux(&far) / flux(&sun)).sqrt();
+    let mut titan = lit_titan(DIM_STAR, None, orbit);
+    assert!((flux(&titan) / flux(&sun) - 1.0).abs() < SOLVED);
+    titan.trial.archetype = Some(ArchetypeId(Code::of("titan-like")));
+    let air = titan.air_held(true);
+    let ch4 = outgassed(&titan, Gas::Ch4, &air.atmosphere.partial[&Gas::Ch4]);
+    let inventory = methane_inventory(&titan);
+    assert!((ch4 / inventory - 1.0).abs() < SOLVED, "{ch4} {inventory}");
+    let outcome = air.methane_target.unwrap();
+    assert_eq!(*outcome.value(), TargetOutcome::Unreachable);
+}
+
+/// #1372: a target no inventory can scale is recorded, never silent: a
+/// Titan that formed without water, so without ice, outgasses no CH4.
+#[test]
+fn an_asked_titan_without_methane_misses_its_target() {
+    let mut titan = planet(&ReferenceBody {
+        water_fraction: 0.0,
+        ..TITAN
+    });
+    titan.trial.archetype = Some(ArchetypeId(Code::of("titan-like")));
+    let air = titan.air_held(true);
+    let ch4 = &air.atmosphere.partial[&Gas::Ch4];
+    assert_eq!(outgassed(&titan, Gas::Ch4, ch4), 0.0);
+    let outcome = air.methane_target.unwrap();
+    assert_eq!(*outcome.value(), TargetOutcome::Unreachable);
+}
+
+// One code path: the photolysis reads the light the timeline carries. On
+// a Titan lit as the system lights a planet ([`lit_titan`]), its node
+// cites the stars' inputs, and the whole destruction it computes from
+// them is the yield times the Lyman α fluence the timeline's sources
+// hold.
+#[test]
+fn the_photolysis_reads_the_timelines_lyman_alpha() {
+    let mut titan = lit_titan(SolarMass(1.0), None, TITAN.orbit);
     let a = titan.air().0;
     let photolysed = ancestor(
         &titan.trace,

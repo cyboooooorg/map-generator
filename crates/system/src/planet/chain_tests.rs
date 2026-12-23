@@ -1606,6 +1606,9 @@ fn an_asked_titan_has_a_hydrated_core_and_an_ocean() {
     assert!((radius / 2574.7e3 - 1.0).abs() < 0.02, "radius {radius} m");
     let state = state_of(&placement, chained, &mut trace).unwrap();
     state.validate().unwrap();
+    // Its one target, its methane stock, is published as reached (#1372).
+    let targets: Vec<_> = state.targets.iter().map(|t| *t.value()).collect();
+    assert_eq!(targets, [TargetOutcome::Reached]);
     let layers = &state.interior.layers;
     assert!(
         layers

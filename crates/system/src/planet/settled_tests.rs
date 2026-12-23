@@ -29,7 +29,7 @@ use crate::climate::record::{Climate, record, record_hides_surface, sea_share};
 use crate::climate::{ClimateInputs, Light, Numerics};
 use crate::terrain::terrain;
 use science::classes::BASIN_OCEANS;
-use science::constants::STEFAN_BOLTZMANN;
+use science::constants::{STEFAN_BOLTZMANN, TITAN_SURFACE_PRESSURE};
 use science::habitable::OCEAN_MASS;
 use science::radiation::gases::{PartialPressures, Weights};
 use science::radiation::ozone::ozone_column;
@@ -77,10 +77,6 @@ const AIRLESS_WINDOW: Kelvin = Kelvin(1.0);
 /// of two ways of reading the same light, a relative 1e-9 (legacy
 /// `the_solar_system_has_its_albedos`).
 const SAME_LIGHT: f64 = 1e-9;
-
-/// Source: Titan's surface pressure, 1.467 bar (1467 hPa; Fulchignoni et
-/// al. 2005, *Nature* 438, 785, doi:10.1038/nature04314).
-const TITAN_PRESSURE: f64 = 1.467;
 
 /// Source: Titan's surface temperature, 93.65 ± 0.25 K (Fulchignoni et
 /// al. 2005, *Nature* 438, 785), the centre of the validation window.
@@ -397,8 +393,8 @@ fn titan_has_its_seas() {
     let pressure = c.atmosphere.surface_pressure.value().0;
     println!("Titan: {pressure} bar, {t} K");
     assert!(
-        (pressure / TITAN_PRESSURE - 1.0).abs() < TITAN_N2_TOLERANCE,
-        "{pressure} bar against {TITAN_PRESSURE}, {c:?}"
+        (pressure / TITAN_SURFACE_PRESSURE.0 - 1.0).abs() < TITAN_N2_TOLERANCE,
+        "{pressure} bar against {TITAN_SURFACE_PRESSURE:?}, {c:?}"
     );
     assert_eq!(c.liquid.map(|l| *l.value()), Some(LiquidKind::Hydrocarbons));
     assert!(c.condensate.contains_key(&Gas::Ch4), "{c:?}");

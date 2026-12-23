@@ -38,7 +38,7 @@ use science::units::Kilogram;
 use science::units::{Bar, Fraction};
 #[cfg(test)]
 use timeline::Seed;
-use timeline::{Atmosphere, Code, Heat, TectonicRegime, Trace, Traced, Water};
+use timeline::{Atmosphere, Code, Heat, TargetOutcome, TectonicRegime, Trace, Traced, Water};
 
 /// A planet from its draw to its bare air.
 #[derive(Clone, Debug, PartialEq)]
@@ -90,6 +90,9 @@ pub(crate) struct BareSurface {
     /// Whether the air is reducing, Titan's: its CO2 was held back. The
     /// climate's fallback reads it.
     pub reducing: Traced<bool>,
+    /// Whether the air kept the methane stock its asked archetype aims at
+    /// (`planet.archetype.target.methane`); `None` without one.
+    pub methane_target: Option<Traced<TargetOutcome>>,
 }
 
 /// The planet `trial` drawn from `seed` ([`draw`]) and chained to its
@@ -396,6 +399,7 @@ pub(super) fn bare_air(
             outgassed_co2: made.outgassed_co2,
             frozen_co2: made.frozen_co2,
             reducing: made.reducing,
+            methane_target: made.methane_target,
         }),
     })
 }

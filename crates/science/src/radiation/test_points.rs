@@ -81,20 +81,16 @@ pub(crate) const PER_MILLION: f64 = 1e-6;
 /// the shortwave paths.
 pub(crate) const EARTH_AIR: PartialPressures = crate::balance::EARTH_DRY_AIR;
 
-/// Source: Titan's surface pressure, 1.467 bar (1467 hPa; Fulchignoni et
-/// al. 2005, *Nature* 438, 785, doi:10.1038/nature04314, as the audit,
-/// Wiki study 19, confirms).
-pub(crate) const TITAN_PRESSURE_BAR: f64 = 1.467;
+/// Source: [`crate::constants::TITAN_SURFACE_PRESSURE`].
+pub(crate) const TITAN_PRESSURE_BAR: f64 = crate::constants::TITAN_SURFACE_PRESSURE.0;
 
 /// Source: Titan's surface temperature, 93.65 K (+-0.25 K; Fulchignoni et
 /// al. 2005, *Nature* 438, 785, doi:10.1038/nature04314, as the audit
 /// confirms).
 pub(crate) const TITAN_SURFACE_K: f64 = 93.65;
 
-/// Source: the methane share of Titan's air near its surface, 5.65 % (+-
-/// 0.18 %; Niemann et al. 2010, *J. Geophys. Res. Planets* 115, E12006,
-/// doi:10.1029/2010JE003659, as the audit confirms).
-pub(crate) const TITAN_METHANE_SHARE: f64 = 0.0565;
+/// Source: [`crate::constants::TITAN_METHANE_BY_VOLUME`].
+pub(crate) const TITAN_METHANE_SHARE: f64 = crate::constants::TITAN_METHANE_BY_VOLUME;
 
 /// Source: Titan's effective temperature, 82 K (McKay, Pollack & Courtin
 /// 1991, *Science* 253, 1118, doi:10.1126/science.11538492, as the audit

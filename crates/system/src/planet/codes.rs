@@ -221,6 +221,9 @@ pub(crate) const ARCHETYPE_GOAL_PRESSURE: &str = "planet.archetype.goal.pressure
 pub(crate) const ARCHETYPE_GOAL_N2: &str = "planet.archetype.goal.n2";
 /// The CO2 weight an asked archetype aims at, bar (input).
 pub(crate) const ARCHETYPE_GOAL_CO2: &str = "planet.archetype.goal.co2";
+/// The CH4 stock, a weight, an asked archetype's photolysis is to leave,
+/// bar (input, #1372).
+pub(crate) const ARCHETYPE_GOAL_METHANE: &str = "planet.archetype.goal.methane";
 /// Whether the backward search reached the surface-pressure goal, within
 /// its tolerance, from the goal and the present value
 /// (`timeline::TargetOutcome`).
@@ -229,6 +232,9 @@ pub(crate) const ARCHETYPE_TARGET_PRESSURE: &str = "planet.archetype.target.pres
 pub(crate) const ARCHETYPE_TARGET_N2: &str = "planet.archetype.target.n2";
 /// Whether the search reached the CO2 goal.
 pub(crate) const ARCHETYPE_TARGET_CO2: &str = "planet.archetype.target.co2";
+/// Whether the photolysis left the CH4 goal, within the search's
+/// tolerance, from the goal and [`AIR_PHOTOLYSED_CH4`].
+pub(crate) const ARCHETYPE_TARGET_METHANE: &str = "planet.archetype.target.methane";
 /// Scatter of the CO2 budget around its rule, dex (drawn).
 pub(crate) const VOLATILE_SCATTER_CO2: &str = "planet.volatiles.scatter.co2";
 /// Scatter of the N2 budget around its rule, dex (drawn).
@@ -324,7 +330,8 @@ pub(crate) const AIR_OUTGASSED_CO2: &str = "planet.air.outgassed.co2";
 /// water inventory, 0 bar otherwise (the oceans hold it).
 pub(crate) const AIR_OUTGASSED_H2O: &str = "planet.air.outgassed.h2o";
 /// Weight of CH4 the interior brought up (see
-/// [`AIR_OUTGASSED_N2`]).
+/// [`AIR_OUTGASSED_N2`]); for an archetype asked with a methane stock, the
+/// one that leaves it ([`ARCHETYPE_GOAL_METHANE`]).
 pub(crate) const AIR_OUTGASSED_CH4: &str = "planet.air.outgassed.ch4";
 /// Weight of NH3 the interior brought up: the NH3 left once
 /// the share the interior decomposes has come up as N2

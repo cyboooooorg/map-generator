@@ -452,29 +452,32 @@ Their near-black brown is a calibration with those maps as its target.
   its air keeps that vapour, about 5 % of Titan's (issue #443, see
   [planet-atmospheres.md](planet-atmospheres.md)).
 - **Titan's methane is an archetype's cause.** The model draws the methane
-  a body's ices carry as 1 % of them times a log-normal scatter, which can
+  a body's ices carry as 0.7 % of them times a log-normal scatter, which can
   leave a Titan too little to outlast its star's Lyman α. Titan's own
   air needs an interior reservoir: its lakes cannot sustain the
   atmosphere against photolysis over geologic time (Lorenz et al. 2008
   [17]) and episodic outgassing from methane clathrate resupplies it
-  (Tobie, Lunine & Sotin 2006 [18]). `titan-like` sets the factor on the
-  rule to 1 to 2 (`ch4`, as `co2` and `n2`), a calibration with Titan as
-  its target; it sets the cause, the model still decides. Round a
-  Sun-like star every asked Titan is then a hydrocarbon world; round an
-  old K dwarf (8 Gyr) some lose their methane, and round an M dwarf their
-  air, to the star's long-lasting ultraviolet.
+  (Tobie, Lunine & Sotin 2006 [18]). `titan-like` aims at the stock seen on
+  Titan, 0.0567 bar left in the air by the photolysis: the air solves the
+  methane it outgasses backwards for it (#1372, see
+  [planet-atmospheres.md](planet-atmospheres.md)), a calibration with
+  Titan as its target. The photolysis still decides what the air then
+  holds; its asked Titans are hydrocarbon worlds on seeds 1 to 8, metal-rich
+  hosts included. Round a dim star, whose ultraviolet strips the air, even
+  the whole methane the moon formed with falls short, and the target is
+  recorded as unreachable.
 - **Titan's nitrogen is an archetype's calibration.** Its primordial
-  nitrogen is not measured, so `titan-like` pins the factor on the
-  nitrogen rule (0.1 % of the ices) at `n2 = 0.82` instead of the
-  log-normal draw, with Titan's 1.47 bar at the surface (Huygens HASI,
-  Fulchignoni et al. 2005) as its target. The pin does not fix the
-  result: what escape takes at the cosmic shoreline (13 to 27 %) still
-  changes with the drawn orbit of its giant, and the outgassed nitrogen
-  with its drawn ice share: over the 40 seeds of `archetype_census` it
-  keeps 1.24 to 1.52 bar of N₂ and 1.31 to 1.58 bar of air, median
-  1.47 bar (at 0.8 the median was 1.44 bar and one seed fell to
-  1.28 bar). The band holds over those seeds with about 1 % to spare at
-  each end; other seeds or other hosts may leave it.
+  nitrogen is not measured, so `titan-like` pins the factors on the
+  nitrogen and ammonia rules at 1 (the rules themselves) instead of the
+  log-normal draws; the share of the ammonia its interior turns into
+  nitrogen is what is fitted, on Titan's nitrogen
+  ([planet-atmospheres.md](planet-atmospheres.md)). The pins do not fix
+  the result: what escape takes at the cosmic shoreline (4 to 32 % on
+  seeds 1 to 8) still changes with its star's metallicity and the drawn
+  flux of its giant. On those seeds it keeps 1.26 to 1.79 bar of air at
+  86.3 to 92.1 K, against Titan's 1.47 bar (Huygens HASI, Fulchignoni et
+  al. 2005): the pressure is not a target (#1441). Other seeds or other
+  hosts may leave that range.
 - **The greenhouse is a number per type.** It does not come from the
   pressure or the gases: a world asked for at 92 bar with a `terran`
   preset gets Venus's heat transport but no greenhouse beyond the carbon

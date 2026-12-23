@@ -77,8 +77,9 @@ pub(super) struct Chained {
     /// The spin the rotation comes from, the one published; `None`
     /// without a surface.
     pub spin: Option<Spin>,
-    /// One outcome per target of the asked archetype's backward search;
-    /// empty without one.
+    /// One outcome per target of the asked archetype: its methane stock's
+    /// (`Air::methane_target`), then its backward search's; empty without
+    /// one.
     pub targets: Vec<Traced<TargetOutcome>>,
     /// The impact moon the rocky planet keeps, which braked its spin
     /// ([`impact::braked_by_moon`]); `None` for a moon, a giant or a
@@ -185,7 +186,7 @@ pub(super) fn chain(
 }
 
 /// Whether `present` lies within [`SEARCH_TOLERANCE`] of `goal`.
-fn within(present: f64, goal: f64) -> bool {
+pub(super) fn within(present: f64, goal: f64) -> bool {
     (present / goal - 1.0).abs() <= SEARCH_TOLERANCE
 }
 
@@ -368,12 +369,14 @@ pub(super) fn chain_with(
         "a planet with a surface takes the rocky spin law: {:?}",
         class.value()
     );
+    let surface = living.settled.bare.surface.as_ref();
+    let targets = surface.and_then(|s| s.methane_target).into_iter().collect();
     Ok(Chained {
         living,
         class,
         rotation: Some(rotation),
         spin: Some(spin),
-        targets: Vec::new(),
+        targets,
         impact_moon,
     })
 }
