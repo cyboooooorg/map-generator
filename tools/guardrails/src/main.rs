@@ -41,6 +41,35 @@ enum Command {
         #[arg(long)]
         report_only: bool,
     },
+    /// Append a test run to the local log, from nextest's JUnit report (#1461).
+    HistoryRecord {
+        /// nextest's report (target/nextest/<profile>/junit.xml); missing: nothing is logged.
+        junit: PathBuf,
+        /// The log, shared by the worktrees (<git common dir>/test-runs.csv).
+        log: PathBuf,
+        /// The tier, e.g. tier1.
+        tier: String,
+        /// Seconds past which a test is logged as slow.
+        slow_over: f64,
+        /// The checkout the run was in.
+        #[arg(long, default_value = "")]
+        checkout: String,
+        #[arg(long, default_value = "")]
+        commit: String,
+        /// The tier's budget in seconds, empty when it has none.
+        #[arg(long, default_value = "")]
+        budget: String,
+        /// The machine's load average at the end of the run.
+        #[arg(long, default_value = "")]
+        load: String,
+    },
+    /// Print the local log of test runs: per tier, its last runs and its slow tests.
+    HistoryShow {
+        log: PathBuf,
+        /// How many runs and slow tests to print per tier.
+        #[arg(default_value_t = 10)]
+        last: usize,
+    },
     /// Fail when a pinned engine digest changed against main's without its engine version raised.
     EngineDigests {
         /// The branch's file (crates/regression/data/engine-digests.csv).
@@ -63,6 +92,27 @@ fn main() -> ExitCode {
             margin,
             report_only,
         } => generation_time(&measured, &reference, &margin, report_only),
+        Command::HistoryRecord {
+            junit,
+            log,
+            tier,
+            slow_over,
+            checkout,
+            commit,
+            budget,
+            load,
+        } => history_record(
+            &junit,
+            &log,
+            slow_over,
+            [&tier, &checkout, &commit, &budget, &load],
+        ),
+        Command::HistoryShow { log, last } => {
+            // No log yet reads as an empty one.
+            let text = std::fs::read_to_string(log).unwrap_or_default();
+            print!("{}", guardrails::history::report(&text, last));
+            Ok(())
+        }
         Command::EngineDigests { current, main } => engine_digests(&current, &main),
     };
     match outcome {
@@ -191,6 +241,33 @@ fn generation_time(
         }
     }
     Ok(())
+}
+
+fn history_record(
+    junit: &std::path::Path,
+    log: &std::path::Path,
+    slow_over: f64,
+    [tier, checkout, commit, budget, load]: [&String; 5],
+) -> Result<(), String> {
+    use guardrails::history::{HEADER, line, run};
+    use std::io::Write;
+    // A build that failed ran no test: there is no report and no line.
+    let Ok(xml) = std::fs::read_to_string(junit) else {
+        return Ok(());
+    };
+    let line = line(&run(&xml, slow_over)?, tier, checkout, commit, budget, load);
+    let header = if log.exists() {
+        String::new()
+    } else {
+        format!("{HEADER}\n")
+    };
+    // One write in append mode: two worktrees ending at once keep their lines whole.
+    std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(log)
+        .and_then(|mut file| file.write_all(format!("{header}{line}\n").as_bytes()))
+        .map_err(|error| format!("cannot write {}: {error}", log.display()))
 }
 
 fn budget(report: &std::path::Path, seconds: f64, tier: &str) -> Result<(), String> {

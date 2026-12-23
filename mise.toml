@@ -87,7 +87,10 @@ usage = 'arg "[nextest_args]..." var=#true'
 run = [
   # CI's runners vary by about 2x; the CI job sets TIER1_BUDGET and
   # TIER1_PROFILE=tier1-ci, whose per-test cap is doubled (ci.yml).
-  "eval cargo nextest run --profile ${TIER1_PROFILE:-tier1} --workspace ${usage_nextest_args:-}",
+  # The report a failed build would leave behind is the last run's.
+  "rm -f target/nextest/${TIER1_PROFILE:-tier1}/junit.xml",
+  # The run goes to the local log, failed or not (test:history).
+  "eval cargo nextest run --profile ${TIER1_PROFILE:-tier1} --workspace ${usage_nextest_args:-} && status=0 || status=$?; mise run test:record ${TIER1_PROFILE:-tier1} 5 ${TIER1_BUDGET:-120} || true; exit $status",
   "cargo run -q -p guardrails -- budget target/nextest/${TIER1_PROFILE:-tier1}/junit.xml ${TIER1_BUDGET:-120} 'tier 1'",
   # nextest does not run doctests; outside the budget gate, they are few.
   "cargo test --doc --workspace -q",
@@ -97,9 +100,34 @@ run = [
 description = "Tier 2 (regression crate, shared reference systems), budget 8 min (pass nextest options after --)"
 usage = 'arg "[nextest_args]..." var=#true'
 run = [
-  "eval cargo nextest run --profile tier2 --workspace ${usage_nextest_args:-}",
+  "rm -f target/nextest/tier2/junit.xml",
+  "eval cargo nextest run --profile tier2 --workspace ${usage_nextest_args:-} && status=0 || status=$?; mise run test:record tier2 60 480 || true; exit $status",
   "cargo run -q -p guardrails -- budget target/nextest/tier2/junit.xml 480 'tier 2'",
 ]
+
+[tasks."test:record"]
+description = "Append the last run of a nextest profile to the local log of test runs (called by the test tasks)"
+hide = true
+quiet = true
+usage = '''
+arg "<profile>"
+arg "<slow_over>" help="Seconds past which a test is logged as slow: nextest's slow mark for the profile"
+arg "[budget]"
+'''
+# The log sits in git's common directory: one file for every worktree,
+# never committed, and it outlives a worktree.
+run = '''
+cargo run -q -p guardrails -- history-record "target/nextest/$usage_profile/junit.xml" \
+  "$(git rev-parse --git-common-dir)/test-runs.csv" "$usage_profile" "$usage_slow_over" \
+  --checkout "$PWD" --commit "$(git rev-parse --short HEAD)" --budget "${usage_budget:-}" \
+  --load "$(uptime | awk -F'load averages?: ' '{split($2, a, /,? /); gsub(",", ".", a[1]); print a[1]}')"
+'''
+
+[tasks."test:history"]
+description = "Print the local log of test runs: per tier, its last runs (wall time against the budget, failures, load) and the tests most often slow"
+quiet = true
+usage = 'arg "[last]" default="10"'
+run = 'cargo run -q -p guardrails -- history-show "$(git rev-parse --git-common-dir)/test-runs.csv" "$usage_last"'
 
 [tasks."test:status"]
 description = "List the test runs and builds going on on this machine: checkout, tier, elapsed time, and the load average"
@@ -141,11 +169,11 @@ env.MAPGEN_LEGACY_BIN = "{{config_root}}/target/legacy-final/target/release/map-
 run = [
   # A filtered run that skips the oracle must not be checked against a
   # stale measure: without the oracle's measure the gate fails (#1184).
-  "rm -f target/generation-time.csv",
+  "rm -f target/generation-time.csv target/nextest/heavy/junit.xml",
   # macOS's utility class: beside this run, another session's tier 1
   # keeps its per-test cap, which `nice` and fewer threads do not give
   # (#1454, measured in crates/regression/README.md).
-  "eval $(command -v taskpolicy >/dev/null && echo 'taskpolicy -c utility') cargo nextest run --profile heavy --release --workspace --run-ignored only --no-tests pass ${usage_nextest_args:-}",
+  "eval $(command -v taskpolicy >/dev/null && echo 'taskpolicy -c utility') cargo nextest run --profile heavy --release --workspace --run-ignored only --no-tests pass ${usage_nextest_args:-} && status=0 || status=$?; mise run test:record heavy 60 || true; exit $status",
   # Beside the other sessions' work the times only report; on an idle
   # machine `test:heavy:gate` holds them to the margin (#1454).
   "cargo run -q -p guardrails -- generation-time --report-only target/generation-time.csv crates/regression/data/generation-time.csv \"$GENERATION_TIME_MARGIN\"",

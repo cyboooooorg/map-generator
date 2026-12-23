@@ -175,7 +175,8 @@ the budgets.
   can differ between platforms (`engine-digests.csv`, #1263).
 - A pull request does not retake the reference (#1454). Its
   `mise run test:heavy` needs no quiet window (`mise run test:status`
-  lists the runs going on on the machine): it runs in macOS's
+  lists the runs going on on the machine, `mise run test:history` the
+  past ones with the tests most often slow): it runs in macOS's
   utility class beside the other sessions' work, which goes on, and is
   not run again after merging `main` unless the merge conflicted in an
   engine: the output pasted before the merge stands. A pull request that
