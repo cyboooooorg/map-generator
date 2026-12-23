@@ -26,7 +26,7 @@ use crate::climate::codes as climate_codes;
 use crate::climate::fixture::{EARTH_OBLIQUITY, MARS_OBLIQUITY, TITAN_OBLIQUITY, rotation};
 use crate::climate::rce_loop::{LoopEnd, Looped};
 use crate::climate::record::{Climate, record, record_hides_surface, sea_share};
-use crate::climate::{ClimateInputs, Light, Numerics};
+use crate::climate::{ClimateInputs, Light, Numerics, RCE_PASS_CAP};
 use crate::terrain::terrain;
 use science::classes::BASIN_OCEANS;
 use science::constants::{STEFAN_BOLTZMANN, TITAN_SURFACE_PRESSURE};
@@ -426,6 +426,21 @@ fn titan_has_its_seas() {
         nodes_of(&trace, climate_codes::CLIMATE_SURFACE_TEMPERATURE).len(),
         1
     );
+    // Its upper air settles, with half the passes to spare: a loop given up
+    // keeps the climate from before it, some 3 K warmer (#1431).
+    let node = |code| {
+        let nodes = nodes_of(&trace, code);
+        assert_eq!(nodes.len(), 1, "{code}");
+        nodes[0].1.clone()
+    };
+    assert_eq!(
+        node(climate_codes::CLIMATE_UPPER_END),
+        NodeValue::Code(Code::of("settled"))
+    );
+    let NodeValue::Number { value: passes, .. } = node(climate_codes::CLIMATE_UPPER_PASSES) else {
+        panic!("a count of passes");
+    };
+    assert!(passes <= RCE_PASS_CAP as f64 / 2.0, "{passes} passes");
     // The sea carries its causes: the temperature, the pressure and the
     // methane on the ground.
     let sea = c.liquid.unwrap().node();

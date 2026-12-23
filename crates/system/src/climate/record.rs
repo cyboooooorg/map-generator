@@ -603,7 +603,6 @@ impl NodeValueOf for UpperEnd {
             LoopEnd::Skipped => "skipped",
             LoopEnd::Settled => "settled",
             LoopEnd::Capped => "capped",
-            LoopEnd::Oscillating => "oscillating",
             LoopEnd::Failed(_) => "failed",
         }))
     }

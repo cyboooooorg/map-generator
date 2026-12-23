@@ -350,4 +350,7 @@ use timeline::EngineVersion;
 /// where the adiabat crosses the critical temperature with no CO₂
 /// condensing: read towards a level the latent heat had warmed, it folded
 /// once per level of the grid.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(105);
+/// 106: #1431: the upper air's loop runs up to 30 passes instead of 8 and
+/// no longer stops on two opposite moves of the surface: bodies it gave
+/// up on settle, some of them more than 10 K from where they stood.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(106);
