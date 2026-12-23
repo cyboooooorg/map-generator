@@ -15,9 +15,11 @@
 //! (5.8 s), `census_182_d` (13 s), `albedo_damping_is_converged` and
 //! `a_planet_just_past_the_runaway_limit_runs_away_hot` (about 20 s);
 //! the fixed points of Mars and a Triton-like body are checked in tier 1
-//! (`the_fixed_points_are_converged`), as Titan's is
-//! (`titans_fixed_point_settles`, `titans_fixed_point_is_converged`), in
-//! `settle_tests.rs`.
+//! (`the_fixed_points_are_converged`), as Titan's settle is
+//! (`titans_fixed_point_settles`), in `settle_tests.rs`; the convergence
+//! of Titan's fixed point (`titans_fixed_point_is_converged`, four
+//! settles) is tier 3 there, since it passed tier 1's cap beside a heavy
+//! run (#1461).
 //!
 //! Covered elsewhere (tier 3, `branches_tests.rs` and `settled_tests.rs`):
 //! Earth's snowball share against Hoffman et al. 2017

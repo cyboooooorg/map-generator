@@ -5285,7 +5285,7 @@ discretisation is a `Calibration:` held by a convergence test.
 | Constant | Value | Label | Held by | Tier |
 | --- | --- | --- | --- | --- |
 | `TOLERANCE_K` | 0.01 K | Calibration | the reference climates at a tenth of it move under 0.01 K (`the_fixed_points_are_converged`) | 1 |
-| `CONDENSE_TOLERANCE` (legacy `BRACKET_TOLERANCE_K`, `TOLERANCE_K` / 100, until #793) | `TOLERANCE_K` | Calibration | Mars, a Triton-like body and Titan at a tenth of it move under 0.01 K (`the_fixed_points_are_converged`, `titans_fixed_point_is_converged`) | 1 |
+| `CONDENSE_TOLERANCE` (legacy `BRACKET_TOLERANCE_K`, `TOLERANCE_K` / 100, until #793) | `TOLERANCE_K` | Calibration | Mars, a Triton-like body and Titan at a tenth of it move under 0.01 K (`the_fixed_points_are_converged`, `titans_fixed_point_is_converged`) | 1, Titan 3 |
 | `ITERATIONS` | 60 | Definition | the reference solves stop by tolerance under it | 1 |
 | `SCAN_RATIO` | 1.03 | Calibration | at 1.01 the same first balance, Earth and a sweep across `S_rg` | 3 |
 | `RUNAWAY_PROBE_K` | 380 K | Definition | the wet balance agrees with and without the probe | 1 |
@@ -5370,8 +5370,8 @@ inner solve: each point of the search solves a climate good to
 `TOLERANCE`, so the search's excess `t − T(air(t))` is known to about
 that width, and legacy's 1e-4 K (`BRACKET_TOLERANCE_K`) split
 temperatures the inner solves do not tell apart. It is held by the
-tests `the_fixed_points_are_converged` and
-`titans_fixed_point_is_converged` (tier 1): at a tenth of it, 1e-3 K, Mars, a
+tests `the_fixed_points_are_converged` (tier 1) and
+`titans_fixed_point_is_converged` (tier 3): at a tenth of it, 1e-3 K, Mars, a
 Triton-like body and Titan move under 0.01 K. Measured against
 legacy's 1e-4 K on Titan's settle, with the seed: the same temperature
 to the bit.
