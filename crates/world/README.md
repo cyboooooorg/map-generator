@@ -90,9 +90,12 @@ the body seed (no shared stream):
    those under the sea's height before them leave nothing.
    `craters::field` gives the crater list for tests
    (`crates/regression/tests/craters_census.rs`).
-7. Sea level: the area quantile that leaves `ocean_share` of the sphere
-   below it (the area mean on a world without liquid) is subtracted, so
-   0 m is the sea; placed back after the erosion (`eroded_relief`).
+7. Sea level: the height at which the sea alone, the largest connected
+   set of cells at or under it, covers `ocean_share` of the sphere
+   (`stats::connected_quantile`; the nearest area where drowning a sill
+   makes it jump, #773), or the area mean on a world without liquid, is
+   subtracted, so 0 m is the sea; placed back after the erosion
+   (`eroded_relief`).
 
 The height is stored as `relief.height`, `u16` over plus or minus 25 km
 (`HEIGHT_RANGE`), a step under a metre. The sea mask `relief.sea`

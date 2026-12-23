@@ -28,6 +28,77 @@ pub fn area_quantile(grid: &Grid, values: &[f32], share: f64) -> f32 {
     values[*order.last().expect("a grid has cells")]
 }
 
+/// The value at which the largest connected set of cells at or under it
+/// covers `share` of the sphere, through the grid's neighbours. The set
+/// grows by jumps, where two of them meet: where no value gives `share`,
+/// the one whose area is nearest, the higher of two as near (#773; Wiki
+/// study 95).
+///
+/// The sets grow cell by cell in the order of the values (a union-find),
+/// and are read only once every cell of a same value is in.
+///
+/// # Panics
+///
+/// Panics when `values` does not hold one value per cell.
+pub fn connected_quantile(grid: &Grid, values: &[f32], share: f64) -> f32 {
+    assert_eq!(values.len(), grid.cell_count(), "one value per cell");
+    let mut order: Vec<usize> = (0..values.len()).collect();
+    order.sort_unstable_by(|&a, &b| values[a].total_cmp(&values[b]).then(a.cmp(&b)));
+    let total: f64 = (0..values.len()).map(|k| grid.area(k)).sum();
+    let target = share.clamp(0.0, 1.0) * total;
+    // The parent of each cell in its set, itself at the root; a cell not
+    // reached yet has none.
+    let mut parent = vec![usize::MAX; values.len()];
+    let mut area = vec![0.0; values.len()];
+    let mut largest = 0.0_f64;
+    // The last value that made the largest set grow, and its area.
+    let mut under: Option<(f32, f64)> = None;
+    for same in order.chunk_by(|&a, &b| values[a] == values[b]) {
+        for &k in same {
+            parent[k] = k;
+            area[k] = grid.area(k);
+            let mut root = k;
+            for j in grid.neighbours(k) {
+                if parent[j] == usize::MAX {
+                    continue;
+                }
+                let other = set_root(&mut parent, j);
+                if other != root {
+                    let (big, small) = if area[other] > area[root] {
+                        (other, root)
+                    } else {
+                        (root, other)
+                    };
+                    parent[small] = big;
+                    area[big] += area[small];
+                    root = big;
+                }
+            }
+            largest = largest.max(area[root]);
+        }
+        let value = values[same[0]];
+        if largest >= target {
+            return match under {
+                Some((low, reached)) if target - reached < largest - target => low,
+                _ => value,
+            };
+        }
+        if under.is_none_or(|(_, reached)| largest > reached) {
+            under = Some((value, largest));
+        }
+    }
+    values[*order.last().expect("a grid has cells")]
+}
+
+/// The root of cell `k`'s set, halving the path to it on the way.
+fn set_root(parent: &mut [usize], mut k: usize) -> usize {
+    while parent[k] != k {
+        parent[k] = parent[parent[k]];
+        k = parent[k];
+    }
+    k
+}
+
 /// The mean of `values` weighted by cell area.
 ///
 /// # Panics

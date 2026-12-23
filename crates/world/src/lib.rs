@@ -86,7 +86,7 @@ use timeline::WorldEngine;
 /// ones (#1420);
 /// 30 refits the erodibility table on the reference world of system
 /// engine 101 (#774).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(30);
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(31);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

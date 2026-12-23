@@ -427,19 +427,24 @@ pass does not run on them.
   eroded: the stream-power law is for rivers, and glacial erosion
   (Egholm et al. 2009) is not modelled (#1340).
 - **The sea level after the pass.** The pass keeps the ocean share,
-  which the system's climate reads, not the sea's volume: on the four
-  `super-earth` seeds measured, the connected sea ends nearer to that
-  share than before the pass. The level is a quantile of every cell,
-  detached basins included, so the sediment that fills low ground away
-  from the sea raises it although no water was added. The rise floods
-  low coasts, and can drown the sills of basins that were already under
-  the level and join them to the sea. Measured on `super-earth` seed 16
-  at 15 km (world engine 30): the level rises by 483 m and the connected
-  sea goes from 41.3 % to 47.6 % of the sphere, for a share of 49.2 %;
-  under the old level the eroded relief keeps a sea of 41.4 %. The
-  connected sea can stay far under the share: seed 12 ends at 10.7 % for
-  20.1 %, the rest being basins its sills keep apart. Whether the level
-  should count those basins, or keep the sea's volume, is open (#773).
+  which the system's climate reads, not the sea's volume. The level is
+  the one at which the connected sea alone covers that share: the basins
+  apart from it take no part of the share, as Earth's 0.71 leaves the
+  Caspian out (#773; [study
+  95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins)).
+  The connected sea's area jumps when a sill drowns, so some shares are
+  reached by no level: the sea then takes the nearest area it can.
+  Measured at 15 km (world engine 31, oracle seeds 1 to 16): an
+  `earth-like` sea is within 0.02 points of its share; 12 of the 15
+  `super-earth` seas are within a point, and seeds 1, 9 and 12 cover
+  52.5 %, 12.6 % and 18.8 % of the sphere for shares of 42.4 %, 14.4 %
+  and 20.1 %. The floors of the basins apart may lie under the sea
+  level, on 3 % of a `super-earth` (median; at most 18 %).
+- **The breach makes rock.** Where it fills a depression more than it
+  cuts the outlet, the difference comes from nowhere. On `super-earth`
+  worlds, whose overflowing basins are large and kilometres deep, that
+  raises the ground by up to 589 m averaged over the sphere (seed 11 at
+  60 km), so their land can end the pass higher than it began (#1468).
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
@@ -477,6 +482,9 @@ pass does not run on them.
   of the Wiki, "Breaching the relief's open depressions": ETOPO 2022's
   depressions on the map's grid, where the map's come from, and the
   breach (#1420).
+- Study [95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins)
+  of the Wiki, "The sea level, the detached basins and the liquids other than
+  water": the sea level placed back after the pass (#773).
 - Armitage, J. J. (2019). *Earth Surface Dynamics* 7, 67-75.
   [doi:10.5194/esurf-7-67-2019](https://doi.org/10.5194/esurf-7-67-2019).
 - Baldwin, J. A., Whipple, K. X., Tucker, G. E. (2003). *Journal of

@@ -371,12 +371,13 @@ cell to the sea, each through at least two neighbours.
   cells take the land's temperature at the height of their floor, not
   of their water: a deep pit's lake is as warm as its floor's lapse
   rate makes it (a dry pit is, like the Dead Sea's shores).
-- The sea level is still the height that leaves the system's ocean share
-  under it. That share counts the detached sets too, whose water now
-  follows their own balance, so the connected sea covers less than that
-  share, much less where sills keep large basins apart from it ([the sea
-  level after the
-  erosion](erosion.md#where-it-departs-from-the-science); #773, #1423).
+- The sea level is the height at which the connected sea alone covers
+  the system's ocean share, or the nearest area it can reach where
+  drowning a sill makes it jump. The basins apart from the sea take no
+  part of that share: their floors may lie under the sea level, and
+  their water follows its own balance ([the sea level after the
+  erosion](erosion.md#where-it-departs-from-the-science); #773, study
+  95).
 - The relief is eroded by its rivers before the lakes are found
   ([how rivers wear the land down](erosion.md#in-the-app), #635), but
   over 2.5 million years only: the pass breaches some pits and fills
@@ -417,6 +418,9 @@ cell to the sea, each through at least two neighbours.
 - Study [92](https://github.com/cyboooooorg/map-generator/wiki/92-breaching-the-reliefs-open-depressions)
   of the Wiki, "Breaching the relief's open depressions": the breach of
   the overflowing depressions in the erosion pass (#1420).
+- Study [95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins)
+  of the Wiki, "The sea level, the detached basins and the liquids other than
+  water": whose area the ocean share is (#773).
 - Barnes, R., Callaghan, K. L., Wickert, A. D. (2020). Computing water
   flow through complex landscapes – Part 2: Finding hierarchies in
   depressions and morphological segmentations. *Earth Surface Dynamics*

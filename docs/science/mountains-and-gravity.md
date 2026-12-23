@@ -231,9 +231,11 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
    the relief scales, $s(g) / s(g_\text{Mars})$, so gravity is counted
    once. Mars sits at the cap, so this ratio is 1 at Mars's gravity and
    below it.
-8. **Sea level.** The height below which `ocean_share` of the sphere's
-   area lies (an exact area-weighted quantile); heights are stored
-   relative to it. A world without liquid, or with a share of 0, is
+8. **Sea level.** The height at which the largest connected set of cells
+   at or under it covers `ocean_share` of the sphere, or the nearest area
+   it can reach where drowning a sill makes it jump (#773; study
+   [95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins)
+   of the Wiki); heights are stored relative to it. A world without liquid, or with a share of 0, is
    measured from its area-weighted mean, the convention of Mars and
    Venus. A share of 1 puts the sea above the highest cell.
 9. **Range.** Heights are stored in metres over ±25 km (Olympus Mons, the
@@ -457,7 +459,7 @@ Choices of the design:
 - **Crusts do not scale with the planet's mass:** a super-Earth with
   plates gets Earth's crust.
 - **Every surface liquid alike:** water, hydrocarbons, nitrogen or lava
-  fill the relief by the same quantile.
+  fill the relief by the same rule.
 - **The amplitude is per crust, measured per surface.** Earth's land
   and sea-floor values (131 and 246 m at 100 km) were measured in windows
   wholly above sea level or wholly deeper than 200 m; the noise applies
