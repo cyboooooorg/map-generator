@@ -2358,8 +2358,9 @@ troposphere would hold it.
 
 **Departures** (Wiki study 87 §§ 9 and 10):
 
-- *Titan's stratosphere sheds more than it absorbs* (issue #1403). When the coolers and the
-  nitrile ice landed (#750), the equilibrium's first pass over the settled surface
+- *Titan's stratosphere sheds more than it absorbs* (issue #1403). When
+  the coolers and the nitrile ice landed (#750), the equilibrium's first
+  pass over the settled surface
   (92.73 K) was within 4 K of Huygens's between 0.2 and 15 hPa, though
   13 K warmer at 30 hPa (106.6 against 93.5 K):
   131.5 K at 14.7 hPa, 157.2 K at 5 hPa, 172.3 K at 1.47 hPa,
