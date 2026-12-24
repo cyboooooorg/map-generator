@@ -177,7 +177,9 @@ the budgets.
   `mise run test:heavy` needs no quiet window (`mise run test:status`
   lists the runs going on on the machine, `mise run test:history` the
   past ones with the tests most often slow): it runs in macOS's
-  utility class beside the other sessions' work, which goes on, and is
+  utility class beside the other sessions' work, which goes on, waits
+  for its turn while another heavy run is going in a worktree of the
+  same clone (two side by side took twice as long each, #1455), and is
   not run again after merging `main` unless the merge conflicted in an
   engine: the output pasted before the merge stands. A pull request that
   slows an archetype on purpose says so in its description. The

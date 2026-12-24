@@ -173,7 +173,10 @@ run = [
   # macOS's utility class: beside this run, another session's tier 1
   # keeps its per-test cap, which `nice` and fewer threads do not give
   # (#1454, measured in crates/regression/README.md).
-  "eval $(command -v taskpolicy >/dev/null && echo 'taskpolicy -c utility') cargo nextest run --profile heavy --release --workspace --run-ignored only --no-tests pass ${usage_nextest_args:-} && status=0 || status=$?; mise run test:record heavy 60 || true; exit $status",
+  # One heavy run at a time among the worktrees of this clone: two side by side took 4 h
+  # each against 2 h alone (#1455). The lock sits beside the run log,
+  # shared by the worktrees, and the system drops it when the run dies.
+  "lock=\"$(git rev-parse --git-common-dir 2>/dev/null)/heavy-run.lock\" && command -v lockf >/dev/null || lock=; [ -z \"$lock\" ] || lockf -s -k -t 0 \"$lock\" true || echo 'another heavy run is going in this clone: waiting for it to end (mise run test:status)'; eval $([ -n \"$lock\" ] && echo 'lockf -k \"$lock\"') $(command -v taskpolicy >/dev/null && echo 'taskpolicy -c utility') cargo nextest run --profile heavy --release --workspace --run-ignored only --no-tests pass ${usage_nextest_args:-} && status=0 || status=$?; mise run test:record heavy 60 || true; exit $status",
   # Beside the other sessions' work the times only report; on an idle
   # machine `test:heavy:gate` holds them to the margin (#1454).
   "cargo run -q -p guardrails -- generation-time --report-only target/generation-time.csv crates/regression/data/generation-time.csv \"$GENERATION_TIME_MARGIN\"",
