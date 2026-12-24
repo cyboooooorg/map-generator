@@ -68,7 +68,7 @@ The tasks check the workspace:
 | `mise run engine:digests` | Fail when an engine digest pinned by tier 2 changed against `origin/main` without its engine version raised (#1177) |
 | `mise run test:tier1` | Unit tests and architecture guardrails (budget 2 min, 10 s per test) |
 | `mise run test:tier2` | Regression tests on shared reference systems (budget 8 min) |
-| `mise run test:heavy` | Tier 3: full-size worlds, oracle, censuses (release, no time budget, no quiet window; reports generation times per archetype against the reference) |
+| `mise run test:heavy` | Tier 3: full-size worlds, oracle, censuses (release, no time budget, no quiet window, one run at a time on the machine: a second one waits; reports generation times per archetype against the reference) |
 | `mise run test:heavy:gate` | Fail when the last oracle measure is past the reference by the margin (on `main`, other sessions idle, before retaking the reference) |
 | `mise run test:status` | List the test runs and builds going on on this machine (checkout, tier, elapsed time) and the load average |
 | `mise run test:history` | Print the local log of test runs: per tier, its last runs (wall time, failures, load average) and the tests most often slow |

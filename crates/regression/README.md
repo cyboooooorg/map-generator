@@ -168,6 +168,11 @@ no quiet window (#1454). Measured on an Apple M1 Pro, 2026-12-23, on
   or 2). Under `taskpolicy -c utility` the same tier 1 passed in 39 s,
   its slowest test at 4.5 s; beside a whole heavy run it passed in
   54.5 s, two tests past 5 s. `test:heavy` therefore runs in that class.
+- Two heavy runs side by side took 4 h 02 and 4 h 06 (2026-12-24,
+  6b797d27, the second without the escape census), against 103 to
+  128 min for one alone. `test:heavy` therefore holds a lock
+  (`heavy-run.lock` beside the run log, `lockf`) and a second run waits
+  for the first to end (#1455).
 - That whole run, beside the other sessions' work, took 103 min against
   74 idle, and every archetype's CPU time came out 14 to 27 % above the
   reference of the same commit, one past the margin of 25 %. So the
