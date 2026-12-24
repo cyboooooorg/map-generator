@@ -8,12 +8,13 @@
 //! The drawn water fraction is the planet's bulk water. A dry planet's
 //! water stays in its mantle (hydrated silicate; its ocean comes from
 //! outgassing, in the planet interior plan's second pull request). Only a
-//! water world (formed beyond the ice line or migrated from there) has a
-//! water layer; a water world at 355 K or more, past the water laws, keeps
-//! its water as an inventory outside the structure ([`rocky`]). A steam
-//! world, whose climate boiled its water, takes the steam envelope of
-//! [`steam_interior`] on top of its rock (legacy `steam_interior`, Turbet
-//! et al. 2020): the water is then [`Water::Steam`], a layer of the bulk.
+//! water world (formed beyond the ice line or migrated from there, or an
+//! asked moon with ice) has a water layer; a water world at 355 K or more,
+//! past the water laws, keeps its water as an inventory outside the
+//! structure ([`rocky`]). A steam world, whose climate boiled its water,
+//! takes the steam envelope of [`steam_interior`] on top of its rock
+//! (legacy `steam_interior`, Turbet et al. 2020): the water is then
+//! [`Water::Steam`], a layer of the bulk.
 //!
 //! The temperature profile and the state of the layers that depend on it
 //! (a partly molten mantle, a molten or frozen core) come with the climate,

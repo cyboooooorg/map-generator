@@ -646,14 +646,14 @@ files, each with its source in
    false for `io-like`, which has none. For a moon the flag means that
    its ice comes from beyond the line. While its water was counted in the
    mantle, as a dry planet's is, an asked Europa had a mean density of
-   3.83 g/cm³ and no ocean; it now has 3.10 g/cm³, and an ice shell of
-   1.7 to 17.6 km over 103 to 181 km of ocean (seeds 1 to 8). Its uranium
-   and thorium are the chondritic rock's own values, not Earth's (0 dex
-   of the abundance draw), and its potassium is that rock's too: every
-   moon of a giant, drawn, asked or captured, has the uranium 13 ng/g,
-   thorium 43 ng/g and potassium 870 µg/g of an L/LL chondrite, per
-   kilogram of rock and iron (the planet-interiors chapter says why,
-   #1354).
+   3.83 g/cm³ on average and no ocean; it now has 3.10 g/cm³ on average,
+   and an ice shell of 1.7 to 17.6 km over 103 to 181 km of ocean (asked
+   alone, seeds 1 to 8). Its uranium and thorium are the chondritic
+   rock's own values, not Earth's (0 dex of the abundance draw), and its
+   potassium is that rock's too: every moon of a giant, drawn, asked or
+   captured, has the uranium 13 ng/g, thorium 43 ng/g and potassium
+   870 µg/g of an L/LL chondrite, per kilogram of rock and iron (the
+   planet-interiors chapter says why, #1354).
 8. **Does it last.** An asked moon goes through the checks of a drawn one:
    its reach, the Roche limit and the tidal bound. One that fails them
    cannot be placed, and the request fails with `system.asked-moon-lost`
@@ -682,12 +682,16 @@ files, each with its source in
   and `ganymede-like` carry the Laplace-chain flag as an input (#566).
 - **The origin of Europa's water is not modelled.** The ice share of an
   asked Europa is imposed, and its flag only says that the ice comes from
-  beyond the line. In the models, Europa's 8 % of water comes from
-  pebbles that lost part of their ice as they drifted in, and Europa grew
-  just inside the snowline (Ronnet et al. 2017), or all four Galilean
-  moons grew slowly from pebbles (Shibaike et al. 2019). Drawn moons keep
-  a sharp line, dry inside and icy beyond, with no moon of a few per cent
-  of water between the two (#1482).
+  beyond the line. Its real share, about 8 %, is inferred from its density
+  (Schubert et al. 2004), and where that water came from is not settled.
+  In two pebble models, among other explanations, it comes from pebbles
+  that lost part of their ice as they drifted in, accreted just inside the
+  snowline (Ronnet et al. 2017), or from a few icy pebbles accreted at the
+  very end, once the snowline had moved inside Europa's orbit (Shibaike et
+  al. 2019). Schneeberger et al. (2026) add a cold trap near Europa's
+  orbit, which they call speculative, and hydrated minerals. Drawn moons
+  keep a sharp line, dry inside and icy beyond, with no moon of a few per
+  cent of water between the two (#1482).
 - **Titan's air is pinned by its methane stock.** Legacy's `titan-like`
   set Titan's methane and nitrogen factors. The rewrite pins the nitrogen
   and ammonia factors and aims the methane at the stock seen on Titan,
@@ -969,15 +973,27 @@ files, each with its source in
     origin of water in Europa", *The Astrophysical Journal* 845, 92,
     [doi:10.3847/1538-4357/aa80e6](https://doi.org/10.3847/1538-4357/aa80e6),
     preprint [arXiv:1707.05496](https://arxiv.org/abs/1707.05496)
-    (abstract only). Europa's 8 % of water, from partly dehydrated
-    pebbles just inside the snowline.
+    (abstract, § 1, 4 and 5 read). Europa's water from pebbles that keep
+    part of their ice just inside the snowline.
 43. Shibaike, Y., Ormel, C. W., Ida, S., Okuzumi, S. & Sasaki, T. 2019,
     "The Galilean satellites formed slowly from pebbles", *The
     Astrophysical Journal* 885, 79,
     [doi:10.3847/1538-4357/ab46a7](https://doi.org/10.3847/1538-4357/ab46a7),
     preprint [arXiv:1909.00285](https://arxiv.org/abs/1909.00285)
-    (abstract only). The ice shares of the four Galilean moons from slow
-    pebble accretion.
+    (abstract, § 1, 2.1, 3.1 and 3.2, Table 2 read). Europa accretes dry
+    pebbles, then a few icy ones at the end, once the snowline has moved
+    inside its orbit: 11 % or 2.9 % of ice in its two models.
+44. Schubert, G., Anderson, J. D., Spohn, T. & McKinnon, W. B. 2004,
+    "Interior composition, structure and dynamics of the Galilean
+    satellites", in *Jupiter: The Planet, Satellites and Magnetosphere*,
+    Cambridge University Press, 281–306. Europa's density and its about
+    8 % of water. Read secondhand, through Ronnet et al. 2017 (§ 1).
+45. Schneeberger, A., Bennacer, Y. & Mousis, O. 2026, "Iceline enrichment
+    and shadow-induced cold traps in Jupiter's circumplanetary disk",
+    *Astronomy & Astrophysics*, preprint
+    [arXiv:2612.14767](https://arxiv.org/abs/2612.14767) (abstract, § 1
+    and the part of § 4 on Europa read). The explanations of Europa's
+    water side by side.
 
 ## See also
 

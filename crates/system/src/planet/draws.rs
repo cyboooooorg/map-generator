@@ -21,10 +21,11 @@
 //! trial's `archetype`) replaces the draws it sets: the core mass
 //! fraction, the water fraction (with the migration flag an input inside
 //! the ice line, `true` for a moon with ice, else `false`) and the
-//! envelope fraction become `Provenance::Input` leaves. Their sub-seeds are still derived and
-//! drawn, so the other draws do not move; `Chain` and `model` read the
-//! same trial, so the same composition. An archetype's envelope floor
-//! only raises the low end of the envelope draw, which stays drawn.
+//! envelope fraction become `Provenance::Input` leaves. Their sub-seeds
+//! are still derived and drawn, so the other draws do not move; `Chain`
+//! and `model` read the same trial, so the same composition. An
+//! archetype's envelope floor only raises the low end of the envelope
+//! draw, which stays drawn.
 
 use super::codes;
 use super::envelope::envelope_fraction;

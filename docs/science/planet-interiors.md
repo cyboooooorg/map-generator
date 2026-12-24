@@ -1394,7 +1394,10 @@ engine 90). The Io–Europa pair gives Io $1.88 \times 10^{13}$ W
 ($1.83 \times 10^{13}$ W before), under its own tide (22.4 TW on the
 asked moon in the chain tests, one seed), which stands. The
 Europa–Ganymede pair gives Europa 0.32 TW (0.27 TW before), under its
-own tide's 0.77 TW as measured there: Europa keeps its own tide.
+own tide's 0.77 TW as measured there: on that seed Europa keeps its own
+tide. Not on every one: asked alone, seed 1's Europa takes its pair's
+12.9 TW, under a host $k_2/Q$ of $2.4 \times 10^{-4}$ (see the geysers
+below).
 
 ### The ice shell and the ocean beneath
 
@@ -1624,9 +1627,11 @@ engine 90 (#536) the host torques the inner moon only: measured on the
 asked moon in the chain tests, one seed, its 27.6 GW give it a shell of
 22.2 km, 4.8 km at the poles, over 60.4 km of ocean, venting over a cap
 of 16° (13.63 GW gave 40.7 km, 9.5 km and 41.8 km of ocean). Gaps:
-Europa's shell, with about 28 mW/m², is
-thicker than the 10 to 20 km that 45 mW/m² gives, its own tide being
-more than twice its pair's heat (#1394). Since system engine 94 (#534)
+the 22.2 km of the chain tests' Europa, one seed under about 28 mW/m²,
+is thicker than the 10 to 20 km that 45 mW/m² gives, its own tide being
+more than twice its pair's heat (#1394); in their systems the asked
+Europas' shells, 1.7 to 17.6 km (below), are within that range or under
+it. Since system engine 94 (#534)
 the asked Titan's core is the iron-free hydrated one of study 89: drawn
 in its system over eight seeds, with its N₂, NH₃ and CH₄ factors pinned,
 its shell is 64.6 to 143.6 km thick over 126.9 to 199.5 km of ocean
@@ -1723,13 +1728,13 @@ tiles and at every epoch.
 
 Over seeds 1 to 20, every asked Enceladus vents (a polar shell of 7 to
 10 km, at most 1 MPa of ice under its 0.11 m/s², over a cap of 16°:
-three to six fractures, four or five on most seeds); Europa's polar shell, 6 to
-16 km under 1.3 m/s², never
-cracks through, nor do Ganymede's, Titan's or Callisto's. Since an asked
-Europa has its shell inside its host's ice line too (#1462, system
-engine 108), one of eight vents in its system: seed 1, whose tides give
-12.9 TW and leave 0.8 km of ice at its poles, where the seven others get
-0.9 to 2.6 TW and keep 3.9 to 9.6 km. Across 300
+three to six fractures, four or five on most seeds). When that was
+measured, Europa's polar shell, 6 to 16 km under 1.3 m/s², never
+cracked through, nor did Ganymede's, Titan's or Callisto's. Since an
+asked Europa has its shell inside its host's ice line too (#1462, system
+engine 108), one of eight, asked alone, vents: seed 1, whose 2:1 pair
+gives it 12.9 TW and leaves 0.8 km of ice at its poles, where the seven
+others get 0.9 to 2.6 TW and keep 3.9 to 9.6 km. Across 300
 drawn systems, 11 % of the icy moons and 3 % of the icy planets vent;
 the moons among them are close-in, most of them in a 2:1 chain (some
 vent on their own tide).
