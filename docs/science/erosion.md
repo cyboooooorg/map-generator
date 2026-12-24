@@ -187,14 +187,14 @@ The fit, on reference request 7's `earth-like` at its present keyframe
 `crates/regression/tests/erosion_census.rs` refits it and fails beyond
 1 %), in m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid
 water at Earth's gravity (the reference world's own factor
-$\rho_{\ell}\,g$ divided out), refitted at system engine 101, whose
-reference sea covers 70.8 % instead of 70.3 % (#774):
+$\rho_{\ell}\,g$ divided out), refitted at world engine 31, whose
+connected sea alone covers the ocean share (#773):
 
 | Cell | $K$ |
 | --- | --- |
-| 15 km | $7.719 \times 10^{-4}$ |
-| 60 km | $7.094 \times 10^{-4}$ |
-| 240 km | $6.176 \times 10^{-4}$ |
+| 15 km | $7.608 \times 10^{-4}$ |
+| 60 km | $7.069 \times 10^{-4}$ |
+| 240 km | $6.309 \times 10^{-4}$ |
 
 Between the sizes $\ln K$ is linear in the logarithm of the cell size;
 outside them the nearest end holds. This form is a calibration too: no
