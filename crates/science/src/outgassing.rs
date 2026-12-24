@@ -122,15 +122,15 @@ pub const NITROGEN_RECYCLED_UNDER_PLATES: f64 = 0.7965;
 /// inputs. Titan's own N2 came from NH3
 /// (14N/15N, Mandt et al. 2014; Scherf et al. 2020,
 /// doi:10.1007/s11214-020-00752-0, section 3), not from N2 ice
-/// (`volatiles::traps_nitrogen`); no measured `ξ` was found, and the N2
-/// Titan lost to space, which the model's escape does not take, is not
-/// in the fit: for an atmosphere outgassed after formation, 0.48 to 0.62
-/// times its present air for a slowly rotating young Sun, 0.48 to 2.02
-/// for a moderate or fast one (Erkaev et al. 2020, Table 3). With that
-/// loss `ξ` would be 0.33 to 0.68 on this fixture, which the fit is made
-/// on: the fitted 0.224 lies below that range, as the fit leaves escape
-/// out (#658). The range was 0.18 to 0.36 on the earlier fixture. See the calibration on
-/// the page
+/// (`volatiles::traps_nitrogen`); no measured `ξ` was found. The fit
+/// counts the 22 % the shoreline takes, not the larger loss of Erkaev et al.:
+/// for an atmosphere outgassed after formation, 0.48 to 0.62 times its
+/// present air for a slowly rotating young Sun, 0.48 to 2.02 for a
+/// moderate or fast one (Erkaev et al. 2020, Table 3). With that loss in
+/// place of the shoreline's, `ξ` would be 0.26 to 0.53: the fitted 0.224
+/// lies below that range (#658). It is an effective share: it also holds
+/// the N2 of Titan's organics, for which the model has no reservoir
+/// (study 96, #690). See the calibration on the page
 /// `docs/science/planet-atmospheres.md` (*Titan's nitrogen*) and study 28.
 pub const AMMONIA_DECOMPOSED: f64 = 0.224;
 
