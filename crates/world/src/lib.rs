@@ -86,8 +86,9 @@ use timeline::WorldEngine;
 /// ones (#1420);
 /// 30 refits the erodibility table on the reference world of system
 /// engine 101 (#774); 31 gives the whole ocean share to the connected
-/// sea, and refits the erodibility table on the reference world's new
-/// sea (#773).
+/// sea, refits the erodibility table on the reference world's new sea,
+/// and leaves the pits off the sea dry where no water balance sizes
+/// their lakes (#773).
 pub const ENGINE_VERSION: WorldEngine = WorldEngine(31);
 
 /// Every field code [`build()`] can store: a world holds a subset of

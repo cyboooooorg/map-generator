@@ -277,9 +277,9 @@ The rules #408, #1298, #1302 and #1313 implement, decided on
   sub-depression spilling into its sibling is an open lake standing at
   its outlet, without salt, like a floor that overflows, which is lake
   over its whole floor, filled to its spill level. Without that
-  balance (no water cycle, or no liquid water) every cell at or under
-  the waterline off the sea is lake, filled to the waterline as the
-  relief left it. A lake is a cell of `surface.liquid` off the sea: the
+  balance (no water cycle, or no liquid water) there is no lake: the
+  basins off the sea stay dry, since the sea alone covers the ocean
+  share (#773, study 95). A lake is a cell of `surface.liquid` off the sea: the
   surface's liquid code where `relief.sea` is 0. A closed lake's
   material is its salt, or ice where the ground is perennially iced; a
   lake without salt has 0 (water), like the sea; it has no vegetation,
@@ -375,7 +375,8 @@ cell to the sea, each through at least two neighbours.
   the system's ocean share, or the nearest area it can reach where
   drowning a sill makes it jump. The basins apart from the sea take no
   part of that share: their floors may lie under the sea level, and
-  their water follows its own balance ([the sea level after the
+  their water follows its own balance, and they are dry
+  where the world has none ([the sea level after the
   erosion](erosion.md#where-it-departs-from-the-science); #773, study
   95).
 - The relief is eroded by its rivers before the lakes are found

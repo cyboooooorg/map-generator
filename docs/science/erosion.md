@@ -361,7 +361,7 @@ relief and the surface (drainage, lakes, layers) on it
   one ends by its own breach. The water a breached floor passes on may
   make another depression overflow, so the breach repeats, at most
   8 times (3 to 6 were enough on the
-  oracle's seeds at 15 km, world engine 29); a closed depression keeps its floor
+  oracle's seeds at 15 km, world engine 31); a closed depression keeps its floor
   (García-Castellanos 2006). Without erodibility nothing is breached.
 
 What it does, on the oracle's seeds 1 to 16 at 15 km
