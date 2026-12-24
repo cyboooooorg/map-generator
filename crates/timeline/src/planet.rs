@@ -213,7 +213,7 @@ pub struct Water {
     pub runaway: Traced<bool>,
     /// Boiled away by the climate.
     pub boiled: Traced<bool>,
-    /// The share of the surface the water covers, liquid or frozen;
+    /// The share of the surface under one connected sea, liquid or frozen;
     /// `None` until the climate is published and for a surface whose
     /// water is not a sea (no liquid water, no frozen sea). When the
     /// liquid is water it is [`SurfaceLiquid::ocean_share`]'s node.
@@ -401,6 +401,8 @@ pub struct SurfaceLiquid {
     /// When the liquid is water, the same node as `Water::inventory`
     /// (one code path, never computed twice).
     pub inventory: Traced<Kilogram>,
+    /// The share of the surface under one connected sea, as Earth's 0.71
+    /// is (#773).
     pub ocean_share: Traced<Fraction>,
 }
 

@@ -4,39 +4,10 @@ use science::units::Fraction;
 use timeline::fixtures::earth_like_fixture;
 use timeline::{Seed, Trace};
 
-fn below(grid: &Grid, h: &[f32]) -> f64 {
-    let total: f64 = (0..h.len()).map(|k| grid.area(k)).sum();
-    let wet: f64 = (0..h.len())
-        .filter(|&k| h[k] < 0.0)
-        .map(|k| grid.area(k))
-        .sum();
-    wet / total
-}
-
 fn ramp(grid: &Grid) -> Vec<f32> {
     (0..grid.cell_count())
         .map(|k| (k as f32 * 37.0) % 1000.0)
         .collect()
-}
-
-#[test]
-fn sea_level_leaves_the_ocean_share_under_water() {
-    let grid = Grid::new(16);
-    let h = ramp(&grid);
-    let level = sea_level(&grid, &h, Some(Fraction::new(0.71).unwrap()));
-    let shifted: Vec<f32> = h.iter().map(|v| v - level).collect();
-    let cell = (0..grid.cell_count())
-        .map(|k| grid.area(k))
-        .fold(0.0, f64::max);
-    let total: f64 = (0..grid.cell_count()).map(|k| grid.area(k)).sum();
-    // Ties in the ramp put a few equal cells on the same side.
-    let ties = h.iter().filter(|&&v| v == level).count() as f64;
-    let tolerance = (1.0 + ties) * cell / total;
-    assert!(
-        (below(&grid, &shifted) - 0.71).abs() <= tolerance,
-        "{}",
-        below(&grid, &shifted)
-    );
 }
 
 /// The share of the sphere the sea covers once `h` is measured from its
@@ -49,6 +20,21 @@ fn sea_share(grid: &Grid, h: &[f32], share: f64) -> f64 {
     let area = |k: usize| grid.area(k);
     let total: f64 = (0..h.len()).map(area).sum();
     (0..h.len()).filter(|&k| sea[k] == 1).map(area).sum::<f64>() / total
+}
+
+#[test]
+fn sea_level_leaves_the_ocean_share_under_water() {
+    let grid = Grid::new(16);
+    let h = ramp(&grid);
+    let level = sea_level(&grid, &h, Some(Fraction::new(0.71).unwrap()));
+    let area = |k: usize| grid.area(k);
+    let cell = (0..grid.cell_count()).map(area).fold(0.0, f64::max);
+    let total: f64 = (0..grid.cell_count()).map(area).sum();
+    // The ramp's equal cells go under together, and each may join a pit
+    // of the ramp to the sea.
+    let ties = h.iter().filter(|&&v| v == level).count() as f64;
+    let sea = sea_share(&grid, &h, 0.71);
+    assert!((sea - 0.71).abs() <= (1.0 + ties) * cell / total, "{sea}");
 }
 
 #[test]

@@ -91,8 +91,8 @@ the kind of the central object.
   `contract.negative-precipitation`. `zonal` is `None`
   for a tidally locked rotator (#604) and where the seasonal balance
   leaves its domain, a temperature at or below 0 K (#1145).
-  `Water::ocean_share` is the share of the surface the water covers,
-  liquid or frozen;
+  `Water::ocean_share` is the share of the surface under one connected
+  sea, liquid or frozen;
   `Water::can_be_liquid`, whether liquid water can stand at the surface
   (the pressure at or above water's triple point).
 - `IceShell` (`Surface::ice_shell`, optional, absent from the serialised

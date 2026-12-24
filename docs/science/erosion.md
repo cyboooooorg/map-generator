@@ -444,8 +444,8 @@ pass does not run on them.
 - **The breach makes rock.** Where it fills a depression more than it
   cuts the outlet, the difference comes from nowhere. On `super-earth`
   worlds, whose overflowing basins are large and kilometres deep, that
-  raises the ground by up to 589 m averaged over the sphere (seed 11 at
-  60 km), so their land can end the pass higher than it began (#1468).
+  raises the ground by up to 605 m averaged over the sphere (seed 11 at
+  15 km), so their land can end the pass higher than it began (#1468).
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins

@@ -46,6 +46,8 @@ struct Laid {
     state: &'static PlanetState,
     grid: Grid,
     heights: Vec<f32>,
+    /// `relief.sea`: 1 on the connected sea.
+    sea: Vec<u8>,
 }
 
 impl Laid {
@@ -97,11 +99,17 @@ fn laid() -> Vec<Laid> {
             };
             state.surface.as_ref()?;
             let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), CELL);
+            let relief = generate(state, timeline.seed, &grid).unwrap();
+            let (Values::F32(heights), Values::U8(sea)) = (relief.height.values, relief.sea.values)
+            else {
+                panic!("heights are f32, the sea mask u8")
+            };
             Some(Laid {
                 body: timeline.body,
                 seed: timeline.seed,
                 state,
-                heights: heights(state, timeline.seed, &grid),
+                heights,
+                sea,
                 grid,
             })
         })
@@ -181,8 +189,8 @@ fn there_are_reliefs_to_measure(planets: &[Laid]) {
 /// Earth's ocean share or gravity would need bounds of its own.
 fn wet_plate_worlds_have_earths_hypsometry(planets: &[Laid]) {
     // ETOPO 2022 (NOAA NCEI, doi:10.25921/fd45-gt74), as the legacy test
-    // (generation.rs:3202). Asserted: the land share is one minus the
-    // planet's ocean share, and over 70 % of the sea floor is deeper than
+    // (generation.rs:3202). Asserted: the connected sea covers the
+    // planet's ocean share (#773), and over 70 % of the sea floor is deeper than
     // 1 km. The 70 % floor is deliberately loose: it is the legacy's
     // bound, set to catch a sea floor left shallow (the legacy's old
     // ramp), not a fit to ETOPO's share. The share depends on the deep
@@ -203,7 +211,10 @@ fn wet_plate_worlds_have_earths_hypsometry(planets: &[Laid]) {
         let ocean = planet.ocean_share().unwrap();
         let land = |v: f32| v > 0.0;
         let sea = |v: f32| v <= 0.0;
-        let total = share(grid, h, |_| true, land);
+        let area = |k: usize| grid.area(k);
+        let whole: f64 = (0..h.len()).map(area).sum();
+        let wet: f64 = (0..h.len()).filter(|&k| planet.sea[k] == 1).map(area).sum();
+        let covered = wet / whole;
         let low = share(grid, h, land, |v| v < 500.0);
         let high = share(grid, h, land, |v| v > 2000.0);
         let top = share(grid, h, land, |v| v > 4000.0);
@@ -213,14 +224,14 @@ fn wet_plate_worlds_have_earths_hypsometry(planets: &[Laid]) {
         report(
             planet,
             &format!(
-                "ocean {ocean:.3}, land {total:.3}, <500m {low:.3}, >2km {high:.3}, \
+                "ocean {ocean:.3}, sea {covered:.3}, <500m {low:.3}, >2km {high:.3}, \
                  >4km {top:.3}, sea >6km {trench:.4}, sea >1km {deep:.3}, \
                  min {min:.0}, max {max:.0}"
             ),
         );
-        if (total - (1.0 - ocean)).abs() >= 0.01 {
+        if (covered - ocean).abs() >= 0.01 {
             failures.push(format!(
-                "{}: land {total} against ocean {ocean}",
+                "{}: sea {covered} against ocean {ocean}",
                 planet.body
             ));
         }
