@@ -353,4 +353,7 @@ use timeline::EngineVersion;
 /// 106: #1402: a hazy body takes the starlight its haze intercepts beyond
 /// its solid disc, in the ground's balance, the air's heating and the
 /// zonal balance; without haze nothing moves.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(106);
+/// 108: #1462: an asked moon's pinned ice is a layer of its structure
+/// inside its host's ice line too, its migration flag an input `true`
+/// (Europa's; Io has none). (107 is another change's.)
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(108);

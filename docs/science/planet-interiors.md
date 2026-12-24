@@ -1641,7 +1641,11 @@ Kuskov & Kronrod 2006 (entry 184). Ganymede has 78 to 114 km over 134 to
 159 km, thinner than the about 150 km of ice of Saur et al. 2015 (entry
 188); Titan 64 to 108 km over 160 to 200 km; Triton 241 to 295 km over
 55 to 123 km, an ocean on every seed where five of the eight had none.
-Enceladus, heated by its tides, barely changes.
+Enceladus, heated by its tides, barely changes. An asked Europa lies
+inside its host's ice line, where its water stayed in its mantle, with no
+shell; since system engine 108 (#1462) it is a layer there too: 1.7 to
+17.6 km of ice over 103 to 181 km of ocean, on a radiogenic flux of
+8.0 mW/m² (10.0 while the water counted as rock).
 
 **In words.** The more heat comes up from inside, the thinner the ice and
 the deeper the ocean; a colder surface thickens the ice, but only through
@@ -1721,7 +1725,11 @@ Over seeds 1 to 20, every asked Enceladus vents (a polar shell of 7 to
 10 km, at most 1 MPa of ice under its 0.11 m/s², over a cap of 16°:
 three to six fractures, four or five on most seeds); Europa's polar shell, 6 to
 16 km under 1.3 m/s², never
-cracks through, nor do Ganymede's, Titan's or Callisto's. Across 300
+cracks through, nor do Ganymede's, Titan's or Callisto's. Since an asked
+Europa has its shell inside its host's ice line too (#1462, system
+engine 108), one of eight vents in its system: seed 1, whose tides give
+12.9 TW and leave 0.8 km of ice at its poles, where the seven others get
+0.9 to 2.6 TW and keep 3.9 to 9.6 km. Across 300
 drawn systems, 11 % of the icy moons and 3 % of the icy planets vent;
 the moons among them are close-in, most of them in a 2:1 chain (some
 vent on their own tide).
@@ -1919,7 +1927,9 @@ class trial of the backward search the trial's seed.
   trace says why: a flag that the planet
   formed beyond the ice line (from its orbit and the ice line) and a
   migration flag, drawn or set by an asked archetype (`ocean-world`
-  true, `super-earth` false), from which the water fraction derives.
+  true, `super-earth` false), from which the water fraction derives. An
+  asked moon's water share is its archetype's, and the flag follows it
+  (true above 0, #1462; see [how many moons](how-many-moons.md)).
 - **Radiogenic abundance.** Uniform in dex from -0.5 to +0.5 around the
   rock's own, Earth's or a giant's moons' (Nimmo et al. 2020, see [the
   draws and their bounds](#the-draws-and-their-bounds)), or Earth's own,
@@ -2102,10 +2112,9 @@ four are explained in "From layers to radius".
   to 20 % high on Callisto and 25 % on Enceladus's bound, and it leaves
   an asked Ganymede 78 to 114 km of ice, under the about 150 km of Saur
   et al. 2015 (entry 188). Water bound in hydrated rock (Titan's core,
-  perhaps 10 % and more; an asked Europa inside its host's ice line,
-  whose water stays in its mantle, #1462) is counted as rock, which
-  overstates its heat by that share; potassium leached into Titan's
-  ocean (30 %, study 94) still heats the body, but not from its core.
+  perhaps 10 % and more) is counted as rock, which overstates its heat
+  by that share; potassium leached into Titan's ocean (30 %, study 94)
+  still heats the body, but not from its core.
   The drawn core fraction of 0 to 0.8 is not L/LL's (20 to 22 % iron in
   all, Lodders 2021): it still shapes the structure, no longer the
   radiogenic heat. Planets beyond the ice line keep Earth's silicate

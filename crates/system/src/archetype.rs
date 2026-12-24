@@ -127,9 +127,10 @@ pub struct ArchetypeComposition {
     /// its mantle: a planet that sets it formed dry, inside the ice line,
     /// and did not migrate (its migration flag is an input `false`). A
     /// moon's pinned ice share is instead its legacy ice fraction (#1095),
-    /// whatever its host's ice line. A range: a zero-width one is the
-    /// value, an input; a wider one is drawn within it from the asked
-    /// seed.
+    /// a layer of its own whatever its host's ice line: inside it, a share
+    /// above 0 makes the flag an input `true` (#1462). A range: a
+    /// zero-width one is the value, an input; a wider one is drawn within
+    /// it from the asked seed.
     pub water_fraction: Option<(f64, f64)>,
     /// Density of an iron-free hydrated rock core, kg/m3
     /// (`science::eos::hydrated_silicate`), in place of the drawn mantle's
@@ -152,7 +153,7 @@ pub struct ArchetypeComposition {
     /// water drawn in the icy bounds and all at its surface; `false`
     /// keeps it dry, its water drawn in the dry bounds. Ignored beyond the
     /// ice line, where every planet is icy, and when `water_fraction` is
-    /// set, which already makes the planet dry.
+    /// set, which already makes a planet dry and a moon with ice icy.
     pub migrated: Option<bool>,
     /// Factor on the CO2 formation rule (`science::volatiles::inventory`),
     /// in place of its log-normal scatter: 1 is the rule itself (legacy

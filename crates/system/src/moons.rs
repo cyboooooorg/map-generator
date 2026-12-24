@@ -55,8 +55,9 @@
 //!   [`REMNANT_CUT`] of its axis.
 //! - **Composition.** A moon inside the disc's ice line ([`ICE_LINE`]) is
 //!   rocky, outside it icy: the moon's trial carries that line as its
-//!   `ice_line`. A moon never migrated and captures no envelope
-//!   (`planet::draws`).
+//!   `ice_line`. A drawn moon never migrated, an asked one's pinned ice
+//!   is a layer whatever the line (#1462), and neither captures an
+//!   envelope (`planet::draws`).
 //! - **Asked moons.** A moon archetype (#1095) goes round the copy of its
 //!   host archetype that `archetype::moons_for` names. Its mass, axis,
 //!   eccentricity and longitude are drawn in its ranges on the giant's

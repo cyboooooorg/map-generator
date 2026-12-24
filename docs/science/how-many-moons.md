@@ -361,8 +361,9 @@ and equilibrium temperature. The disc's draws use the planet's
      $11\,(T_\mathrm{eq}/110\,\mathrm{K})^4$ giant radii of the giant's
      equilibrium temperature, a calibration that puts Jupiter's between
      Europa and Ganymede, and Saturn's at 3.50 Saturn radii, between Mimas
-     (3.19) and Enceladus (3.95). A moon never
-     migrated in from beyond the line, unlike 10 % of the planets.
+     (3.19) and Enceladus (3.95). A drawn moon never migrated in from
+     beyond the line, unlike 10 % of the planets; an asked moon's ice is
+     its archetype's, on either side of it (below).
    - A moon captures no hydrogen and helium envelope, whatever its mass: a
      declared rule. It grew in its giant's disc, not in the nebula, and the
      envelope law of the planets (Lammer et al. 2014) is for planets.
@@ -638,7 +639,15 @@ files, each with its source in
 6. **A captured moon.** `triton-like` takes the place of the ice giant's
    captured moon, read on the same uniforms, and is always retrograde.
 7. **Its composition.** Its ice share is the archetype's, whatever its
-   host's ice line (a capture, `triton-like` has none: 0 au); its uranium
+   host's ice line (a capture, `triton-like` has none: 0 au), and that
+   ice is a layer over the rock on either side of the line (#1462).
+   Inside the line, where Europa orbits, the trace says so by an input:
+   the migration flag (`planet.migrated`), true for a moon that has ice,
+   false for `io-like`, which has none. For a moon the flag means that
+   its ice comes from beyond the line. While its water was counted in the
+   mantle, as a dry planet's is, an asked Europa had a mean density of
+   3.83 g/cm³ and no ocean; it now has 3.10 g/cm³, and an ice shell of
+   1.7 to 17.6 km over 103 to 181 km of ocean (seeds 1 to 8). Its uranium
    and thorium are the chondritic rock's own values, not Earth's (0 dex
    of the abundance draw), and its potassium is that rock's too: every
    moon of a giant, drawn, asked or captured, has the uranium 13 ng/g,
@@ -671,6 +680,14 @@ files, each with its source in
   commensurability and is not placed (#1371). An asked Io's pinned
   eccentricity stands where the resonance forced it (#1095). `europa-like`
   and `ganymede-like` carry the Laplace-chain flag as an input (#566).
+- **The origin of Europa's water is not modelled.** The ice share of an
+  asked Europa is imposed, and its flag only says that the ice comes from
+  beyond the line. In the models, Europa's 8 % of water comes from
+  pebbles that lost part of their ice as they drifted in, and Europa grew
+  just inside the snowline (Ronnet et al. 2017), or all four Galilean
+  moons grew slowly from pebbles (Shibaike et al. 2019). Drawn moons keep
+  a sharp line, dry inside and icy beyond, with no moon of a few per cent
+  of water between the two (#1482).
 - **Titan's air is pinned by its methane stock.** Legacy's `titan-like`
   set Titan's methane and nitrogen factors. The rewrite pins the nitrogen
   and ammonia factors and aims the methane at the stock seen on Titan,
@@ -948,6 +965,19 @@ files, each with its source in
     evolution in the Neptune-Triton system", *Astronomy & Astrophysics*
     219, L23 (abstract only). Triton reaches the Roche limit in about
     3.6 Gyr.
+42. Ronnet, T., Mousis, O. & Vernazza, P. 2017, "Pebble accretion at the
+    origin of water in Europa", *The Astrophysical Journal* 845, 92,
+    [doi:10.3847/1538-4357/aa80e6](https://doi.org/10.3847/1538-4357/aa80e6),
+    preprint [arXiv:1707.05496](https://arxiv.org/abs/1707.05496)
+    (abstract only). Europa's 8 % of water, from partly dehydrated
+    pebbles just inside the snowline.
+43. Shibaike, Y., Ormel, C. W., Ida, S., Okuzumi, S. & Sasaki, T. 2019,
+    "The Galilean satellites formed slowly from pebbles", *The
+    Astrophysical Journal* 885, 79,
+    [doi:10.3847/1538-4357/ab46a7](https://doi.org/10.3847/1538-4357/ab46a7),
+    preprint [arXiv:1909.00285](https://arxiv.org/abs/1909.00285)
+    (abstract only). The ice shares of the four Galilean moons from slow
+    pebble accretion.
 
 ## See also
 
