@@ -641,12 +641,12 @@ their size:
    from 1.0386 bar (HASI: 1.0 bar), its N₂ does not saturate (at most
    0.691 of its saturation, 0.88 over the settled ground), and it
    settles at 88.133 K
-   (92.259 K before; `TITAN_MISSING_WARMING_K` refitted to 5.6 K, the
-   user's decision of 2026-12-19). Two departures are
-   declared: N₂ takes precedence where both saturate, and the condensate
-   is pure methane, over its liquid above 90.69 K and its frost below,
-   whose saturation is about 8 % over that of Titan's CH₄–N₂ drops near
-   the ground (7.5 % at 94 K, 8.6 % at 91.2 K) and 0.6 to 5.7 % over it
+   (92.259 K before; `TITAN_MISSING_WARMING_K` refitted to 5.6 K, the user's
+   decision of 2026-12-19; 88.654 K and 5.0 K since #1402). Two departures are
+   declared: N₂ takes precedence where both saturate, and the condensate is
+   pure methane, over its liquid above 90.69 K and its frost below, whose
+   saturation is about 8 % over that of Titan's CH₄–N₂ drops near the ground
+   (7.5 % at 94 K, 8.6 % at 91.2 K) and 0.6 to 5.7 % over it
    at 8 to 20 km (derived from Thompson, Calado & Zollweg 1990, Table
    III, whose 8 to 18 % are against the supercooled liquid; issue
    #1422).

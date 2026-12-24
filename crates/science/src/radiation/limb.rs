@@ -66,9 +66,9 @@ const HALVINGS: usize = 40;
 
 /// The optical depth along the line that grazes a haze at `z_km` over a
 /// body of radius `radius_km`, whose vertical depth above is `depth` and
-/// whose scale height is `scale_km`: `τ √(2π (R + z) / H)` (Robinson et
-/// al. 2014, *PNAS* 111, 9042, doi:10.1073/pnas.1403473111, Eq. 3, its
-/// limit where `H` is small before `R + z`).
+/// whose scale height is `scale_km`: `τ √(2π (R + z) / H)` (Fortney 2005,
+/// *MNRAS* 364, 649, doi:10.1111/j.1365-2966.2005.09587.x, Eq. 6; Robinson
+/// et al. 2014, *PNAS* 111, 9042, doi:10.1073/pnas.1403473111, Eq. 8).
 fn tangent_depth(depth: f64, radius_km: f64, z_km: f64, scale_km: f64) -> f64 {
     depth * (2.0 * PI * (radius_km + z_km) / scale_km).sqrt()
 }

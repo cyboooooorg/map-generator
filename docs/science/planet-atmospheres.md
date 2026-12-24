@@ -2906,11 +2906,11 @@ CH₄ and H₂, which warms it by 21 K, while its haze cools it by 9 K
 (McKay, Pollack & Courtin 1991, doi:10.1126/science.11538492, abstract
 checked); the column holds the N₂ and CH₄ pairs, and the anti-greenhouse
 (below) the cooling. Missing: N₂–H₂ pairs (H₂ is not a gas of the model,
-issue #720), the starlight the haze's disc intercepts beyond the solid
-disc (#1402), and a radiative upper troposphere (#750), which the tier-1
-test allows 5.6 K for (`balance_tests.rs`, `TITAN_MISSING_WARMING_K`; its
-floor is 93.65 − 0.25 − 5.6 = 87.80 K, 0.33 K under the column's
-88.133 K since issue #744, Wiki study 91, gave each level under the
+issue #720) and a radiative upper troposphere (#750), which the tier-1
+test allows 5.0 K for (`balance_tests.rs`, `TITAN_MISSING_WARMING_K`; its
+floor is 93.65 − 0.25 − 5.0 = 88.40 K, 0.25 K under the column's
+88.654 K since it takes the starlight its haze's disc intercepts, issue
+#1402; 5.6 K and 87.80 K, 0.33 K under 88.133 K, since issue #744, Wiki study 91, gave each level under the
 skin's cold trap its parcel's methane and the column methane's moist
 pseudo-adiabat; 1.4 K and 92.00 K, 0.26 K under 92.259 K, from issue
 #750, which laid the haze's infrared, the stratosphere's coolers and the
@@ -2918,7 +2918,7 @@ nitrile ice in it; 1.9 K and 91.50 K from issue #741, refitted by the
 user on 2026-11-27; 1.4 K and 92.00 K before). The small gaps before
 issue #744 rested on errors that compensated: too little methane low
 down against a dry adiabat too cold aloft. The bound is one-sided only
-for the N₂–H₂ pairs and the haze's starlight; the upper troposphere's
+for the N₂–H₂ pairs; the upper troposphere's
 sign is not settled.
 
 **Methane** (issue #443). The legacy's grey `sqrt(p_CH₄ P)` law,
@@ -4920,7 +4920,8 @@ in the tier-1 test, now
 `titans_pairs_hold_its_column_just_under_its_measured_surface`, which
 allowed 1.4 K under the measurement for the N₂–H₂ pairs, methane's lines
 and the haze's infrared the column lacked; 1.9 K since issue #741, 1.5 K
-since issue #750, 5.6 K since issue #744, see above). The record of the
+since issue #750, 5.6 K since issue #744, 5.0 K since issue #1402, see
+above). The record of the
 fit follows.
 
 Target: Titan's surface, 93.65 ± 0.25 K at 1467 hPa (Fulchignoni et
