@@ -190,8 +190,8 @@ fn there_are_reliefs_to_measure(planets: &[Laid]) {
 fn wet_plate_worlds_have_earths_hypsometry(planets: &[Laid]) {
     // ETOPO 2022 (NOAA NCEI, doi:10.25921/fd45-gt74), as the legacy test
     // (generation.rs:3202). Asserted: the connected sea covers the
-    // planet's ocean share (#773), and over 70 % of the sea floor is deeper than
-    // 1 km. The 70 % floor is deliberately loose: it is the legacy's
+    // planet's ocean share (#773), and over 70 % of the sea floor is
+    // deeper than 1 km. The 70 % floor is deliberately loose: it is the legacy's
     // bound, set to catch a sea floor left shallow (the legacy's old
     // ramp), not a fit to ETOPO's share. The share depends on the deep
     // floor's depth, which W2 does not model yet (#317); a tighter bound

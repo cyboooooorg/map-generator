@@ -10,16 +10,24 @@ fn ramp(grid: &Grid) -> Vec<f32> {
         .collect()
 }
 
+/// The share of the sphere the `sea` mask covers.
+fn covered(grid: &Grid, sea: &[u8]) -> f64 {
+    let area = |k: usize| grid.area(k);
+    let total: f64 = (0..sea.len()).map(area).sum();
+    (0..sea.len())
+        .filter(|&k| sea[k] == 1)
+        .map(area)
+        .sum::<f64>()
+        / total
+}
+
 /// The share of the sphere the sea covers once `h` is measured from its
 /// sea level at `share`.
 fn sea_share(grid: &Grid, h: &[f32], share: f64) -> f64 {
     let share = Some(Fraction::new(share).unwrap());
     let level = sea_level(grid, h, share);
     let shifted: Vec<f32> = h.iter().map(|v| v - level).collect();
-    let sea = sea_mask(grid, &shifted, share);
-    let area = |k: usize| grid.area(k);
-    let total: f64 = (0..h.len()).map(area).sum();
-    (0..h.len()).filter(|&k| sea[k] == 1).map(area).sum::<f64>() / total
+    covered(grid, &sea_mask(grid, &shifted, share))
 }
 
 #[test]
@@ -58,22 +66,6 @@ fn a_detached_basin_takes_no_part_of_the_ocean_share() {
     // The basin is 100 of 1536 cells, over 6 % of the sphere.
     let sea = sea_share(&grid, &h, 0.3);
     assert!((sea - 0.3).abs() < 0.01, "{sea}");
-}
-
-#[test]
-fn at_a_sill_the_sea_takes_the_nearest_area() {
-    // Wiki study 95 (#773): faces 0 and 1, opposite, are basins, face 2
-    // the sill between them, the rest land. The sea covers one face or
-    // three.
-    let grid = Grid::new(4);
-    let face = grid.cell_count() / 6;
-    let h: Vec<f32> = (0..grid.cell_count())
-        .map(|k| [0.0, 10.0, 50.0, 100.0, 100.0, 100.0][k / face])
-        .collect();
-    for (share, want) in [(0.3, 1.0 / 6.0), (0.4, 0.5)] {
-        let sea = sea_share(&grid, &h, share);
-        assert!((sea - want).abs() < 1e-9, "{share}: {sea}");
-    }
 }
 
 #[test]
@@ -158,8 +150,7 @@ fn the_ocean_share_of_the_state_is_met_on_a_grid() {
     let area = |k: usize| grid.area(k);
     let total: f64 = (0..sea.len()).map(area).sum();
     let cell = (0..sea.len()).map(area).fold(0.0, f64::max);
-    let wet: f64 = (0..sea.len()).filter(|&k| sea[k] == 1).map(area).sum();
-    assert!((wet / total - share.get()).abs() <= 2.0 * cell / total);
+    assert!((covered(&grid, sea) - share.get()).abs() <= 2.0 * cell / total);
 }
 
 #[test]

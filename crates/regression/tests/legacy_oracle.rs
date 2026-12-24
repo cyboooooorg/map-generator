@@ -225,10 +225,11 @@ fn report(archetype: &str, pairs: &Pairs) {
     let both = |label: &str, pick: &dyn Fn(&Sample) -> Option<f64>| {
         line(label, &column(&legacy, pick), &column(&new, pick));
     };
-    both("land share", &|s| Some(s.land_share));
-    both("water off the connected sea (new only, #1298)", &|s| {
-        s.detached_share
-    });
+    both("land share, above the waterline", &|s| Some(s.land_share));
+    both(
+        "under the waterline off the sea, lake or dry (new only)",
+        &|s| s.detached_share,
+    );
     both("relief shape", &|s| s.relief_shape);
     both(
         "land height p50 m (dry worlds: each engine's own datum)",
