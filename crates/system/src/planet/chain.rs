@@ -22,7 +22,7 @@ use crate::archetype::{self, AirQuantity};
 use crate::climate::Rotation;
 use crate::climate::body::{ZonalInputs, annual_insolation, annual_tilt};
 use crate::climate::codes as climate_codes;
-use crate::climate::record::{Climate, WaterCycle, ZonalCauses, sea_share, zonal};
+use crate::climate::record::{Climate, WaterCycle, ZonalCauses, dry_gas_nodes, sea_share, zonal};
 use crate::impact::{self, ImpactMoon};
 use crate::impacts::impacts;
 use crate::spin::{self, RockySpin};
@@ -703,25 +703,27 @@ fn zonal_of(
         })
         .flatten();
     let bulk = chained.living.settled.bare.body.bulk();
-    let mut fluxes: Vec<NodeId> = placement
+    let fluxes: Vec<NodeId> = placement
         .trial
         .sources
         .iter()
         .map(|source| source.flux.node())
         .collect();
-    // The light a hazy disc intercepts is part of the light the profile
-    // takes; a body without haze keeps its stars' alone.
-    if inputs.disc > 1.0 {
-        let mut from = fluxes.clone();
-        from.extend(climate.atmosphere.partial.values().map(Traced::node));
-        from.extend([bulk.radius.node(), bulk.surface_gravity.node()]);
-        let insolation = trace.record(
-            Code::of(climate_codes::ZONAL_INSOLATION),
-            inputs.annual.q,
-            &from,
-        )?;
-        fluxes.push(insolation.node());
-    }
+    // The light a hazy disc intercepts, read by the profile on top of the
+    // stars' fluxes; a body without haze takes those alone.
+    let insolation = (inputs.disc > 1.0)
+        .then(|| {
+            let mut from = fluxes.clone();
+            from.extend(dry_gas_nodes(climate));
+            from.extend([bulk.radius.node(), bulk.surface_gravity.node()]);
+            trace.record(
+                Code::of(climate_codes::ZONAL_INSOLATION),
+                inputs.annual.q,
+                &from,
+            )
+        })
+        .transpose()?
+        .map(|q| q.node());
     let causes = ZonalCauses {
         water: ground.water.inventory.node(),
         radius: bulk.radius.node(),
@@ -733,6 +735,7 @@ fn zonal_of(
             orbit.perihelion_longitude.node(),
         ],
         fluxes,
+        insolation,
         ocean_share: ground.water.ocean_share.map(|share| share.node()),
     };
     zonal(&inputs, profile, cycle, climate, &causes, trace).map(Some)

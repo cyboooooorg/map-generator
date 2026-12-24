@@ -639,7 +639,8 @@ pub struct ZonalClimate {
     /// (`planet.surface.zonal.profile`). The diffusion and the longwave
     /// slope it was solved with are among its causes
     /// (`planet.surface.zonal.diffusion`,
-    /// `planet.surface.zonal.longwave-slope`).
+    /// `planet.surface.zonal.longwave-slope`), with the light a hazy
+    /// disc takes (`planet.surface.zonal.insolation`, #1402).
     pub profile: Traced<SeasonalProfile>,
     /// The water cycle (`planet.surface.zonal.water`); `None` where it
     /// does not run.

@@ -1037,7 +1037,8 @@ pub(crate) fn albedo_fixed_point<M: AlbedoMap>(
 /// branch is drawn by the caller). It is converged when this fixed point
 /// and the last condensation in it settled. The liquid reads the substellar
 /// temperature of the light it took ([`substellar_temperature`]) when the
-/// body is tidally locked.
+/// body is tidally locked, without what its haze intercepts beyond the
+/// solid disc: that light grazes the limb, not the substellar point.
 ///
 /// # Errors
 ///

@@ -78,7 +78,8 @@ the kind of the central object.
   below its domain, #1145). The
   diffusion `D` and the longwave slope `B` it was solved with are cause
   nodes (`planet.surface.zonal.diffusion`,
-  `planet.surface.zonal.longwave-slope`), not fields. `ZonalClimate::water`
+  `planet.surface.zonal.longwave-slope`), not fields, as is the light a
+  hazy disc takes (`planet.surface.zonal.insolation`). `ZonalClimate::water`
   (`planet.surface.zonal.water`, optional, absent from the serialised
   form when `None`) is the `ZonalWater` cycle: the evaporation E and the
   net flux P - E in kg m-2 s-1 and the available energy A in W m-2

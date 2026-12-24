@@ -1652,9 +1652,10 @@ The stock is all the methane the chain gives the climate, so the seas
 form only where the air cannot hold it: at the model's settled
 temperature, the air holds 0.0518 bar of methane at 94 K and all of
 the 0.0569 bar from about 96 K. Since methane condenses in the column's
-adiabat (#744) the reference Titan settles at 87.34 K and 1.436 bar,
-the climate of the RCE upper loop, which that adiabat lets balance
-(1.467 bar measured by Huygens; 92.97 K and 1.461 bar after the haze of
+adiabat (#744) and its haze's disc takes more light (#1402) the reference
+Titan settles at 90.61 K and 1.449 bar, the climate of the albedo fixed
+point, the RCE upper loop oscillating round it (1.467 bar measured by
+Huygens; 87.34 K and 1.436 bar, the loop's, before #1402; 92.97 K and 1.461 bar after the haze of
 #1413, the albedo fixed point's, the loop being unbalanced then):
 its air cannot hold all 0.0569 bar of methane at that temperature, so
 the rest condenses as seas and it is classed a hydrocarbon world;
@@ -2163,7 +2164,9 @@ before; 96.11 K and 1.4885 bar before the refit), and at 87.34 K and
 1.436 bar since methane condenses in the column's adiabat (#744): the
 RCE loop's climate, kept since it settles; the albedo fixed point alone
 gives 90.14 K and 1.4465 bar (+0.24 K from #1425, −2.83 K from the
-adiabat, about −5.6 K in all, 2.8 K of it from the loop now balancing).
+adiabat, about −5.6 K in all, 2.8 K of it from the loop now balancing). Since its
+haze's disc takes more light (#1402) it settles at 90.61 K and 1.449 bar,
+the fixed point's: the loop oscillates (#1431).
 Callisto: N₂ 0.030 to 0.055 bar. The Triton-like body takes the sourced
 Titan's composition; its climate, set by the N₂ frost, settles at 38.27
 K (38.17 K). Earth, Venus and Mars do not move.
@@ -2830,7 +2833,9 @@ the water vapour the climate sets.
 **Radiative–convective column** (`surface_temperature_k`,
 `planet::column`, issues #441 and #523). The surface temperature is the
 one at which the outgoing longwave radiation (OLR) of a column over the
-surface balances what it absorbs, `σ T_eq⁴ + q`, with `T_eq` the
+surface balances what it absorbs, `σ T_eq⁴ + q` (a hazy body takes the
+light of its haze's disc besides, #1402, [radiative
+transfer](radiative-transfer.md#the-light-a-hazy-disc-intercepts)), with `T_eq` the
 equilibrium temperature under the body's derived Bond albedo
 (`planet::albedo`, issue #510: its oceans, land, ice, frost, clouds,
 Rayleigh scattering, methane haze and sulphuric deck, solved with the
@@ -4128,7 +4133,7 @@ their measured air (see "Test air and Solar System bounds" below):
 | Earth | 288 K, water, regulated, thermostat CO₂ 0.012919 bar by weight, a partial pressure of 8.316e-3 bar, Bond albedo 0.3103 (no O₂, so no ozone); on the measured air, with its 300 DU of ozone in the light and in the infrared (#704), Bond albedo 0.2921 and 289.18 K at 280 ppm (engine 12, #851, the tier-3 `earth_has_its_climate`; engine 8, #828: 0.013223 bar, 8.513e-3 bar, 0.3108, 0.2919 and 289.21 K; engine 7: 0.013241 bar, 8.524e-3 bar, 0.3108, 0.2919 and 289.20 K; earlier: 0.010605 bar, 6.819e-3 bar, 0.3066, 0.2907 and 289.38 K; before #749, which keeps the air in weights: 6.910e-3 bar read as a partial pressure, 0.3064, 0.2906 and 289.39 K; before #704 and the clouds' infrared emissivity of #705: 4.071e-3 bar, 0.3071, 0.2914 and 288.18 K; before the N₂ and O₂ pairs of #703: 4.206e-3 bar and 288.02 K; on `main` after #655, before #705: 2.058e-3 bar, 0.2961 and 287.27 K under the reference Earth's albedo) | 288 ± 6 K, water, regulated; 286-290 K at 280 ppm, and the thermostat's CO₂ between the CO₂ that gives 286 K and 290 K | 288 K, 280 ppm before industry |
 | Venus | 544.621 K, none (engine 12, #851, unchanged from engine 8, #828: CO₂'s heat capacity at the column's temperature flattens its adiabat; 579.282 K on engine 7) | Bond albedo 0.76 ± 0.05 and no liquid (tier 1); the model's own 544.621 K, its tier-3 output (printed by the tier-3 `venus_prints_its_temperature`, release, #594) is a tier-3 number, not a tier-2 pin | 737 K |
 | Mars | 214.17 K, Bond albedo 0.2481, no liquid, on the imposed 6.36 mbar air (engine 29, #1008, its 0.21 core; engine 12: 214.15 K, 0.2482, #851, the same as engine 8, #828, `mars_sits_at_its_measured_temperature`; engine 7: 214.11 K, 0.2482; earlier 214.06 K, T_eq 209.90 K, 0.2487) | 214 ± 5 K, none | about 214 K |
-| Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 87.34 K and 1.436 bar on the chain's own air (engine 95, #744, methane's moist adiabat, the RCE loop's climate, the albedo fixed point's being 90.14 K and 1.4465 bar, `titan_has_its_seas`; 92.97 K and 1.461 bar on engine 94, #534, after the haze of #1413; 92.42 K and 1.4644 bar on engine 12, #851, the same as engine 8, #828; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
+| Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 90.61 K and 1.449 bar on the chain's own air (engine 106, #1402, the light its haze's disc takes, the albedo fixed point's climate, `titan_has_its_seas`; 87.34 K and 1.436 bar on engine 95, #744, methane's moist adiabat, the RCE loop's climate, the albedo fixed point's being 90.14 K and 1.4465 bar, `titan_has_its_seas`; 92.97 K and 1.461 bar on engine 94, #534, after the haze of #1413; 92.42 K and 1.4644 bar on engine 12, #851, the same as engine 8, #828; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
 | Mercury | its equilibrium temperature, dry, temperate | within 1 K of it | airless |
 
 The reference Titan settled at 104.8 K because of its upstream nitrogen

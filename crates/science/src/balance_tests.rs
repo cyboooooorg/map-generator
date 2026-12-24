@@ -97,7 +97,7 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 
 /// Calibration: how far under Titan's measured surface (less its
 /// uncertainty) the column may settle, K, for the warming it does not
-/// hold: 5.6. Its greenhouse is HITRAN's N₂–N₂, N₂–CH₄ and CH₄–CH₄ pairs
+/// hold: 5.0. Its greenhouse is HITRAN's N₂–N₂, N₂–CH₄ and CH₄–CH₄ pairs
 /// (study 36, `docs/science/longwave-absorbers.md`), which settled the
 /// sourced column at 92.30 K, 1.35 K under the measured 93.65 K, with no
 /// fitted constant; the user accepted that on 2026-11-25 (the bound was
@@ -127,7 +127,10 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 /// its troposphere was fixed. Since #1402 the column takes the light
 /// Titan's haze intercepts beyond its solid disc (× 1.134, Wiki study 87
 /// § 10) and settles at 88.654 K, 4.996 K under the measurement: the
-/// bound is refitted by its rule, 4.996 K rounded up to 5.0 K. What the column still lacks: a radiative
+/// bound is refitted by its rule, 4.996 K rounded up to 5.0 K. The 82 K
+/// are taken as the solid disc's, `((1 − A) S / 4σ)^¼` for an albedo of
+/// 0.31: an assumption, not read in McKay et al. 1991. What the column
+/// still lacks: a radiative
 /// upper troposphere (#750, its first cause), so that its tropopause and
 /// methane's trap sit near 0.23 bar against 0.093 bar measured (HASI,
 /// Fulchignoni et al. 2005), a change whose sign is not settled (a

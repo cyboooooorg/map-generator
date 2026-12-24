@@ -61,7 +61,7 @@ const TITAN_EMISSION_KM: f64 = 78.0;
 const M_PER_KM: f64 = 1e3;
 
 /// Definition: the halvings of the limb's bracket: 1122 km over 2⁴⁰ is
-/// 1 nm.
+/// 1 µm.
 const HALVINGS: usize = 40;
 
 /// The optical depth along the line that grazes a haze at `z_km` over a

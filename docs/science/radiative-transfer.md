@@ -33,6 +33,7 @@ $$
 $$
 
 The 4 is the ratio of the planet's surface to the disc it shows its star.
+A haze widens that disc (*The light a hazy disc intercepts*, below).
 The equilibrium temperature $T_\text{eq}$ is the one a black body would
 have for the same right-hand side, $\sigma T_\text{eq}^4 = S(1-A)/4$. The
 article on the [habitable zone](habitable-zone.md) uses $T_\text{eq}$ and
@@ -2348,21 +2349,23 @@ troposphere would hold it.
 
 **Departures** (Wiki study 87 §§ 9 and 10):
 
-- *Titan's loop ends failed* (issue #1403). With the coolers and the
-  nitrile ice, the equilibrium's first pass over the settled surface
-  (92.73 K) is within 4 K of Huygens's between 0.2 and 15 hPa, though
+- *Titan's loop does not settle* (issue #1403). When the coolers and the
+  nitrile ice landed (#750), the equilibrium's first pass over the settled surface
+  (92.73 K) was within 4 K of Huygens's between 0.2 and 15 hPa, though
   13 K warmer at 30 hPa (106.6 against 93.5 K):
   131.5 K at 14.7 hPa, 157.2 K at 5 hPa, 172.3 K at 1.47 hPa,
   180.9 K at 0.5 hPa and 186.0 K at 0.2 hPa against HASI's 132.5,
   155.5, 172.9, 184.6 and 187.3 K (its readings interpolated in
   $\ln p$: the descent's at 14.7 and 5 hPa, the entry's above); its cold
   point is 67.1 K at 0.101 bar against HASI's 70.3 K at 0.093 bar. The
-  profile sends out 3.074 W/m² against the 2.711 the column absorbs,
-  which the surface alone cannot shed: the loop stops at its first
-  pass with the balance unconverged. Huygens's own temperatures send
-  out 3.160 W/m² from the same column: the column absorbs less than
-  even the measured profile emits; that was before the light a hazy
-  disc intercepts (#1402, below). Tomasko et al. 2008c found the day-averaged
+  profile sent out 3.074 W/m² against the 2.711 the column absorbed,
+  which the surface alone could not shed: the loop stopped at its first
+  pass with the balance unconverged. Methane's moist adiabat (#744) let
+  it balance, at 87.34 K. Since the column takes the light a hazy disc
+  intercepts (#1402, below), its two passes swing by +1.6 and −3.7 K
+  round 90.61 K and the loop ends `Oscillating`: the climate kept is the
+  albedo fixed point's, 90.61 K. The loop's end conditions are issue
+  #1431. Tomasko et al. 2008c found the day-averaged
   heating above the cooling by up to 0.5 K per Titan day near 5.5 mbar
   at the Huygens site, carried away by the circulation, which the
   column does not hold.
@@ -2385,9 +2388,12 @@ Earth, Mars and every hazeless body keep their light, bit for bit.
 ground's (every solve of the surface temperature), the air's heating in
 the radiative-convective equilibrium, and the zonal balance with its
 seasons. It reads the dry air, whatever the vapour under the haze. The
-Bond albedo and the equilibrium temperature keep their definition, on
-the solid disc. A hazy body with a zonal climate records the insolation
-as `planet.surface.zonal.insolation`.
+skin temperature is that of the light so taken, $1.134^{1/4}$ times
+$T_\text{eq}\,2^{-1/4}$ on Titan. The Bond albedo and the equilibrium
+temperature keep their definition, on the solid disc, and so does a
+locked body's substellar temperature: the limb's light grazes, it does
+not reach that point. A hazy body with a zonal climate records the
+insolation as `planet.surface.zonal.insolation`.
 
 **Calibrations** (no source covers these; the user's choices of
 2026-12-24):
@@ -2417,9 +2423,14 @@ as `planet.surface.zonal.insolation`.
 constant at Titan (15.2 W/m²) and albedo (0.265), the column absorbs
 2.80 × 10¹⁴ W over the sphere it radiates from, against
 (2.80 ± 0.11) × 10¹⁴ W. This checks the arithmetic of the books, not the
-limb, which is theirs. With this model's own light (14.86 W/m²) and
-albedo (0.279) and Huygens's temperatures, the column absorbs 3.3 to
-3.9 % less than it sends out (it was 15 %).
+limb, which is theirs. With this model's own light (14.86 W/m², 1361 over
+9.57² AU), Huygens's temperatures and the albedo the engine gives over
+them (0.279, Wiki study 87 § 10.7), the column absorbs 3.3 to 3.9 % less
+than it sends out (it was 15 %).
+
+Earlier passages of this page that count 2.711 W/m² absorbed (an albedo
+of 0.270) predate this light. Titan's radius is 2574.76 km (JPL Solar
+System Dynamics).
 
 **Limitations.** One limb stands for every wavelength: the haze's limb is
 lower in the red and the near infrared, so a hazy world of a red star

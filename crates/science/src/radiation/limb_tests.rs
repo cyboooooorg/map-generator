@@ -29,7 +29,6 @@ fn titan_takes_its_limbs_light() {
     // (2825 / 2652.76)².
     let expected = (TITAN_LIMB_KM / (TITAN_RADIUS_KM + TITAN_EMISSION_KM)).powi(2);
     let f = titan_with(&TITAN_SURFACE_AIR);
-    println!("Titan's factor {f:.5} against {expected:.5}");
     // Definition: its haze's strength, 0.99975, moves the limb by
     // 65 km × 2.5e-4 = 16 m, 1.2e-5 of the factor.
     assert!((f - expected).abs() < 2e-5, "{f} against {expected}");
@@ -50,7 +49,6 @@ fn titans_disc_absorbs_the_power_measured() {
     let (constant, albedo) = LI_LIGHT;
     let sphere = 4.0 * PI * ((TITAN_RADIUS_KM + TITAN_EMISSION_KM) * M_PER_KM).powi(2);
     let power = (1.0 - albedo) * constant / 4.0 * titan_with(&TITAN_SURFACE_AIR) * sphere;
-    println!("{power:.4e} W");
     let (measured, uncertainty) = LI_ABSORBED_W;
     assert!((power - measured).abs() < uncertainty, "{power:.4e} W");
 }
@@ -111,7 +109,8 @@ fn a_heavier_or_wider_body_gains_less() {
 fn a_ground_higher_in_the_haze_moves_the_factor_smoothly() {
     // The heights are counted from the ground (C4: the haze under it is
     // cut): thinning the nitrogen by a hundredth of a decade a step raises
-    // the ground past the emission height with no jump.
+    // the ground past the emission height with no jump. Definition: a jump
+    // is a step over 5e-3, 4 % of the whole effect.
     let titan = TITAN_SURFACE_AIR;
     let mut last = titan_with(&titan);
     for step in 1..=600 {
