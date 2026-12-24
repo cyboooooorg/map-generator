@@ -559,6 +559,10 @@ pub(crate) struct ZonalCauses {
     pub orbit: [NodeId; 3],
     /// The orbit-mean flux of each star.
     pub fluxes: Vec<NodeId>,
+    /// The mean light at the top of the air of a hazy body, whose disc
+    /// takes more than the stars' fluxes say
+    /// (`planet.surface.zonal.insolation`); `None` without haze.
+    pub insolation: Option<NodeId>,
     /// The share of the surface under water, when it has one.
     pub ocean_share: Option<NodeId>,
 }
@@ -624,7 +628,7 @@ impl NodeValueOf for BandSteps {
 /// The nodes of the weights of the dry gases of `climate`'s air (the
 /// vapour left out): the zonal climate reads its heat capacity and molar
 /// mass, which have no node of their own, from them.
-fn dry_gas_nodes(climate: &Climate) -> impl Iterator<Item = NodeId> + '_ {
+pub(crate) fn dry_gas_nodes(climate: &Climate) -> impl Iterator<Item = NodeId> + '_ {
     climate
         .atmosphere
         .partial
@@ -679,15 +683,17 @@ pub(crate) fn zonal(
     let mut from = vec![temperature, pressure, causes.rotation_period];
     from.extend(dry_gas_nodes(climate));
     let diffusion = trace.record(Code::of(codes::ZONAL_DIFFUSION), inputs.annual.d, &from)?;
+    let mut from = vec![
+        temperature,
+        pressure,
+        climate.emissivity.node(),
+        causes.water,
+    ];
+    from.extend(causes.insolation);
     let slope = trace.record(
         Code::of(codes::ZONAL_LONGWAVE_SLOPE),
         inputs.annual.b,
-        &[
-            temperature,
-            pressure,
-            climate.emissivity.node(),
-            causes.water,
-        ],
+        &from,
     )?;
     // The co-albedos on either side of the edge have no node of their
     // own: they are the albedo's, under no ice and under pure ice.
@@ -699,6 +705,7 @@ pub(crate) fn zonal(
         causes.obliquity,
     ];
     from.extend(&causes.fluxes);
+    from.extend(causes.insolation);
     let edge = |edge: Edge| match edge {
         Edge::None => IceEdge::None,
         Edge::Cap(x) => IceEdge::Cap { x },
@@ -738,6 +745,7 @@ pub(crate) fn zonal(
     from.extend(causes.ocean_share);
     from.extend(causes.orbit);
     from.extend(&causes.fluxes);
+    from.extend(causes.insolation);
     // The summaries of the water cycle read the profile's absorbed
     // sunlight, which the profile's own record leaves behind.
     let summary = cycle.as_ref().map(|cycle| {
@@ -878,15 +886,17 @@ fn water_nodes(
         BandSteps(cycle.water.limited),
         &limited_inputs,
     )?;
+    let mut capped_inputs = vec![
+        light.node(),
+        efficiency.node(),
+        available.node(),
+        limited.node(),
+    ];
+    capped_inputs.extend(causes.insolation);
     let capped = trace.record(
         Code::of(codes::ZONAL_WATER_CAPPED),
         cycle.water.capped,
-        &[
-            light.node(),
-            efficiency.node(),
-            available.node(),
-            limited.node(),
-        ],
+        &capped_inputs,
     )?;
     let clamped = trace.record(
         Code::of(codes::ZONAL_WATER_CLAMPED),

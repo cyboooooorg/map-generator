@@ -17,8 +17,9 @@ The project is being rewritten from a clean slate (roadmap #427, design:
 - **No server, no viewer.** The web viewer in `web/` is kept untouched
   until the viewer reconnection track (#610); only its checks run.
 - **Legacy.** The last legacy commit is the tag `legacy-final`. The
-  legacy app keeps running on planets.localhost from that tag, and its
-  generator serves as a statistical oracle for the new one.
+  legacy app keeps running on planets.localhost from that tag. Its
+  generator was the new one's statistical oracle until #1476; the
+  oracle now reports the new engines' worlds alone.
 
 ## Prerequisites
 
@@ -68,12 +69,11 @@ The tasks check the workspace:
 | `mise run engine:digests` | Fail when an engine digest pinned by tier 2 changed against `origin/main` without its engine version raised (#1177) |
 | `mise run test:tier1` | Unit tests and architecture guardrails (budget 2 min, 10 s per test) |
 | `mise run test:tier2` | Regression tests on shared reference systems (budget 8 min) |
-| `mise run test:heavy` | Tier 3: full-size worlds, oracle, censuses (release, no time budget, no quiet window; reports generation times per archetype against the reference) |
+| `mise run test:heavy` | Tier 3: full-size worlds, oracle, censuses (release, no time budget, no quiet window, one run at a time among the worktrees of a clone: a second one waits; reports generation times per archetype against the reference, and the lines of the oracle's report that differ from the reference's) |
 | `mise run test:heavy:gate` | Fail when the last oracle measure is past the reference by the margin (on `main`, other sessions idle, before retaking the reference) |
 | `mise run test:status` | List the test runs and builds going on on this machine (checkout, tier, elapsed time) and the load average |
 | `mise run test:history` | Print the local log of test runs: per tier, its last runs (wall time, failures, load average) and the tests most often slow |
-| `mise run test:heavy:reference` | Write the last oracle measure as the generation-time reference (by hand, on the reference machine, on a branch from `main` that holds only the reference) |
-| `mise run oracle:legacy` | Build the `legacy-final` binary the oracle runs (once, in `target/legacy-final`; `test:heavy` runs it first) |
+| `mise run test:heavy:reference` | Write the last oracle measure and report as the references, `generation-time.csv` and `world-census.txt` of `crates/regression/data` (by hand, on the reference machine, on a branch from `main` that holds only the reference) |
 | `mise run fmt` | Format the code |
 | `mise run docs:build` | Build the science book (`docs/science`) into `target/book`, its French translation into `target/book/fr` |
 | `mise run docs:po` | Merge the science book's English text, the text of its figures included, into its French catalogue, `docs/science/po/fr.po`, and write the French figures (needs GNU gettext) |

@@ -427,7 +427,7 @@ fn titan_has_its_seas() {
         1
     );
     // Its upper air settles, with half the passes to spare: a loop given up
-    // keeps the climate from before it, some 3 K warmer (#1431).
+    // keeps the climate from before it, some 1.5 K warmer (#1431).
     let node = |code| {
         let nodes = nodes_of(&trace, code);
         assert_eq!(nodes.len(), 1, "{code}");

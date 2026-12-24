@@ -85,3 +85,19 @@ fn distances_take_the_nearest_of_several_sources_and_none_is_infinite() {
     let none = distance_to(&grid, Metre(1.0), &vec![false; cells], None);
     assert!(none.iter().all(|d| d.is_infinite()));
 }
+
+#[test]
+fn connected_quantile_handles_the_ends_ties_and_a_pit_apart() {
+    // Every cell of a one-cell face touches all but the opposite face.
+    let grid = Grid::new(1);
+    let v = [3.0, -1.0, 2.0, 5.0, 0.0, 4.0];
+    assert_eq!(connected_quantile(&grid, &v, 0.0), -1.0);
+    assert_eq!(connected_quantile(&grid, &v, 1.0), 5.0);
+    // Equal cells go under together: the set jumps from none to all.
+    assert_eq!(connected_quantile(&grid, &[7.0; 6], 0.2), 7.0);
+    // Faces 0 and 1 are opposite: one face covers a sixth, the pit at 1
+    // adds nothing, and the sill at 2 joins both into a half.
+    let v = [0.0, 1.0, 2.0, 3.0, 3.0, 3.0];
+    assert_eq!(connected_quantile(&grid, &v, 0.3), 0.0);
+    assert_eq!(connected_quantile(&grid, &v, 0.4), 2.0);
+}

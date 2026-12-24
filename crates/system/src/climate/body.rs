@@ -120,6 +120,10 @@ pub(crate) struct ZonalInputs {
     /// The dry air the columns were taken under (no vapour is kept in
     /// `columns`' air, the vapour is the water cycle's own).
     pub air: PartialPressures,
+    /// The factor on the starlight for what its haze intercepts beyond
+    /// its solid disc ([`ClimateInputs::disc`]), in `annual`'s insolation
+    /// and for the seasons' fluxes.
+    pub disc: f64,
     /// The light the ground takes at the mean under that ice
     /// ([`ClimateBody::surface_light`]).
     pub surface_light: Fraction,
@@ -372,8 +376,9 @@ impl<'a> ClimateBody<'a> {
     pub(crate) fn profile_for(&mut self, air: &Weights) -> Profile {
         let i = self.inputs;
         let light = self.starlight(Fraction::new(0.0).expect("zero is a fraction"));
-        let dry = Weights { h2o: 0.0, ..*air };
-        let grey = equilibrium(absorbed(light, &dry.partial_pressures(), i.heat_flux, None));
+        let dry = Weights { h2o: 0.0, ..*air }.partial_pressures();
+        let light = self.intercepted(light, air);
+        let grey = equilibrium(absorbed(light, &dry, i.heat_flux, None));
         let gases = if self.wet() {
             with_vapour(air, grey.0, self.water_column())
         } else {
@@ -396,9 +401,21 @@ impl<'a> ClimateBody<'a> {
     /// The light its surface takes under the Bond `albedo`:
     /// `S₀/4 · Σ flux · (1 − albedo)`, `S₀` the unit of the flux.
     pub(crate) fn starlight(&mut self, albedo: Fraction) -> WattPerSquareMetre {
-        let flux = self.inputs.combined(|s| s.flux.0);
-        let top = WattPerSquareMetre::from(science::units::EarthFlux(flux));
-        WattPerSquareMetre(top.0 / 4.0 * (1.0 - albedo.get()))
+        WattPerSquareMetre(self.inputs.insolation().0 * (1.0 - albedo.get()))
+    }
+
+    /// `starlight` ([`ClimateBody::starlight`]) with what its haze
+    /// intercepts beyond its solid disc under `air`
+    /// ([`ClimateInputs::disc`]): the light every balance of its column
+    /// takes. Each balance applies it on its own air, so that the Bond
+    /// albedo and the equilibrium temperature stay those of the solid
+    /// disc.
+    pub(crate) fn intercepted(
+        &self,
+        starlight: WattPerSquareMetre,
+        air: &Weights,
+    ) -> WattPerSquareMetre {
+        WattPerSquareMetre(starlight.0 * self.inputs.disc(air))
     }
 
     /// The weight of each star in its light, `fluxᵢ / Σ flux`; equal
@@ -478,7 +495,8 @@ impl<'a> ClimateBody<'a> {
     /// same [`Underneath`] with the climate's own ice) and the
     /// [`Heating`] it gives the column, each layer's share of each star's
     /// light times that star's global-mean insolation at the top (its
-    /// flux in W/m² over 4, as [`ClimateBody::starlight`]), the haze laid
+    /// flux in W/m² over 4, as [`ClimateBody::starlight`]) and the disc its
+    /// haze intercepts ([`ClimateInputs::disc`]), the haze laid
     /// by height in the layers (#750). The stars share the profile's
     /// interfaces. `None` when no light heats the
     /// air (a whole deck, no air).
@@ -495,6 +513,7 @@ impl<'a> ClimateBody<'a> {
         let gases = air.partial_pressures();
         let mut albedo = 0.0;
         let mut heating = Heating::default();
+        let disc = i.disc(air);
         let mut shared = true;
         for (s, w) in i.sources.iter().zip(weights) {
             let light = upper_shortwave(
@@ -512,7 +531,7 @@ impl<'a> ClimateBody<'a> {
                 shared = false;
                 continue;
             }
-            let top = WattPerSquareMetre::from(science::units::EarthFlux(s.flux.0)).0 / 4.0;
+            let top = WattPerSquareMetre::from(science::units::EarthFlux(s.flux.0)).0 / 4.0 * disc;
             if heating.pressure_bar.is_empty() {
                 heating.pressure_bar = light.pressure_bar;
                 heating.absorbed_w_m2 = vec![0.0; light.absorbed.len()];
@@ -603,7 +622,8 @@ impl<'a> ClimateBody<'a> {
     }
 
     /// Its annual energy balance at `t` under `air`: the global-mean
-    /// insolation `Q` ([`ClimateBody::starlight`] at albedo 0), the
+    /// insolation `Q` ([`ClimateInputs::insolation`], with what
+    /// its haze intercepts, [`ClimateBody::intercepted`]), the
     /// slope `B` ([`ClimateBody::longwave_slope`]), the diffusion `D`
     /// ([`diffusion`] of the air on its rotation period, its heat
     /// capacity at `t`), its co-albedos ([`ClimateBody::co_albedos`]) and
@@ -611,7 +631,7 @@ impl<'a> ClimateBody<'a> {
     pub(crate) fn annual(&mut self, t: Kelvin, air: &Weights) -> Annual {
         let (free, ice) = self.co_albedos(t, air);
         Annual {
-            q: self.starlight(fraction(0.0)),
+            q: self.intercepted(self.inputs.insolation(), air),
             b: self.longwave_slope(t, air),
             d: diffusion(&air.partial_pressures(), self.inputs.rotation_period, t),
             free,
@@ -788,6 +808,7 @@ impl<'a> ClimateBody<'a> {
             columns: Columns::of(&air.partial_pressures(), self.inputs.gravity, t),
             mean: t,
             air: air.partial_pressures(),
+            disc: self.inputs.disc(air),
             surface_light: self.surface_light(t, air, ice),
         }
     }
@@ -807,6 +828,7 @@ impl<'a> ClimateBody<'a> {
         let free = self.derived_albedo(t, air, Ice::None);
         let ice = self.derived_albedo(t, air, Ice::Pure);
         let light = self.starlight(free);
+        let light = self.intercepted(light, air);
         let e = self
             .emissivity_at(t, air)
             .get()

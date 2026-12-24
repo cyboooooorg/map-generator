@@ -6,7 +6,9 @@
 //! inputs, an asked earth-like has a surface at 1 au.
 
 use super::bare::{Ground, formed};
-use super::chain::{Chained, Spun, can_be_liquid, chain_with, state_of, water_runs};
+use super::chain::{
+    Chained, Spun, can_be_liquid, chain_with, seasonal_fluxes, state_of, water_runs,
+};
 use super::draws::{Drawn, draw};
 use super::enveloped::Body;
 use super::ice_shell::frozen;
@@ -1683,4 +1685,19 @@ fn a_chondritic_moons_radiogenic_heat_ignores_its_core() {
     let (small, large) = (radiogenic(0.1, true), radiogenic(0.6, true));
     assert!((small / large - 1.0).abs() < 1e-12, "{small} {large}");
     assert!(radiogenic(0.1, false) > 1.5 * radiogenic(0.6, false));
+}
+
+#[test]
+fn the_seasons_take_the_light_of_the_hazy_disc() {
+    // #1402: over a circular orbit the seasons' fluxes are the annual
+    // balance's insolation, the haze's disc included.
+    let mut trace = Trace::new();
+    let (t, _) = reference_trial(&mut trace, &super::tests::TITAN);
+    let circular = Fraction::new(0.0).unwrap();
+    let of = |disc: f64| -> f64 { seasonal_fluxes(&t.sources, circular, disc).iter().sum() };
+    let flux: f64 = t.sources.iter().map(|s| s.flux.value().0).sum();
+    // Definition: the solar irradiance over 4, W/m².
+    let insolation = science::constants::SOLAR_IRRADIANCE.0 / 4.0 * flux;
+    assert!((of(1.0) / insolation - 1.0).abs() < 1e-12);
+    assert!((of(1.13) / of(1.0) - 1.13).abs() < 1e-12);
 }

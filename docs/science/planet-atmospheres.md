@@ -1652,9 +1652,12 @@ The stock is all the methane the chain gives the climate, so the seas
 form only where the air cannot hold it: at the model's settled
 temperature, the air holds 0.0518 bar of methane at 94 K and all of
 the 0.0569 bar from about 96 K. Since methane condenses in the column's
-adiabat (#744) the reference Titan settles at 87.34 K and 1.436 bar,
-the climate of the RCE upper loop, which that adiabat lets balance
-(1.467 bar measured by Huygens; 92.97 K and 1.461 bar after the haze of
+adiabat (#744) and its haze's disc takes more light (#1402) the reference
+Titan settles at 89.14 K and 1.442 bar, the climate of the RCE upper
+loop, which runs until it settles (#1431; 1.467 bar measured by Huygens;
+90.61 K and 1.449 bar, the albedo fixed point's, when the loop gave up on
+an oscillation; 87.34 K and 1.436 bar, the loop's, before #1402; 92.97 K
+and 1.461 bar after the haze of
 #1413, the albedo fixed point's, the loop being unbalanced then):
 its air cannot hold all 0.0569 bar of methane at that temperature, so
 the rest condenses as seas and it is classed a hydrocarbon world;
@@ -2030,7 +2033,7 @@ accreted", argon being trapped in ice at colder temperatures than N₂
 doi:10.1007/s11214-020-00752-0, arXiv:2011.00973, § 3; read). Its
 ¹⁴N/¹⁵N, 167.7, points to ammonia ice (Mandt et al. 2014, as Scherf et
 al. summarise it), with perhaps up to half from organics (Miller et al.
-2019, same). The building blocks lost their N₂ in Saturn's subnebula at
+2019). The building blocks lost their N₂ in Saturn's subnebula at
 about 50 K and kept their CH₄ clathrate and NH₃ hydrate (Mousis et al.
 2009, § 3.1; Anderson, Mousis & Ronnet 2021, arXiv:2102.03230,
 abstract).
@@ -2122,15 +2125,36 @@ the reference Titan's other inputs. The model's `ε ξ`, 0.2 × 0.224 =
 4.5 %, sits inside the 0.8 to 4.8 % Glein's `ε` gives at `ξ = 1`: a
 consistency, not a source. Searched and not found: a
 measured or bounded `ξ` other than Glein's `ξ ≤ 1` (Scherf et al. 2020,
-Erkaev et al. 2020, Glein 2023). Left out of the fit: Titan's escape.
+Erkaev et al. 2020, Glein 2023). Left out of the fit: Titan's full escape.
 For an atmosphere outgassed after Titan formed, as Glein's is, Erkaev et
 al. 2020 (Table 3) find Titan lost 0.48 to 0.62 times its present air
 for a slowly rotating young Sun and 0.48 to 2.02 for a moderate or fast
 one (2.22 and 15.73 are their losses for an air present from the
-start), where the model's shoreline takes 0.4 % of it; with that loss `ξ`
-would be 0.33 to 0.68 on the sourced fixture the fit is made on, so the
-fitted 0.224 lies below that range: the fit leaves escape out (#658).
-The range was 0.18 to 0.36 on the earlier fixture.
+start). The fit counts only what the model's shoreline takes, 22 % of
+what Titan outgasses, 0.28 times its present air. With Erkaev et al.'s losses in its place `ξ` would
+be 0.26 to 0.53, so the fitted 0.224 lies below that range: Titan's
+escape waits for #658.
+
+**The nitrogen of organics** (study 96 of the
+[Wiki](https://github.com/cyboooooorg/map-generator/wiki/96-titan-organic-nitrogen),
+#690). The model has no reservoir of organic nitrogen: `ξ` is an effective
+share that also holds the N₂ organics gave Titan. The sources place the
+organics in the rock, and none gives them per kilogram of ice: 20 to 28 % of a core of L/LL rock
+(Dunaeva et al. 2025, abstract), 45 % of comet 67P's dust (Bardyn et al.
+2017, as Miller et al. 2019 quote it). Heated in water at 350 °C, the
+organics of the Murchison meteorite release about 8 g of nitrogen per
+kilogram, about a third of theirs, as NH₃ (Miller et al. 2025, Table 9), so
+it too must be decomposed to N₂. At 24 % of organics, outgassed as the
+ice's NH₃ is, `ξ` would be 0.133 and organics would give about 40 % of Titan's
+N₂, near the half that its ¹⁴N/¹⁵N and ³⁶Ar/N suggest (Miller et al. 2019)
+and the 40 % of Miller et al. 2025.
+
+The reservoir is left out because nothing observed tests it. Titan is what
+`ξ` is fitted on. Ganymede-like and Callisto-like moons would lose 11 to
+24 % of their N₂, less than the volatiles' drawn spread, and the real ones
+are airless. And if the organics came with the ice instead (Reynard & Sotin
+2023, abstract: "originally mixed with ice in a rock-free precursor"), the
+refit of `ξ` would cancel them on every body cold enough to freeze its NH₃.
 
 **Effect of the refit on the reference bodies** (#534, with the
 methane pulse of #1070; the bare air before the climate, before and
@@ -2142,7 +2166,10 @@ before; 96.11 K and 1.4885 bar before the refit), and at 87.34 K and
 1.436 bar since methane condenses in the column's adiabat (#744): the
 RCE loop's climate, kept since it settles; the albedo fixed point alone
 gives 90.14 K and 1.4465 bar (+0.24 K from #1425, −2.83 K from the
-adiabat, about −5.6 K in all, 2.8 K of it from the loop now balancing).
+adiabat, about −5.6 K in all, 2.8 K of it from the loop now balancing). Since its
+haze's disc takes more light (#1402) the albedo fixed point gives 90.61 K
+and 1.449 bar, and the loop, run until it settles (#1431), 89.14 K and
+1.442 bar.
 Callisto: N₂ 0.030 to 0.055 bar. The Triton-like body takes the sourced
 Titan's composition; its climate, set by the N₂ frost, settles at 38.27
 K (38.17 K). Earth, Venus and Mars do not move.
@@ -2188,7 +2215,8 @@ beyond the ice line (`Drawn::is_water_world`) has its ice gated at its
 present, warmer orbit and carries no N₂ ice. `ξ` is fitted on one body
 and absorbs its inputs. The climate's CH₄ is a partial
 pressure where its N₂ is a weight. Titan's organics (Miller et al. 2019)
-are not a nitrogen source of the model.
+are not a nitrogen source of their own: `ξ` holds their part (*The
+nitrogen of organics* above).
 
 Calibration targets, through the whole chain from the reference bodies'
 inputs (volatiles of the rule, no scatter) round the Sun at 4.6 Gyr (the
@@ -2808,7 +2836,9 @@ the water vapour the climate sets.
 **Radiative–convective column** (`surface_temperature_k`,
 `planet::column`, issues #441 and #523). The surface temperature is the
 one at which the outgoing longwave radiation (OLR) of a column over the
-surface balances what it absorbs, `σ T_eq⁴ + q`, with `T_eq` the
+surface balances what it absorbs, `σ T_eq⁴ + q` (a hazy body takes the
+light of its haze's disc besides, #1402, [radiative
+transfer](radiative-transfer.md#the-light-a-hazy-disc-intercepts)), with `T_eq` the
 equilibrium temperature under the body's derived Bond albedo
 (`planet::albedo`, issue #510: its oceans, land, ice, frost, clouds,
 Rayleigh scattering, methane haze and sulphuric deck, solved with the
@@ -2884,11 +2914,11 @@ CH₄ and H₂, which warms it by 21 K, while its haze cools it by 9 K
 (McKay, Pollack & Courtin 1991, doi:10.1126/science.11538492, abstract
 checked); the column holds the N₂ and CH₄ pairs, and the anti-greenhouse
 (below) the cooling. Missing: N₂–H₂ pairs (H₂ is not a gas of the model,
-issue #720), the starlight the haze's disc intercepts beyond the solid
-disc (#1402), and a radiative upper troposphere (#750), which the tier-1
-test allows 5.6 K for (`balance_tests.rs`, `TITAN_MISSING_WARMING_K`; its
-floor is 93.65 − 0.25 − 5.6 = 87.80 K, 0.33 K under the column's
-88.133 K since issue #744, Wiki study 91, gave each level under the
+issue #720) and a radiative upper troposphere (#750), which the tier-1
+test allows 5.0 K for (`balance_tests.rs`, `TITAN_MISSING_WARMING_K`; its
+floor is 93.65 − 0.25 − 5.0 = 88.40 K, 0.25 K under the column's
+88.654 K since it takes the starlight its haze's disc intercepts, issue
+#1402; 5.6 K and 87.80 K, 0.33 K under 88.133 K, since issue #744, Wiki study 91, gave each level under the
 skin's cold trap its parcel's methane and the column methane's moist
 pseudo-adiabat; 1.4 K and 92.00 K, 0.26 K under 92.259 K, from issue
 #750, which laid the haze's infrared, the stratosphere's coolers and the
@@ -2896,7 +2926,7 @@ nitrile ice in it; 1.9 K and 91.50 K from issue #741, refitted by the
 user on 2026-11-27; 1.4 K and 92.00 K before). The small gaps before
 issue #744 rested on errors that compensated: too little methane low
 down against a dry adiabat too cold aloft. The bound is one-sided only
-for the N₂–H₂ pairs and the haze's starlight; the upper troposphere's
+for the N₂–H₂ pairs; the upper troposphere's
 sign is not settled.
 
 **Methane** (issue #443). The legacy's grey `sqrt(p_CH₄ P)` law,
@@ -3985,6 +4015,28 @@ and pressure, in this order:
   nitrogen sea: the map of such a body is its icy surface;
 - `none` otherwise.
 
+**Known departure: ammonia water is frozen at pure water's melting point**
+(#1384, measured on system engine 104, kept). The `water` window above,
+`branches::frozen_over` and the ice line (`ICE_LINE_TEMPERATURE`,
+−5 °C) all leave out the ammonia, while the ice shell reads the ammonia
+of its ocean, which stays liquid down to 176.2 K at 32.6 % (*Ammonia*,
+in [planet interiors](planet-interiors.md#the-ice-shell-and-the-ocean-beneath)).
+A body whose surface is warmer than the melting point of its ammonia
+water is therefore frozen to the climate, with the albedo of ice, and
+has no ice shell. A census of 379 drawn and asked bodies with a frozen
+surface over a water layer found 2, neither an asked moon: 0.19 M⊕ at
+231 K, whose ammonia water (28 %) melts at 202 K, and 0.16 M⊕ at 265 K
+(12 %, 255 K). It is kept for two reasons:
+
+- the 2 bodies depend on the shell's rule that ice excludes all the
+  ammonia, high-pressure ice included, which makes their oceans 11 to 16
+  times richer than their water layers. Spread through the whole layer,
+  the ammonia would melt none of the 379. Searched and not found: a
+  measured partitioning of ammonia between ice VI and the liquid;
+- an open ocean would feed the air with ammonia, which photolysis turns
+  into N₂: whether it stays rich in ammonia over billions of years is
+  not computed.
+
 The laws live in `science::surface::liquids` (`liquid`, `frost`,
 `melting`, `frozen_share`). The liquidus of methane and nitrogen
 (`hydrocarbon_freezes`) is solved in closed form, which is legacy's own
@@ -4084,7 +4136,7 @@ their measured air (see "Test air and Solar System bounds" below):
 | Earth | 288 K, water, regulated, thermostat CO₂ 0.012919 bar by weight, a partial pressure of 8.316e-3 bar, Bond albedo 0.3103 (no O₂, so no ozone); on the measured air, with its 300 DU of ozone in the light and in the infrared (#704), Bond albedo 0.2921 and 289.18 K at 280 ppm (engine 12, #851, the tier-3 `earth_has_its_climate`; engine 8, #828: 0.013223 bar, 8.513e-3 bar, 0.3108, 0.2919 and 289.21 K; engine 7: 0.013241 bar, 8.524e-3 bar, 0.3108, 0.2919 and 289.20 K; earlier: 0.010605 bar, 6.819e-3 bar, 0.3066, 0.2907 and 289.38 K; before #749, which keeps the air in weights: 6.910e-3 bar read as a partial pressure, 0.3064, 0.2906 and 289.39 K; before #704 and the clouds' infrared emissivity of #705: 4.071e-3 bar, 0.3071, 0.2914 and 288.18 K; before the N₂ and O₂ pairs of #703: 4.206e-3 bar and 288.02 K; on `main` after #655, before #705: 2.058e-3 bar, 0.2961 and 287.27 K under the reference Earth's albedo) | 288 ± 6 K, water, regulated; 286-290 K at 280 ppm, and the thermostat's CO₂ between the CO₂ that gives 286 K and 290 K | 288 K, 280 ppm before industry |
 | Venus | 544.621 K, none (engine 12, #851, unchanged from engine 8, #828: CO₂'s heat capacity at the column's temperature flattens its adiabat; 579.282 K on engine 7) | Bond albedo 0.76 ± 0.05 and no liquid (tier 1); the model's own 544.621 K, its tier-3 output (printed by the tier-3 `venus_prints_its_temperature`, release, #594) is a tier-3 number, not a tier-2 pin | 737 K |
 | Mars | 214.17 K, Bond albedo 0.2481, no liquid, on the imposed 6.36 mbar air (engine 29, #1008, its 0.21 core; engine 12: 214.15 K, 0.2482, #851, the same as engine 8, #828, `mars_sits_at_its_measured_temperature`; engine 7: 214.11 K, 0.2482; earlier 214.06 K, T_eq 209.90 K, 0.2487) | 214 ± 5 K, none | about 214 K |
-| Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 87.34 K and 1.436 bar on the chain's own air (engine 95, #744, methane's moist adiabat, the RCE loop's climate, the albedo fixed point's being 90.14 K and 1.4465 bar, `titan_has_its_seas`; 92.97 K and 1.461 bar on engine 94, #534, after the haze of #1413; 92.42 K and 1.4644 bar on engine 12, #851, the same as engine 8, #828; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
+| Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 89.14 K and 1.442 bar on the chain's own air (engine 107, #1431, the RCE loop's climate, `titan_has_its_seas`; 90.61 K and 1.449 bar on engine 106, #1402, the light its haze's disc takes, the albedo fixed point's climate; 87.34 K and 1.436 bar on engine 95, #744, methane's moist adiabat, the RCE loop's climate, the albedo fixed point's being 90.14 K and 1.4465 bar, `titan_has_its_seas`; 92.97 K and 1.461 bar on engine 94, #534, after the haze of #1413; 92.42 K and 1.4644 bar on engine 12, #851, the same as engine 8, #828; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
 | Mercury | its equilibrium temperature, dry, temperate | within 1 K of it | airless |
 
 The reference Titan settled at 104.8 K because of its upstream nitrogen
@@ -4876,7 +4928,8 @@ in the tier-1 test, now
 `titans_pairs_hold_its_column_just_under_its_measured_surface`, which
 allowed 1.4 K under the measurement for the N₂–H₂ pairs, methane's lines
 and the haze's infrared the column lacked; 1.9 K since issue #741, 1.5 K
-since issue #750, 5.6 K since issue #744, see above). The record of the
+since issue #750, 5.6 K since issue #744, 5.0 K since issue #1402, see
+above). The record of the
 fit follows.
 
 Target: Titan's surface, 93.65 ± 0.25 K at 1467 hPa (Fulchignoni et
@@ -5337,7 +5390,7 @@ discretisation is a `Calibration:` held by a convergence test.
 | `THERMOSTAT_TOLERANCE` | 1e-3 in ln CO₂ | Calibration | at 1e-4 Earth moves under 0.01 K (`the_thermostat_tolerance_is_converged`) | 1 |
 | `GREENHOUSE_DECADES` | 4 | Definition | the reference maxima lie inside the range (`the_maximum_greenhouse_lies_inside_its_range`) | 1 |
 | `GREENHOUSE_STEPS` | 18 | Calibration | at 30 steps the outer edge moves under 0.001 AU | 3 |
-| `RCE_RELAXATION` | 0.7 | Calibration | study 46 § 3's Titan settled in 4 passes at 0.7, 8 at 1 and 6 at 0.5 (today's takes 8 at 0.7, study 49 § 8); seed 7 and the fixture Earth in study 49 § 4 (`the_upper_air_census`) | 3 |
+| `RCE_RELAXATION` | 0.7 | Calibration | study 46 § 3's Titan settled in 4 passes at 0.7, 8 at 1 and 6 at 0.5 (today's takes 9 at 0.7, 8 before #1402, study 49 § 8); seed 7 and the fixture Earth in study 49 § 4 (`the_upper_air_census`) | 3 |
 | `RCE_PASS_CAP` | 30 | Calibration | the slowest of 807 loops that settle takes 23 passes (study 49 § 8); Titan settles under it (`titan_has_its_seas`) | 1 |
 | `RCE_PROFILE_TOLERANCE_K` | 0.05 K, the floor of each level's stop | Calibration | the loop probe's stop (study 46 § 9); study 49 § 6: without it the deep levels bind at 2.7e-3 K | 3 |
 
@@ -6132,8 +6185,8 @@ plate tectonics; the rewrite applies it in every regime (decided
 2026-11-24): the basins' depth is set by isostasy under gravity (Eq. 6),
 not by plate motion. The model has two laws for water on the surface:
 `ocean_share` of the surface liquid is `ocean_fraction` of the water
-inventory (the share of the surface under water, which the world reads
-for its sea level; `Water::ocean_share` is the same node, and is
+inventory (the share of the surface under one connected sea, as Earth's
+0.71 is, which the world reads for its sea level, #773; `Water::ocean_share` is the same node, and is
 recorded too for a water sea frozen over, whatever the plates, #794),
 and the basin capacity above is a second law, for
 where the land drowns. `ocean_fraction` reads the water against that
@@ -6614,6 +6667,9 @@ another paper, from memory) is said where it is used.
 - Drii and Rabinovich 1966, argon's liquid vapour pressure (Antoine fit,
   83.78 to 150.72 K), through the NIST Chemistry WebBook (read).
 - Driscoll and Barnes 2015, doi:10.1089/ast.2015.1325.
+- Dunaeva, Kronrod and Kuskov 2025, *Sol. Syst. Res.* 59, 73,
+  doi:10.1134/S0038094625600088, the organics of Titan's core (abstract
+  read).
 - Edejer and Thodos 1967, *J. Chem. Eng. Data* 12(2), 206,
   doi:10.1021/je60033a014, the Antoine fit of liquid nitrogen's vapour
   pressure, 63.14 to 126 K, through the NIST Chemistry WebBook; replaced
@@ -6968,8 +7024,11 @@ another paper, from memory) is said where it is used.
 - Moore et al. 1999, Callisto.
 - Moore and Webb 2013, doi:10.1038/nature12473, "Heat-pipe
   Earth".
-- Miller et al. 2019, organic nitrogen in Titan's N₂ (as Scherf et al.
-  2020 summarise it).
+- Miller, Glein and Waite 2019, *ApJ* 871, 59,
+  doi:10.3847/1538-4357/aaf561, organic nitrogen in Titan's N₂ (read).
+- Miller, Foustoukos, Cody and Alexander 2025, *Geochim. Cosmochim. Acta*
+  390, doi:10.1016/j.gca.2024.12.026, arXiv:2412.14045, the nitrogen that
+  heated organics release (§§ 1, 3.3, 4.3 and 5 read).
 - Mougeot 2025, DDEP evaluation of ⁴⁰K, ICRM 2025 poster, HAL
   cea-05087440, the half-life 1.2522(27) Gyr and the branches (read).
 - Mougeot et al. 2026, *Metrologia* 63, 019001,
@@ -7101,6 +7160,9 @@ another paper, from memory) is said where it is used.
 - Quirico et al. 1999, *Icarus* 139, 159, Triton's CO₂ ice.
 - Rappaport et al. 2013, *ApJL* 773, L15, the Roche period `12.6 h (ρ /
   1 g cm⁻³)^-½` (through `science::orbit`).
+- Reynard and Sotin 2023, *Earth Planet. Sci. Lett.* 612, 118172,
+  doi:10.1016/j.epsl.2023.118172, the organics of icy moons (abstract
+  read).
 - Ribas et al. 2005, *ApJ* 622, 680, doi:10.1086/427977, Table 5.
 - Robinson and Catling 2012, *ApJ* 757, 104, section 4.3.
 - Robinson and Catling 2014, doi:10.1038/ngeo2020, the

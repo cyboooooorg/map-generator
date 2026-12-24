@@ -74,10 +74,11 @@ pub(super) const COLLAPSE_ORBIT: f64 = 1.6;
 /// so that the vapour's dilution still moves its share of the light.
 const WARM_METHANE: Bar = Bar(0.05);
 
-/// Definition: 0.7 au, a test input: Earth's air with [`WARM_METHANE`]
-/// there keeps a warm, wet balance (some 296 K and 20 mbar of vapour)
-/// under [`TEST_ALBEDO`], just short of its runaway (at 0.65 au).
-const WARM_METHANE_ORBIT: f64 = 0.7;
+/// Definition: 0.72 au, a test input: Earth's air with [`WARM_METHANE`]
+/// there keeps a warm, wet balance (some 303 K and 32 mbar of vapour)
+/// under [`TEST_ALBEDO`], just short of its runaway (at 0.7 au: its haze's
+/// disc takes some 2 % more light, #1402).
+const WARM_METHANE_ORBIT: f64 = 0.72;
 
 /// `air` holding the weight of `molar_mass` (kg/mol) whose partial
 /// pressure is `partial` over its other dry gases ([`Weights::weight_at`]),
@@ -200,6 +201,9 @@ fn a_wet_methane_balance_is_its_own_airs() {
     let light = body.starlight(Fraction::new(TEST_ALBEDO).unwrap());
     let e = body.emissivity_at(EARTH_SURFACE, &start);
     let (air, t) = wet_balance(&mut body, light, &start, e).expect("a balance");
+    println!("{t:?}, {} bar of vapour", air.h2o);
+    // What the balance takes: its haze's disc's light (#1402).
+    let light = body.intercepted(light, &air);
     let air = air.partial_pressures();
     let mut excess = |x: f64| {
         e.get()

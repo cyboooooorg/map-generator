@@ -98,7 +98,7 @@ centre stay near Petigura et al. 2022's (bounds chosen by the user,
 study 75, Decisions).
 
 `tests/erosion_census.rs` (tier 3, #635) fits the erodibility table on
-the earth-like reference world, then builds the legacy oracle's cases at
+the earth-like reference world, then builds the oracle's cases at
 15 km (the archetypes, seeds and cell of `src/oracle/`) on six cores,
 each relief drawn once and eroded on a copy (#1362), and prints the
 hypsometry, lakes and closed basins before and after the pass. It asserts
@@ -129,20 +129,30 @@ only, but it solves its moons' climates (#1296): each test generates it
 (about 2.5 s in debug, #1296) rather than read `references()`, which
 would cost each test's process the eight systems.
 
-`src/oracle/` and `tests/legacy_oracle.rs` hold the legacy oracle (#865,
-tier 3). The module has the statistics (quartiles, Cliff's delta,
-Anderson-Darling), the legacy-to-named biome mapping, the runner and
-reader of the `legacy-final` binary, and one per-seed sample builder fed
-by both sides, and the cases (`ARCHETYPES`, `SEEDS`, `CELL`) the erosion
-census shares. `the_legacy_oracle` runs seven rocky archetypes over seeds
-1 to 16 on both sides (the 15 km world of `world::build` against the legacy
-2048x1024 map) and prints the distributions per archetype; it asserts
-nothing on them, and fails only on a legacy crash, an unreadable
-export or a run where no case reached both sides (a refusal is
-counted). It needs the legacy binary: `mise run
-test:heavy` builds it once (`mise run oracle:legacy`, in
-`target/legacy-final`) and sets `MAPGEN_LEGACY_BIN`; the archetypes
-run one after the other, about 25 to 35 minutes in all.
+`src/oracle/` and `tests/world_census.rs` hold the oracle (#865, tier
+3). The module has the statistics (weighted quantiles, quartiles), the
+per-seed sample builder, and the cases (`ARCHETYPES`, `SEEDS`, `CELL`)
+the erosion census shares. `the_world_census` builds the 15 km world of
+seven rocky archetypes over seeds 1 to 16 and prints, per archetype, the
+quartiles over the seeds of the land share, the relief shape, the land
+heights, the temperatures and the share of each biome; it asserts
+nothing on them, and fails only on a crash or when every case was
+refused (a refusal is counted). The archetypes run one after the other.
+
+It writes the same report, without the times, to
+`target/world-census.txt`. `data/world-census.txt` is the report of
+`main`, retaken with the time reference: `mise run test:heavy` ends
+with the lines that differ (`diff`), which is what changed in the
+worlds since that retake, by the pull request and those merged in
+between. The report is the reference machine's: on
+another platform the engines' bytes, so the lines, may differ (#1263).
+
+Until #1476 the oracle also ran the `legacy-final` binary on the same
+cases and compared the two sides (Cliff's delta, Anderson-Darling,
+a legacy-to-named biome mapping). The two generators had drifted apart
+on nearly every line (101 of 137 with a large delta on 2026-12-24), the
+legacy is not a target, and its side cost about 16 min of a 70 min
+oracle: it was dropped. The code is in the history before #1476.
 
 The oracle also times each accepted case's system draw (`generate_with`)
 and world (`world::build`) on the process's CPU clock, one archetype after
@@ -168,6 +178,11 @@ no quiet window (#1454). Measured on an Apple M1 Pro, 2026-12-23, on
   or 2). Under `taskpolicy -c utility` the same tier 1 passed in 39 s,
   its slowest test at 4.5 s; beside a whole heavy run it passed in
   54.5 s, two tests past 5 s. `test:heavy` therefore runs in that class.
+- Two heavy runs side by side took 4 h 02 and 4 h 06 (2026-12-24,
+  6b797d27, the second without the escape census), against 103 to
+  128 min for one alone. `test:heavy` therefore holds a lock
+  (`heavy-run.lock` beside the run log, `lockf`) and a second run waits
+  for the first to end (#1455).
 - That whole run, beside the other sessions' work, took 103 min against
   74 idle, and every archetype's CPU time came out 14 to 27 % above the
   reference of the same commit, one past the margin of 25 %. So the
@@ -176,7 +191,8 @@ no quiet window (#1454). Measured on an Apple M1 Pro, 2026-12-23, on
 The reference is retaken on a branch from `main` that holds nothing
 else, with its own pull request, at most once a day, with the other
 sessions idle: `mise run test:heavy`, `mise run test:heavy:gate`, then
-`mise run test:heavy:reference`. An archetype past the margin is
+`mise run test:heavy:reference` (the times and the oracle's report). An
+archetype past the margin is
 explained in that pull request, or filed as a regression, before the
 reference is rewritten.
 

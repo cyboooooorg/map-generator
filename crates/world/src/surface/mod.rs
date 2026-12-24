@@ -26,7 +26,7 @@ pub use fields::{
     DISCHARGE, LIQUID, LIQUIDS, Layers, MATERIAL, SNOW_SEASON, VEGETATION, layers, liquid_code,
     material_code,
 };
-pub(crate) use fields::{detached, liquid, water};
+pub(crate) use fields::{liquid, water};
 pub use forcing::Forcing;
 pub(crate) use forcing::notes;
 pub use hierarchy::Held;

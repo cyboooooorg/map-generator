@@ -75,8 +75,7 @@ fn world() -> World {
     let grid = Grid::new(8);
     let n = grid.cell_count();
     let sea: Vec<u8> = (0..n).map(|k| u8::from(grid.point(k)[2] < -0.8)).collect();
-    // The land above the waterline (none of it a detached lake, #1298),
-    // rising to the north.
+    // The land above the waterline, rising to the north.
     let height = (0..n)
         .map(|k| {
             if sea[k] == 1 {
@@ -160,6 +159,29 @@ fn a_dry_world_has_no_snow_or_plants() {
     );
     assert!(get(&l, SNOW_SEASON).is_none() && get(&l, VEGETATION).is_none());
     assert!(material(&l).iter().all(|m| [0, 2, 3].contains(m)));
+}
+
+#[test]
+fn without_a_water_balance_a_pit_off_the_sea_is_dry() {
+    // Wiki study 95 (#773): the sea alone covers the ocean share, so a
+    // pit whose water has no balance adds none.
+    let mut w = world();
+    let pit = (0..w.sea.len())
+        .find(|&k| w.grid.point(k)[2].abs() < 0.1)
+        .unwrap();
+    w.height[pit] = -5.0;
+    let no_heat = vec![0.0; w.sea.len()];
+    let frozen = Forcing {
+        can_be_liquid: false,
+        ..forcing(true, 0.0)
+    };
+    for (f, rain) in [(&forcing(true, 0.0), false), (&frozen, true)] {
+        let l = run(&w, f, IceEdge::None, rain, &no_heat);
+        let Values::U8(liquid) = &get(&l, LIQUID).unwrap().values else {
+            panic!("liquid is U8")
+        };
+        assert_eq!(liquid, &w.sea, "rain {rain}");
+    }
 }
 
 #[test]
@@ -301,7 +323,6 @@ fn no_soil_or_salt_where_water_cannot_be_liquid() {
     let sea: Vec<u8> = theta.iter().map(|&t| u8::from(t > 2.5)).collect();
     let height: Vec<f32> = theta
         .iter()
-        // The bottom above the waterline: not a detached lake (#1298).
         .map(|&t| {
             if t > 2.5 {
                 -4.0

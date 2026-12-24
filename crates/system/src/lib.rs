@@ -350,7 +350,10 @@ use timeline::EngineVersion;
 /// where the adiabat crosses the critical temperature with no CO₂
 /// condensing: read towards a level the latent heat had warmed, it folded
 /// once per level of the grid.
-/// 106: #1431: the upper air's loop runs up to 30 passes instead of 8 and
+/// 106: #1402: a hazy body takes the starlight its haze intercepts beyond
+/// its solid disc, in the ground's balance, the air's heating and the
+/// zonal balance; without haze nothing moves.
+/// 107: #1431: the upper air's loop runs up to 30 passes instead of 8 and
 /// no longer stops on two opposite moves of the surface: bodies it gave
 /// up on settle, some of them more than 10 K from where they stood.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(106);
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(107);

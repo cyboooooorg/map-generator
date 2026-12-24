@@ -83,6 +83,7 @@ use science::balance::Solver;
 use science::classes::basin_capacity_oceans;
 use science::orbit::combined_light;
 use science::radiation::gases::{UnknownGas, Weights};
+use science::radiation::limb::hazy_disc;
 use science::radiation::ozone::ozone_column;
 use science::relief::volcanoes::heat_flux;
 use science::surface::Sea;
@@ -278,8 +279,8 @@ pub(crate) const GREENHOUSE_DECADES: f64 = 4.0;
 /// § 3 fitted it on the loop probe: that Titan settled in 4 passes at
 /// 0.7, against 8 at 1 and 6 at 0.5; study 49 § 4 measured it again on
 /// seed 7 and the fixture Earth. Not fitted again since the haze by
-/// height and methane's moist adiabat, under which Titan takes 8 passes
-/// (study 49 § 8). No source sets a relaxation. What was searched:
+/// height and methane's moist adiabat, under which Titan took 8 passes
+/// (study 49 § 8), 9 since it takes its haze's disc's light (#1402). No source sets a relaxation. What was searched:
 /// `docs/science/radiative-transfer.md`, "Calibrations of the
 /// equilibrium".
 pub(crate) const RCE_RELAXATION: f64 = 0.7;
@@ -428,6 +429,22 @@ impl ClimateInputs {
                 .sum::<f64>()
                 / total,
         )
+    }
+
+    /// The global-mean starlight at the top of its air before any albedo,
+    /// `S₀/4 · Σ flux`, `S₀` the unit of the flux.
+    pub(crate) fn insolation(&self) -> WattPerSquareMetre {
+        let top = WattPerSquareMetre::from(EarthFlux(self.combined(|s| s.flux.0)));
+        WattPerSquareMetre(top.0 / 4.0)
+    }
+
+    /// The factor on its starlight under `air` for the light its haze
+    /// intercepts beyond its solid disc ([`hazy_disc`]), exactly 1 without
+    /// haze (#1402). It reads the dry air whatever the vapour: the haze
+    /// lies above it, and every balance of an air takes the same light.
+    pub(crate) fn disc(&self, air: &Weights) -> f64 {
+        let dry = Weights { h2o: 0.0, ..*air }.partial_pressures();
+        hazy_disc(&dry, self.insolation(), self.radius, self.gravity)
     }
 
     /// The light of every star, each one's `each`, combined by

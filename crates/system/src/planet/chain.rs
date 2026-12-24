@@ -22,7 +22,7 @@ use crate::archetype::{self, AirQuantity};
 use crate::climate::Rotation;
 use crate::climate::body::{ZonalInputs, annual_insolation, annual_tilt};
 use crate::climate::codes as climate_codes;
-use crate::climate::record::{Climate, WaterCycle, ZonalCauses, sea_share, zonal};
+use crate::climate::record::{Climate, WaterCycle, ZonalCauses, dry_gas_nodes, sea_share, zonal};
 use crate::impact::{self, ImpactMoon};
 use crate::impacts::impacts;
 use crate::spin::{self, RockySpin};
@@ -42,9 +42,9 @@ use science::units::{
 use science::volatiles::ICE_NH3;
 use science::water::boiling_temperature;
 use timeline::{
-    Bulk, Code, Composition, Gas, IceShell, InteriorProfile, Layer, LiquidKind, PlanetClass,
-    PlanetState, Provenance, RadialSamples, Spin, SpinState, Surface, SurfaceLiquid, TargetOutcome,
-    Trace, Traced, ZonalClimate,
+    Bulk, Code, Composition, Gas, IceShell, InteriorProfile, Layer, LiquidKind, NodeId,
+    PlanetClass, PlanetState, Provenance, RadialSamples, Spin, SpinState, StellarSources, Surface,
+    SurfaceLiquid, TargetOutcome, Trace, Traced, ZonalClimate,
 };
 
 /// Where the chain's rotation comes from (B3).
@@ -702,9 +702,31 @@ fn zonal_of(
             .map(|water| WaterCycle { hadley, water })
         })
         .flatten();
+    let bulk = chained.living.settled.bare.body.bulk();
+    let fluxes: Vec<NodeId> = placement
+        .trial
+        .sources
+        .iter()
+        .map(|source| source.flux.node())
+        .collect();
+    // The light a hazy disc intercepts, read by the profile on top of the
+    // stars' fluxes; a body without haze takes those alone.
+    let insolation = (inputs.disc > 1.0)
+        .then(|| {
+            let mut from = fluxes.clone();
+            from.extend(dry_gas_nodes(climate));
+            from.extend([bulk.radius.node(), bulk.surface_gravity.node()]);
+            trace.record(
+                Code::of(climate_codes::ZONAL_INSOLATION),
+                inputs.annual.q,
+                &from,
+            )
+        })
+        .transpose()?
+        .map(|q| q.node());
     let causes = ZonalCauses {
         water: ground.water.inventory.node(),
-        radius: chained.living.settled.bare.body.bulk().radius.node(),
+        radius: bulk.radius.node(),
         rotation_period: spin.rotation_period.node(),
         obliquity: spin.obliquity.node(),
         orbit: [
@@ -712,15 +734,25 @@ fn zonal_of(
             orbit.eccentricity.node(),
             orbit.perihelion_longitude.node(),
         ],
-        fluxes: placement
-            .trial
-            .sources
-            .iter()
-            .map(|source| source.flux.node())
-            .collect(),
+        fluxes,
+        insolation,
         ocean_share: ground.water.ocean_share.map(|share| share.node()),
     };
     zonal(&inputs, profile, cycle, climate, &causes, trace).map(Some)
+}
+
+/// The circular flux of each of `sources`, W m⁻² (`S₀/4`): the mean flux
+/// it carries without the factor of the eccentricity `e`, with what the
+/// haze intercepts beyond the solid disc (`disc`,
+/// [`ZonalInputs::disc`]), as the annual balance's insolation (#1402).
+pub(super) fn seasonal_fluxes(sources: &StellarSources, e: Fraction, disc: f64) -> Vec<f64> {
+    sources
+        .iter()
+        .map(|source| {
+            let circular = source.flux.value().0 / mean_flux_factor(e);
+            WattPerSquareMetre::from(EarthFlux(circular)).0 / 4.0 * disc
+        })
+        .collect()
 }
 
 /// The seasonal solve of the zonal climate `inputs` on the orbit of
@@ -736,17 +768,7 @@ pub(super) fn seasonal_profile(
     let orbit = placement.trial.star_orbit();
     let e = *orbit.eccentricity.value();
     let tilt = annual_tilt(Radian::from(*spin.obliquity.value()));
-    // The circular flux of each star, W m-2 (`S0/4`): the mean flux the
-    // source carries without its eccentricity factor.
-    let fluxes: Vec<f64> = placement
-        .trial
-        .sources
-        .iter()
-        .map(|source| {
-            let circular = source.flux.value().0 / mean_flux_factor(e);
-            WattPerSquareMetre::from(EarthFlux(circular)).0 / 4.0
-        })
-        .collect();
+    let fluxes = seasonal_fluxes(&placement.trial.sources, e, inputs.disc);
     seasonal(
         &inputs.annual,
         &annual_insolation(tilt),

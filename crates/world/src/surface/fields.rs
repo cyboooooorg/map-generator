@@ -196,19 +196,6 @@ fn year(
     })
 }
 
-/// The cells at or under the waterline off the sea, on a world with a
-/// sea: the lakes of a world whose lakes have no balance to size them
-/// (no water cycle, or no liquid water), filled to the waterline as the
-/// relief left them (Wiki study 80 § 8.1).
-pub fn detached(height: &[f32], sea: &[u8]) -> Vec<bool> {
-    let wet = sea.contains(&1);
-    height
-        .iter()
-        .zip(sea)
-        .map(|(&h, &s)| wet && s == 0 && h <= 0.0)
-        .collect()
-}
-
 /// The year of each land cell under `rain` ([`year`]), `None` on the sea
 /// and everywhere without rain.
 ///
@@ -309,8 +296,9 @@ pub(crate) fn water(
 /// depression of the drainage that holds its water: a closed one on its
 /// hollow's lowest cells, with its salt as its bed, an open one, without
 /// salt, filling a hollow that spills into its neighbour; a lake fills
-/// each depression that overflows; without that balance (no
-/// `rain`, or no liquid water) the [`detached`] cells are the lakes.
+/// each depression that overflows; without that balance (no `rain`, or
+/// no liquid water) there is no lake, the sea alone covering the ocean
+/// share (#773).
 /// Lakes have no vegetation, and no material but their salt or ice.
 ///
 /// Without `rain` (no water cycle) there is no snow season, no
@@ -398,7 +386,7 @@ pub fn layers(
             ice[k] = climate::iced(climate.ice_sheet_edge, grid.point(k)[2])?;
         }
     }
-    let lake: Vec<bool> = lake.unwrap_or_else(|| detached(height, sea));
+    let lake: Vec<bool> = lake.unwrap_or_else(|| vec![false; n]);
     let candidates: Vec<bool> = (0..n).map(|k| sea[k] == 0 && !lake[k] && !ice[k]).collect();
     let bare = rock(grid, radius, cones, height, &candidates, forcing.young_lava);
     // Calibration: soil where liquid water can weather the ground, read

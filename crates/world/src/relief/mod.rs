@@ -16,7 +16,7 @@ mod stripes;
 
 use crate::fields::{Field, Storage, Values};
 use crate::grid::Grid;
-use crate::stats::{area_mean, area_quantile};
+use crate::stats::{area_mean, connected_quantile};
 use science::relief::spectrum::HEIGHT_RANGE;
 use science::units::{Fraction, Kilometre};
 use std::error::Error;
@@ -119,12 +119,15 @@ pub fn sea_mask(grid: &Grid, heights: &[f32], ocean_share: Option<Fraction>) -> 
     sea
 }
 
-/// The height of the sea: the quantile that leaves `ocean_share` of the
-/// area below it, the area mean on a dry world (no liquid, or a share of
-/// 0), the maximum for a share of 1.
+/// The height of the sea: the one at which the sea ([`sea_mask`]) alone
+/// covers `ocean_share` of the sphere, or the nearest area it can reach
+/// where drowning a sill makes it jump. The share is that of a connected
+/// ocean, so the pits apart from the sea take no part of it (#773; Wiki
+/// study 95). The area mean on a dry world (no liquid, or a share of 0),
+/// the maximum for a share of 1.
 pub fn sea_level(grid: &Grid, heights: &[f32], ocean_share: Option<Fraction>) -> f32 {
     match ocean_share.map(Fraction::get) {
-        Some(share) if share > 0.0 => area_quantile(grid, heights, share),
+        Some(share) if share > 0.0 => connected_quantile(grid, heights, share),
         _ => area_mean(grid, heights),
     }
 }

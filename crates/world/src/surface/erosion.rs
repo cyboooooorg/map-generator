@@ -28,8 +28,8 @@ pub(crate) const STEPS: usize = 10;
 /// depressions before the erosion (a numerical budget, not a physical
 /// value): each pass ends those the water balance finds open. On the
 /// erosion census (oracle seeds 1 to 16, `earth-like` and `super-earth`
-/// at 15 km, 26 eroded worlds) the breach changed nothing after 3 to 6
-/// passes; 8 leaves a margin. See `docs/science/erosion.md#calibrations`.
+/// at 15 km, 26 eroded worlds, again at world engine 31) the breach
+/// changed nothing after 3 to 6 passes; 8 leaves a margin. See `docs/science/erosion.md#calibrations`.
 const BREACH_PASSES: usize = 8;
 
 // The implicit step below is FastScape's linear form, exact for `n = 1`.
@@ -70,7 +70,7 @@ const UNDER_RELAXATION: f64 = 0.5;
 /// coarser cells, and no correction of `K` for 15 to 60 km cells was
 /// found (study 84 § 4; the user's decision, 2026-12-14, #635). See
 /// `docs/science/erosion.md#calibrations`.
-const ERODIBILITY: [(f64, f64); 3] = [(15e3, 7.719e-4), (60e3, 7.094e-4), (240e3, 6.176e-4)];
+const ERODIBILITY: [(f64, f64); 3] = [(15e3, 7.608e-4), (60e3, 7.069e-4), (240e3, 6.309e-4)];
 
 /// The erodibility of a grid of cells of `cell` m ([`ERODIBILITY`]):
 /// linear in `ln K` against `ln cell` between the table's sizes, the end

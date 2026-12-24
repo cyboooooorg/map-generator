@@ -135,6 +135,11 @@ pub(crate) const ZONAL_DIFFUSION: &str = "planet.surface.zonal.diffusion";
 /// The slope `B` of the outgoing longwave at the surface temperature, W
 /// m-2 K-1, from the temperature, the air, the emissivity and the water.
 pub(crate) const ZONAL_LONGWAVE_SLOPE: &str = "planet.surface.zonal.longwave-slope";
+/// Mean light at the top of the air of a hazy body, before any albedo,
+/// with what its haze intercepts beyond the solid disc: from the stars'
+/// fluxes, the air's gases, the radius and the gravity. Recorded when the
+/// haze adds some.
+pub(crate) const ZONAL_INSOLATION: &str = "planet.surface.zonal.insolation";
 /// The profile's ice line, as caps, a belt, none or global: where the
 /// annual-mean profile under the ice sheets crosses the ice-line
 /// temperature, from the surface temperature, `D`, `B`, the obliquity,
