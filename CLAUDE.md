@@ -158,10 +158,10 @@ the budgets.
   It asserts nothing on them, a report the user reads; besides a
   crash, it fails only when every case was refused. `test:heavy` ends
   with the lines of the report that differ from the committed
-  `crates/regression/data/world-census.txt`, the report of `main` at the
-  last retake of the reference: what the pull request changed in the
-  worlds, on the reference's platform. It no longer runs the
-  `legacy-final` binary (#1476).
+  `crates/regression/data/world-census.txt`, the report of `main` at its
+  last retake: what changed in the worlds since, by this pull request
+  and those merged in between, on the reference's platform. It no
+  longer runs the `legacy-final` binary (#1476).
 - Tier 3 has no time budget but a generation-time gate: the oracle times
   each case's system draw and world on the process's CPU clock, one
   archetype after the other
@@ -197,7 +197,8 @@ the budgets.
   archetype past the margin there is explained in that pull request (the
   merged change that moved it) before the reference is rewritten, or
   filed as a regression. The retake is due when `test:heavy` warns of
-  cases on one side only or reports a ratio past the margin.
+  cases on one side only, reports a ratio past the margin, or prints on
+  `main` lines of the oracle's report that differ from the reference.
 
 ## Branches and pull requests
 

@@ -171,7 +171,7 @@ fn report(out: &mut String, archetype: &str, samples: &Samples) {
         } else {
             quartiles(&values).map(|x| format!("{x:.3}")).join("/")
         };
-        writeln!(out, "  {label:<34} n={:<2} {q}", values.len()).unwrap();
+        writeln!(out, "  {label:<44} n={:<2} {q}", values.len()).unwrap();
     };
     line("land share, above the waterline", &|s| Some(s.land_share));
     line("under the waterline off the sea, lake or dry", &|s| {

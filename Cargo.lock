@@ -658,7 +658,6 @@ dependencies = [
  "clap",
  "cpu-time",
  "map-generator",
- "png",
  "rayon",
  "science",
  "serde_json",

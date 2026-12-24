@@ -1,8 +1,7 @@
 //! Generation-time clocks of the oracle (#866): the CPU time of the whole
 //! process (`CLOCK_PROCESS_CPUTIME_ID`, through `cpu-time`: the workspace
 //! forbids `unsafe`, so no direct `libc` call), so the rayon workers of a
-//! parallel engine count, and the wall time next to it. Child processes
-//! (the legacy binary) are not counted. The caller runs one case at a
+//! parallel engine count, and the wall time next to it. The caller runs one case at a
 //! time, or the cases' clocks overlap. The clock lives here because the
 //! domain crates may not read one.
 

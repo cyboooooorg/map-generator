@@ -168,10 +168,10 @@ run = [
   # Beside the other sessions' work the times only report; on an idle
   # machine `test:heavy:gate` holds them to the margin (#1454).
   "cargo run -q -p guardrails -- generation-time --report-only target/generation-time.csv crates/regression/data/generation-time.csv \"$GENERATION_TIME_MARGIN\"",
-  # What this checkout's engines changed in the worlds, against the
-  # report of `main` taken with the time reference (#1476); a report,
+  # What the engines changed in the worlds since the report of `main`
+  # last retaken with the time reference (#1476); a report,
   # never a failure. On another platform the bytes may differ (#1263).
-  "diff crates/regression/data/world-census.txt target/world-census.txt && echo 'world census: as the reference' || echo 'world census: the lines above differ from the reference (< reference, > this run)'",
+  "[ -f crates/regression/data/world-census.txt ] || { echo 'world census: no reference in this checkout'; exit 0; }; diff crates/regression/data/world-census.txt target/world-census.txt && echo 'world census: as the reference' || echo 'world census: the lines above differ from the reference (< reference, > this run)'",
 ]
 
 [tasks."test:heavy:gate"]

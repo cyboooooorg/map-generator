@@ -983,7 +983,7 @@ fn the_ice_reach_census() {
 /// and in percent of the archetype's surface. Each world is built twice:
 /// as drawn (the references are `Lifeless`, so no formation grows) and
 /// as if its biosphere were `Modern`. Printed, not asserted beyond the
-/// codes: the oracle (#865) compares them with legacy-final.
+/// codes.
 #[test]
 #[ignore = "heavy: builds the 15 km worlds of every reference planet twice"]
 fn the_biome_census() {
