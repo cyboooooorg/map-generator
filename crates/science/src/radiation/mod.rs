@@ -8,6 +8,7 @@ pub(crate) mod fast_math;
 pub mod gases;
 pub(crate) mod haze;
 pub(crate) mod ktable;
+pub mod limb;
 pub mod methane;
 pub mod ozone;
 pub(crate) mod rayleigh;

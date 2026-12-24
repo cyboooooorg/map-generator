@@ -16,7 +16,7 @@ use crate::planet::InteriorError;
 use science::balance::{LEAST_EMISSIVITY, Point, Root, regula_falsi, surface_temperature};
 use science::constants::STEFAN_BOLTZMANN;
 use science::radiation::column::Profile;
-use science::radiation::gases::{PartialPressures, Weights};
+use science::radiation::gases::Weights;
 use science::surface::{
     Ice, Liquid, condensables, condense, condensed_air, liquid, substellar_temperature,
     surface_vapour,
@@ -451,7 +451,8 @@ fn climate_and_kept(
     }
 }
 
-/// The balance of `body`'s column with `gases` under `starlight`, its
+/// The balance of `body`'s column with `air` under `starlight` and
+/// what its haze intercepts ([`ClimateBody::intercepted`]), its
 /// surface radiating with `emissivity`, on the grid `profile` and under
 /// its upper profile ([`surface_temperature`]). Where the upper profile
 /// makes the grey body no balance ([`science::balance::Unbalanced`]), the
@@ -459,14 +460,15 @@ fn climate_and_kept(
 pub(super) fn column_balance(
     body: &mut ClimateBody,
     starlight: WattPerSquareMetre,
-    gases: &PartialPressures,
+    air: &Weights,
     emissivity: Fraction,
     profile: Profile,
 ) -> Kelvin {
     let i = body.inputs;
+    let starlight = body.intercepted(starlight, air);
     surface_temperature(
         starlight,
-        gases,
+        &air.partial_pressures(),
         i.longwave_ozone(),
         i.heat_flux,
         emissivity,

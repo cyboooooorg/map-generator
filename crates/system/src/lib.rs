@@ -350,4 +350,7 @@ use timeline::EngineVersion;
 /// where the adiabat crosses the critical temperature with no CO₂
 /// condensing: read towards a level the latent heat had warmed, it folded
 /// once per level of the grid.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(105);
+/// 106: #1402: a hazy body takes the starlight its haze intercepts beyond
+/// its solid disc, in the ground's balance, the air's heating and the
+/// zonal balance; without haze nothing moves.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(106);

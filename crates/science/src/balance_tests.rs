@@ -7,11 +7,13 @@ use super::*;
 use crate::constants::SOLAR_EFFECTIVE_TEMPERATURE;
 use crate::orbit::EARTH_EQUILIBRIUM;
 use crate::radiation::column::{CO2_PLATEAU_LEVELS_PER_DECADE, co2_saturates};
+use crate::radiation::limb::{TITAN_INSOLATION, TITAN_RADIUS_KM, hazy_disc};
 use crate::radiation::ozone::EARTH_OZONE_COLUMN;
 use crate::radiation::test_points::{
     EARTH_AIR, EARTH_MEASURED_AIR, EARTH_SURFACE_K, NO_OZONE, TITAN_EFFECTIVE_K, TITAN_GRAVITY,
     TITAN_SURFACE_AIR, TITAN_SURFACE_K,
 };
+use crate::units::Metre;
 
 /// Definition: the settings the tests solve with, 0.01 K and 60 steps,
 /// the values `system` solves its climates with (study 25, "Solver
@@ -122,25 +124,25 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 /// 88.133 K, 5.517 K under the measurement, and the bound is refitted
 /// by its rule, 5.517 K rounded up to 5.6 K (the user's
 /// decision of 2026-12-19). Issue #750 foresaw a bound near 4 K once
-/// its troposphere was fixed. What the column still lacks: a radiative
+/// its troposphere was fixed. Since #1402 the column takes the light
+/// Titan's haze intercepts beyond its solid disc (× 1.134, Wiki study 87
+/// § 10) and settles at 88.654 K, 4.996 K under the measurement: the
+/// bound is refitted by its rule, 4.996 K rounded up to 5.0 K. What the column still lacks: a radiative
 /// upper troposphere (#750, its first cause), so that its tropopause and
 /// methane's trap sit near 0.23 bar against 0.093 bar measured (HASI,
 /// Fulchignoni et al. 2005), a change whose sign is not settled (a
 /// warmer upper troposphere cools the ground, #750; a trap at 0.1 bar
-/// moves the methane above it); Titan's N₂–H₂ pairs (H₂ is not a gas of
+/// moves the methane above it), and Titan's N₂–H₂ pairs (H₂ is not a gas of
 /// the model, #720), absorption that can only warm a column whose
-/// temperature falls with height; and the starlight its haze's disc
-/// intercepts beyond its solid disc (#1402: the column absorbs
-/// 2.71 W/m² against 3.36 ± 0.13 W/m² measured, Li et al. 2011), which
-/// warms it. So the test is one-sided: no warmer than the measurement,
-/// no colder than
-/// 93.65 − 0.25 − 5.6 = 87.80 K, a margin of 0.333 K under the
+/// temperature falls with height. So the test is one-sided: no warmer
+/// than the measurement, no colder than
+/// 93.65 − 0.25 − 5.0 = 88.40 K, a margin of 0.254 K under the
 /// column. The bound is the measured gap rounded up to the next 0.1 K,
 /// and is re-fitted by the same rule (not only re-checked) when one of
 /// those causes is fixed. What was searched and not found: a split of
 /// Titan's greenhouse that gives each missing term in kelvin (study 36,
 /// "What we do not know").
-const TITAN_MISSING_WARMING_K: f64 = 5.6;
+const TITAN_MISSING_WARMING_K: f64 = 5.0;
 
 /// Definition: the tolerance of `steam_share(1 bar)` against `1 − e⁻¹`,
 /// the rounding of an exponential.
@@ -349,11 +351,17 @@ fn titans_pairs_hold_its_column_just_under_its_measured_surface() {
     // gravity, no heat, a black surface) under the anti-greenhouse of its
     // stratosphere, warmed by its nitrogen and methane pairs alone, sits
     // at most `TITAN_MISSING_WARMING_K` under Titan's measured surface:
-    // what it lacks (N₂–H₂ pairs, #720; the light its haze intercepts,
-    // #1402; a radiative upper troposphere, #750) is in the bound, which
-    // is re-fitted when one of them lands.
+    // what it lacks (N₂–H₂ pairs, #720; a radiative upper troposphere,
+    // #750) is in the bound, which is re-fitted when one of them lands.
+    // Its haze's disc takes more light than its solid one (#1402).
+    let disc = hazy_disc(
+        &TITAN_SURFACE_AIR,
+        WattPerSquareMetre(TITAN_INSOLATION),
+        Metre(TITAN_RADIUS_KM * 1e3),
+        TITAN_GRAVITY,
+    );
     let t = surface_temperature(
-        starlight_of(Kelvin(TITAN_EFFECTIVE_K)),
+        WattPerSquareMetre(starlight_of(Kelvin(TITAN_EFFECTIVE_K)).0 * disc),
         &TITAN_SURFACE_AIR,
         NO_OZONE,
         WattPerSquareMetre(0.0),

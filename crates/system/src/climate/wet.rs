@@ -64,6 +64,7 @@ pub(crate) fn wet_balance(
     // The dry air absorbs least: its vapour only dilutes the methane whose
     // stratosphere takes a share of the light (#681).
     let dry = Weights { h2o: 0.0, ..*air }.partial_pressures();
+    let starlight = body.intercepted(starlight, air);
     let least = absorbed(starlight, &dry, heat, body.upper.as_ref()).0;
     let skin = skin(starlight);
     let e = emissivity.get().clamp(LEAST_EMISSIVITY, 1.0);
@@ -265,13 +266,7 @@ pub(crate) fn wet_climate(
         h2o: body.water_column().0.max(0.0),
         ..*air
     };
-    let t = column_balance(
-        body,
-        starlight,
-        &steam.partial_pressures(),
-        emissivity,
-        body.profile,
-    );
+    let t = column_balance(body, starlight, &steam, emissivity, body.profile);
     (steam, t)
 }
 
@@ -657,13 +652,7 @@ pub(crate) fn inventory_climate(
     if body.wet() {
         wet_climate(body, starlight, air, emissivity)
     } else {
-        let t = column_balance(
-            body,
-            starlight,
-            &air.partial_pressures(),
-            emissivity,
-            body.profile,
-        );
+        let t = column_balance(body, starlight, air, emissivity, body.profile);
         (*air, t)
     }
 }

@@ -183,8 +183,10 @@ pub(crate) fn upper_loop_observed(
     };
     let first = {
         let s = &solved.settle;
-        let gases = gases_of(&mut body, &s.air, s.temperature).partial_pressures();
+        let air = gases_of(&mut body, &s.air, s.temperature);
+        let gases = air.partial_pressures();
         let light = body.starlight(s.bond_albedo);
+        let light = body.intercepted(light, &air);
         skin_profile(
             &gases,
             s.temperature,
@@ -205,11 +207,13 @@ pub(crate) fn upper_loop_observed(
         };
         let light = body.starlight(albedo);
         let start = (passes > 1).then_some(&current);
+        // The balance below takes `light` and applies its own air's disc.
+        let on_disc = body.intercepted(light, &gases);
         let (new, steps, resolved) = match solve_rce(
             &gases.partial_pressures(),
             inputs.longwave_ozone(),
             t,
-            skin(light),
+            skin(on_disc),
             inputs.gravity,
             &heating,
             start,

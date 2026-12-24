@@ -557,7 +557,8 @@ pub(crate) struct ZonalCauses {
     pub obliquity: NodeId,
     /// The orbit's period, eccentricity and perihelion longitude.
     pub orbit: [NodeId; 3],
-    /// The orbit-mean flux of each star.
+    /// The orbit-mean flux of each star, and the light a hazy disc
+    /// takes (`planet.surface.zonal.insolation`) where it is above theirs.
     pub fluxes: Vec<NodeId>,
     /// The share of the surface under water, when it has one.
     pub ocean_share: Option<NodeId>,

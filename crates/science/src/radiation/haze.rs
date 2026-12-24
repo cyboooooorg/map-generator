@@ -47,7 +47,7 @@ const LAW_BOUNDS_KM: (f64, f64) = (30.0, 80.0);
 
 /// Source: the scale height of the haze's optical depth above 80 km,
 /// km, about 65 (Tomasko & West 2009, § 12.3, p. 304).
-const SCALE_HEIGHT_KM: f64 = 65.0;
+pub(super) const SCALE_HEIGHT_KM: f64 = 65.0;
 
 /// Source: the haze's scale height above 350 km: 65 km up to 350 km,
 /// falling linearly to 48 km at 400 km (Bézard, Vinatier & Achterberg
@@ -169,7 +169,7 @@ const STEP_KM: f64 = 0.25;
 
 /// Definition: the top of that grid, km: the haze above it is under
 /// 1e-8 of the column above 80 km (`e^-(270/65 + 0.89 + 800/48)`).
-const GRID_TOP_KM: f64 = 1200.0;
+pub(super) const GRID_TOP_KM: f64 = 1200.0;
 
 /// Definition: hectopascals in a bar.
 const HPA_PER_BAR: f64 = 1000.0;
@@ -669,6 +669,14 @@ fn at_km(z: f64) -> f64 {
     anchor * extinction / at_anchor
 }
 
+/// The haze's vertical extinction optical depth at `lambda_m`, m, above
+/// the altitude `z_km` of Titan's profile, for a haze of strength 1.
+pub(super) fn depth_above(lambda_m: f64, z_km: f64) -> f64 {
+    let [under_30, from_30, above_80] = Band::at(lambda_m).depth;
+    let shape = Shape::at_km(z_km);
+    under_30 * shape.under_30 + from_30 * shape.from_30 + above_80 * shape.above_80
+}
+
 /// The wavelength, m, of a band whose Rayleigh scale is `scale`, the
 /// inverse of `starlight::rayleigh_scale`.
 fn lambda_m(scale: f64) -> f64 {
@@ -678,7 +686,7 @@ fn lambda_m(scale: f64) -> f64 {
 /// The altitude, km, of a pressure in Titan's profile ([`HASI_KM_HPA`]),
 /// `ln p` linear in altitude between two points and past the last two;
 /// 0 at and over the surface pressure, infinite at none.
-fn altitude_km(p_bar: f64) -> f64 {
+pub(super) fn altitude_km(p_bar: f64) -> f64 {
     if p_bar <= 0.0 {
         return f64::INFINITY;
     }

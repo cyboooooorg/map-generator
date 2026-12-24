@@ -84,7 +84,6 @@ pub(crate) fn thermostat(
         .greenhouse_co2(&air)
         .0
         .min(kept_co2(body, &at_target, THERMOSTAT_K));
-    let skin = skin(starlight);
     let e = emissivity.get().clamp(LEAST_EMISSIVITY, 1.0);
     let ozone = i.longwave_ozone();
     let (profile, upper) = (body.grid(Path::Thermostat), body.upper.as_ref());
@@ -94,13 +93,15 @@ pub(crate) fn thermostat(
     // share of the light that the CO₂ dilutes (#681), and
     // `surface_temperature` reads the same air.
     let mut gain_at = |co2: f64| {
-        let gases = Weights { co2, ..at_target }.partial_pressures();
-        absorbed(starlight, &gases, i.heat_flux, upper).0
+        let air = Weights { co2, ..at_target };
+        let gases = air.partial_pressures();
+        let light = WattPerSquareMetre(starlight.0 * i.disc(&air));
+        absorbed(light, &gases, i.heat_flux, upper).0
             - e * outgoing_longwave(
                 &gases,
                 ozone,
                 THERMOSTAT_K,
-                skin,
+                skin(light),
                 i.gravity,
                 profile,
                 upper,
@@ -142,13 +143,7 @@ pub(crate) fn thermostat(
         .exp()
     };
     let regulated = Weights { co2, ..at_target };
-    let t = column_balance(
-        body,
-        starlight,
-        &regulated.partial_pressures(),
-        emissivity,
-        profile,
-    );
+    let t = column_balance(body, starlight, &regulated, emissivity, profile);
     (regulated, t, true)
 }
 
@@ -187,8 +182,9 @@ pub(crate) fn maximum_greenhouse(body: &mut ClimateBody, air: &Weights) -> Bar {
         };
         let ice = body.ice(THERMOSTAT_K, &gases);
         let albedo = body.derived_albedo(THERMOSTAT_K, &gases, ice);
-        let light = body.starlight(albedo);
         let partial = gases.partial_pressures();
+        let light = body.starlight(albedo);
+        let light = body.intercepted(light, &gases);
         absorbed(
             light,
             &partial,
