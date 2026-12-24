@@ -16,7 +16,7 @@ mod stripes;
 
 use crate::fields::{Field, Storage, Values};
 use crate::grid::Grid;
-use crate::stats::{area_mean, connected_quantile};
+use crate::stats::{area_mean, connected_fill, connected_quantile};
 use science::relief::spectrum::HEIGHT_RANGE;
 use science::units::{Fraction, Kilometre};
 use std::error::Error;
@@ -81,12 +81,18 @@ pub struct Relief {
 ///
 /// Panics when `heights` does not hold one value per cell of `grid`.
 pub fn sea_mask(grid: &Grid, heights: &[f32], ocean_share: Option<Fraction>) -> Vec<u8> {
-    let n = grid.cell_count();
-    assert_eq!(heights.len(), n, "one height per cell");
-    let mut sea = vec![0; n];
-    if !ocean_share.is_some_and(|share| share.get() > 0.0) {
-        return sea;
+    assert_eq!(heights.len(), grid.cell_count(), "one height per cell");
+    if ocean_share.is_some_and(|share| share.get() > 0.0) {
+        connected_sea(grid, heights)
+    } else {
+        vec![0; heights.len()]
     }
+}
+
+/// The largest connected set of cells at or under 0 ([`sea_mask`]).
+fn connected_sea(grid: &Grid, heights: &[f32]) -> Vec<u8> {
+    let n = grid.cell_count();
+    let mut sea = vec![0; n];
     let under = |k: usize| heights[k] <= 0.0;
     let mut seen = vec![false; n];
     let mut largest: (f64, Vec<usize>) = (0.0, Vec::new());
@@ -133,8 +139,10 @@ pub fn sea_level(grid: &Grid, heights: &[f32], ocean_share: Option<Fraction>) ->
 }
 
 /// The height of every cell of `grid` above the sea, in metres, and the
-/// sea mask cut from the same ocean share, of the body whose state is
-/// `state` and whose seed is `seed`.
+/// sea mask cut from the same sea level, of the body whose state is
+/// `state` and whose seed is `seed`. A water sea covers the ocean share
+/// ([`sea_level`]); a sea of another liquid holds its volume
+/// ([`Forcing::liquid_depth`]), laid last on the relief of a dry world.
 ///
 /// # Errors
 ///
@@ -185,12 +193,19 @@ pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, 
         forcing.ocean_share,
         young.as_ref(),
     );
-    let level = sea_level(grid, &height, forcing.ocean_share);
+    let level = match forcing.liquid_depth {
+        Some(depth) => connected_fill(grid, &height, depth.0),
+        None => sea_level(grid, &height, forcing.ocean_share),
+    };
     for h in &mut height {
         *h -= level;
     }
+    let sea = match forcing.liquid_depth {
+        Some(_) => connected_sea(grid, &height),
+        None => sea_mask(grid, &height, forcing.ocean_share),
+    };
     let sea = Field {
-        values: Values::U8(sea_mask(grid, &height, forcing.ocean_share)),
+        values: Values::U8(sea),
         categorical: true,
         storage: Storage::Exact,
     };
@@ -207,7 +222,7 @@ pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, 
 }
 
 /// The mountains' weight of a world without plates: its [`highlands`].
-/// With liquid they stand on the `continental` (thick) cells only, as on a
+/// With liquid water they stand on the `continental` (thick) cells only, as on a
 /// plate world: a range on the thin crust would lift lowland cells above
 /// the dichotomy's line (#636). A dry world has no step between its
 /// crusts, so its highlands ignore them.

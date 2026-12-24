@@ -797,8 +797,9 @@ pub(crate) fn water_runs(pressure: Bar, ocean_share: Option<Fraction>) -> bool {
 /// The liquid at the surface of `climate` (B6): water's inventory is the
 /// water's node and its share under water [`sea_share`]'s; a condensate's
 /// inventory is the column mass of its partial on the ground
-/// ([`column_mass`]), its share an imposed 0, as lava's inventory and
-/// share (no sea level reads them yet).
+/// ([`column_mass`]), its share an imposed 0 (not solved here: the world
+/// lays its sea from the inventory, #773), as lava's inventory and share
+/// (no sea).
 fn liquid(
     climate: &Climate,
     water: &timeline::Water,

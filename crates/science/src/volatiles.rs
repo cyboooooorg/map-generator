@@ -48,7 +48,9 @@
 //! Clausius-Clapeyron from its triple point with a constant enthalpy.
 
 use crate::constants::{MOLAR_GAS_CONSTANT, PASCALS_PER_BAR, STANDARD_ATMOSPHERE};
-use crate::units::{AstronomicalUnit, Bar, Dex, Kelvin, Kilogram, Pascal, SolarLuminosity};
+use crate::units::{
+    AstronomicalUnit, Bar, Dex, Kelvin, Kilogram, KilogramPerCubicMetre, Pascal, SolarLuminosity,
+};
 use crate::water::Condensate;
 
 /// Calibration: kg of CO2 per kg of rock and iron, fitted on Venus's air,
@@ -287,6 +289,10 @@ pub(crate) const METHANE_CRITICAL_PRESSURE_PA: f64 = 4_599_200.0;
 /// Wagner 1991, doi:10.1063/1.555898; as in CoolProp v6.6.0,
 /// `dev/fluids/Methane.json`, `pS.Tmin`).
 pub(crate) const METHANE_TRIPLE_TEMPERATURE: f64 = 90.6941;
+/// Source: density of liquid methane at its triple point, 451.48 kg/m3
+/// (Setzmann and Wagner 1991, doi:10.1063/1.555898, by the NIST Chemistry
+/// WebBook's saturation table at 90.694 K). It falls by 6 % at 110.7 K.
+pub const LIQUID_METHANE_DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(451.48);
 /// Source: coefficients `n_i` of the vapour pressure of methane (same form
 /// as [`CO2_VAPOUR_N`]): CoolProp's ancillary fit to the Setzmann and
 /// Wagner 1991 equation of state (Bell et al. 2014, doi:10.1021/ie4033999),
@@ -627,6 +633,10 @@ pub fn ammonia_frost_pressure(t: Kelvin) -> Option<Pascal> {
 /// Reuck et al. 1979, via the NIST Chemistry WebBook; study 24,
 /// finding 1).
 pub const NITROGEN_TRIPLE_TEMPERATURE: Kelvin = Kelvin(63.14);
+/// Source: density of liquid nitrogen at its triple point, 867.22 kg/m3
+/// (Span et al. 2000, doi:10.1063/1.1349047, by the NIST Chemistry
+/// WebBook's saturation table at 63.151 K). It falls by 16 % at 93.2 K.
+pub const LIQUID_NITROGEN_DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(867.22);
 /// Source: triple-point pressure of nitrogen, 0.1253 bar (Angus, de
 /// Reuck et al. 1979, via the NIST Chemistry WebBook; study 24, finding
 /// 1), in Pa.

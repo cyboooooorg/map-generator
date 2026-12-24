@@ -23,7 +23,9 @@ use std::fmt;
 use science::energy_balance::spatial::surface_lapse_rate;
 use science::radiation::gases::Weights;
 use science::units::{Bar, MetrePerSecondSquared};
-use timeline::{Atmosphere, IceEdge, PlanetState, SeasonalProfile, ZONAL_BANDS, ZonalWater};
+use timeline::{
+    Atmosphere, IceEdge, LiquidKind, PlanetState, SeasonalProfile, ZONAL_BANDS, ZonalWater,
+};
 
 pub use fields::{
     COLDEST, KOPPEN, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_SUMMER_DRIEST,
@@ -115,6 +117,10 @@ pub struct Forcing {
     pub pressure: Bar,
     /// The surface gravity.
     pub gravity: MetrePerSecondSquared,
+    /// Whether the sea is of another liquid than water: no sea ice (the
+    /// ice edge is water's), and temperatures measured from the relief's
+    /// mean ([`steps`]).
+    pub other_sea: bool,
 }
 
 impl Forcing {
@@ -148,6 +154,10 @@ impl Forcing {
             air,
             pressure,
             gravity,
+            other_sea: surface
+                .liquid
+                .as_ref()
+                .is_some_and(|l| *l.kind.value() != LiquidKind::Water),
         })
     }
 }

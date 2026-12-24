@@ -4008,8 +4008,8 @@ and pressure, in this order:
 - `nitrogen` where nitrogen condenses above its triple point (63.14 K)
   with no methane liquid: under its boiling point at its partial
   pressure and its critical point, 126.19 K (`condense`); under its
-  triple point it is a frost (`surface::frost`). The look draws no
-  nitrogen sea: the map of such a body is its icy surface;
+  triple point it is a frost (`surface::frost`). The map lays
+  its sea from the inventory (#773);
 - `none` otherwise.
 
 **Known departure: ammonia water is frozen at pure water's melting point**
@@ -6184,7 +6184,9 @@ not by plate motion. The model has two laws for water on the surface:
 `ocean_share` of the surface liquid is `ocean_fraction` of the water
 inventory (the share of the surface under one connected sea, as Earth's
 0.71 is, which the world reads for its sea level, #773; `Water::ocean_share` is the same node, and is
-recorded too for a water sea frozen over, whatever the plates, #794),
+recorded too for a water sea frozen over, whatever the plates, #794;
+for another liquid the share is an imposed 0, "not solved here": the
+world lays that sea from the inventory),
 and the basin capacity above is a second law, for
 where the land drowns. `ocean_fraction` reads the water against that
 capacity (#774), so the two agree on any size and gravity: an ocean

@@ -41,6 +41,7 @@ fn forcing(profile: SeasonalProfile, lapse: f64) -> Forcing {
         air: Weights::default(),
         pressure: Bar(0.0),
         gravity: MetrePerSecondSquared(9.81),
+        other_sea: false,
     }
 }
 
@@ -355,6 +356,11 @@ fn the_forcing_reads_the_present_surface() {
         .unwrap()
         .water = Some(leaf(&mut trace, "zonal.water", water.clone()));
     assert_eq!(Forcing::read(&state).unwrap().water, Some(water));
+    // The sea is water's; without a liquid no sea, so not another one.
+    assert!(!forcing.other_sea);
+    let liquid = state.surface.as_mut().unwrap().liquid.as_mut().unwrap();
+    liquid.kind = leaf(&mut trace, "liquid.kind", timeline::LiquidKind::Nitrogen);
+    assert!(Forcing::read(&state).unwrap().other_sea);
     // No air: no lapse.
     state.surface.as_mut().unwrap().atmosphere = None;
     assert_eq!(Forcing::read(&state).unwrap().lapse, 0.0);
@@ -376,4 +382,34 @@ fn coast_weight_at_its_distances() {
         assert!((w - expected).abs() <= WEIGHT_DIGIT, "w({km} km) = {w}");
     }
     assert_eq!(coast_weight(Metre(f64::INFINITY)), 1.0);
+}
+
+#[test]
+fn a_sea_of_another_liquid_keeps_the_global_mean() {
+    // A small sea far below the mean height: measured from it, the lapse
+    // rate would cool the whole body (#773).
+    let grid = Grid::new(8);
+    let n = grid.cell_count();
+    let mut heights = vec![3000.0; n];
+    let mut sea = vec![0; n];
+    heights[0] = -50.0;
+    sea[0] = 1;
+    let mut f = forcing(profile(|_, _| 90.0, |_, _| 90.0), 0.6e-3);
+    f.other_sea = true;
+    let out = steps(
+        &f,
+        &grid,
+        &heights,
+        &sea,
+        &sea_distance(&grid, RADIUS, &sea),
+    );
+    let (mut sum, mut total) = (0.0, 0.0);
+    for k in 0..n {
+        sum += grid.area(k) * f64::from(out.at(0, k));
+        total += grid.area(k);
+    }
+    assert!((sum / total - 90.0).abs() < 1e-4, "{}", sum / total);
+    // The sea's surface is 3000 m under the land: warmer by the lapse.
+    let gap = f64::from(out.at(0, 0)) - f64::from(out.at(0, 1));
+    assert!((gap - 1.8).abs() < 1e-4, "{gap}");
 }

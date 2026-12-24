@@ -88,8 +88,10 @@ use timeline::WorldEngine;
 /// engine 101 (#774); 31 gives the whole ocean share to the connected
 /// sea, refits the erodibility table on the reference world's new sea,
 /// and leaves the pits off the sea dry where no water balance sizes
-/// their lakes (#773).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(31);
+/// their lakes (#773); 32 lays a sea of hydrocarbons or nitrogen from its
+/// volume, and gives every world whose liquid is not water, lava's too,
+/// the relief of a dry world (#773, #846).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(32);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

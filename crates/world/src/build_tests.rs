@@ -211,6 +211,7 @@ fn uniform_forcing(land: f64, sea: f64, lapse: f64) -> Forcing {
         air: Weights::default(),
         pressure: Bar(0.0),
         gravity: MetrePerSecondSquared(9.81),
+        other_sea: false,
     }
 }
 

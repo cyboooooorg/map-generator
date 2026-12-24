@@ -399,10 +399,14 @@ contract_enum! {
 pub struct SurfaceLiquid {
     pub kind: Traced<LiquidKind>,
     /// When the liquid is water, the same node as `Water::inventory`
-    /// (one code path, never computed twice).
+    /// (one code path, never computed twice). For hydrocarbons and
+    /// nitrogen, the mass of condensate on the ground; for lava, an
+    /// imposed 0: no sea.
     pub inventory: Traced<Kilogram>,
     /// The share of the surface under one connected sea, as Earth's 0.71
-    /// is (#773).
+    /// is (#773), solved for water only. For another liquid the imposed 0
+    /// means "not solved here", never "no sea": the reader lays the sea
+    /// from `kind` and `inventory`.
     pub ocean_share: Traced<Fraction>,
 }
 

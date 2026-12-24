@@ -61,9 +61,9 @@ impl Laid {
         Some(liquid.ocean_share.value().get()).filter(|&share| share > 0.0)
     }
 
-    /// No liquid at all: the relief's dry path (`DRY_PLAINS`), which
-    /// `world::relief` takes on the absence of a liquid, not on a share
-    /// of 0.
+    /// No liquid at all: one case of the relief's dry path
+    /// (`DRY_PLAINS`), which `world::relief` takes without a share of
+    /// liquid water (#846).
     fn dry(&self) -> bool {
         self.state.surface.as_ref().unwrap().liquid.is_none()
     }

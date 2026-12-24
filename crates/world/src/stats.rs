@@ -46,35 +46,14 @@ pub fn connected_quantile(grid: &Grid, values: &[f32], share: f64) -> f32 {
     order.sort_unstable_by(|&a, &b| values[a].total_cmp(&values[b]).then(a.cmp(&b)));
     let total: f64 = (0..values.len()).map(|k| grid.area(k)).sum();
     let target = share.clamp(0.0, 1.0) * total;
-    // The parent of each cell in its set, itself at the root; a cell not
-    // reached yet has none.
-    let mut parent = vec![usize::MAX; values.len()];
-    let mut area = vec![0.0; values.len()];
+    let mut sets = Sets::new(values.len());
     let mut largest = 0.0_f64;
     // The last value that made the largest set grow, and its area.
     let mut under: Option<(f32, f64)> = None;
     for same in order.chunk_by(|&a, &b| values[a] == values[b]) {
         for &k in same {
-            parent[k] = k;
-            area[k] = grid.area(k);
-            let mut root = k;
-            for j in grid.neighbours(k) {
-                if parent[j] == usize::MAX {
-                    continue;
-                }
-                let other = set_root(&mut parent, j);
-                if other != root {
-                    let (big, small) = if area[other] > area[root] {
-                        (other, root)
-                    } else {
-                        (root, other)
-                    };
-                    parent[small] = big;
-                    area[big] += area[small];
-                    root = big;
-                }
-            }
-            largest = largest.max(area[root]);
+            let root = sets.add(grid, values, k);
+            largest = largest.max(sets.area[root]);
         }
         let value = values[same[0]];
         if largest >= target {
@@ -88,6 +67,113 @@ pub fn connected_quantile(grid: &Grid, values: &[f32], share: f64) -> f32 {
         }
     }
     values[*order.last().expect("a grid has cells")]
+}
+
+/// The level at which the largest connected set of cells under it holds
+/// a liquid that would stand `depth` deep over the whole sphere (in the
+/// unit of `values`): option D of Wiki study 95 (#773). Between two cells'
+/// values the set keeps its cells and its volume grows with the level;
+/// where a sill drowns the volume jumps up, and where a broad shallow set
+/// overtakes a deep one it falls, so no level may hold what is asked: the
+/// nearest volume is taken, at the sill or just under the value that ends
+/// the fullest set before it. Above the highest cell the level rises without a bound.
+///
+/// # Panics
+///
+/// Panics when `values` does not hold one value per cell.
+pub fn connected_fill(grid: &Grid, values: &[f32], depth: f64) -> f32 {
+    assert_eq!(values.len(), grid.cell_count(), "one value per cell");
+    let mut order: Vec<usize> = (0..values.len()).collect();
+    order.sort_unstable_by(|&a, &b| values[a].total_cmp(&values[b]).then(a.cmp(&b)));
+    let target = depth.max(0.0) * (0..values.len()).map(|k| grid.area(k)).sum::<f64>();
+    let mut sets = Sets::new(values.len());
+    let mut largest = order[0];
+    // The largest volume held so far, and its level.
+    let mut under = (0.0, values[order[0]]);
+    let mut groups = order.chunk_by(|&a, &b| values[a] == values[b]).peekable();
+    while let Some(same) = groups.next() {
+        for &k in same {
+            let root = sets.add(grid, values, k);
+            largest = sets.root(largest);
+            if sets.area[root] > sets.area[largest] {
+                largest = root;
+            }
+        }
+        let value = values[same[0]];
+        let (area, sum) = (sets.area[largest], sets.sum[largest]);
+        let volume = |level: f32| f64::from(level) * area - sum;
+        if volume(value) >= target {
+            return if target - under.0 < volume(value) - target {
+                under.1
+            } else {
+                value
+            };
+        }
+        let level = ((target + sum) / area) as f32;
+        let Some(next) = groups.peek().map(|same| values[same[0]]) else {
+            return level;
+        };
+        if level < next {
+            return level;
+        }
+        if volume(next) > under.0 {
+            under = (volume(next), next.next_down());
+        }
+    }
+    unreachable!("the last group returns")
+}
+
+/// The connected sets of the cells added so far, grown cell by cell (a
+/// union-find).
+struct Sets {
+    /// The parent of each cell in its set, itself at the root; a cell not
+    /// added yet has none (`usize::MAX`).
+    parent: Vec<usize>,
+    /// At a root, its set's area.
+    area: Vec<f64>,
+    /// At a root, the sum of area times value over its set.
+    sum: Vec<f64>,
+}
+
+impl Sets {
+    fn new(cells: usize) -> Sets {
+        Sets {
+            parent: vec![usize::MAX; cells],
+            area: vec![0.0; cells],
+            sum: vec![0.0; cells],
+        }
+    }
+
+    /// Adds cell `k`, joins the sets of its neighbours, and gives the
+    /// root of its set.
+    fn add(&mut self, grid: &Grid, values: &[f32], k: usize) -> usize {
+        self.parent[k] = k;
+        self.area[k] = grid.area(k);
+        self.sum[k] = grid.area(k) * f64::from(values[k]);
+        let mut root = k;
+        for j in grid.neighbours(k) {
+            if self.parent[j] == usize::MAX {
+                continue;
+            }
+            let other = self.root(j);
+            if other != root {
+                let (big, small) = if self.area[other] > self.area[root] {
+                    (other, root)
+                } else {
+                    (root, other)
+                };
+                self.parent[small] = big;
+                self.area[big] += self.area[small];
+                self.sum[big] += self.sum[small];
+                root = big;
+            }
+        }
+        root
+    }
+
+    fn root(&mut self, k: usize) -> usize {
+        set_root(&mut self.parent, k)
+    }
 }
 
 /// The root of cell `k`'s set, halving the path to it on the way.

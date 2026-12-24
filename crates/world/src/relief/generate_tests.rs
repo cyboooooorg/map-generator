@@ -1,8 +1,9 @@
 use super::*;
 use crate::fields::{Storage, Values};
-use science::units::Fraction;
-use timeline::fixtures::earth_like_fixture;
-use timeline::{Seed, Trace};
+use science::units::{Fraction, Kilogram};
+use science::volatiles::{LIQUID_METHANE_DENSITY, LIQUID_NITROGEN_DENSITY};
+use timeline::fixtures::{earth_like_fixture, leaf};
+use timeline::{LiquidKind, Seed, Trace};
 
 fn ramp(grid: &Grid) -> Vec<f32> {
     (0..grid.cell_count())
@@ -339,4 +340,64 @@ fn geysers_change_the_relief_only_in_the_young_cap() {
     // Colatitude is 90 degrees minus the latitude.
     let farthest = 90.0 - lowest;
     assert!(farthest <= super::geysers::YOUNG_CAP_MAX_DEG, "{farthest}");
+}
+
+/// A stagnant Mars whose liquid is `kind`, `depth` metres of it over the
+/// whole sphere at the density `density`.
+fn other_liquid(trace: &mut Trace, kind: LiquidKind, density: f64, depth: f64) -> PlanetState {
+    let mut state = crate::fixtures::mars_relief_fixture(trace, Some(0.0));
+    let area = 4.0 * std::f64::consts::PI * crate::fixtures::MARS_RADIUS.0.powi(2);
+    let liquid = state.surface.as_mut().unwrap().liquid.as_mut().unwrap();
+    liquid.kind = leaf(trace, "liquid.kind", kind);
+    liquid.inventory = leaf(trace, "liquid.inventory", Kilogram(area * depth * density));
+    state
+}
+
+fn heights(relief: &Relief) -> &[f32] {
+    let Values::F32(height) = &relief.height.values else {
+        panic!("f32 heights")
+    };
+    height
+}
+
+#[test]
+fn another_liquid_holds_its_volume_on_a_dry_relief() {
+    let grid = Grid::new(24);
+    let seed = Seed::new(3);
+    let mut trace = Trace::new();
+    let dry = crate::fixtures::mars_relief_fixture(&mut trace, None);
+    let dry = generate(&dry, seed, &grid).unwrap();
+    for (kind, density) in [
+        (LiquidKind::Hydrocarbons, LIQUID_METHANE_DENSITY.0),
+        (LiquidKind::Nitrogen, LIQUID_NITROGEN_DENSITY.0),
+    ] {
+        // 300 m: a level between two sills, so the volume is met.
+        let state = other_liquid(&mut trace, kind, density, 300.0);
+        let relief = generate(&state, seed, &grid).unwrap();
+        let Values::U8(sea) = &relief.sea.values else {
+            panic!("a u8 mask")
+        };
+        let height = heights(&relief);
+        // The relief of the dry world (#846), measured from the sea.
+        let shift = heights(&dry)[0] - height[0];
+        for (a, b) in heights(&dry).iter().zip(height) {
+            assert!((a - b - shift).abs() < 0.01, "{kind:?}: {a} {b} {shift}");
+        }
+        let (mut volume, mut total) = (0.0, 0.0);
+        for k in 0..sea.len() {
+            total += grid.area(k);
+            volume -= grid.area(k) * f64::from(height[k]) * f64::from(sea[k]);
+        }
+        assert!((volume / total - 300.0).abs() < 0.1, "{}", volume / total);
+        assert!(sea.contains(&0));
+    }
+}
+
+#[test]
+fn lava_without_an_inventory_makes_no_sea() {
+    let grid = Grid::new(8);
+    let mut trace = Trace::new();
+    let state = other_liquid(&mut trace, LiquidKind::Lava, 1.0, 0.0);
+    let relief = generate(&state, Seed::new(3), &grid).unwrap();
+    assert_eq!(relief.sea.values, Values::U8(vec![0; grid.cell_count()]));
 }

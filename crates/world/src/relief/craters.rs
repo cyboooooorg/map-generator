@@ -619,8 +619,8 @@ impl Profile {
 
 /// The craters of the body whose state is `state`, drawn into `height`
 /// (metres, before the sea level), from `seed`: every crater of
-/// [`MIN_CELLS`] cells or more. On a world with liquid (`ocean_share`
-/// above 0), those whose site lies under the sea's height before the
+/// [`MIN_CELLS`] cells or more. On a world with liquid water
+/// (`ocean_share` above 0), those whose site lies under the sea's height before the
 /// craters leave nothing. An impact-shaped body's relief is capped first,
 /// by [`cap_noise`].
 pub(super) fn craters(
