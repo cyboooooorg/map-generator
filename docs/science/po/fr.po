@@ -71091,17 +71091,13 @@ msgstr ""
 
 #: biomes.md
 msgid ""
-"The legacy oracle (#865) compares the share of each biome through the "
-"mapping of study 61, § 6, with the legacy's `Lake`, `FrozenLake` and "
-"`HydrocarbonLake` mapped to `lake`: the legacy's other relief and shore "
-"biomes (mountain, beach, wetland, river) have no counterpart and are "
-"reported apart."
+"The oracle (#865) reports the share of each biome per archetype. Until #1476 "
+"it compared them with the legacy generator's through the mapping of study "
+"61, § 6."
 msgstr ""
-"L’oracle hérité (#865) compare la part de chaque biome par la correspondance "
-"de l’étude 61, § 6, les `Lake`, `FrozenLake` et `HydrocarbonLake` de "
-"l’héritage étant mis en correspondance avec `lake` : les autres biomes de "
-"relief et de rivage de l’héritage (montagne, plage, zone humide, rivière) "
-"n’ont pas de contrepartie et sont rapportés à part."
+"L’oracle (#865) rapporte la part de chaque biome par archétype. Jusqu’à "
+"#1476, il les comparait à celles du générateur hérité par la correspondance "
+"de l’étude 61, § 6."
 
 #: biomes.md
 msgid ""
