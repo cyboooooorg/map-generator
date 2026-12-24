@@ -198,8 +198,8 @@ set-up of a Bond albedo; the caller owns the `ShortwaveCache`), `starlight` (the
 star's spectrum, from `data/stellar-spectra.tsv`, `data/balmer-share.tsv`),
 `shortwave` (`data/shortwave.bin`), `ozone` (`ozone_column`, an oxygen air's
 ozone under its star, and its cross-sections from `data/ozone.tsv`, in every
-layer of the shortwave column since #851), `rayleigh`, `veils`, `haze`, `limb::hazy_disc` (a hazy disc's light),
-`methane::stratospheric_share`. The upper atmosphere (#852, [radiative transfer](../../docs/science/radiative-transfer.md),
+layer of the shortwave column since #851), `rayleigh`, `veils`, `haze`, `limb`
+(a hazy disc's light), `methane::stratospheric_share`. #852 ([page](../../docs/science/radiative-transfer.md),
 "The upper atmosphere's equilibrium"): `radiation::rce::solve_rce` turns a `Heating`
 into a `radiation::upper::UpperProfile`, the steps it took and the temperature it
 resolves at each level (or an `RceFailure`) from `column::skin_profile`; `rce_free::solve_rce_free`

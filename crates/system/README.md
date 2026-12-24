@@ -149,9 +149,8 @@ with (`ZonalInputs`), then one seasonal solve
 (`science::energy_balance::seasonal::seasonal`) on the placement's orbit
 and spin, recorded as `planet.surface.zonal.{diffusion,longwave-slope,
 ice-edge,ice-sheet-edge,ice-share,profile}` (the sheets as far as the
-water reaches, the profile's ice line for the sea ice), with `insolation`,
-its haze's disc's light, on a hazy body (engine 106). The trials' and the
-probes' solves never run the seasons.
+water reaches, the profile's ice line for the sea ice) and, on a hazy
+body, `insolation`. The trials' and the probes' solves never run them.
 
 Since engine 32, the water records whether liquid water can stand at the
 surface, `Water::can_be_liquid` (`planet.water.can-be-liquid`, caused by
