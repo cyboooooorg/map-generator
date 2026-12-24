@@ -361,28 +361,29 @@ relief and the surface (drainage, lakes, layers) on it
   one ends by its own breach. The water a breached floor passes on may
   make another depression overflow, so the breach repeats, at most
   8 times (3 to 6 were enough on the
-  oracle's seeds at 15 km); a closed depression keeps its floor
+  oracle's seeds at 15 km, world engine 29); a closed depression keeps its floor
   (García-Castellanos 2006). Without erodibility nothing is breached.
 
 What it does, on the oracle's seeds 1 to 16 at 15 km
-(`the_erosion_census`, tier 3), medians, shares of the land:
+(`the_erosion_census`, tier 3, world engine 31), medians, shares of the
+land:
 
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
-| Relief alone | 31.6 % | 21.5 % | 7.1 % | 9.3 % | 42.2 % |
-| Eroded | 32.9 % | 20.5 % | 6.4 % | 3.8 % | 41.1 % |
+| Relief alone | 32.9 % | 21.7 % | 7.5 % | 9.0 % | 41.7 % |
+| Eroded | 33.9 % | 20.6 % | 6.7 % | 4.0 % | 40.7 % |
 | Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | about 20 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
 study 84 on a 0.25° grid), its lakes HydroLAKES (Messager et al. 2016)
 and its closed basins Wang et al. (2018). The land of an `earth-like`
-loses 29 m on average (median; −5 to 57 m: the drop of its mean height
-above the sea, the sea level placed back included). `super-earth` erodes
-on 10 of its 16 seeds, by 29 m (median of the ten; −1 to 252 m): its
-rivers end mostly in closed basins, whose floors the pass does not
-erode. On seed 16 the land falls from 59 % to 52 % of the sphere: the
-sea level placed back at the ocean share rises and floods land (#1423,
-below). `mars-like`, `venus-like`, `mercury-like` and `lava-world` have
+loses 27 m on average (median; 12 to 55 m: the drop of its mean height
+above the sea, the sea level placed back included). The pass runs on 10
+of the 16 `super-earth` seeds, where the land's mean height moves from
+33 m down to 627 m up, 102 m up in the median: the breach fills their
+deep basins with more rock than it cuts (below, #1468), and their rivers
+end mostly in closed basins, whose floors the pass does not erode.
+`mars-like`, `venus-like`, `mercury-like` and `lava-world` have
 no sea or no liquid water at the surface, and `ocean-world` no land: the
 pass does not run on them.
 
@@ -437,7 +438,7 @@ pass does not run on them.
   Measured at 15 km (world engine 31, oracle seeds 1 to 16): an
   `earth-like` sea is within 0.02 points of its share; 12 of the 15
   `super-earth` seas are within a point, and seeds 1, 9 and 12 cover
-  52.5 %, 12.6 % and 18.8 % of the sphere for shares of 42.4 %, 14.4 %
+  52.5 %, 12.2 % and 17.9 % of the sphere for shares of 42.4 %, 14.4 %
   and 20.1 %. The floors of the basins apart may lie under the sea
   level, on 3 % of a `super-earth` (median; at most 18 %).
 - **The breach makes rock.** Where it fills a depression more than it
@@ -448,7 +449,7 @@ pass does not run on them.
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
-  grow (32 % to 47 % of the land on seed 7, world engine 30) while the
+  grow (36 % to 53 % of the land on seed 7, world engine 31) while the
   lakes shrink.
 - **The grid.** $K$ carries no correction for 15 to 60 km cells, which
   flatten slopes; none was found. Large rivers' profiles are the part
