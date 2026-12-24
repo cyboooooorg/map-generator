@@ -688,11 +688,9 @@ fn check_asked_ocean(id: &'static str) {
     assert!(failures.is_empty(), "{} failures", failures.len());
 }
 
-/// #1371's acceptance, in the whole system: an asked Enceladus keeps a
-/// tidal heat of at least 8 GW (legacy's floor) and an ocean under its
-/// shell, whatever heavier moon is drawn inside it (study risk F5: it
-/// lowers the host's locked `k2/Q`). Prints each seed's heat, host `k2/Q`
-/// and shell.
+/// #1371, in the whole system: an asked Enceladus has an ice shell over an
+/// ocean, whatever heavier moon is drawn inside it (study risk F5: it
+/// lowers the host's locked `k2/Q`). Prints each seed's heat and shell.
 #[test]
 #[ignore = "heavy: draws 8 asked Enceladus systems with their moons"]
 fn an_asked_enceladus_has_an_ocean_in_its_system() {
