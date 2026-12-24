@@ -51,7 +51,9 @@ $$
 
 The first term is the heat carried poleward, a diffusion. $A + BT$ is
 the outgoing infrared, linear in the temperature (Budyko 1969). $Q$ is
-the global-mean light, $S(x)$ its share by latitude (mean 1), and $a$
+the global-mean light (with what a haze's disc adds to it,
+[radiative transfer](radiative-transfer.md#the-light-a-hazy-disc-intercepts)),
+$S(x)$ its share by latitude (mean 1), and $a$
 the co-albedo, the share of light absorbed, which drops at the ice edge
 $x_s$ (at the edge of the ice sheets when the water does not reach that
 far, see the ice line below).

@@ -274,11 +274,12 @@ do now.
   it holds the 0.1 bar rule's mixing ratio (`radiating_methane_bar`,
   Robinson & Catling 2014), the trap's level blending the two in ln p (a
   definition, the grid's steps being in ln p): the
-  column settles at 88.133 K, and the bound, refitted by its rule, is
-  `TITAN_MISSING_WARMING_K` = 5.6 K, a floor of 87.80 K, 0.33 K under it.
+  column settled at 88.133 K, and settles at 88.654 K since it takes the
+  starlight its haze's disc intercepts (#1402). The bound, refitted by its
+  rule, is `TITAN_MISSING_WARMING_K` = 5.0 K, a floor of 88.40 K, 0.25 K
+  under it.
   What it still lacks: the N₂–H₂ pairs (issue #720), which can only warm it,
-  the starlight its haze's disc intercepts beyond the solid disc (#1402), and
-  a radiative upper troposphere (#750), whose sign is not settled
+  and a radiative upper troposphere (#750), whose sign is not settled
   ([radiative-transfer.md](radiative-transfer.md)).
 - **Which airs hold methane.** Methane is outgassed and survives only
   under an equilibrium temperature of 150 K (`METHANE_SURVIVES`), capped
@@ -472,8 +473,8 @@ missing N₂-O₂ roto-translational band, which HITRAN does not give
   and derived values exist.
 - Why the column's N₂ pairs take about 0.1 W/m² more than the
   line-by-line sources on Earth.
-- How much of Titan's last 5.5 K belongs to N₂-H₂ (issue #720), to the
-  starlight its haze's disc intercepts (#1402), or to the missing
+- How much of Titan's last 5.0 K belongs to N₂-H₂ (issue #720) or to the
+  missing
   radiative upper troposphere (#750), whose sign is not settled; the
   methane the column left out of its lower troposphere is in it since
   issue #744 (Wiki study 91).

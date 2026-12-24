@@ -9,6 +9,7 @@ use super::ClimateInputs;
 use super::Numerics;
 use super::body::{ClimateBody, Path, Turning, threshold_root};
 use super::fixture::{earth, titan};
+use super::settle::column_balance;
 use crate::planet::InteriorError;
 use science::balance::EARTH_DRY_AIR;
 use science::classes::{BASIN_OCEANS, basin_capacity_oceans};
@@ -20,7 +21,9 @@ use science::radiation::gases::Weights;
 use science::radiation::ozone::ozone_column;
 use science::radiation::upper::UpperProfile;
 use science::surface::{ICE_LINE_TEMPERATURE, Ice, Sea, ice_reach, ocean_fraction, surface_vapour};
-use science::units::{Bar, Degree, EarthRadius, Kelvin, Kilogram, Radian};
+use science::units::{
+    Bar, Degree, EarthRadius, Fraction, Kelvin, Kilogram, Metre, Radian, WattPerSquareMetre,
+};
 
 /// Source: Earth's average surface temperature, 288 K (NASA Earth fact
 /// sheet, nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html).
@@ -556,3 +559,52 @@ fn the_grid_follows_the_climates_path() {
     body.co2 = Some(Bar(co2));
     assert_eq!(body.path(), Path::Collapse { co2 });
 }
+
+#[test]
+fn a_hazy_disc_gives_the_same_light_everywhere() {
+    // #1402: the light the haze intercepts beyond the solid disc multiplies
+    // the light of the ground's balance, of the air's heating and of the
+    // zonal balance alike. The same body on a sphere so wide that its haze
+    // adds nothing is the reference: on a surface too warm for ice, whose
+    // reach the radius sets, it changes no other term.
+    let hazy = titan();
+    let mut wide = hazy.clone();
+    wide.radius = Metre(hazy.radius.0 * WIDER);
+    let air = hazy.air;
+    let (disc, flat) = (hazy.disc(&air), wide.disc(&air));
+    println!("disc {disc:.5}, wide {flat:.9}");
+    assert!(disc > 1.1 && flat < 1.0 + 1e-6, "{disc} {flat}");
+    let close = |a: f64, b: f64, what: &str| {
+        assert!((a / b - 1.0).abs() < 1e-6, "{what}: {a} against {b}");
+    };
+    let mut a = ClimateBody::new(&hazy, Numerics::DEFAULT);
+    let mut b = ClimateBody::new(&wide, Numerics::DEFAULT);
+    let t = EARTH_SURFACE;
+
+    // The zonal balance and the seasons' fluxes.
+    close(a.annual(t, &air).q.0, disc * hazy.insolation().0, "annual");
+    close(b.annual(t, &air).q.0, hazy.insolation().0, "wide annual");
+    assert_eq!(a.zonal(t, &air).disc, disc);
+
+    // The ground's balance: the wide body under `disc` times the light.
+    let e = a.emissivity_at(t, &air);
+    let light = a.starlight(Fraction::new(0.3).unwrap());
+    let more = WattPerSquareMetre(light.0 * disc);
+    let ground = column_balance(&mut a, light, &air, e, Profile::CLIMATE);
+    let same = column_balance(&mut b, more, &air, e, Profile::CLIMATE);
+    // Definition: twice the solver's tolerance, 0.01 K.
+    assert!((ground.0 - same.0).abs() < 0.02, "{ground:?} {same:?}");
+
+    // The air's heating, layer by layer, under the same albedo.
+    let upper = UpperProfile::new(vec![0.1, 0.01], vec![t.0; 2], vec![0.5 * t.0; 2]).unwrap();
+    let (albedo, heat) = a.upper_light(t, &air, &upper).expect("air");
+    let (same_albedo, less) = b.upper_light(t, &air, &upper).expect("air");
+    assert_eq!(albedo, same_albedo);
+    for (more, less) in heat.absorbed_w_m2.iter().zip(&less.absorbed_w_m2) {
+        assert!((more - disc * less).abs() <= 1e-6 * more, "{more} {less}");
+    }
+}
+
+/// Definition: how much wider the reference sphere is than Titan, so
+/// that a haze 172 km thick adds under 1e-6 to its disc.
+const WIDER: f64 = 1e6;

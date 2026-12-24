@@ -33,6 +33,7 @@ $$
 $$
 
 The 4 is the ratio of the planet's surface to the disc it shows its star.
+A haze widens that disc (*The light a hazy disc intercepts*, below).
 The equilibrium temperature $T_\text{eq}$ is the one a black body would
 have for the same right-hand side, $\sigma T_\text{eq}^4 = S(1-A)/4$. The
 article on the [habitable zone](habitable-zone.md) uses $T_\text{eq}$ and
@@ -2348,33 +2349,93 @@ troposphere would hold it.
 
 **Departures** (Wiki study 87 §§ 9 and 10):
 
-- *Titan's loop ends failed* (issue #1403). With the coolers and the
-  nitrile ice, the equilibrium's first pass over the settled surface
-  (92.73 K) is within 4 K of Huygens's between 0.2 and 15 hPa, though
+- *Titan's loop does not settle* (issue #1403). When the coolers and the
+  nitrile ice landed (#750), the equilibrium's first pass over the settled surface
+  (92.73 K) was within 4 K of Huygens's between 0.2 and 15 hPa, though
   13 K warmer at 30 hPa (106.6 against 93.5 K):
   131.5 K at 14.7 hPa, 157.2 K at 5 hPa, 172.3 K at 1.47 hPa,
   180.9 K at 0.5 hPa and 186.0 K at 0.2 hPa against HASI's 132.5,
   155.5, 172.9, 184.6 and 187.3 K (its readings interpolated in
   $\ln p$: the descent's at 14.7 and 5 hPa, the entry's above); its cold
   point is 67.1 K at 0.101 bar against HASI's 70.3 K at 0.093 bar. The
-  profile sends out 3.074 W/m² against the 2.711 the column absorbs,
-  which the surface alone cannot shed: the loop stops at its first
-  pass with the balance unconverged. Huygens's own temperatures send
-  out 3.160 W/m² from the same column: the column absorbs less than
-  even the measured profile emits, which is the light a hazy disc
-  intercepts (below). Tomasko et al. 2008c found the day-averaged
+  profile sent out 3.074 W/m² against the 2.711 the column absorbed,
+  which the surface alone could not shed: the loop stopped at its first
+  pass with the balance unconverged. Methane's moist adiabat (#744) let
+  it balance, at 87.34 K. Since the column takes the light a hazy disc
+  intercepts (#1402, below), its two passes swing by +1.6 and −3.7 K
+  round 90.61 K and the loop ends `Oscillating`: the climate kept is the
+  albedo fixed point's, 90.61 K. The loop's end conditions are issue
+  #1431. Tomasko et al. 2008c found the day-averaged
   heating above the cooling by up to 0.5 K per Titan day near 5.5 mbar
   at the Huygens site, carried away by the circulation, which the
   column does not hold.
-- *The light a hazy disc intercepts* (issue #1402). Titan's books (Li et
-  al. 2011) count the sunlight over the limb's disc, 2825 km in radius,
-  250 km above the surface; the column counts it over its own area.
-  With Huygens's temperatures the column sends out 3.160 W/m² and
-  absorbs 2.711: scaling the light by the square of the limb's radius
-  over the column's emission-weighted one (2653 km, measured) would
-  close the books within 2 %, but the limb's criterion is not settled
-  (the profile's tangent optical depth 1 at 0.48 µm is 116 km above
-  Li et al.'s limb) and the change is left to its own study.
+
+#### The light a hazy disc intercepts
+
+Issue #1402, Wiki study 87 § 10 (`radiation::limb::hazy_disc`). Titan's
+haze stops the starlight far above its ground: Li et al. 2011 count the
+sunlight Titan absorbs over a disc of 2825 km, 250 km above the surface.
+The column radiates from much lower, so per unit area of the column a
+hazy body absorbs
+
+$$F = (1 - A)\,\frac{S}{4}\left(\frac{R + z_L}{R + z_e}\right)^2$$
+
+with $z_L$ the height of the haze's limb and $z_e$ that the column
+radiates from. The factor is 1.134 on Titan and exactly 1 without haze:
+Earth, Mars and every hazeless body keep their light, bit for bit.
+
+**Where it applies.** The three balances of a climate take it alike: the
+ground's (every solve of the surface temperature), the air's heating in
+the radiative-convective equilibrium, and the zonal balance with its
+seasons. It reads the dry air, whatever the vapour under the haze. The
+skin temperature is that of the light so taken, $1.134^{1/4}$ times
+$T_\text{eq}\,2^{-1/4}$ on Titan. The Bond albedo and the equilibrium
+temperature keep their definition, on the solid disc, and so does a
+locked body's substellar temperature: the limb's light grazes, it does
+not reach that point. A hazy body with a zonal climate records the
+insolation as `planet.surface.zonal.insolation`.
+
+**Calibrations** (no source covers these; the user's choices of
+2026-12-24):
+
+- *C12, Titan's limb: 2825 km* (Li et al. 2011, for 0.48 µm, the Sun's
+  peak). Searched: Smith 1980's own radii put it 49 km higher (a factor
+  of 1.173) and the transit radius of Robinson et al. 2014 81 km higher
+  (1.200); both also close Titan's books within Li et al.'s ±3.9 %, and
+  no source ties the photometric limb to an optical depth.
+- *C13, the emission height: 78 km*, the mean area of the spheres each
+  layer radiates from, weighted by what it sends to space, on this
+  column with Huygens's temperatures (78.3 km; 79.4 km on the climate's
+  coarser grid). Searched: no source gives it.
+- *C14, other hazy worlds.* The limb is where the line that grazes the
+  haze has the optical depth it has at Titan's limb: a vertical depth
+  $\tau$ gives $\tau\sqrt{2\pi (R + z)/H}$ along the line (Fortney 2005,
+  Eq. 6; Robinson et al. 2014, Eq. 8), $H$ the haze's 65 km. A thinner
+  haze has a lower limb, and none once its limb falls to $z_e$. Every
+  height is Titan's times
+  $(T/T_\text{Titan})(g_\text{Titan}/g)(M_\text{Titan}/M)$, the ratio of
+  the scale heights, with $T$ the equilibrium temperature without albedo
+  (it does not depend on the climate being solved) and $M$ the dry air's
+  mean molar mass, counted from the pressure of the ground in Titan's
+  profile (C4). Searched: no source gives another hazy world's limb.
+
+**Validation** (tier 1, `limb_tests.rs`): under Li et al.'s own solar
+constant at Titan (15.2 W/m²) and albedo (0.265), the column absorbs
+2.80 × 10¹⁴ W over the sphere it radiates from, against
+(2.80 ± 0.11) × 10¹⁴ W. This checks the arithmetic of the books, not the
+limb, which is theirs. With this model's own light (14.86 W/m², 1361 over
+9.57² AU), Huygens's temperatures and the albedo the engine gives over
+them (0.279, Wiki study 87 § 10.7), the column absorbs 3.3 to 3.9 % less
+than it sends out (it was 15 %).
+
+Earlier passages of this page that count 2.711 W/m² absorbed (an albedo
+of 0.270) predate this light. Titan's radius is 2574.76 km (JPL Solar
+System Dynamics).
+
+**Limitations.** One limb stands for every wavelength: the haze's limb is
+lower in the red and the near infrared, so a hazy world of a red star
+takes a little too much. The air's heating keeps its shape by layer. An
+air thicker than Titan's counts its heights from Titan's ground.
 
 ### What we do not know
 
@@ -2834,14 +2895,14 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   the column*), and the column follows methane's moist adiabat above,
   which warms its troposphere aloft (study 39 put it 4 to 8 K under
   Huygens's between 0.3 and 0.9 bar). That removed errors that
-  compensated: the column now settles at 88.133 K. The tier-1 test allows
+  compensated: the column then settled at 88.133 K, and since it takes the
+  starlight the haze's disc intercepts (#1402, *The light a hazy disc
+  intercepts*) it settles at 88.654 K. The tier-1 test allows
   the column `TITAN_MISSING_WARMING_K` under the measurement (a
-  calibration on the measured gap): 5.6 K, its floor 87.80 K, refitted by
-  its rule (the user's decision of 2026-12-19; issue #750 foresaw about
-  4 K). The gap holds three missing pieces: the N₂–H₂ pairs (#720), the
-  starlight the haze's disc intercepts beyond the solid disc (#1402, 2.71
-  against 3.36 ± 0.13 W/m² measured, Li et al. 2011), and a radiative
-  upper troposphere (#750), whose sign is not settled (the column settled
+  calibration on the measured gap): 5.0 K, its floor 88.40 K, refitted by
+  its rule. The gap holds two missing pieces: the N₂–H₂ pairs (#720) and
+  a radiative upper troposphere (#750), whose sign is not settled (the
+  bound was 5.6 K and its floor 87.80 K before #1402; the column settled
   at 92.259 K before #744, the bound 1.4 K and its floor 92.00 K;
   1.5 K and 91.90 K before the stratosphere's ethane and acetylene took their
   cold trap, 1.9 K and 91.50 K before #750, 1.4 K and 92.00 K before
@@ -3407,7 +3468,7 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   Mars's columns, where methane never saturates, keep their bits
   (checked against `main` on Earth, Earth with 1.9 ppm of methane, a
   250 K Earth with methane, and Mars, clear and climate columns and
-  shortwave). Titan's column settles at 88.133 K (92.259 K before).
+  shortwave). Titan's column settled at 88.133 K (92.259 K before).
   The shortwave columns (`levels`, `levels_under`, built with no skin)
   held all the ground's methane at every level (the cold trap needed a
   skin); they now condense it on their own adiabat too,
@@ -3441,12 +3502,13 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
     ideal vapour's departure, which grows with the vapour's pressure as
     N₂'s does, kept because it agrees with the curve the adiabat
     condenses on.
-  - *`TITAN_MISSING_WARMING_K`, 5.6 K*: how far under Titan's measured
-    93.65 ± 0.25 K the column may settle, the measured gap (88.133 K,
-    5.517 K under it) rounded up to the next 0.1 K, refitted by that
-    rule when one of its causes is fixed (*Titan's greenhouse lacks its
-    N₂–H₂ pairs*, above). Searched and not found: a split of Titan's
-    greenhouse that gives each missing term in kelvin (study 36).
+  - *`TITAN_MISSING_WARMING_K`, 5.0 K*: how far under Titan's measured
+    93.65 ± 0.25 K the column may settle, the measured gap (88.654 K,
+    4.996 K under it; 5.6 K before #1402) rounded up to the next 0.1 K,
+    refitted by that rule when one of its causes is fixed (*Titan's
+    greenhouse lacks its N₂–H₂ pairs*, above). Searched and not found: a
+    split of Titan's greenhouse that gives each missing term in kelvin
+    (study 36).
 
   The trap's blend in $\ln p$ is a definition, not among them (above).
 - **Condensing only below the critical point** (#796). CO₂ and N₂ have
@@ -4685,6 +4747,13 @@ on system engine 65 (#1229) and 68 (#999).
      (Majer, V., Svoboda, V. 1985); of sublimation 9.62 kJ/mol at 77 K
      (Stull, D. R. 1947); of fusion 0.9392 kJ/mol at 90.67 K (Vogt &
      Pitzer 1976).
+187. Fortney, J. J. 2005, *MNRAS* 364, 649,
+     doi:10.1111/j.1365-2966.2005.09587.x, arXiv:astro-ph/0509292 (read:
+     § 2, Eq. 6).
+188. Robinson, T. D. et al. 2014, *PNAS* 111, 9042,
+     doi:10.1073/pnas.1403473111, arXiv:1406.3314 (read: Eqs. 3 and 8).
+189. Smith, P. H. 1980, *J. Geophys. Res.* 85, 5943,
+     doi:10.1029/JA085iA11p05943 (abstract, read).
 
 ## See also
 
