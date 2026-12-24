@@ -6176,8 +6176,8 @@ plate tectonics; the rewrite applies it in every regime (decided
 2026-11-24): the basins' depth is set by isostasy under gravity (Eq. 6),
 not by plate motion. The model has two laws for water on the surface:
 `ocean_share` of the surface liquid is `ocean_fraction` of the water
-inventory (the share of the surface under water, which the world reads
-for its sea level; `Water::ocean_share` is the same node, and is
+inventory (the share of the surface under one connected sea, as Earth's
+0.71 is, which the world reads for its sea level, #773; `Water::ocean_share` is the same node, and is
 recorded too for a water sea frozen over, whatever the plates, #794),
 and the basin capacity above is a second law, for
 where the land drowns. `ocean_fraction` reads the water against that

@@ -520,7 +520,7 @@ departs from legacy:
   are mountains lower on heavier planets?](mountains-and-gravity.md)):
   the noise stands for the craters under the grid.
 - **The sea.** On a world with liquid, a crater whose site lies under the
-  sea's height before the craters (the same area quantile as the sea level)
+  sea's height before the craters (found by the same rule as the sea level)
   leaves nothing.
 - **Drawn oldest first, one at a time**, each over the cells within its
   ejecta's reach (a flood fill over the grid's neighbours, which crosses

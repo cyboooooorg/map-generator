@@ -231,11 +231,13 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
    the relief scales, $s(g) / s(g_\text{Mars})$, so gravity is counted
    once. Mars sits at the cap, so this ratio is 1 at Mars's gravity and
    below it.
-8. **Sea level.** The height below which `ocean_share` of the sphere's
-   area lies (an exact area-weighted quantile); heights are stored
-   relative to it. A world without liquid, or with a share of 0, is
+8. **Sea level.** The height at which the largest connected set of cells
+   at or under it covers `ocean_share` of the sphere, or the nearest area
+   it can reach where drowning a sill makes it jump (#773; study
+   [95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins)
+   of the Wiki); heights are stored relative to it. A world without liquid, or with a share of 0, is
    measured from its area-weighted mean, the convention of Mars and
-   Venus. A share of 1 puts the sea above the highest cell.
+   Venus. A share of 1 puts the sea at the highest cell.
 9. **Range.** Heights are stored in metres over ±25 km (Olympus Mons, the
    tallest known relief, stands almost 22 km; Plescia 2004), a step
    under a metre. The legacy `tanh` compression is gone.
@@ -456,8 +458,9 @@ Choices of the design:
   crust).
 - **Crusts do not scale with the planet's mass:** a super-Earth with
   plates gets Earth's crust.
-- **Every surface liquid alike:** water, hydrocarbons, nitrogen or lava
-  fill the relief by the same quantile.
+- **Water is the only sea so far:** the ocean share of hydrocarbons,
+  nitrogen or lava is published as none or 0, so their worlds have no
+  sea and are measured from their mean (#773).
 - **The amplitude is per crust, measured per surface.** Earth's land
   and sea-floor values (131 and 246 m at 100 km) were measured in windows
   wholly above sea level or wholly deeper than 200 m; the noise applies
@@ -535,10 +538,10 @@ target first.
 
 | Measure | Target | Measured | Missing process |
 | --- | --- | --- | --- |
-| Land under 500 m | 45-75 % (56 %) | 27.3 % | erosion and sedimentation |
+| Land under 500 m | 45-75 % (56 %) | 27.9 % | erosion and sedimentation |
 | Land above 2 km | 4-15 % (10.85 %) | 20.2 % | erosion |
-| Land above 4 km | 0.5-4 % (1.77 %) | 7.2 % | erosion |
-| Sea floor deeper than 6 km | under 3 % (1.02 %) | 17.1 % | sea-floor age-depth |
+| Land above 4 km | 0.5-4 % (1.77 %) | 7.4 % | erosion |
+| Sea floor deeper than 6 km | under 3 % (1.02 %) | 17.5 % | sea-floor age-depth |
 
 - **Lowlands and high land.** Coastal plains, deltas and basins pile up
   near sea level because erosion carries the relief down and
@@ -572,9 +575,9 @@ target first.
   share and H are asserted in tier 3 (below). A dry world has no step
   between its crusts, Mars included (#843).
 
-Asserted and met, in tier 2 on the reference planets: the land share
-(1 minus the ocean share), over 70 % of the sea floor deeper than 1 km
-(84 %) and Earth's H within 0.08 of 0.479 (0.434) on reference 7's
+Asserted and met, in tier 2 on the reference planets: the connected
+sea's share, equal to the ocean share (#773), over 70 % of the sea floor deeper than 1 km
+(83 %) and Earth's H within 0.08 of 0.479 (0.434) on reference 7's
 `earth-like`; over 80 % within 1 km of the mean, the band scaled to the
 planet's gravity by the relief scale, on the dry, solid, episodic
 reference 5 b (99 % within 1.2 km); every reference relief within the
@@ -806,6 +809,8 @@ without it is 24-29 % at 350 km).
 
 - [Relief study (W2) (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/20-relief-study):
   where the relief's numbers come from, and how W2 departs.
+- [95-sea-level-and-detached-basins (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins):
+  whose area the ocean share is (#773).
 - [05-relief (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/05-relief): the study of the
   relief, its noise and erosion.
 - [08-geology (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/08-geology): the geology

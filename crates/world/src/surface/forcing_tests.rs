@@ -2,7 +2,7 @@
 
 use super::*;
 use crate::fields::Values;
-use crate::surface::{LIQUID, detached, liquid};
+use crate::surface::{LIQUID, liquid};
 use timeline::fixtures::{earth_like_fixture, frac, leaf};
 use timeline::{TerrainUnit, Trace};
 
@@ -80,18 +80,6 @@ fn the_liquid_field_marks_the_sea_and_the_lakes() {
         liquid(&forcing, &sea, &lake).1.values,
         Values::U8(vec![0; 4])
     );
-}
-
-#[test]
-fn detached_cells_are_under_the_waterline_off_the_sea() {
-    // Wiki study 80 § 8.1 (#1298): without a balance, filled to the waterline.
-    let height = [-5.0_f32, -1.0, 0.0, 3.0];
-    assert_eq!(
-        detached(&height, &[1, 0, 0, 0]),
-        vec![false, true, true, false]
-    );
-    // A world with no sea has no lake to fill.
-    assert_eq!(detached(&height, &[0; 4]), vec![false; 4]);
 }
 
 #[test]

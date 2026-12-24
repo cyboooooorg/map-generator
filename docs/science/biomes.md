@@ -121,8 +121,8 @@ W4c (#863) stores one categorical field, `surface.biome` (world engine
   soil is a desert under BW and bare ground elsewhere: no forest grows
   on a lifeless world.
 - A body without a zonal climate stores only the liquid: its seas get
-  1, 3, 4 or 5 (no sea-ice field, so no code 2), its lakes (the cells
-  under the waterline apart from the sea) 21, and its land 0.
+  1, 3, 4 or 5 (no sea-ice field, so no code 2), and its land 0; it has no
+  lake, for want of a water balance (#773).
 - Sand, reserved for #924, follows the soil rules until it is laid.
 - The names are in `adapters` (`text::biome`); the domain stores codes.
   The PNG has two styles (#1083): realistic by default, the ground's

@@ -85,8 +85,11 @@ use timeline::WorldEngine;
 /// the least total change of height (Soille 2004a), and keeps the closed
 /// ones (#1420);
 /// 30 refits the erodibility table on the reference world of system
-/// engine 101 (#774).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(30);
+/// engine 101 (#774); 31 gives the whole ocean share to the connected
+/// sea, refits the erodibility table on the reference world's new sea,
+/// and leaves the pits off the sea dry where no water balance sizes
+/// their lakes (#773).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(31);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

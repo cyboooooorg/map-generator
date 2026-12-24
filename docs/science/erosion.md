@@ -187,14 +187,14 @@ The fit, on reference request 7's `earth-like` at its present keyframe
 `crates/regression/tests/erosion_census.rs` refits it and fails beyond
 1 %), in m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid
 water at Earth's gravity (the reference world's own factor
-$\rho_{\ell}\,g$ divided out), refitted at system engine 101, whose
-reference sea covers 70.8 % instead of 70.3 % (#774):
+$\rho_{\ell}\,g$ divided out), refitted at world engine 31, whose
+connected sea alone covers the ocean share (#773):
 
 | Cell | $K$ |
 | --- | --- |
-| 15 km | $7.719 \times 10^{-4}$ |
-| 60 km | $7.094 \times 10^{-4}$ |
-| 240 km | $6.176 \times 10^{-4}$ |
+| 15 km | $7.608 \times 10^{-4}$ |
+| 60 km | $7.069 \times 10^{-4}$ |
+| 240 km | $6.309 \times 10^{-4}$ |
 
 Between the sizes $\ln K$ is linear in the logarithm of the cell size;
 outside them the nearest end holds. This form is a calibration too: no
@@ -361,28 +361,29 @@ relief and the surface (drainage, lakes, layers) on it
   one ends by its own breach. The water a breached floor passes on may
   make another depression overflow, so the breach repeats, at most
   8 times (3 to 6 were enough on the
-  oracle's seeds at 15 km); a closed depression keeps its floor
+  oracle's seeds at 15 km, world engine 31); a closed depression keeps its floor
   (García-Castellanos 2006). Without erodibility nothing is breached.
 
 What it does, on the oracle's seeds 1 to 16 at 15 km
-(`the_erosion_census`, tier 3), medians, shares of the land:
+(`the_erosion_census`, tier 3, world engine 31), medians, shares of the
+land:
 
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
-| Relief alone | 31.6 % | 21.5 % | 7.1 % | 9.3 % | 42.2 % |
-| Eroded | 32.9 % | 20.5 % | 6.4 % | 3.8 % | 41.1 % |
+| Relief alone | 32.9 % | 21.7 % | 7.5 % | 9.0 % | 41.7 % |
+| Eroded | 33.9 % | 20.6 % | 6.7 % | 4.0 % | 40.7 % |
 | Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | about 20 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
 study 84 on a 0.25° grid), its lakes HydroLAKES (Messager et al. 2016)
 and its closed basins Wang et al. (2018). The land of an `earth-like`
-loses 29 m on average (median; −5 to 57 m: the drop of its mean height
-above the sea, the sea level placed back included). `super-earth` erodes
-on 10 of its 16 seeds, by 29 m (median of the ten; −1 to 252 m): its
-rivers end mostly in closed basins, whose floors the pass does not
-erode. On seed 16 the land falls from 59 % to 52 % of the sphere: the
-sea level placed back at the ocean share rises and floods land (#1423,
-below). `mars-like`, `venus-like`, `mercury-like` and `lava-world` have
+loses 27 m on average (median; 12 to 55 m: the drop of its mean height
+above the sea, the sea level placed back included). The pass runs on 10
+of the 16 `super-earth` seeds, where the land's mean height moves from
+33 m down to 627 m up, 102 m up in the median: the breach fills their
+deep basins with more rock than it cuts (below, #1468), and their rivers
+end mostly in closed basins, whose floors the pass does not erode.
+`mars-like`, `venus-like`, `mercury-like` and `lava-world` have
 no sea or no liquid water at the surface, and `ocean-world` no land: the
 pass does not run on them.
 
@@ -427,23 +428,28 @@ pass does not run on them.
   eroded: the stream-power law is for rivers, and glacial erosion
   (Egholm et al. 2009) is not modelled (#1340).
 - **The sea level after the pass.** The pass keeps the ocean share,
-  which the system's climate reads, not the sea's volume: on the four
-  `super-earth` seeds measured, the connected sea ends nearer to that
-  share than before the pass. The level is a quantile of every cell,
-  detached basins included, so the sediment that fills low ground away
-  from the sea raises it although no water was added. The rise floods
-  low coasts, and can drown the sills of basins that were already under
-  the level and join them to the sea. Measured on `super-earth` seed 16
-  at 15 km (world engine 30): the level rises by 483 m and the connected
-  sea goes from 41.3 % to 47.6 % of the sphere, for a share of 49.2 %;
-  under the old level the eroded relief keeps a sea of 41.4 %. The
-  connected sea can stay far under the share: seed 12 ends at 10.7 % for
-  20.1 %, the rest being basins its sills keep apart. Whether the level
-  should count those basins, or keep the sea's volume, is open (#773).
+  which the system's climate reads, not the sea's volume. The level is
+  the one at which the connected sea alone covers that share: the basins
+  apart from it take no part of the share, as Earth's 0.71 leaves the
+  Caspian out (#773; [study
+  95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins)).
+  The connected sea's area jumps when a sill drowns, so some shares are
+  reached by no level: the sea then takes the nearest area it can.
+  Measured at 15 km (world engine 31, oracle seeds 1 to 16): an
+  `earth-like` sea is within 0.02 points of its share; 12 of the 15
+  `super-earth` seas are within a point, and seeds 1, 9 and 12 cover
+  52.5 %, 12.2 % and 17.9 % of the sphere for shares of 42.4 %, 14.4 %
+  and 20.1 %. The floors of the basins apart may lie under the sea
+  level, on 3 % of a `super-earth` (median; at most 18 %).
+- **The breach makes rock.** Where it fills a depression more than it
+  cuts the outlet, the difference comes from nowhere. On `super-earth`
+  worlds, whose overflowing basins are large and kilometres deep, that
+  raises the ground by up to 605 m averaged over the sphere (seed 11 at
+  15 km), so their land can end the pass higher than it began (#1468).
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
-  grow (32 % to 47 % of the land on seed 7, world engine 30) while the
+  grow (36 % to 53 % of the land on seed 7, world engine 31) while the
   lakes shrink.
 - **The grid.** $K$ carries no correction for 15 to 60 km cells, which
   flatten slopes; none was found. Large rivers' profiles are the part
@@ -477,6 +483,9 @@ pass does not run on them.
   of the Wiki, "Breaching the relief's open depressions": ETOPO 2022's
   depressions on the map's grid, where the map's come from, and the
   breach (#1420).
+- Study [95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins)
+  of the Wiki, "The sea level, the detached basins and the liquids other than
+  water": the sea level placed back after the pass (#773).
 - Armitage, J. J. (2019). *Earth Surface Dynamics* 7, 67-75.
   [doi:10.5194/esurf-7-67-2019](https://doi.org/10.5194/esurf-7-67-2019).
 - Baldwin, J. A., Whipple, K. X., Tucker, G. E. (2003). *Journal of

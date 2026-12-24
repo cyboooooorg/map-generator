@@ -277,9 +277,9 @@ The rules #408, #1298, #1302 and #1313 implement, decided on
   sub-depression spilling into its sibling is an open lake standing at
   its outlet, without salt, like a floor that overflows, which is lake
   over its whole floor, filled to its spill level. Without that
-  balance (no water cycle, or no liquid water) every cell at or under
-  the waterline off the sea is lake, filled to the waterline as the
-  relief left it. A lake is a cell of `surface.liquid` off the sea: the
+  balance (no water cycle, or no liquid water) there is no lake: the
+  basins off the sea stay dry, since the sea alone covers the ocean
+  share (#773, study 95). A lake is a cell of `surface.liquid` off the sea: the
   surface's liquid code where `relief.sea` is 0. A closed lake's
   material is its salt, or ice where the ground is perennially iced; a
   lake without salt has 0 (water), like the sea; it has no vegetation,
@@ -371,20 +371,23 @@ cell to the sea, each through at least two neighbours.
   cells take the land's temperature at the height of their floor, not
   of their water: a deep pit's lake is as warm as its floor's lapse
   rate makes it (a dry pit is, like the Dead Sea's shores).
-- The sea level is still the height that leaves the system's ocean share
-  under it. That share counts the detached sets too, whose water now
-  follows their own balance, so the connected sea covers less than that
-  share, much less where sills keep large basins apart from it ([the sea
-  level after the
-  erosion](erosion.md#where-it-departs-from-the-science); #773, #1423).
+- The sea level is the height at which the connected sea alone covers
+  the system's ocean share, or the nearest area it can reach where
+  drowning a sill makes it jump. The basins apart from the sea take no
+  part of that share: their floors may lie under the sea level, and
+  their water follows its own balance, and they are dry
+  where the world has none ([the sea level after the
+  erosion](erosion.md#where-it-departs-from-the-science); #773, study
+  95).
 - The relief is eroded by its rivers before the lakes are found
   ([how rivers wear the land down](erosion.md#in-the-app), #635), but
   over 2.5 million years only: the pass breaches some pits and fills
   others with its sediment, overflowing lakes included (#1415). An
-  `earth-like` keeps lakes on about 3.8 % of its land at 15 km since the
-  pass breaches the relief's open depressions (#1420; 9.3 % before the
-  pass, 5.6 % before the breach, 7.5 % when the overflowing lakes lost
-  their sediment; the census's medians at world engines 30, 28 and 27).
+  `earth-like` keeps lakes on about 4.0 % of its land at 15 km since the
+  pass breaches the relief's open depressions (#1420; 9.0 % before the
+  pass, both at world engine 31; 5.6 % before the breach, 7.5 % when the
+  overflowing lakes lost their sediment; the census's medians at world
+  engines 28 and 27).
   HydroLAKES' 1.8 % of the land is a yardstick for the oracle's report,
   not a target.
 - Most of the excess comes from the relief, not from the lake map
@@ -417,6 +420,9 @@ cell to the sea, each through at least two neighbours.
 - Study [92](https://github.com/cyboooooorg/map-generator/wiki/92-breaching-the-reliefs-open-depressions)
   of the Wiki, "Breaching the relief's open depressions": the breach of
   the overflowing depressions in the erosion pass (#1420).
+- Study [95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins)
+  of the Wiki, "The sea level, the detached basins and the liquids other than
+  water": whose area the ocean share is (#773).
 - Barnes, R., Callaghan, K. L., Wickert, A. D. (2020). Computing water
   flow through complex landscapes – Part 2: Finding hierarchies in
   depressions and morphological segmentations. *Earth Surface Dynamics*

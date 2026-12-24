@@ -320,8 +320,7 @@ fn probe_layers(
     let radius = Metre::from(*state.bulk.radius.value());
     let cells = grid.cell_count();
     let sea: Vec<u8> = (0..cells).map(|k| (k % 2) as u8).collect();
-    // The land 1 m above the waterline: at 0 it would be a lake detached
-    // from the sea (#1298).
+    // The land 1 m above the waterline.
     let height: Vec<f32> = sea.iter().map(|&s| f32::from(1 - s)).collect();
     let distance = sea_distance(&grid, radius, &sea);
     let rain = precipitation(&climate, &grid, radius, &height, &sea, &distance);
