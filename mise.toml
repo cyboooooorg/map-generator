@@ -151,25 +151,13 @@ done
 [ -n "$found" ] || echo "no test run or build"
 '''
 
-[tasks."oracle:legacy"]
-description = "Build the legacy-final binary the oracle runs, in target/legacy-final (once: the tag never moves)"
-run = '''
-bin=target/legacy-final/target/release/map-generator
-[ -x "$bin" ] && exit 0
-git worktree prune
-[ -d target/legacy-final ] || git worktree add --detach target/legacy-final legacy-final
-cargo build --release --locked -p map-generator --manifest-path target/legacy-final/Cargo.toml
-'''
-
 [tasks."test:heavy"]
-description = "Tier 3 (heavy: 15 km worlds, oracle, censuses), release build, no budget; generation times reported, not gated; paste its output in a pull request that changes what the engines produce"
-depends = ["oracle:legacy"]
+description = "Tier 3 (heavy: 15 km worlds, oracle, censuses), release build, no budget; generation times reported, not gated; the oracle's report compared with the reference's; paste its output in a pull request that changes what the engines produce"
 usage = 'arg "[nextest_args]..." var=#true'
-env.MAPGEN_LEGACY_BIN = "{{config_root}}/target/legacy-final/target/release/map-generator"
 run = [
   # A filtered run that skips the oracle must not be checked against a
   # stale measure: without the oracle's measure the gate fails (#1184).
-  "rm -f target/generation-time.csv target/nextest/heavy/junit.xml",
+  "rm -f target/generation-time.csv target/world-census.txt target/nextest/heavy/junit.xml",
   # macOS's utility class: beside this run, another session's tier 1
   # keeps its per-test cap, which `nice` and fewer threads do not give
   # (#1454, measured in crates/regression/README.md).
@@ -180,6 +168,10 @@ run = [
   # Beside the other sessions' work the times only report; on an idle
   # machine `test:heavy:gate` holds them to the margin (#1454).
   "cargo run -q -p guardrails -- generation-time --report-only target/generation-time.csv crates/regression/data/generation-time.csv \"$GENERATION_TIME_MARGIN\"",
+  # What this checkout's engines changed in the worlds, against the
+  # report of `main` taken with the time reference (#1476); a report,
+  # never a failure. On another platform the bytes may differ (#1263).
+  "diff crates/regression/data/world-census.txt target/world-census.txt && echo 'world census: as the reference' || echo 'world census: the lines above differ from the reference (< reference, > this run)'",
 ]
 
 [tasks."test:heavy:gate"]
@@ -187,10 +179,11 @@ description = "Hold the last oracle measure (target/generation-time.csv) to the 
 run = "cargo run -q -p guardrails -- generation-time target/generation-time.csv crates/regression/data/generation-time.csv \"$GENERATION_TIME_MARGIN\""
 
 [tasks."test:heavy:reference"]
-description = "Copy the last oracle measure (target/generation-time.csv) to the committed reference; run it by hand on the reference machine, on a branch from main that holds only the reference (#1454)"
+description = "Copy the last oracle measure and report (target/generation-time.csv, target/world-census.txt) to the committed references; run it by hand on the reference machine, on a branch from main that holds only the reference (#1454)"
 run = [
   "mkdir -p crates/regression/data",
   "cp target/generation-time.csv crates/regression/data/generation-time.csv",
+  "cp target/world-census.txt crates/regression/data/world-census.txt",
 ]
 
 [tasks."md:lint"]

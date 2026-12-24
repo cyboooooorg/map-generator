@@ -153,9 +153,15 @@ the budgets.
   is at stake.
 - A pull request that changes what the engines produce pastes the output
   of `mise run test:heavy` (oracle report, censuses) in its description;
-  the oracle is `the_legacy_oracle` (`crates/regression/tests/legacy_oracle.rs`).
-  It asserts nothing on the distributions, a report the user reads;
-  besides a crash, it fails only when no case reached both sides.
+  the oracle is `the_world_census` (`crates/regression/tests/world_census.rs`):
+  the engines' worlds per archetype, as distributions over its seeds.
+  It asserts nothing on them, a report the user reads; besides a
+  crash, it fails only when every case was refused. `test:heavy` ends
+  with the lines of the report that differ from the committed
+  `crates/regression/data/world-census.txt`, the report of `main` at the
+  last retake of the reference: what the pull request changed in the
+  worlds, on the reference's platform. It no longer runs the
+  `legacy-final` binary (#1476).
 - Tier 3 has no time budget but a generation-time gate: the oracle times
   each case's system draw and world on the process's CPU clock, one
   archetype after the other
@@ -186,7 +192,8 @@ the budgets.
   reference is retaken on a branch from `main` that holds nothing else,
   with its own pull request, at most once a day, with the other sessions
   idle (only that run asks them for a window): `mise run test:heavy`,
-  `mise run test:heavy:gate`, then `mise run test:heavy:reference`. An
+  `mise run test:heavy:gate`, then `mise run test:heavy:reference`,
+  which writes the times and the oracle's report. An
   archetype past the margin there is explained in that pull request (the
   merged change that moved it) before the reference is rewritten, or
   filed as a regression. The retake is due when `test:heavy` warns of
@@ -319,7 +326,7 @@ agents:
 | `issue-auditor` | Check no issue was forgotten before a PR (read-only) | sonnet, medium |
 | `develop-rebuilder` | Rebuild `develop` from `main` with the listed PRs | sonnet, low |
 | `generation-profiler` | Time and profile generation before and after | sonnet, medium |
-| `world-coherence-checker` | The oracle: legacy against new, by distributions | sonnet, medium |
+| `world-coherence-checker` | The oracle: a branch's worlds against the reference's, by distributions | sonnet, medium |
 | `pr-shepherd` | Push, open the PR, watch CI, merge when approved | sonnet, low |
 | `issue-writer` | File a backlog issue from a review remark | sonnet, medium |
 | `develop-deployer` | Paused during the engine phase (no server) | sonnet, medium |

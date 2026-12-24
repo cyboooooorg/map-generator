@@ -1,0 +1,113 @@
+n: seeds with the value; then its quartiles over them
+
+earth-like: refused 0/16
+  land share, above the waterline    n=16 0.279/0.281/0.284
+  under the waterline off the sea, lake or dry n=16 0.007/0.011/0.013
+  relief shape                       n=16 0.506/0.526/0.561
+  land height p50 m                  n=16 831.828/874.340/917.663
+  land height p99 m                  n=16 5369.093/5474.615/5706.665
+  T mean K                           n=16 286.594/286.705/286.800
+  T p5 K                             n=16 222.513/223.245/223.937
+  T p95 K                            n=16 318.327/318.850/319.573
+  biome bare-ground                  n=16 0.184/0.197/0.202
+  biome continental-forest           n=16 0.000/0.000/0.000
+  biome desert                       n=16 0.018/0.019/0.032
+  biome ice-sheet                    n=16 0.032/0.038/0.040
+  biome lake                         n=16 0.011/0.012/0.013
+  biome mediterranean-scrub          n=16 0.000/0.000/0.000
+  biome ocean                        n=16 0.494/0.509/0.513
+  biome oceanic-forest               n=16 0.000/0.000/0.000
+  biome regolith-plain               n=16 0.012/0.020/0.026
+  biome savanna                      n=16 0.000/0.000/0.000
+  biome sea-ice                      n=16 0.196/0.200/0.214
+  biome steppe                       n=16 0.000/0.000/0.000
+  biome subtropical-forest           n=16 0.000/0.000/0.000
+  biome taiga                        n=16 0.000/0.000/0.000
+  biome tropical-rainforest          n=16 0.000/0.000/0.000
+  biome tundra                       n=16 0.000/0.000/0.000
+
+mars-like: refused 0/16
+  land share, above the waterline    n=16 1.000/1.000/1.000
+  under the waterline off the sea, lake or dry n=16 0.000/0.000/0.000
+  relief shape                       n=16 0.471/0.482/0.513
+  land height p50 m                  n=16 -71.201/-48.184/-31.432
+  land height p99 m                  n=16 4176.135/4490.452/4729.281
+  T mean K                           n=16 215.425/215.458/215.480
+  T p5 K                             n=16 188.753/188.778/188.790
+  T p95 K                            n=16 228.199/228.240/228.296
+  biome ice-sheet                    n=16 0.000/0.003/0.015
+  biome regolith-plain               n=16 0.985/0.997/1.000
+
+venus-like: refused 0/16
+  land share, above the waterline    n=16 1.000/1.000/1.000
+  under the waterline off the sea, lake or dry n=16 0.000/0.000/0.000
+  relief shape                       n=16 0.444/0.460/0.474
+  land height p50 m                  n=16 -33.617/-26.261/-12.516
+  land height p99 m                  n=16 1665.231/1842.512/1936.988
+  T mean K                           n=15 542.341/548.372/552.591
+  T p5 K                             n=15 517.761/532.464/541.492
+  T p95 K                            n=15 551.039/558.238/565.450
+  biome lava-flows                   n=16 1.000/1.000/1.000
+  biome none                         n=16 0.000/0.000/0.000
+  biome regolith-plain               n=16 0.000/0.000/0.000
+
+mercury-like: refused 0/16
+  land share, above the waterline    n=16 1.000/1.000/1.000
+  under the waterline off the sea, lake or dry n=16 0.000/0.000/0.000
+  relief shape                       n=16 0.379/0.457/0.498
+  land height p50 m                  n=16 31.381/78.612/118.563
+  land height p99 m                  n=16 2664.307/3095.312/4664.009
+  T mean K                           n=16 427.829/431.237/440.917
+  T p5 K                             n=16 360.400/363.262/371.370
+  T p95 K                            n=16 457.590/461.227/471.579
+  biome regolith-plain               n=16 1.000/1.000/1.000
+
+ocean-world: refused 0/16
+  land share, above the waterline    n=16 0.000/0.000/0.000
+  under the waterline off the sea, lake or dry n=16 0.000/0.000/0.000
+  relief shape                       n=0  -
+  land height p50 m                  n=0  -
+  land height p99 m                  n=0  -
+  T mean K                           n=16 288.006/288.022/288.063
+  T p5 K                             n=16 245.970/254.580/283.908
+  T p95 K                            n=16 298.407/307.673/314.228
+  biome ocean                        n=16 0.738/0.772/1.000
+  biome sea-ice                      n=16 0.000/0.228/0.262
+
+lava-world: refused 0/16
+  land share, above the waterline    n=16 1.000/1.000/1.000
+  under the waterline off the sea, lake or dry n=16 0.000/0.000/0.000
+  relief shape                       n=16 0.696/0.735/0.754
+  land height p50 m                  n=16 582.190/873.662/985.889
+  land height p99 m                  n=16 2944.415/3101.850/3155.870
+  T mean K                           n=0  -
+  T p5 K                             n=0  -
+  T p95 K                            n=0  -
+  biome none                         n=16 1.000/1.000/1.000
+
+super-earth: refused 0/16
+  land share, above the waterline    n=16 0.437/0.706/0.935
+  under the waterline off the sea, lake or dry n=16 0.006/0.029/0.088
+  relief shape                       n=16 0.535/0.704/0.822
+  land height p50 m                  n=16 1284.330/2166.587/3251.574
+  land height p99 m                  n=16 4770.224/6250.657/6960.427
+  T mean K                           n=11 256.892/262.943/271.362
+  T p5 K                             n=11 186.522/210.951/223.692
+  T p95 K                            n=11 293.900/299.485/311.623
+  biome bare-ground                  n=16 0.000/0.027/0.087
+  biome continental-forest           n=16 0.000/0.000/0.000
+  biome desert                       n=16 0.000/0.113/0.318
+  biome ice-sheet                    n=16 0.000/0.084/0.170
+  biome lake                         n=16 0.000/0.036/0.086
+  biome mediterranean-scrub          n=16 0.000/0.000/0.000
+  biome none                         n=16 0.000/0.000/0.038
+  biome ocean                        n=16 0.034/0.140/0.475
+  biome oceanic-forest               n=16 0.000/0.000/0.000
+  biome regolith-plain               n=16 0.000/0.091/0.198
+  biome savanna                      n=16 0.000/0.000/0.000
+  biome sea-ice                      n=16 0.000/0.000/0.017
+  biome steppe                       n=16 0.000/0.000/0.000
+  biome subtropical-forest           n=16 0.000/0.000/0.000
+  biome taiga                        n=16 0.000/0.000/0.000
+  biome tropical-rainforest          n=16 0.000/0.000/0.000
+  biome tundra                       n=16 0.000/0.000/0.000
