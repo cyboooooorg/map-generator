@@ -325,11 +325,11 @@ const SMOOTH_STEP_K: f64 = 0.25;
 /// at any step): measured on #999's branch by the code, before methane
 /// condensed in the adiabat, 5.6 % with the onset found exactly, 59 %
 /// with it taken linear across its step, a factor 1.8 under the bound and
-/// 5.9 above; in the mixed air whose methane condenses, 8.0 % across its
+/// 5.9 above; in the mixed air whose methane condenses, 7.3 % across its
 /// onset aloft (`titans_mixed_air_rises_across_its_nitrogen_onset_aloft`)
-/// and 4.8 % across its methane onset and cold trap
+/// and 5.1 % across its methane onset and cold trap
 /// (`titans_column_rises_across_its_methane_onset_and_trap`), measured on
-/// Wiki study 91's change.
+/// #1451's change.
 const SMOOTH_RISE_CHANGE: f64 = 0.1;
 
 /// The skin temperature of a body of equilibrium temperature `t_eq_k`.
@@ -870,13 +870,10 @@ const JANAF_ROWS: (f64, f64, (f64, f64)) = (32.359, 33.349, (29.104, 29.107));
 const CP_TEMPERATURES: (f64, f64, f64, f64) = (200.0, 737.0, 170.0, 150.0);
 
 fn pure_co2() -> DryAir {
-    DryAir::of(
-        &PartialPressures {
-            co2: 1.0,
-            ..PartialPressures::default()
-        },
-        BARE_SURFACE_K,
-    )
+    DryAir::of(&PartialPressures {
+        co2: 1.0,
+        ..PartialPressures::default()
+    })
 }
 
 /// The dry adiabat `d T / d ln p = T R / c_p(T)` reads CO₂'s heat
@@ -898,15 +895,12 @@ fn dry_adiabat_reads_cp_at_its_temperature() {
 /// air's at the step's temperature (study 45, § 4).
 #[test]
 fn co2_pseudo_adiabat_reads_its_cp_at_t() {
-    let air = DryAir::of(
-        &PartialPressures {
-            co2: 0.5,
-            n2: 0.4,
-            ar: 0.1,
-            ..PartialPressures::default()
-        },
-        BARE_SURFACE_K,
-    );
+    let air = DryAir::of(&PartialPressures {
+        co2: 0.5,
+        n2: 0.4,
+        ar: 0.1,
+        ..PartialPressures::default()
+    });
     let (_, _, t, _) = CP_TEMPERATURES;
     let p = air.pressure;
     let condensate = co2_condensate(t);
@@ -946,25 +940,17 @@ fn airless_rest_falls_back_to_nitrogen_at_t() {
     let expected = (n2_100 + n2_200) / 2.0;
     let close = |got: f64| (got - expected).abs() < 1e-12;
     assert!(close(pure_co2().cp_without_co2(t)));
-    let nitrogen = DryAir::of(
-        &PartialPressures {
-            n2: 1.0,
-            ..PartialPressures::default()
-        },
-        BARE_SURFACE_K,
-    );
+    let nitrogen = DryAir::of(&PartialPressures {
+        n2: 1.0,
+        ..PartialPressures::default()
+    });
     assert!(close(nitrogen.cp_without_n2(t)));
-    let methane = DryAir::of(
-        &PartialPressures {
-            ch4: 1.0,
-            ..PartialPressures::default()
-        },
-        BARE_SURFACE_K,
-    );
+    let methane = DryAir::of(&PartialPressures {
+        ch4: 1.0,
+        ..PartialPressures::default()
+    });
     assert!(close(methane.cp_without_ch4(t)));
-    assert!(close(
-        DryAir::of(&PartialPressures::default(), BARE_SURFACE_K).cp(t)
-    ));
+    assert!(close(DryAir::of(&PartialPressures::default()).cp(t)));
 }
 
 /// Argon's heat capacity, 5/2 R (Chase 1998, NIST-JANAF table Ar-001),
@@ -977,13 +963,10 @@ fn airless_rest_falls_back_to_nitrogen_at_t() {
 fn argon_has_a_monatomic_gass_heat_capacity() {
     /// Definition: a monatomic ideal gas, `c_p = 5/2 R`, so `R / c_p`.
     const MONATOMIC_SLOPE: f64 = 0.4;
-    let argon = DryAir::of(
-        &PartialPressures {
-            ar: 1.0,
-            ..PartialPressures::default()
-        },
-        BARE_SURFACE_K,
-    );
+    let argon = DryAir::of(&PartialPressures {
+        ar: 1.0,
+        ..PartialPressures::default()
+    });
     let slope = MOLAR_GAS_CONSTANT / argon.cp(BARE_SURFACE_K);
     assert!((slope / MONATOMIC_SLOPE - 1.0).abs() < 1e-4, "{slope}");
 
@@ -993,10 +976,9 @@ fn argon_has_a_monatomic_gass_heat_capacity() {
     /// on argon's heat capacity, derived from the JANAF tables: 29.102),
     /// with half its last printed digit.
     const EARTH_DRY_CP: (f64, f64) = (29.10, 0.005);
-    let cp = DryAir::of(&air, BARE_SURFACE_K).cp(STANDARD_TEMPERATURE.0);
+    let cp = DryAir::of(&air).cp(STANDARD_TEMPERATURE.0);
     assert!((cp - EARTH_DRY_CP.0).abs() <= EARTH_DRY_CP.1, "{cp}");
-    let without =
-        DryAir::of(&PartialPressures { ar: 0.0, ..air }, BARE_SURFACE_K).cp(STANDARD_TEMPERATURE.0);
+    let without = DryAir::of(&PartialPressures { ar: 0.0, ..air }).cp(STANDARD_TEMPERATURE.0);
     assert!(without > cp, "{without} {cp}");
 }
 
@@ -1865,7 +1847,7 @@ fn a_co2_step_across_its_triple_point_takes_each_phase_on_its_part() {
     // stable where it starts: liquid down to 216.592 K, frost below.
     // Before the split, the step took the phase of each point it read
     // for its whole span, and missed by up to 0.45 K.
-    let air = DryAir::of(&CO2_RICH_AIR, CO2_RICH_SKIN.0);
+    let air = DryAir::of(&CO2_RICH_AIR);
     let h = std::f64::consts::LN_10 / 20.0;
     for start in [216.8, 217.2, 217.6, 218.0] {
         let p = co2_saturation_bar(start) / CO2_RICH_AIR.co2 * CO2_RICH_AIR.total();
@@ -2210,7 +2192,7 @@ fn a_nitrogen_step_across_its_triple_point_takes_each_phase_on_its_part() {
     // One step of N₂'s pseudo-adiabat that crosses its triple point
     // agrees with the same step cut into many, each over the condensate
     // stable where it starts: liquid down to 63.14 K, frost below.
-    let air = DryAir::of(&saturated_nitrogen(64.0), 0.0);
+    let air = DryAir::of(&saturated_nitrogen(64.0));
     let h = std::f64::consts::LN_10 / LEVELS_PER_DECADE;
     for start in [63.3, 63.4, 63.5, 63.6] {
         let p = nitrogen_saturation_bar(start);
@@ -2264,10 +2246,9 @@ fn titans_methane_holds_its_ground_share_up_to_its_saturation() {
     // up to where the air saturates, near 1 bar, then what saturation
     // leaves, never more (no supersaturation: Firanescu et al. 2011,
     // 100 ± 6 % up to about 20 km), up to the cold trap where the air
-    // reaches the skin; above it, the tropopause trap's mixing ratio
-    // (`radiating_methane_bar`, the user's decision of 2026-12-19), the
-    // first level above blending it with the parcel's at the trap, whose
-    // saturation at the skin lies between the two levels' pressures.
+    // reaches the skin; every level above keeps the share it had there,
+    // the skin's saturation over the trap's pressure, which lies between
+    // the pressures of the two levels round it (#1451).
     let skin_k = skin(TITAN_EFFECTIVE_K).0;
     let (levels, temperatures) = with_column(
         &TITAN_SURFACE_AIR,
@@ -2282,7 +2263,7 @@ fn titans_methane_holds_its_ground_share_up_to_its_saturation() {
     assert_eq!(levels[0].ch4, TITAN_SURFACE_AIR.ch4);
     let total = TITAN_SURFACE_AIR.total();
     let ground = TITAN_SURFACE_AIR.ch4 / total;
-    let trapped = radiating_methane_bar(&TITAN_SURFACE_AIR, total, skin_k) / total;
+    let mut trapped = None;
     let mut onset = None;
     let mut below_bar = None;
     for (level, &t) in levels.iter().zip(&temperatures) {
@@ -2302,22 +2283,21 @@ fn titans_methane_holds_its_ground_share_up_to_its_saturation() {
             );
             below_bar = Some(p);
         } else if let Some(under) = below_bar.take() {
-            // The trap's level: between the parcel's share at the trap,
-            // at least the skin's saturation over the level under, and
-            // the rule's.
             let share = level.ch4 / p;
-            let parcel = methane_saturation_bar(skin_k) / under;
+            let at_skin = methane_saturation_bar(skin_k);
             assert!(
-                share >= parcel.min(trapped) * (1.0 - METHANE_SHARE_ROUNDING)
-                    && share <= parcel.max(trapped) * (1.0 + METHANE_SHARE_ROUNDING),
-                "{p} bar: {share} between {parcel} and {trapped}"
+                share >= at_skin / under * (1.0 - METHANE_SHARE_ROUNDING)
+                    && share <= at_skin / p * (1.0 + METHANE_SHARE_ROUNDING),
+                "{p} bar: {share} against the skin's saturation over {under} to {p} bar"
             );
+            trapped = Some(share);
         } else {
+            let kept = trapped.expect("a level at the trap");
             assert!(
-                (level.ch4 / (trapped * p) - 1.0).abs() <= METHANE_SHARE_ROUNDING,
+                (level.ch4 / (kept * p) - 1.0).abs() <= METHANE_SHARE_ROUNDING,
                 "{p} bar, {t} K: {} bar against {}",
                 level.ch4,
-                trapped * p
+                kept * p
             );
         }
         if onset.is_none() && ground * p > saturation {
@@ -2419,7 +2399,7 @@ fn a_methane_step_across_its_triple_point_takes_each_phase_on_its_part() {
     // One step of methane's pseudo-adiabat that crosses its triple point
     // agrees with the same step cut into many, each over the condensate
     // stable where it starts: liquid down to 90.69 K, frost below.
-    let air = DryAir::of(&saturated_methane(METHANE_SMOOTH_RANGE_K.0), 0.0);
+    let air = DryAir::of(&saturated_methane(METHANE_SMOOTH_RANGE_K.0));
     let h = std::f64::consts::LN_10 / LEVELS_PER_DECADE;
     for start in CH4_STEP_STARTS_K {
         let p = methane_saturation_bar(start);
@@ -2564,7 +2544,7 @@ fn moist_lapse_of_earth(t: f64) -> f64 {
 /// and the study's, never asserted.
 fn ams_moist_lapse_of_earth(t: f64) -> f64 {
     let condensate = Condensate::at(t);
-    let dry = DryAir::of(&EARTH_AIR, t);
+    let dry = DryAir::of(&EARTH_AIR);
     let m_dry = EARTH_AIR.molar_mass();
     let r_d = MOLAR_GAS_CONSTANT / m_dry;
     let epsilon = H2O_MOLAR_MASS / m_dry;
@@ -2581,7 +2561,7 @@ fn ams_moist_lapse_of_earth(t: f64) -> f64 {
 #[test]
 fn moist_lapse_is_the_column_s_adiabat_in_height() {
     for (t, study) in STUDY_44_MOIST_LAPSE_K_KM {
-        let dry = DryAir::of(&EARTH_AIR, t);
+        let dry = DryAir::of(&EARTH_AIR);
         let per_ln_p = water_lapse(&dry, t, 1.013_25, Condensate::at(t));
         let m = saturated_molar_mass(&dry, t, 1.013_25);
         let back = moist_lapse_of_earth(t) * MOLAR_GAS_CONSTANT * t / (m * EARTH.0);
@@ -2604,7 +2584,7 @@ fn moist_lapse_is_the_column_s_adiabat_in_height() {
 fn moist_lapse_below_the_dry_adiabat() {
     let mut previous = f64::INFINITY;
     for (t, _) in STUDY_44_MOIST_LAPSE_K_KM {
-        let dry = DryAir::of(&EARTH_AIR, t);
+        let dry = DryAir::of(&EARTH_AIR);
         let dry_adiabat = EARTH.0 * EARTH_AIR.molar_mass() / dry.cp(t);
         let gamma = moist_lapse_of_earth(t);
         assert!(
@@ -2680,7 +2660,7 @@ fn moist_ascent_is_hydrostatic() {
     let air = STUDY_37_AIR.partial_pressures();
     let t = EARTH_SURFACE_K;
     let (_, top) = moist_ascent(&air, Kelvin(t), ASCENT_SURFACE, EARTH, ONE_CENTIMETRE);
-    let m = saturated_molar_mass(&DryAir::of(&air, t), t, ASCENT_SURFACE.0);
+    let m = saturated_molar_mass(&DryAir::of(&air), t, ASCENT_SURFACE.0);
     let expected = m * EARTH.0 / (MOLAR_GAS_CONSTANT * t) * ONE_CENTIMETRE.0;
     let fall = (ASCENT_SURFACE.0 / top.0).ln();
     assert!(
@@ -2871,12 +2851,11 @@ fn a_thick_co2_column_rises_across_its_onset() {
 #[test]
 fn titans_column_rises_across_its_methane_onset_and_trap() {
     // Methane's onset step is split as CO₂'s and N₂'s, found by
-    // bisection, and the level above the cold trap blends the parcel's
-    // methane with the rule's by the trap's place in its layer: where
-    // either crosses a level as the ground warms, Titan's outgoing
-    // radiation keeps rising, its rise changing no more than the water
-    // column's ([`SMOOTH_RISE_CHANGE`]). Taking the rule's methane from
-    // the trap's level on, a rise jumped by 84 % there. Its N₂ does not saturate
+    // bisection, and the levels above the cold trap keep the share the
+    // parcel has at the trap's place in its layer: where either crosses a
+    // level as the ground warms, Titan's outgoing radiation keeps rising,
+    // its rise changing no more than the water column's
+    // ([`SMOOTH_RISE_CHANGE`]). Its N₂ does not saturate
     // over these grounds: its onset aloft is
     // `titans_mixed_air_rises_across_its_nitrogen_onset_aloft`'s.
     let cache = &mut ColumnCache::default();
@@ -2898,12 +2877,56 @@ fn titans_column_rises_across_its_methane_onset_and_trap() {
 
 /// Definition: the surfaces, K, over which the outgoing radiation of
 /// [`TITAN_SURFACE_AIR`] is scanned across its N₂ onset aloft, 81.75 to
-/// 86.85 K: methane saturates from the ground (its 5.65 % meets its curve
-/// near 88.35 K) while N₂'s onset climbs from level 3 to level 12,
-/// crossing one every 0.5 K or so (measured by scanning 80 to 97 K in
-/// steps of [`ONSET_STEP_K`]). Colder, the rise kinks by up to 23 %
+/// 88.25 K: methane saturates from the ground (its 5.65 % meets its curve
+/// near 88.35 K, where the rise kinks by 41 %) while N₂'s onset climbs
+/// from level 3 to level 12, crossing one every 0.5 K or so, and past
+/// 87.05 K the air reaches the skin before N₂ saturates (measured by
+/// scanning 80 to 97 K in steps of [`ONSET_STEP_K`]). Colder, the rise kinks by up to 23 %
 /// between 80 and 81.7 K, a cause not isolated (#1427).
-const TITAN_N2_ONSET_RANGE_K: (f64, f64) = (81.75, 86.85);
+const TITAN_N2_ONSET_RANGE_K: (f64, f64) = (81.75, 88.25);
+
+/// Definition: the ground methanes, bar, over which
+/// [`the_radiation_has_no_step_in_the_grounds_methane`] scans an air of
+/// 1.39 bar of N₂, by steps of 0.0005 bar: they hold 0.05969 bar, where
+/// the 0.1 bar rule used to start to trap it.
+const GROUND_METHANE_RANGE_BAR: (f64, f64) = (0.050, 0.065);
+
+/// Definition: the N₂, bar, the ground, K, and the skin, K, of that scan:
+/// those of the Titans whose upper air did not settle on the step (#1451).
+const GROUND_METHANE_AIR: (f64, f64, f64) = (1.39, 90.5, 71.97);
+
+/// Definition: the most the outgoing radiation may move over a step of
+/// that scan, as a share of it, 0.5 %: a tenth of the step it had at
+/// 0.05969 bar, 4.9 %, and twenty times the 0.022 % the methane itself
+/// moves it by at most (both measured).
+const GROUND_METHANE_CHANGE: f64 = 0.005;
+
+#[test]
+fn the_radiation_has_no_step_in_the_grounds_methane() {
+    // #1451: over a threshold in the ground's methane the column took the
+    // 0.1 bar rule's mixing ratio above its trap, 4.1 % where the parcel
+    // left 1 % just under it, and the outgoing radiation fell at once.
+    let (n2, ground, skin_k) = GROUND_METHANE_AIR;
+    let cache = &mut ColumnCache::default();
+    let (from, to) = GROUND_METHANE_RANGE_BAR;
+    let steps = 30;
+    let olrs: Vec<f64> = (0..=steps)
+        .map(|i| {
+            let air = PartialPressures {
+                n2,
+                ch4: from + (to - from) * f64::from(i) / f64::from(steps),
+                ..PartialPressures::default()
+            };
+            olr(&air, ground, Kelvin(skin_k), TITAN, Profile::CLIMATE, cache)
+        })
+        .collect();
+    let worst = olrs
+        .windows(2)
+        .map(|w| (w[1] / w[0] - 1.0).abs())
+        .fold(0.0, f64::max);
+    println!("moves by at most {worst:.2e}");
+    assert!(worst <= GROUND_METHANE_CHANGE, "{worst}: {olrs:?}");
+}
 
 #[test]
 fn titans_mixed_air_rises_across_its_nitrogen_onset_aloft() {
