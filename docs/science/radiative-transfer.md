@@ -3520,6 +3520,10 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
     ideal vapour's departure, which grows with the vapour's pressure as
     N₂'s does, kept because it agrees with the curve the adiabat
     condenses on.
+  - *`GROUND_METHANE_CHANGE`, 0.5 %*: the most the outgoing radiation may
+    move over a step of the ground's methane (#1451), a tenth of the
+    4.9 % step it had and twenty times the 0.022 % measured without it.
+    Searched and not found: a tolerance on a column model's smoothness.
   - *`TITAN_MISSING_WARMING_K`, 6.9 K*: how far under Titan's measured
     93.65 ± 0.25 K the column may settle, the measured gap (86.756 K,
     6.894 K under it; 5.0 K before #1451, 5.6 K before #1402) rounded up to the

@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-26T00:45:52+01:00\n"
+"POT-Creation-Date: 2026-12-26T00:47:24+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -88462,6 +88462,18 @@ msgstr ""
 "(Majer & Svoboda 1985) ; mesuré 4,51 % au-dessus, l’écart de la vapeur "
 "idéale, qui croît avec la pression de la vapeur comme celui de N₂, gardé "
 "parce qu’il s’accorde avec la courbe sur laquelle l’adiabate condense."
+
+#: radiative-transfer.md
+msgid ""
+"_`GROUND_METHANE_CHANGE`, 0.5 %_: the most the outgoing radiation may move "
+"over a step of the ground's methane (#1451), a tenth of the 4.9 % step it "
+"had and twenty times the 0.022 % measured without it. Searched and not "
+"found: a tolerance on a column model's smoothness."
+msgstr ""
+"_`GROUND_METHANE_CHANGE`, 0,5 %_ : ce dont le rayonnement sortant peut "
+"bouger au plus sur un pas du méthane du sol (#1451), un dixième de la marche "
+"de 4,9 % qu’il avait et vingt fois les 0,022 % mesurés sans elle. Cherché et "
+"non trouvé : une tolérance sur la régularité d’un modèle de colonne."
 
 #: radiative-transfer.md
 msgid ""

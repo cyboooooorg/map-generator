@@ -2881,8 +2881,8 @@ fn titans_column_rises_across_its_methane_onset_and_trap() {
 /// near 88.35 K, where the rise kinks by 41 %) while N₂'s onset climbs
 /// from level 3 to level 12, crossing one every 0.5 K or so, and past
 /// 87.05 K the air reaches the skin before N₂ saturates (measured by
-/// scanning 80 to 97 K in steps of [`ONSET_STEP_K`]). Colder, the rise kinks by up
-/// to 17 % between 78.3 and 81.1 K, a cause not isolated (#1427).
+/// scanning 78 to 97 K in steps of [`ONSET_STEP_K`]). Colder, the rise
+/// kinks by up to 17 % between 78.3 and 81.1 K, a cause not isolated (#1427).
 const TITAN_N2_ONSET_RANGE_K: (f64, f64) = (81.75, 88.25);
 
 /// Definition: the ground methanes, bar, over which
@@ -2895,10 +2895,16 @@ const GROUND_METHANE_RANGE_BAR: (f64, f64) = (0.050, 0.065);
 /// those of the Titans whose upper air did not settle on the step (#1451).
 const GROUND_METHANE_AIR: (f64, f64, f64) = (1.39, 90.5, 71.97);
 
-/// Definition: the most the outgoing radiation may move over a step of
+/// Definition: the steps of that scan, 30 of 0.0005 bar.
+const GROUND_METHANE_STEPS: u32 = 30;
+
+/// Calibration: the most the outgoing radiation may move over a step of
 /// that scan, as a share of it, 0.5 %: a tenth of the step it had at
 /// 0.05969 bar, 4.9 %, and twenty times the 0.022 % the methane itself
-/// moves it by at most (both measured).
+/// moves it by at most (both measured on #1451's change). Searched: no
+/// source gives a tolerance on a column model's smoothness (see
+/// [`SMOOTH_RISE_CHANGE`]; `docs/science/radiative-transfer.md`, "Methane's
+/// pseudo-adiabat").
 const GROUND_METHANE_CHANGE: f64 = 0.005;
 
 #[test]
@@ -2909,12 +2915,11 @@ fn the_radiation_has_no_step_in_the_grounds_methane() {
     let (n2, ground, skin_k) = GROUND_METHANE_AIR;
     let cache = &mut ColumnCache::default();
     let (from, to) = GROUND_METHANE_RANGE_BAR;
-    let steps = 30;
-    let olrs: Vec<f64> = (0..=steps)
+    let olrs: Vec<f64> = (0..=GROUND_METHANE_STEPS)
         .map(|i| {
             let air = PartialPressures {
                 n2,
-                ch4: from + (to - from) * f64::from(i) / f64::from(steps),
+                ch4: from + (to - from) * f64::from(i) / f64::from(GROUND_METHANE_STEPS),
                 ..PartialPressures::default()
             };
             olr(&air, ground, Kelvin(skin_k), TITAN, Profile::CLIMATE, cache)
