@@ -1653,9 +1653,11 @@ form only where the air cannot hold it: at the model's settled
 temperature, the air holds 0.0518 bar of methane at 94 K and all of
 the 0.0569 bar from about 96 K. Since methane condenses in the column's
 adiabat (#744) and its haze's disc takes more light (#1402) the reference
-Titan settles at 90.61 K and 1.449 bar, the climate of the albedo fixed
-point, the RCE upper loop oscillating round it (1.467 bar measured by
-Huygens; 87.34 K and 1.436 bar, the loop's, before #1402; 92.97 K and 1.461 bar after the haze of
+Titan settles at 89.14 K and 1.442 bar, the climate of the RCE upper
+loop, which runs until it settles (#1431; 1.467 bar measured by Huygens;
+90.61 K and 1.449 bar, the albedo fixed point's, when the loop gave up on
+an oscillation; 87.34 K and 1.436 bar, the loop's, before #1402; 92.97 K
+and 1.461 bar after the haze of
 #1413, the albedo fixed point's, the loop being unbalanced then):
 its air cannot hold all 0.0569 bar of methane at that temperature, so
 the rest condenses as seas and it is classed a hydrocarbon world;
@@ -2165,8 +2167,9 @@ before; 96.11 K and 1.4885 bar before the refit), and at 87.34 K and
 RCE loop's climate, kept since it settles; the albedo fixed point alone
 gives 90.14 K and 1.4465 bar (+0.24 K from #1425, −2.83 K from the
 adiabat, about −5.6 K in all, 2.8 K of it from the loop now balancing). Since its
-haze's disc takes more light (#1402) it settles at 90.61 K and 1.449 bar,
-the fixed point's: the loop oscillates (#1431).
+haze's disc takes more light (#1402) the albedo fixed point gives 90.61 K
+and 1.449 bar, and the loop, run until it settles (#1431), 89.14 K and
+1.442 bar.
 Callisto: N₂ 0.030 to 0.055 bar. The Triton-like body takes the sourced
 Titan's composition; its climate, set by the N₂ frost, settles at 38.27
 K (38.17 K). Earth, Venus and Mars do not move.
@@ -4134,7 +4137,7 @@ their measured air (see "Test air and Solar System bounds" below):
 | Earth | 288 K, water, regulated, thermostat CO₂ 0.012919 bar by weight, a partial pressure of 8.316e-3 bar, Bond albedo 0.3103 (no O₂, so no ozone); on the measured air, with its 300 DU of ozone in the light and in the infrared (#704), Bond albedo 0.2921 and 289.18 K at 280 ppm (engine 12, #851, the tier-3 `earth_has_its_climate`; engine 8, #828: 0.013223 bar, 8.513e-3 bar, 0.3108, 0.2919 and 289.21 K; engine 7: 0.013241 bar, 8.524e-3 bar, 0.3108, 0.2919 and 289.20 K; earlier: 0.010605 bar, 6.819e-3 bar, 0.3066, 0.2907 and 289.38 K; before #749, which keeps the air in weights: 6.910e-3 bar read as a partial pressure, 0.3064, 0.2906 and 289.39 K; before #704 and the clouds' infrared emissivity of #705: 4.071e-3 bar, 0.3071, 0.2914 and 288.18 K; before the N₂ and O₂ pairs of #703: 4.206e-3 bar and 288.02 K; on `main` after #655, before #705: 2.058e-3 bar, 0.2961 and 287.27 K under the reference Earth's albedo) | 288 ± 6 K, water, regulated; 286-290 K at 280 ppm, and the thermostat's CO₂ between the CO₂ that gives 286 K and 290 K | 288 K, 280 ppm before industry |
 | Venus | 544.621 K, none (engine 12, #851, unchanged from engine 8, #828: CO₂'s heat capacity at the column's temperature flattens its adiabat; 579.282 K on engine 7) | Bond albedo 0.76 ± 0.05 and no liquid (tier 1); the model's own 544.621 K, its tier-3 output (printed by the tier-3 `venus_prints_its_temperature`, release, #594) is a tier-3 number, not a tier-2 pin | 737 K |
 | Mars | 214.17 K, Bond albedo 0.2481, no liquid, on the imposed 6.36 mbar air (engine 29, #1008, its 0.21 core; engine 12: 214.15 K, 0.2482, #851, the same as engine 8, #828, `mars_sits_at_its_measured_temperature`; engine 7: 214.11 K, 0.2482; earlier 214.06 K, T_eq 209.90 K, 0.2487) | 214 ± 5 K, none | about 214 K |
-| Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 90.61 K and 1.449 bar on the chain's own air (engine 106, #1402, the light its haze's disc takes, the albedo fixed point's climate, `titan_has_its_seas`; 87.34 K and 1.436 bar on engine 95, #744, methane's moist adiabat, the RCE loop's climate, the albedo fixed point's being 90.14 K and 1.4465 bar, `titan_has_its_seas`; 92.97 K and 1.461 bar on engine 94, #534, after the haze of #1413; 92.42 K and 1.4644 bar on engine 12, #851, the same as engine 8, #828; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
+| Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 89.14 K and 1.442 bar on the chain's own air (engine 107, #1431, the RCE loop's climate, `titan_has_its_seas`; 90.61 K and 1.449 bar on engine 106, #1402, the light its haze's disc takes, the albedo fixed point's climate; 87.34 K and 1.436 bar on engine 95, #744, methane's moist adiabat, the RCE loop's climate, the albedo fixed point's being 90.14 K and 1.4465 bar; 92.97 K and 1.461 bar on engine 94, #534, after the haze of #1413; 92.42 K and 1.4644 bar on engine 12, #851, the same as engine 8, #828; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
 | Mercury | its equilibrium temperature, dry, temperate | within 1 K of it | airless |
 
 The reference Titan settled at 104.8 K because of its upstream nitrogen
@@ -5388,8 +5391,8 @@ discretisation is a `Calibration:` held by a convergence test.
 | `THERMOSTAT_TOLERANCE` | 1e-3 in ln CO₂ | Calibration | at 1e-4 Earth moves under 0.01 K (`the_thermostat_tolerance_is_converged`) | 1 |
 | `GREENHOUSE_DECADES` | 4 | Definition | the reference maxima lie inside the range (`the_maximum_greenhouse_lies_inside_its_range`) | 1 |
 | `GREENHOUSE_STEPS` | 18 | Calibration | at 30 steps the outer edge moves under 0.001 AU | 3 |
-| `RCE_RELAXATION` | 0.7 | Calibration | Titan settles in 4 passes at 0.7, 8 at 1 and 6 at 0.5 (study 46 § 3); seed 7 and the fixture Earth in study 49 § 4 (`the_upper_air_census`) | 3 |
-| `RCE_PASS_CAP` | 8 | Calibration | the planets measured settle in 3 to 6 passes (study 49 § 6's stop "2f"; `the_upper_air_census`) | 3 |
+| `RCE_RELAXATION` | 0.7 | Calibration | study 46 § 3's Titan settled in 4 passes at 0.7, 8 at 1 and 6 at 0.5; seed 7 and the fixture Earth in study 49 § 4 (`the_upper_air_census`) | 3 |
+| `RCE_PASS_CAP` | 30 | Calibration | the slowest of 807 loops that settle takes 23 passes (study 49 § 8); Titan settles under it (`titan_has_its_seas`) | 1 |
 | `RCE_PROFILE_TOLERANCE_K` | 0.05 K, the floor of each level's stop | Calibration | the loop probe's stop (study 46 § 9); study 49 § 6: without it the deep levels bind at 2.7e-3 K | 3 |
 
 The study's criterion for `THERMOSTAT_TOLERANCE` also asked that Earth's

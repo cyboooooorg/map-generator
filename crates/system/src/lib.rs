@@ -353,7 +353,10 @@ use timeline::EngineVersion;
 /// 106: #1402: a hazy body takes the starlight its haze intercepts beyond
 /// its solid disc, in the ground's balance, the air's heating and the
 /// zonal balance; without haze nothing moves.
+/// 107: #1431: the upper air's loop runs up to 30 passes instead of 8 and
+/// no longer stops on two opposite moves of the surface: bodies it gave
+/// up on settle, some of them more than 10 K from where they stood.
 /// 108: #1462: an asked moon's pinned ice is a layer of its structure
 /// inside its host's ice line too, its migration flag an input `true`
-/// (Europa's; Io has none). (107 is another change's.)
+/// (Europa's; Io has none).
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(108);
