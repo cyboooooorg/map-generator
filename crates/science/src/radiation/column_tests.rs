@@ -2881,8 +2881,8 @@ fn titans_column_rises_across_its_methane_onset_and_trap() {
 /// near 88.35 K, where the rise kinks by 41 %) while N₂'s onset climbs
 /// from level 3 to level 12, crossing one every 0.5 K or so, and past
 /// 87.05 K the air reaches the skin before N₂ saturates (measured by
-/// scanning 80 to 97 K in steps of [`ONSET_STEP_K`]). Colder, the rise kinks by up to 23 %
-/// between 80 and 81.7 K, a cause not isolated (#1427).
+/// scanning 80 to 97 K in steps of [`ONSET_STEP_K`]). Colder, the rise kinks by up
+/// to 17 % between 78.3 and 81.1 K, a cause not isolated (#1427).
 const TITAN_N2_ONSET_RANGE_K: (f64, f64) = (81.75, 88.25);
 
 /// Definition: the ground methanes, bar, over which
