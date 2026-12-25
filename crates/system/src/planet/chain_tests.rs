@@ -1239,9 +1239,9 @@ const SATURN_SOLAR_MASSES: f64 =
 /// An asked moon: its archetype, its mass (M_E), its planet's distance
 /// (au) and mass (M☉), its orbit round it (km, eccentricity), whether
 /// it is in a Laplace chain and whether it formed beyond its planet's
-/// ice line (Io did not). Sources: the archetypes' own (`archetype.rs`,
-/// `MOONS`: the NASA satellite fact sheets and JPL mean orbital
-/// elements); Saturn's distance, 9.5 au, as `ice_shell_tests`.
+/// ice line (Io and Europa did not). Sources: the archetypes' own
+/// (`archetype.rs`, `MOONS`: the NASA satellite fact sheets and JPL mean
+/// orbital elements); Saturn's distance, 9.5 au, as `ice_shell_tests`.
 struct AskedMoon {
     name: &'static str,
     mass: f64,
@@ -1259,7 +1259,7 @@ const EUROPA_LIKE: AskedMoon = AskedMoon {
     host: (GIANT.1, JUPITER_SOLAR_MASSES),
     orbit: (671_100.0, 0.009),
     laplace: true,
-    icy: true,
+    icy: false,
     partner: None,
 };
 
@@ -1379,7 +1379,7 @@ fn asked_moon_chain(moon: &AskedMoon, trace: &mut Trace) -> (Placement, Chained)
     );
     // Definition: the planet's ice line, at its centre for an icy moon
     // (as `moons.rs` sets a captured moon's), beyond the moon's orbit for
-    // a dry one.
+    // the others.
     let line = if moon.icy { 0.0 } else { 2.0 * axis.0 };
     let ice_line = trace
         .leaf(

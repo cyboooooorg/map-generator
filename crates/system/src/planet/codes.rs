@@ -17,7 +17,7 @@ pub(crate) const CORE_MASS_FRACTION: &str = "planet.core-mass-fraction";
 /// semi-major axis and the ice line.
 pub(crate) const FORMED_BEYOND_ICE_LINE: &str = "planet.formed-beyond-ice-line";
 /// Whether the planet migrated in from beyond the ice line, drawn or set
-/// by an asked archetype.
+/// by an asked archetype; for a moon, whether its ice comes from there.
 pub(crate) const MIGRATED: &str = "planet.migrated";
 /// Water mass fraction of the planet without its envelope (bulk water),
 /// drawn: an icy fraction for a water world, a dry one otherwise. A planet

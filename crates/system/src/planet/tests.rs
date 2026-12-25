@@ -342,6 +342,29 @@ fn the_ice_line_decides_a_water_world() {
     }
 }
 
+#[test]
+fn an_asked_moons_water_is_a_layer_inside_the_ice_line() {
+    // #1462: an asked moon's pinned ice is its own layer even inside its
+    // host's ice line, unless it has none; an asked planet's stays bound.
+    for (name, moon, water_world) in [
+        ("europa-like", true, true),
+        ("io-like", true, false),
+        ("earth-like", false, false),
+    ] {
+        let mut trace = Trace::new();
+        let mut near = trial(&mut trace, 4, 1.0, 1.0, 0.0);
+        near.archetype = Some(ArchetypeId(Code::of(name)));
+        near.heliocentric = moon.then(|| near.orbit.clone());
+        let d = draws::draw(near.seed, &near, &mut trace).unwrap();
+        assert!(!*d.formed_beyond_ice_line.value(), "{name}");
+        let flag = d.migrated.expect("inside the ice line");
+        assert_eq!(*flag.value(), water_world, "{name}");
+        let recorded = trace.node(flag.node()).unwrap();
+        assert_eq!(recorded.origin, Origin::Leaf(Provenance::Input), "{name}");
+        assert_eq!(d.is_water_world(), water_world, "{name}");
+    }
+}
+
 /// The interior of a planet without an envelope.
 fn rocky_of(body: &Body) -> &Interior {
     match body {

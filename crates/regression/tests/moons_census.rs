@@ -647,17 +647,12 @@ fn moon_terrain(seed: u64, id: &'static str) -> (Vec<(Renewal, f64, f64)>, f64) 
     (units, state.age.value().0)
 }
 
-/// #1371's acceptance, in the whole system: an asked Enceladus keeps a
-/// tidal heat of at least 8 GW (legacy's floor) and an ocean under its
-/// shell, whatever heavier moon is drawn inside it (study risk F5: it
-/// lowers the host's locked `k2/Q`). Prints each seed's heat, host `k2/Q`
-/// and shell.
-#[test]
-#[ignore = "heavy: draws 8 asked Enceladus systems with their moons"]
-fn an_asked_enceladus_has_an_ocean_in_its_system() {
+/// Asks `id` alone over the seeds, prints each one's tidal heat and shell,
+/// and fails for a seed whose moon has no ice shell over an ocean.
+fn check_asked_ocean(id: &'static str) {
     let mut failures = Vec::new();
     for seed in MOON_SEEDS {
-        let generated = generate_with(&asked(seed, &["enceladus-like"]), Chain).unwrap();
+        let generated = generate_with(&asked(seed, &[id]), Chain).unwrap();
         let k = generated
             .drawn
             .moons
@@ -666,7 +661,7 @@ fn an_asked_enceladus_has_an_ocean_in_its_system() {
                 m.trial
                     .archetype
                     .as_ref()
-                    .is_some_and(|a| a.0.as_str() == "enceladus-like")
+                    .is_some_and(|a| a.0.as_str() == id)
             })
             .unwrap();
         let timeline = &generated.timelines[1 + generated.drawn.placements.len() + k];
@@ -679,8 +674,11 @@ fn an_asked_enceladus_has_an_ocean_in_its_system() {
             .as_ref()
             .and_then(|s| s.ice_shell.as_ref())
             .map(|s| s.value().clone());
-        println!("seed {seed} enceladus-like: heat {heat:.3e} W, shell {shell:?}");
-        if !shell.as_ref().is_some_and(|s| s.ocean.0 > 0.0) {
+        println!("seed {seed} {id}: heat {heat:.3e} W, shell {shell:?}");
+        if !shell
+            .as_ref()
+            .is_some_and(|s| s.thickness.0 > 0.0 && s.ocean.0 > 0.0)
+        {
             failures.push(format!("seed {seed}: no ocean, shell {shell:?}"));
         }
     }
@@ -688,6 +686,23 @@ fn an_asked_enceladus_has_an_ocean_in_its_system() {
         println!("{failure}");
     }
     assert!(failures.is_empty(), "{} failures", failures.len());
+}
+
+/// #1371, in the whole system: an asked Enceladus has an ice shell over an
+/// ocean, whatever heavier moon is drawn inside it (study risk F5: it
+/// lowers the host's locked `k2/Q`). Prints each seed's heat and shell.
+#[test]
+#[ignore = "heavy: draws 8 asked Enceladus systems with their moons"]
+fn an_asked_enceladus_has_an_ocean_in_its_system() {
+    check_asked_ocean("enceladus-like");
+}
+
+/// #1462: an asked Europa has an ocean under an ice shell, inside its
+/// host's ice line too. The shell's thickness is #1394's.
+#[test]
+#[ignore = "heavy: draws 8 asked Europa systems with their moons"]
+fn an_asked_europa_has_an_ocean_in_its_system() {
+    check_asked_ocean("europa-like");
 }
 
 /// The legacy surface-age checks of the Galilean moons (`ganymede_has_grooved_terrain`,

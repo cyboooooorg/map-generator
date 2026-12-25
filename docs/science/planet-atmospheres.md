@@ -1688,10 +1688,10 @@ issues #557 and #1328). A body whose water is a layer of its structure
 is the one of `METHANE_SURVIVES` (*Photochemistry* below), extended
 from methane to the CO₂ of icy bodies: a **declared calibration**, 150 K
 chosen with the user, not a measured threshold. Bodies whose water is
-counted in the mantle (`Water::InMantle`), dry ones and the asked
-Europas, a body whose water is beyond the water laws
-(`BeyondLaw`, 355 K or more), steam and a layer of no mass (an ice-free
-Io beyond the ice line) keep the ordinary outgassing.
+counted in the mantle (`Water::InMantle`, dry ones), a body whose water
+is beyond the water laws (`BeyondLaw`, 355 K or more), steam and a layer
+of no mass (an ice-free Io beyond the ice line) keep the ordinary
+outgassing.
 Titan's interior holds CO₂, likely its most abundant gas (up to 3 % of
 its mass), but stores it, mostly dissolved in its ocean, and what reaches
 the air is a moderate outgassing of methane (Tobie, Gautier & Hersant
@@ -1742,10 +1742,10 @@ some (Cruikshank et al. 1993, Science 261, 742; Quirico et al. 1999,
 Icarus 139, 159): this is the CO₂ half of #590, and its CH₄ half stays
 open. A body whose water is beyond the water laws (355 K or more) is not
 covered. Dry Io-like moons keep a CO₂ frost until the plasma loss
-(#658) exists. Europa thus keeps its outgassed CO₂ (the asked Europas
-hold 6 to 10 % of water, counted in the mantle), with little effect:
-with its CO₂ removed, the asked Europas move by at most 0.2 K and 0.003
-of Bond albedo. Titan's N₂ comes from the ammonia its interior
+(#658) exists. The asked Europas, whose 6 to 10 % of water is a layer
+since #1462, store their CO₂ too, with little effect: with the CO₂ they
+outgassed before removed, they moved by at most 0.2 K and 0.003 of Bond
+albedo. Titan's N₂ comes from the ammonia its interior
 decomposes (*Titan's nitrogen* below), though ammonia dissolves in an
 ocean as well. Callisto stays too bright (#560).
 
@@ -3536,8 +3536,9 @@ bar covering two thirds of the disc, a Bond albedo of 0.56 (a calibration
 "on the moons, no source"); that air is gone and Io's frost is now the
 SO₂ of its volcanoes, whose amount is calibrated against this layer (see
 the SO₂ frost above). Triton's 0.36 bar of N₂ frost covers all of the
-disc with any value under that, and Europa's 2e-4 bar of CO₂ frost is
-left to its water ice, so neither constrains it. Not studied: study 24
+disc with any value under that, and the 2e-4 bar of CO₂ frost Europa had
+(it now stores its CO₂) was left to its water ice, so neither constrains
+it. Not studied: study 24
 did not search for a measure of a frost's coverage as a function of its
 amount, and the legacy calibration is kept (open gap, listed in the
 study).
