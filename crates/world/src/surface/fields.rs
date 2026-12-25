@@ -297,8 +297,7 @@ pub(crate) fn water(
 /// hollow's lowest cells, with its salt as its bed, an open one, without
 /// salt, filling a hollow that spills into its neighbour; a lake fills
 /// each depression that overflows; without that balance (no `rain`, or
-/// no liquid water) there is no lake, the sea alone covering the ocean
-/// share (#773).
+/// no liquid water) there is no lake, only the sea (#773).
 /// Lakes have no vegetation, and no material but their salt or ice.
 ///
 /// Without `rain` (no water cycle) there is no snow season, no

@@ -57,6 +57,7 @@ fn climate(ice_edge: IceEdge) -> climate::Forcing {
         },
         pressure: Bar(1.0),
         gravity: MetrePerSecondSquared(9.81),
+        other_sea: false,
     }
 }
 

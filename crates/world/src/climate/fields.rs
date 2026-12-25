@@ -140,7 +140,8 @@ pub const PRECIPITATION_RANGE: (f32, f32) = (0.0, (9300.0 / (31.0 * 86_400.0)) a
 /// exactly. The sea ice is 1 on a sea cell (`sea` is 1) inside the ice
 /// edge of `forcing`, with `x = sin φ` of the cell: `|x| ≥ x_edge` for a
 /// cap, `|x| ≤ x_edge` for a belt, every sea cell for a global edge, none
-/// without ice.
+/// without ice, and none on a sea of another liquid than water, whose
+/// freezing the edge does not tell.
 ///
 /// # Errors
 ///
@@ -161,7 +162,7 @@ pub fn fields(
     let mut ice = Vec::with_capacity(cells);
     for (k, &flag) in sea.iter().enumerate() {
         ice.push(u8::from(
-            flag == 1 && iced(forcing.ice_edge, grid.point(k)[2])?,
+            flag == 1 && !forcing.other_sea && iced(forcing.ice_edge, grid.point(k)[2])?,
         ));
     }
     let temperature = |v: &[f32]| Field {

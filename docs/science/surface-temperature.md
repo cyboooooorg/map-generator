@@ -14,9 +14,9 @@ it.
 
 The engine gives each latitude band a temperature over land and over
 sea, month by month, at the datum: sea level, or the relief's mean on a
-dry world. The map has to say two more things: how much colder a high
-cell is, and how much less a coastal cell swings with the seasons than
-an inland one.
+world without a sea of water. The map has to say two more things: how
+much colder a high cell is, and how much less a coastal cell swings with
+the seasons than an inland one.
 
 **Height.** The ground of a mountain is colder than the ground of a
 plain, but by less than the air's 6.5 °C per kilometre: on Earth the
@@ -202,7 +202,13 @@ its ice line.
    The swing has a zero annual mean, so this moves no annual mean.
 3. *The height.* The cell cools by $\Gamma_s$ times its height above the
    datum, in every step. A sea cell takes the sea's value at the sea's
-   surface, not cooled with the sea floor's depth.
+   surface, not cooled with the sea floor's depth. Under a sea of
+   methane or nitrogen the datum is the mean height of the surface, as
+   on a dry world: the timeline's climate knows no such sea, and its mean
+   is the whole body's. Measured from the sea, which can lie kilometres
+   below that mean, the lapse rate would cool the whole body (#773). The
+   sea's surface is then warmer than the datum by $\Gamma_s$ times its
+   depth under it.
 
 **The lapse rate** is
 
@@ -245,7 +251,9 @@ it.
 **Ice.** Sea ice on the map is the timeline's published ice line
 (`ice_edge`), and the land ice of a world with no water cycle the
 published edge of the ice sheets its albedo used (`ice_sheet_edge`, issue
-1018); the map does not choose its own.
+1018); the map does not choose its own. That line is water's: a sea of
+methane or nitrogen gets no sea ice, since the timeline publishes it only
+where it is liquid.
 
 **What it stores.** The mean, warmest and coldest step temperature of
 each cell (`climate.temperature.mean`, `.warmest`, `.coldest`, K) and
