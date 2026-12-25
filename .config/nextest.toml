@@ -31,3 +31,10 @@ junit.path = "junit.xml"
 [profile.heavy]
 default-filter = "all()"
 junit.path = "junit.xml"
+
+# The two longest tests start first: in the order of the binaries they
+# waited for a slot behind shorter tests, and the oracle, started 35 min
+# into the run, ended it alone (#1455).
+[[profile.heavy.overrides]]
+filter = "binary(world_census) | binary(escape_census)"
+priority = 100
