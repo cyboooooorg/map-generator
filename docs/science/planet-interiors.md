@@ -1630,13 +1630,12 @@ of 16° (13.63 GW gave 40.7 km, 9.5 km and 41.8 km of ocean). Gaps:
 the 22.2 km of the chain tests' Europa, one seed under about 28 mW/m²,
 is thicker than the 10 to 20 km that 45 mW/m² gives, its own tide being
 more than twice its pair's heat (#1394); in their systems the asked
-Europas' shells, 1.7 to 17.6 km (below), are within that range or under
-it. Since system engine 94 (#534)
-the asked Titan's core is the iron-free hydrated one of study 89: drawn
-in its system over eight seeds, with its N₂, NH₃ and CH₄ factors pinned,
-its shell is 64.6 to 143.6 km thick over 126.9 to 199.5 km of ocean
-(main: 85.6 to 249.0 km over 0 to 164 km, two seeds frozen through),
-under #534's bound of 230 km.
+Europas' shells (below) are within that range or under it. Since
+system engine 94 (#534) the asked Titan's core is the iron-free hydrated
+one of study 89: drawn in its system over eight seeds, with its
+N₂, NH₃ and CH₄ factors pinned, its shell is 64.6 to 143.6 km thick over
+126.9 to 199.5 km of ocean (main: 85.6 to 249.0 km over 0 to 164 km,
+two seeds frozen through), under #534's bound of 230 km.
 
 With the chondritic rock of giants' moons (#1354, system engine 104; one
 asked moon per system, seeds 1 to 8), the shells thin as the heat rises.
