@@ -361,8 +361,9 @@ and equilibrium temperature. The disc's draws use the planet's
      $11\,(T_\mathrm{eq}/110\,\mathrm{K})^4$ giant radii of the giant's
      equilibrium temperature, a calibration that puts Jupiter's between
      Europa and Ganymede, and Saturn's at 3.50 Saturn radii, between Mimas
-     (3.19) and Enceladus (3.95). A moon never
-     migrated in from beyond the line, unlike 10 % of the planets.
+     (3.19) and Enceladus (3.95). A drawn moon never migrated in from
+     beyond the line, unlike 10 % of the planets; an asked moon's ice is
+     its archetype's, on either side of it (below).
    - A moon captures no hydrogen and helium envelope, whatever its mass: a
      declared rule. It grew in its giant's disc, not in the nebula, and the
      envelope law of the planets (Lammer et al. 2014) is for planets.
@@ -638,13 +639,21 @@ files, each with its source in
 6. **A captured moon.** `triton-like` takes the place of the ice giant's
    captured moon, read on the same uniforms, and is always retrograde.
 7. **Its composition.** Its ice share is the archetype's, whatever its
-   host's ice line (a capture, `triton-like` has none: 0 au); its uranium
-   and thorium are the chondritic rock's own values, not Earth's (0 dex
-   of the abundance draw), and its potassium is that rock's too: every
-   moon of a giant, drawn, asked or captured, has the uranium 13 ng/g,
-   thorium 43 ng/g and potassium 870 µg/g of an L/LL chondrite, per
-   kilogram of rock and iron (the planet-interiors chapter says why,
-   #1354).
+   host's ice line (a capture, `triton-like` has none: 0 au), and that
+   ice is a layer over the rock on either side of the line (#1462).
+   Inside the line, where Europa orbits, the trace says so by an input:
+   the migration flag (`planet.migrated`), true for a moon that has ice,
+   false for `io-like`, which has none. For a moon the flag means that
+   its ice comes from beyond the line. While its water was counted in the
+   mantle, as a dry planet's is, an asked Europa had a mean density of
+   3.83 g/cm³ on average and no ocean; it now has 3.10 g/cm³ on average
+   (asked alone, seeds 1 to 8), and the ice shell and ocean the
+   planet-interiors chapter measures. Its uranium and thorium are the
+   chondritic rock's own values, not Earth's (0 dex of the abundance
+   draw), and its potassium is that rock's too: every moon of a giant,
+   drawn, asked or captured, has the uranium 13 ng/g, thorium 43 ng/g
+   and potassium 870 µg/g of an L/LL chondrite, per kilogram of rock and
+   iron (the planet-interiors chapter says why, #1354).
 8. **Does it last.** An asked moon goes through the checks of a drawn one:
    its reach, the Roche limit and the tidal bound. One that fails them
    cannot be placed, and the request fails with `system.asked-moon-lost`
@@ -671,6 +680,18 @@ files, each with its source in
   commensurability and is not placed (#1371). An asked Io's pinned
   eccentricity stands where the resonance forced it (#1095). `europa-like`
   and `ganymede-like` carry the Laplace-chain flag as an input (#566).
+- **The origin of Europa's water is not modelled.** The ice share of an
+  asked Europa is imposed, and its flag only says that the ice comes from
+  beyond the line. Its real share, about 8 %, is inferred from its density
+  (Schubert et al. 2004), and where that water came from is not settled.
+  In two pebble models, among other explanations, it comes from pebbles
+  that lost part of their ice as they drifted in, accreted just inside the
+  snowline (Ronnet et al. 2017), or from a few icy pebbles accreted at the
+  very end, once the snowline had moved inside Europa's orbit (Shibaike et
+  al. 2019). Schneeberger et al. (2026) add a cold trap near Europa's
+  orbit, which they call speculative, and hydrated minerals. Drawn moons
+  keep a sharp line, dry inside and icy beyond, with no moon of a few per
+  cent of water between the two (#1482).
 - **Titan's air is pinned by its methane stock.** Legacy's `titan-like`
   set Titan's methane and nitrogen factors. The rewrite pins the nitrogen
   and ammonia factors and aims the methane at the stock seen on Titan,
@@ -948,6 +969,31 @@ files, each with its source in
     evolution in the Neptune-Triton system", *Astronomy & Astrophysics*
     219, L23 (abstract only). Triton reaches the Roche limit in about
     3.6 Gyr.
+42. Ronnet, T., Mousis, O. & Vernazza, P. 2017, "Pebble accretion at the
+    origin of water in Europa", *The Astrophysical Journal* 845, 92,
+    [doi:10.3847/1538-4357/aa80e6](https://doi.org/10.3847/1538-4357/aa80e6),
+    preprint [arXiv:1707.05496](https://arxiv.org/abs/1707.05496)
+    (abstract, § 1, 4 and 5 read). Europa's water from pebbles that keep
+    part of their ice just inside the snowline.
+43. Shibaike, Y., Ormel, C. W., Ida, S., Okuzumi, S. & Sasaki, T. 2019,
+    "The Galilean satellites formed slowly from pebbles", *The
+    Astrophysical Journal* 885, 79,
+    [doi:10.3847/1538-4357/ab46a7](https://doi.org/10.3847/1538-4357/ab46a7),
+    preprint [arXiv:1909.00285](https://arxiv.org/abs/1909.00285)
+    (abstract, § 1, 2.1, 3.1 and 3.2, Table 2 read). Europa accretes dry
+    pebbles, then a few icy ones at the end, once the snowline has moved
+    inside its orbit: 11 % or 2.9 % of ice in its two models.
+44. Schubert, G., Anderson, J. D., Spohn, T. & McKinnon, W. B. 2004,
+    "Interior composition, structure and dynamics of the Galilean
+    satellites", in *Jupiter: The Planet, Satellites and Magnetosphere*,
+    Cambridge University Press, 281–306. Europa's density and its about
+    8 % of water. Read secondhand, through Ronnet et al. 2017 (§ 1).
+45. Schneeberger, A., Bennacer, Y. & Mousis, O. 2026, "Iceline enrichment
+    and shadow-induced cold traps in Jupiter's circumplanetary disk",
+    *Astronomy & Astrophysics*, preprint
+    [arXiv:2612.14767](https://arxiv.org/abs/2612.14767) (abstract, § 1
+    and the part of § 4 on Europa read). The explanations of Europa's
+    water side by side.
 
 ## See also
 

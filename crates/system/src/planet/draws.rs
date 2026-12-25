@@ -19,12 +19,13 @@
 //!
 //! An asked archetype's composition (`archetype::composition`, the
 //! trial's `archetype`) replaces the draws it sets: the core mass
-//! fraction, the water fraction (with the migration flag an input `false`
-//! inside the ice line) and the envelope fraction become
-//! `Provenance::Input` leaves. Their sub-seeds are still derived and
-//! drawn, so the other draws do not move; `Chain` and `model` read the
-//! same trial, so the same composition. An archetype's envelope floor
-//! only raises the low end of the envelope draw, which stays drawn.
+//! fraction, the water fraction (with the migration flag an input inside
+//! the ice line, `true` for a moon with ice, else `false`) and the
+//! envelope fraction become `Provenance::Input` leaves. Their sub-seeds
+//! are still derived and drawn, so the other draws do not move; `Chain`
+//! and `model` read the same trial, so the same composition. An
+//! archetype's envelope floor only raises the low end of the envelope
+//! draw, which stays drawn.
 
 use super::codes;
 use super::envelope::envelope_fraction;
@@ -105,8 +106,9 @@ pub(crate) struct Drawn {
     /// the semi-major axis and the ice line.
     pub formed_beyond_ice_line: Traced<bool>,
     /// Whether the planet migrated in from beyond the ice line, drawn with
-    /// [`MIGRATION_CHANCE`] or set by an asked archetype. `None` beyond the
-    /// ice line, where there is nothing to migrate from (its uniform is
+    /// [`MIGRATION_CHANCE`] or set by an asked archetype; for a moon,
+    /// whether its ice comes from beyond its host's ice line. `None` beyond
+    /// the ice line, where there is nothing to migrate from (its uniform is
     /// still consumed).
     pub migrated: Option<Traced<bool>>,
     /// Water mass fraction of the planet without its envelope (bulk
@@ -150,9 +152,9 @@ pub(crate) struct VolatileScatter {
 }
 
 impl Drawn {
-    /// A water world: formed beyond the ice line or migrated from there.
-    /// Its water is a layer of its own; a dry planet's stays bound in the
-    /// mantle.
+    /// A water world: formed beyond the ice line or migrated from there,
+    /// or an asked moon whose ice comes from there. Its water is a layer
+    /// of its own; a dry planet's stays bound in the mantle.
     pub(crate) fn is_water_world(&self) -> bool {
         *self.formed_beyond_ice_line.value() || self.migrated.is_some_and(|m| *m.value())
     }
@@ -250,20 +252,23 @@ pub(crate) fn draw_labelled(
     let cmf = pick(asked.and_then(|a| a.core_mass_fraction), cmf);
     let radiogenic = pick(asked.and_then(|a| a.radiogenic_abundance), radiogenic);
     let (fraction, migrated) = match asked.and_then(|a: &ArchetypeComposition| a.water_fraction) {
-        // An asked water is held in the mantle: the planet did not migrate.
-        Some((lo, hi)) => (
-            if lo == hi {
+        // An asked planet's water is held in the mantle: it did not
+        // migrate. An asked moon's is ice from beyond the line, so a layer,
+        // unless it has none (#1462).
+        Some((lo, hi)) => {
+            let water = if lo == hi {
                 (lo, Provenance::Input)
             } else {
                 let u = uniform_draw(seed.derive(labels.water).derive("asked"));
                 (lo + (hi - lo) * u, Provenance::Drawn)
-            },
-            (!beyond).then_some((false, Provenance::Input)),
-        ),
+            };
+            let icy_moon = moon && water.0 > 0.0;
+            (water, (!beyond).then_some((icy_moon, Provenance::Input)))
+        }
         None => {
             // An archetype may set the migration flag alone (`migrated`).
-            // A moon never migrated: its ice comes from its disc's ice
-            // line alone (#1296).
+            // A drawn moon never migrated: its ice comes from its disc's
+            // ice line alone (#1296).
             let (migration, provenance) = if moon {
                 (false, Provenance::Imposed)
             } else {
