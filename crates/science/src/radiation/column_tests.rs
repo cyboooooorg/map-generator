@@ -2897,17 +2897,13 @@ fn titans_column_rises_across_its_methane_onset_and_trap() {
 }
 
 /// Definition: the surfaces, K, over which the outgoing radiation of
-/// [`TITAN_SURFACE_AIR`] is scanned across its N₂ onset aloft, 84.6 to
-/// 87 K: methane saturates from the ground (its 5.65 % meets its curve
-/// near 88.35 K) and the cold trap stays in the layer under level 13,
-/// while N₂'s onset climbs across levels 9 to 12, crossing one near
-/// 85.1, 85.6, 86.1 and 86.55 K; past 87.05 K the air reaches the skin
-/// before N₂ saturates (measured on this change by scanning 60 to 93 K
-/// in steps of [`ONSET_STEP_K`]). From 81.7 to 84.6 K the onset crosses
-/// levels 3 to 8, each crossing changing a rise by 10 to 14 %, past
-/// [`SMOOTH_RISE_CHANGE`], and the rise kinks by up to 40 % between 79.2
-/// and 80.9 K, a cause not isolated (#1427).
-const TITAN_N2_ONSET_RANGE_K: (f64, f64) = (84.6, 87.0);
+/// [`TITAN_SURFACE_AIR`] is scanned across its N₂ onset aloft, 81.75 to
+/// 86.85 K: methane saturates from the ground (its 5.65 % meets its curve
+/// near 88.35 K) while N₂'s onset climbs from level 3 to level 12,
+/// crossing one every 0.5 K or so (measured by scanning 80 to 97 K in
+/// steps of [`ONSET_STEP_K`]). Colder, the rise kinks by up to 23 %
+/// between 80 and 81.7 K, a cause not isolated (#1427).
+const TITAN_N2_ONSET_RANGE_K: (f64, f64) = (81.75, 86.85);
 
 #[test]
 fn titans_mixed_air_rises_across_its_nitrogen_onset_aloft() {
@@ -2916,7 +2912,10 @@ fn titans_mixed_air_rises_across_its_nitrogen_onset_aloft() {
     // crosses a level as the ground warms, the outgoing radiation keeps
     // rising, its rise changing no more than the water column's
     // ([`SMOOTH_RISE_CHANGE`]), as it did across the onset in a dry
-    // air before methane condensed in the adiabat (5.6 %, #999).
+    // air before methane condensed in the adiabat (5.6 %, #999). The
+    // search of the onset lets the methane condense along the step: held
+    // at the share of the level below, it placed the onset too high and
+    // the air above jumped by 0.015 K at each crossing (#1451).
     let cache = &mut ColumnCache::default();
     let rises = onset_rises(TITAN_N2_ONSET_RANGE_K, |t| {
         olr(

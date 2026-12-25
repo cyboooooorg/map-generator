@@ -1244,9 +1244,25 @@ fn climb(air: &DryAir, parcel: &mut Parcel, level: &PartialPressures, p_here: f6
     // no latent heat).
     let critical = NITROGEN_CRITICAL_TEMPERATURE.0;
     if !n2_saturated && level.n2 > 0.0 && t < critical {
-        let share = n2_share.unwrap_or_else(|| air.n2_share(co2_share, ch4_share));
+        // Its partial pressure at `t` and `p`: methane saturated under it
+        // leaves the air along the step, so N₂'s share rises within it
+        // (held at the level's, the onset came late and the air above
+        // jumped where it crossed a level, #1451).
+        let n2_bar = |t: f64, p: f64| {
+            let dry = p * (1.0 - vapour_share);
+            let share = n2_share.unwrap_or_else(|| {
+                let ch4 = if ch4_saturated {
+                    let held = ch4_share.unwrap_or_else(|| air.ch4_share(co2_share, None));
+                    Some(held.min(methane_saturation_bar(t) / dry))
+                } else {
+                    ch4_share
+                };
+                air.n2_share(co2_share, ch4)
+            });
+            share * dry
+        };
         let below = n2_excess(start, level.n2);
-        let above = n2_excess(t, share * p * (1.0 - vapour_share));
+        let above = n2_excess(t, n2_bar(t, p));
         if above >= 0.0 {
             let cooled = if start >= critical {
                 (start - critical) / (start - t)
@@ -1256,8 +1272,10 @@ fn climb(air: &DryAir, parcel: &mut Parcel, level: &PartialPressures, p_here: f6
             let f = if below >= 0.0 {
                 0.0
             } else {
-                let n2 = |g: f64| share * along(g) * (1.0 - vapour_share);
-                onset_fraction(|g| n2_excess(n2_path(g, water_split, co2_split, ch4_split), n2(g)))
+                onset_fraction(|g| {
+                    let t = n2_path(g, water_split, co2_split, ch4_split);
+                    n2_excess(t, n2_bar(t, along(g)))
+                })
             }
             .max(cooled);
             let crossed = n2_path(f, water_split, co2_split, ch4_split).min(critical.next_down());
