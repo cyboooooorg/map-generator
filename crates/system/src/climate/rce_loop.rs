@@ -37,9 +37,6 @@ pub(crate) enum LoopEnd {
     Settled,
     /// [`RCE_PASS_CAP`] passes without settling.
     Capped,
-    /// Two successive moves of the surface of opposite sign, the second
-    /// no smaller ([`oscillates`]).
-    Oscillating,
     /// A pass failed.
     Failed(LoopFailure),
 }
@@ -80,17 +77,6 @@ pub(crate) fn upper_loop(inputs: &ClimateInputs, solved: Solved) -> Result<Loope
     upper_loop_with(inputs, solved, RCE_PASS_CAP)
 }
 
-/// Whether a move of the surface `this_move` after `previous_move`
-/// oscillates: the two of opposite sign, the second no smaller, and both
-/// at least [`TOLERANCE`]. A move under that tolerance is
-/// within the balance's own root search (a thermostat holding its
-/// surface moves it by noise of either sign), not an oscillation.
-pub(crate) fn oscillates(previous_move: f64, this_move: f64) -> bool {
-    previous_move.abs() >= TOLERANCE.0
-        && previous_move * this_move < 0.0
-        && this_move.abs() >= previous_move.abs()
-}
-
 /// [`upper_loop`] with at most `cap` passes.
 ///
 /// Each pass lights the current profile ([`ClimateBody::upper_light`]:
@@ -106,6 +92,11 @@ pub(crate) fn oscillates(previous_move: f64, this_move: f64) -> bool {
 /// [`super::settle::settle`] builds it ([`settled_from`]). A loop that
 /// settles derives the state again on the climate it settled
 /// ([`state_of`]), as [`super::branches::solve_with`] does.
+///
+/// Successive moves that change sign or grow do not end the loop: the
+/// profile still relaxes under them, and 6 loops of the census that a
+/// stop on such moves gave up settle later (Wiki study 49 § 8, #1431).
+/// One that never settles ends at `cap`.
 ///
 /// # Errors
 ///
@@ -198,7 +189,6 @@ pub(crate) fn upper_loop_observed(
     let Some(mut current) = first else {
         return Ok(failed(0, LoopEnd::Failed(LoopFailure::Light)));
     };
-    let mut previous_move = 0.0;
     for passes in 1..=cap {
         let t = solved.settle.temperature;
         let gases = gases_of(&mut body, &solved.settle.air, t);
@@ -271,10 +261,6 @@ pub(crate) fn upper_loop_observed(
                 end: LoopEnd::Settled,
             });
         }
-        if oscillates(previous_move, this_move) {
-            return Ok(failed(passes, LoopEnd::Oscillating));
-        }
-        previous_move = this_move;
     }
     Ok(failed(cap, LoopEnd::Capped))
 }

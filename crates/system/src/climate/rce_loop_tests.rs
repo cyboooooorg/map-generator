@@ -1,9 +1,9 @@
 //! Tier 1: the upper atmosphere's loop on Mars, the cheapest air of the
-//! reference planets, and its oscillation rule.
+//! reference planets.
 
 use super::branches::{Bistable, Solved, solve};
 use super::fixture::mars;
-use super::rce_loop::{LoopEnd, oscillates, upper_loop, upper_loop_with};
+use super::rce_loop::{LoopEnd, upper_loop, upper_loop_with};
 use super::settle_tests::{MARS_SURFACE, MARS_WINDOW};
 use science::units::{Bar, Fraction};
 use timeline::ClimateState;
@@ -13,25 +13,15 @@ use timeline::ClimateState;
 const WARM_DRAW: f64 = 1.0;
 
 #[test]
-fn opposite_moves_that_do_not_shrink_oscillate() {
-    assert!(oscillates(1.0, -1.0));
-    assert!(oscillates(1.0, -2.0));
-    assert!(!oscillates(1.0, -0.5));
-    assert!(!oscillates(1.0, 0.5));
-    // Under the balance's tolerance, 0.01 K: noise of its root search.
-    assert!(!oscillates(1e-6, -1e-6));
-    assert!(!oscillates(1e-6, -2e-6));
-}
-
-#[test]
-fn a_failed_loop_keeps_the_climate_it_started_from() {
+fn a_capped_loop_keeps_the_climate_it_started_from() {
     let inputs = mars();
     let solved = solve(&inputs, WARM_DRAW).unwrap();
     // One pass moves the profile from the skin column by far more than
-    // the equilibrium resolves: it cannot settle, so the loop ends capped
-    // after moving the climate.
-    let looped = upper_loop_with(&inputs, solved, 1).expect("a finite climate");
+    // the equilibrium resolves, and the second still relaxes it: neither
+    // can settle, so the loop runs to its cap after moving the climate.
+    let looped = upper_loop_with(&inputs, solved, 2).expect("a finite climate");
     assert_eq!(looped.end, LoopEnd::Capped, "{looped:?}");
+    assert_eq!(looped.passes, 2);
     assert_eq!(looped.solved, solved);
     assert_eq!(looped.upper, None);
 }

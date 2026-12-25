@@ -41,8 +41,8 @@ pub(crate) const CLIMATE_CYCLES: &str = "planet.climate.cycles";
 /// The passes the upper atmosphere's loop ran over the settled climate
 /// (#852); none when it was skipped.
 pub(crate) const CLIMATE_UPPER_PASSES: &str = "planet.climate.upper.passes";
-/// How the upper atmosphere's loop ended: `skipped`, `settled`, `capped`,
-/// `oscillating` or `failed` (#852).
+/// How the upper atmosphere's loop ended: `skipped`, `settled`, `capped`
+/// or `failed` (#852).
 pub(crate) const CLIMATE_UPPER_END: &str = "planet.climate.upper.end";
 /// The state the climate is found in: temperate, snowball, frozen or
 /// runaway. Derived from the inputs and whether the climate is frozen

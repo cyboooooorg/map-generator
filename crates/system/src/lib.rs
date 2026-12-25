@@ -353,4 +353,7 @@ use timeline::EngineVersion;
 /// 106: #1402: a hazy body takes the starlight its haze intercepts beyond
 /// its solid disc, in the ground's balance, the air's heating and the
 /// zonal balance; without haze nothing moves.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(106);
+/// 107: #1431: the upper air's loop runs up to 30 passes instead of 8 and
+/// no longer stops on two opposite moves of the surface: bodies it gave
+/// up on settle, some of them more than 10 K from where they stood.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(107);

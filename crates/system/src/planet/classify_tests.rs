@@ -598,8 +598,9 @@ fn an_enveloped_planet_is_a_mini_neptune() {
     assert_eq!(class, PlanetClass::MiniNeptune);
     assert!(settled.climate.is_none());
     // With no envelope, and a dry surface out of the runaway, it is a
-    // rock, by its radius.
-    let (t, d) = with_envelope(&mut trace, 5.0, 0.0, 0.0, 1.5);
+    // rock, by its radius. At 1.8 au its upper air settles in 7 passes; at
+    // 1.5 au it cycles up to the loop's cap, 5 s for the same class (#1431).
+    let (t, d) = with_envelope(&mut trace, 5.0, 0.0, 0.0, 1.8);
     let (class, settled) = class_of(&mut trace, &t, &d, NO_OBLIQUITY);
     let radius = settled.bare.body.bulk().radius.value().0;
     // The radius of a 5 M_E rock is well over the line.
