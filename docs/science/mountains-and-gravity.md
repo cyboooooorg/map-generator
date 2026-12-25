@@ -474,9 +474,9 @@ Choices of the design:
   was solved without it. Hydrocarbons count as pure methane at one
   density. No law was found from a hydrocarbon inventory to an area, and
   nothing was fitted. At 15 km, the `titan-like` moons of seeds 1 to 16
-  get a sea over 0.48 to 1.22 % of the surface, 0.82 % at the median;
+  get a sea over 0.61 to 1.22 % of the surface, 0.86 % at the median;
   Titan's three seas cover 0.83 % (derived from Hayes 2016). The
-  agreement is partly a compensation: the model holds 3 to 8 times the
+  agreement is partly a compensation: the model holds 4 to 8 times the
   least volume measured there, on a relief with deeper pits
   (study [95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins), § 6 and 7 bis).
 - **Lava and frozen oceans make no sea:** the inventory of lava is
