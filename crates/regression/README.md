@@ -183,6 +183,14 @@ no quiet window (#1454). Measured on an Apple M1 Pro, 2026-12-23, on
   128 min for one alone. `test:heavy` therefore holds a lock
   (`heavy-run.lock` beside the run log, `lockf`) and a second run waits
   for the first to end (#1455).
+- In the order of the binaries, on four slots, the oracle started
+  35 min into the run and ended it alone: 98 min (2026-12-24, d729bedf)
+  and 82 min on an idle machine (8b269a5b). The `heavy` profile
+  therefore starts the oracle and the escape census first
+  (`priority`, `.config/nextest.toml`): 74 min under a load of 22
+  (3fa5bf1f), both ending near 70 min. The oracle then shares the
+  machine with three tests from start to end, so its CPU times read
+  higher against a reference taken before this change (#1455).
 - That whole run, beside the other sessions' work, took 103 min against
   74 idle, and every archetype's CPU time came out 14 to 27 % above the
   reference of the same commit, one past the margin of 25 %. So the
