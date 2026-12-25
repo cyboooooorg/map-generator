@@ -207,21 +207,18 @@ impl Forcing {
         }
         let heat = &state.heat;
         let total = heat.total();
+        let liquid = surface.liquid.as_ref();
         Ok(Forcing {
             radius,
             gravity: *state.bulk.surface_gravity.value(),
             analogue,
             plates,
             heat_flux: heat_flux(total, radius),
-            ocean_share: surface
-                .liquid
-                .as_ref()
+            ocean_share: liquid
                 .filter(|l| *l.kind.value() == LiquidKind::Water)
                 .map(|l| *l.ocean_share.value())
                 .filter(|share| share.get() > 0.0),
-            liquid_depth: surface
-                .liquid
-                .as_ref()
+            liquid_depth: liquid
                 .and_then(|l| other_depth(*l.kind.value(), *l.inventory.value(), radius)),
         })
     }
@@ -275,8 +272,8 @@ fn displaced(p: [f64; 3], angle: f64) -> [f64; 3] {
 /// The crust line is its area quantile that leaves [`continental_share`]
 /// of the area above it; the cells above are the thick crust.
 ///
-/// On a world with liquid water the noise is then measured from the crust line:
-/// a cell's noise is its distance above the line times the scale of its
+/// On a world with liquid water the noise is then measured from the crust
+/// line: a cell's noise is its distance above the line times the scale of its
 /// province, so it is 0 on the line, positive on the thick crust and
 /// negative on the thin. Each province's scale is such that the mean Haar
 /// fluctuation of the noise at [`REFERENCE_WAVELENGTH`] is the analogue's

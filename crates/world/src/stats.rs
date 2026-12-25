@@ -76,7 +76,8 @@ pub fn connected_quantile(grid: &Grid, values: &[f32], share: f64) -> f32 {
 /// where a sill drowns the volume jumps up, and where a broad shallow set
 /// overtakes a deep one it falls, so no level may hold what is asked: the
 /// nearest volume is taken, at the sill or just under the value that ends
-/// the fullest set before it. Above the highest cell the level rises without a bound.
+/// the fullest set before it. Above the highest cell the level rises
+/// without a bound.
 ///
 /// # Panics
 ///
@@ -85,7 +86,7 @@ pub fn connected_fill(grid: &Grid, values: &[f32], depth: f64) -> f32 {
     assert_eq!(values.len(), grid.cell_count(), "one value per cell");
     let mut order: Vec<usize> = (0..values.len()).collect();
     order.sort_unstable_by(|&a, &b| values[a].total_cmp(&values[b]).then(a.cmp(&b)));
-    let target = depth.max(0.0) * (0..values.len()).map(|k| grid.area(k)).sum::<f64>();
+    let target = depth * (0..values.len()).map(|k| grid.area(k)).sum::<f64>();
     let mut sets = Sets::new(values.len());
     let mut largest = order[0];
     // The largest volume held so far, and its level.
@@ -94,7 +95,7 @@ pub fn connected_fill(grid: &Grid, values: &[f32], depth: f64) -> f32 {
     while let Some(same) = groups.next() {
         for &k in same {
             let root = sets.add(grid, values, k);
-            largest = sets.root(largest);
+            // A set that absorbs the largest is larger still.
             if sets.area[root] > sets.area[largest] {
                 largest = root;
             }
@@ -155,7 +156,7 @@ impl Sets {
             if self.parent[j] == usize::MAX {
                 continue;
             }
-            let other = self.root(j);
+            let other = set_root(&mut self.parent, j);
             if other != root {
                 let (big, small) = if self.area[other] > self.area[root] {
                     (other, root)
@@ -169,10 +170,6 @@ impl Sets {
             }
         }
         root
-    }
-
-    fn root(&mut self, k: usize) -> usize {
-        set_root(&mut self.parent, k)
     }
 }
 

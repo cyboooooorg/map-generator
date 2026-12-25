@@ -117,7 +117,7 @@ pub struct Forcing {
     pub pressure: Bar,
     /// The surface gravity.
     pub gravity: MetrePerSecondSquared,
-    /// Whether the sea is of another liquid than water: no sea ice (the
+    /// Whether the liquid is not water (lava has no sea): no sea ice (the
     /// ice edge is water's), and temperatures measured from the relief's
     /// mean ([`steps`]).
     pub other_sea: bool,

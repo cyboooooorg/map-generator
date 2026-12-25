@@ -222,8 +222,8 @@ pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, 
 }
 
 /// The mountains' weight of a world without plates: its [`highlands`].
-/// With liquid water they stand on the `continental` (thick) cells only, as on a
-/// plate world: a range on the thin crust would lift lowland cells above
+/// With liquid water they stand on the `continental` (thick) cells only,
+/// as on a plate world: a range on the thin crust would lift lowland cells above
 /// the dichotomy's line (#636). A dry world has no step between its
 /// crusts, so its highlands ignore them.
 pub(crate) fn plateless_weight(

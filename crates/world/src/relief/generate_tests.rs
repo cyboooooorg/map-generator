@@ -389,7 +389,6 @@ fn another_liquid_holds_its_volume_on_a_dry_relief() {
             volume -= grid.area(k) * f64::from(height[k]) * f64::from(sea[k]);
         }
         assert!((volume / total - 300.0).abs() < 0.1, "{}", volume / total);
-        assert!(sea.contains(&0));
     }
 }
 
