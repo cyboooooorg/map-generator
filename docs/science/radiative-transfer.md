@@ -757,25 +757,21 @@ the climate's loop that calls it is part 2 of #852.
   apart at 0.01 $p_s$ (156.07, 153.87, 153.07 and 150.67 K); where the
   true equilibrium lies there, and how far ε over- or under-states the
   equilibrium's error where Λ's off-diagonal terms are large, is not
-  known. Measured with it (cap 8): the census
-  settles the Earth without O₂ in 4 passes, Earth in 4, the M-dwarf
-  Earth in 3, Mars in 4 and Titan in 5, and seed 7 in 5.
+  known. Measured with it in study 49 § 6, before Titan's haze by height
+  and methane's moist adiabat: the census settled the Earth without O₂ in
+  4 passes, Earth in 4, the M-dwarf Earth in 3, Mars in 4 and Titan in 5,
+  and seed 7 in 5.
 - *Where the loop runs and how it ends* (`system`'s `rce_loop`, Wiki study
   49). It runs on every settled climate except an airless body, a runaway
   that keeps its water, a surface above water's critical point (647.096 K,
   `Source:` IAPWS R6-95) and a climate that did not converge: those end
   `skipped`. Each pass relaxes the new equilibrium toward the last profile
-  by 0.7 (`RCE_RELAXATION`, `Calibration:` study 46 § 3: Titan settles in 4
-  passes at 0.7, 8 at 1 and 6 at 0.5; no source sets a relaxation), then
+  by 0.7 (`RCE_RELAXATION`, `Calibration:` study 46 § 3: its Titan settled
+  in 4 passes at 0.7, 8 at 1 and 6 at 0.5; no source sets a relaxation), then
   solves the balance again under it. The loop ends `settled` (the stop
-  above), `capped` after 8 passes (`RCE_PASS_CAP`, `Calibration:` study
-  49 § 6's table of the stop "2f": the dry Earth at 0.30 to 0.40 au
-  takes 5 or 6 passes, the regulated Earth at 0.96 to 1.00 au 4, seed 7
-  and the census 3 to 5, at most 6 on the planets measured; "Calibrations
-  of the equilibrium" below), `oscillating` (two
-  successive surface moves of opposite sign, the second no smaller, both
-  at least the balance's 0.01 K: a smaller move is the root search's noise,
-  not a cycle) or `failed` (the equilibrium finds none, the balance under
+  above), `capped` after 30 passes (`RCE_PASS_CAP`, `Calibration:` study
+  49 § 8: the slowest loop that settles takes 23; "Calibrations of the
+  equilibrium" below) or `failed` (the equilibrium finds none, the balance under
   the profile does not converge or lands on its grey body where that is
   no balance, the column sending out more there, and one tolerance under
   it, than the surface absorbs (#850, Wiki study 82), no light heats the
@@ -1298,14 +1294,17 @@ port takes.
   in 16 ms, two give 1.14 W/m² and four are exact in 91 ms. The depth
   thresholds were checked on Earth's air only, not on the other
   planets.
-- **`RCE_RELAXATION` = 0.7, `RCE_PASS_CAP` = 8,
+- **`RCE_RELAXATION` = 0.7, `RCE_PASS_CAP` = 30,
   `RCE_PROFILE_TOLERANCE_K` = 0.05 K** (`system`'s `climate`, the outer
   loop; doc comments there link this page). Fitted against study 46
   § 3's loop probe, then against Wiki study 49's measurements
-  (§§ 4, 5 and 6).
-  - The relaxation, 0.7: Titan settles in 4 passes at 0.7, against 8 at 1
-    and 6 at 0.5 (study 46 § 3). Study 49 § 4 measured it again on seed 7
-    and the fixture Earth: the successive moves shrink by 0.76 to 0.87
+  (§§ 4, 5, 6 and 8).
+  - The relaxation, 0.7: study 46's Titan settled in 4 passes at 0.7,
+    against 8 at 1 and 6 at 0.5 (§ 3). Today's, with its haze by height
+    and methane's moist adiabat, took 8 at 0.7 (study 49 § 8) and takes 9
+    under its haze's disc (#1402), and the relaxation was not fitted again
+    on it (#1471). Study 49 § 4 measured it on
+    seed 7 and the fixture Earth: the successive moves shrink by 0.76 to 0.87
     per pass at 0.7, 0.78 to 0.87 at 0.5 and 0.60 to 0.81 at 1, so the
     relaxation slows the slow mode without causing it; at 1 the loop
     takes 5 and 7 passes against 9 and 9 then, 10 and 12 at 0.5. Titan
@@ -1314,17 +1313,27 @@ port takes.
     RCE loop (study 49 § 4, "The literature"; the lagged-radiation
     stability of Pauluis & Emanuel 2004 is for time integration and was
     not applied).
-  - The cap, 8: study 49 § 6's table, for the stop "2f": the dry Earth
-    at 0.30, 0.35, 0.38 and 0.40 au takes 6, 5, 6 and 6 passes, the
-    regulated Earth at 0.96 to 1.00 au 4, seed 7 5, the census 4, 4, 3,
-    4 and 5 (Earth without O₂, with O₂, M-dwarf, Mars, Titan): at most 6
-    passes under "2f" on the planets measured (the head's stop of the
-    same table took 8 at 0.38 au and capped at 0.40, 0.96 and 0.97 au), so 8
-    leaves two. The first justification of the cap (study 46 § 3: Titan
-    took 4 at 0.7 and 8 at 1) did not measure the loop as built. Searched and
-    not found: a source for the
-    convergence of an RCE's outer loop over a surface balance or a
-    carbonate thermostat (study 49 § 4, § 6, "The literature").
+  - The cap, 30: the user's choice on study 49 § 8's census (14
+    archetypes, seeds 1 to 16, 959 distinct loops run up to 30 passes).
+    807 settle, the slowest in 23 passes, 4 still move at 30 and 148
+    fail. The first cap, 8, was kept on the few planets of study 49 § 6,
+    which took at most 6 passes: it dropped 14 loops of the 20 the old
+    rules gave up on, and Titan settled on its last pass. The census
+    predates the light a hazy disc intercepts (#1402), under which Titan
+    settles in 9 passes, past that first cap.
+  - No stop on an oscillation. The loop used to end on two successive
+    moves of the surface of opposite sign, the second no smaller. The
+    profile still relaxes under such moves: 6 of the 20 were given up
+    that way and settle in 6 to 18 passes (study 49 § 8). For 10 of the
+    20 the surface kept was more than 1 K from the one the loop settles
+    on, 26 K at most.
+  - Searched and not found, for both: a cap on the iterations or a stop
+    on oscillating corrections in PICASO 3.0 (Mukherjee et al. 2023,
+    § 2.2.1: a tolerance alone) and in CLIMA as Windsor et al. (2023,
+    §§ 2.1 and 2.5) use it (a flux tolerance, "100+ iterative timesteps"
+    recommended); a source for the convergence of an RCE's outer loop
+    over a surface balance or a carbonate thermostat (study 49 § 4, § 6,
+    "The literature").
   - The tolerance, 0.05 K, now the floor of each level's stop: the loop
     probe's rule (study 46 § 9, "Cost"), the design's "Stops" extending
     it to every level. The probe took it at the profile as a whole; study
@@ -2349,8 +2358,9 @@ troposphere would hold it.
 
 **Departures** (Wiki study 87 §§ 9 and 10):
 
-- *Titan's loop does not settle* (issue #1403). When the coolers and the
-  nitrile ice landed (#750), the equilibrium's first pass over the settled surface
+- *Titan's stratosphere sheds more than it absorbs* (issue #1403). When
+  the coolers and the nitrile ice landed (#750), the equilibrium's first
+  pass over the settled surface
   (92.73 K) was within 4 K of Huygens's between 0.2 and 15 hPa, though
   13 K warmer at 30 hPa (106.6 against 93.5 K):
   131.5 K at 14.7 hPa, 157.2 K at 5 hPa, 172.3 K at 1.47 hPa,
@@ -2362,10 +2372,10 @@ troposphere would hold it.
   which the surface alone could not shed: the loop stopped at its first
   pass with the balance unconverged. Methane's moist adiabat (#744) let
   it balance, at 87.34 K. Since the column takes the light a hazy disc
-  intercepts (#1402, below), its two passes swing by +1.6 and −3.7 K
-  round 90.61 K and the loop ends `Oscillating`: the climate kept is the
-  albedo fixed point's, 90.61 K. The loop's end conditions are issue
-  #1431. Tomasko et al. 2008c found the day-averaged
+  intercepts (#1402, below), its first two passes move the surface by
+  +1.6 and −3.7 K from the albedo fixed point's 90.61 K, and the loop,
+  which no longer stops on such moves (#1431), settles in 9 passes at
+  89.14 K. Tomasko et al. 2008c found the day-averaged
   heating above the cooling by up to 0.5 K per Titan day near 5.5 mbar
   at the Huygens site, carried away by the circulation, which the
   column does not hold.
@@ -4540,7 +4550,8 @@ on system engine 65 (#1229) and 68 (#999).
 129. Wiki study 49, "Converging the outer RCE loop" (issue #852 part
      2; §§ 1 and 3: the water's jump at the switch, the cycle it drives
      and options A and B measured; § 4: the slow settling and the excess
-     read in σ; §§ 5 and 6: the hot Earth and the stop 2f),
+     read in σ; §§ 5 and 6: the hot Earth and the stop 2f; § 8: the pass
+     cap and the oscillation stop),
      <https://github.com/cyboooooorg/map-generator/wiki/49-rce-loop-convergence>.
 130. Wiki study 52, "Why the shortwave heated RFMIP's 1 hPa layer 10 %
      under LBLRTM" (issue #880; § 3: O₂'s Herzberg continuum; § 4: the
@@ -4754,6 +4765,15 @@ on system engine 65 (#1229) and 68 (#999).
      doi:10.1073/pnas.1403473111, arXiv:1406.3314 (read: Eqs. 3 and 8).
 189. Smith, P. H. 1980, *J. Geophys. Res.* 85, 5943,
      doi:10.1029/JA085iA11p05943 (abstract, read).
+190. Mukherjee, S., Batalha, N. E., Fortney, J. J., Marley, M. S. 2023,
+     "PICASO 3.0: A One-dimensional Climate Model for Giant Planets and
+     Brown Dwarfs", *Astrophys. J.* 942, 71,
+     doi:10.3847/1538-4357/ac9f48 (read as arXiv:2208.07836v1: § 2.2.1).
+191. Windsor, J. D., Robinson, T. D., Kopparapu, R. K., Trilling, D. E.,
+     LLama, J., Young, A. 2023, "A Radiative-convective Model for
+     Terrestrial Planets with Self-consistent Patchy Clouds", *Planet.
+     Sci. J.* 4, 94, doi:10.3847/PSJ/acbf2d (read as
+     arXiv:2210.10004v1: §§ 2.1 and 2.5).
 
 ## See also
 
