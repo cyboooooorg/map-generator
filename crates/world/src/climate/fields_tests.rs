@@ -27,6 +27,7 @@ fn forcing(sea: impl Fn(usize) -> f64, edge: IceEdge, lapse: f64) -> Forcing {
         air: Weights::default(),
         pressure: Bar(0.0),
         gravity: MetrePerSecondSquared(9.81),
+        other_sea: false,
     }
 }
 
@@ -183,6 +184,16 @@ fn a_global_edge_ices_every_sea_cell_only() {
     let grid = Grid::new(8);
     let sea = mixed(&grid);
     assert_eq!(ice(IceEdge::Global, &grid, &sea), sea);
+}
+
+#[test]
+fn a_sea_of_another_liquid_takes_no_water_ice() {
+    let grid = Grid::new(4);
+    let mut f = forcing(|_| 90.0, IceEdge::Global, 0.0);
+    f.other_sea = true;
+    let (st, sea) = sea_steps(&f, &grid);
+    let [.., (_, ice)] = stored(&st, &f, &grid, &sea).unwrap();
+    assert_eq!(ice.values, Values::U8(vec![0; grid.cell_count()]));
 }
 
 #[test]

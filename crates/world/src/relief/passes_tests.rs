@@ -23,6 +23,7 @@ fn earth() -> Forcing {
         plates: true,
         heat_flux: EARTH_HEAT_FLUX,
         ocean_share: Some(Fraction::new(0.71).unwrap()),
+        liquid_depth: None,
     }
 }
 

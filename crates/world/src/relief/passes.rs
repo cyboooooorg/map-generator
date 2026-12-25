@@ -30,10 +30,11 @@ use science::relief::volcanoes::{
     CONE_ASPECT, CONE_HEIGHT_MAX, CONE_VOLUME, EARTH_VOLCANIC_INTENSITY, heat_flux,
     volcanic_intensity,
 };
-use science::units::{Fraction, Metre, MetrePerSecondSquared, WattPerSquareMetre};
+use science::units::{Fraction, Kilogram, Metre, MetrePerSecondSquared, WattPerSquareMetre};
+use science::volatiles::{LIQUID_METHANE_DENSITY, LIQUID_NITROGEN_DENSITY};
 use std::collections::BTreeSet;
 use std::f64::consts::{FRAC_PI_2, PI};
-use timeline::{PlanetState, Seed, TectonicRegime};
+use timeline::{LiquidKind, PlanetState, Seed, TectonicRegime};
 
 /// The noise that places the highland provinces of a world without plates.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -172,9 +173,15 @@ pub struct Forcing {
     pub plates: bool,
     /// Mean heat flux through its surface.
     pub heat_flux: WattPerSquareMetre,
-    /// Share of the surface its ocean covers; `None` on a world without
-    /// liquid (a dry world).
+    /// Share of the surface its ocean of liquid water covers; `None`
+    /// without one: a dry world, whose crusts have no step, water making
+    /// the continents (Campbell & Taylor 1983), even under a sea of
+    /// another liquid (#846).
     pub ocean_share: Option<Fraction>,
+    /// The depth of its liquid spread over the whole sphere, when it is
+    /// not water: its inventory over its density. `None` for water, and
+    /// without a liquid or its inventory (lava).
+    pub liquid_depth: Option<Metre>,
 }
 
 impl Forcing {
@@ -200,15 +207,34 @@ impl Forcing {
         }
         let heat = &state.heat;
         let total = heat.total();
+        let liquid = surface.liquid.as_ref();
         Ok(Forcing {
             radius,
             gravity: *state.bulk.surface_gravity.value(),
             analogue,
             plates,
             heat_flux: heat_flux(total, radius),
-            ocean_share: surface.liquid.as_ref().map(|l| *l.ocean_share.value()),
+            ocean_share: liquid
+                .filter(|l| *l.kind.value() == LiquidKind::Water)
+                .map(|l| *l.ocean_share.value())
+                .filter(|share| share.get() > 0.0),
+            liquid_depth: liquid
+                .and_then(|l| other_depth(*l.kind.value(), *l.inventory.value(), radius)),
         })
     }
+}
+
+/// The depth of `inventory` of a liquid other than water spread over a
+/// sphere of radius `radius`; `None` for water (its sea comes from the
+/// ocean share), for a kind without a density here (lava, whose inventory
+/// is not modelled) and without a mass. Hydrocarbons count as methane.
+fn other_depth(kind: LiquidKind, inventory: Kilogram, radius: Metre) -> Option<Metre> {
+    let density = match kind {
+        LiquidKind::Hydrocarbons => LIQUID_METHANE_DENSITY,
+        LiquidKind::Nitrogen => LIQUID_NITROGEN_DENSITY,
+        _ => return None,
+    };
+    (inventory.0 > 0.0).then(|| Metre(inventory.0 / density.0 / (4.0 * PI * radius.0.powi(2))))
 }
 
 /// Length of a cell's side, from the cube's face spanning a quarter turn.
@@ -246,8 +272,8 @@ fn displaced(p: [f64; 3], angle: f64) -> [f64; 3] {
 /// The crust line is its area quantile that leaves [`continental_share`]
 /// of the area above it; the cells above are the thick crust.
 ///
-/// On a world with liquid the noise is then measured from the crust line:
-/// a cell's noise is its distance above the line times the scale of its
+/// On a world with liquid water the noise is then measured from the crust
+/// line: a cell's noise is its distance above the line times the scale of its
 /// province, so it is 0 on the line, positive on the thick crust and
 /// negative on the thin. Each province's scale is such that the mean Haar
 /// fluctuation of the noise at [`REFERENCE_WAVELENGTH`] is the analogue's

@@ -53,6 +53,7 @@ fn forcing(sea: impl Fn(usize) -> f64, rain: impl Fn(usize, usize) -> f64) -> Fo
         },
         pressure: Bar(1.0),
         gravity: MetrePerSecondSquared(9.81),
+        other_sea: false,
     }
 }
 

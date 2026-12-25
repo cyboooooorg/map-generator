@@ -179,7 +179,7 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
    0.5 meant $H = 1$, too smooth, and rounded its coasts. The crust line
    is the area quantile of the noise that leaves the analogue's
    thick-crust share above it, 41 % (Cogley 1984) or 58 % (Marinova et
-   al. 2008). On a world with liquid the noise is then measured from the
+   al. 2008). On a world with liquid water the noise is then measured from the
    crust line (0 on it, positive on the thick crust, negative on the
    thin), so that the height rises with the noise across the line and
    the boundary between the crusts stays sharp. The thick crust then
@@ -211,7 +211,7 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
    tectonics?](plate-tectonics.md#the-rewrite-worldrelief-plates)).
 5. **Mountains.** A ridged noise on the same spectrum, weighted by the
    plates' orogeny or, without plates, by the legacy highland provinces
-   (`HIGHLANDS`), and on a world without liquid the legacy's rolling
+   (`HIGHLANDS`), and on a world without liquid water the legacy's rolling
    plains (`DRY_PLAINS`), both ported as the calibrations they were.
    Both keep the unit they were fitted in: the plains are 3 km per unit
    of the legacy's five-octave noise, whose deviation is 0.187 of the
@@ -232,12 +232,18 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
    once. Mars sits at the cap, so this ratio is 1 at Mars's gravity and
    below it.
 8. **Sea level.** The height at which the largest connected set of cells
-   at or under it covers `ocean_share` of the sphere, or the nearest area
-   it can reach where drowning a sill makes it jump (#773; study
+   at or under it covers `ocean_share` of the sphere, or the nearest
+   area it can reach where drowning a sill makes it jump (#773; study
    [95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins)
-   of the Wiki); heights are stored relative to it. A world without liquid, or with a share of 0, is
-   measured from its area-weighted mean, the convention of Mars and
-   Venus. A share of 1 puts the sea at the highest cell.
+   of the Wiki); heights are stored relative to it. A world without
+   liquid, or with a share of 0, is measured from its area-weighted
+   mean, the convention of Mars and Venus. A share of 1 puts the sea at
+   the highest cell. A sea of hydrocarbons or nitrogen has no share,
+   only a volume: the published inventory over the liquid's density,
+   methane's 451.48 kg/m³ or nitrogen's 867.22 kg/m³ at their triple
+   points (NIST). Its level is the one at which the largest connected
+   set holds that volume, or the nearest volume where none holds it, as
+   when a sill drowns (`stats::connected_fill`, #773).
 9. **Range.** Heights are stored in metres over ±25 km (Olympus Mons, the
    tallest known relief, stands almost 22 km; Plescia 2004), a step
    under a metre. The legacy `tanh` compression is gone.
@@ -458,9 +464,23 @@ Choices of the design:
   crust).
 - **Crusts do not scale with the planet's mass:** a super-Earth with
   plates gets Earth's crust.
-- **Water is the only sea so far:** the ocean share of hydrocarbons,
-  nitrogen or lava is published as none or 0, so their worlds have no
-  sea and are measured from their mean (#773).
+- **Only liquid water makes the step between the crusts** (#846). Water
+  makes granite, and granite the continents (Campbell & Taylor 1983), so
+  a world whose liquid is methane, nitrogen or lava takes the relief of a
+  dry world. Titan's hypsometry agrees: "unimodal and strikingly narrow
+  compared with the terrestrial planets" (Lorenz et al. 2011).
+- **A sea of another liquid is laid from its volume** (#773), after the
+  craters, which do not see it. Its area feeds nothing back: the climate
+  was solved without it. Hydrocarbons count as pure methane at one
+  density. No law was found from a hydrocarbon inventory to an area, and
+  nothing was fitted. At 15 km, the `titan-like` moons of seeds 1 to 16
+  get a sea over 0.61 to 1.22 % of the surface, 0.86 % at the median;
+  Titan's three seas cover 0.83 % (derived from Hayes 2016). The
+  agreement is partly a compensation: the model holds 4 to 8 times the
+  least volume measured there, on a relief with deeper pits
+  (study [95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins), § 6 and 7 bis).
+- **Lava and frozen oceans make no sea:** the inventory of lava is
+  published as 0, and a frozen water ocean has no liquid (#1483).
 - **The amplitude is per crust, measured per surface.** Earth's land
   and sea-floor values (131 and 246 m at 100 km) were measured in windows
   wholly above sea level or wholly deeper than 200 m; the noise applies
@@ -804,13 +824,32 @@ without it is 24-29 % at 350 km).
 31. Wiki study [92](https://github.com/cyboooooorg/map-generator/wiki/92-breaching-the-reliefs-open-depressions),
     "Breaching the relief's open depressions" (#1420): ETOPO 2022's
     closed depressions on the map's grid, and the relief's.
+32. Campbell, I. H. & Taylor, S. R. 1983, "No water, no granites - no
+    oceans, no continents", *Geophysical Research Letters* 10,
+    1061–1064,
+    [doi:10.1029/GL010i011p01061](https://doi.org/10.1029/GL010i011p01061)
+    (its abstract, at second hand): water makes granite, and granite the
+    continents.
+33. Lorenz, R. D., Turtle, E. P., Stiles, B. et al. 2011, "Hypsometry of
+    Titan", *Icarus* 211, 699–706,
+    [doi:10.1016/j.icarus.2010.10.002](https://doi.org/10.1016/j.icarus.2010.10.002)
+    (abstract): Titan's hypsogram, unimodal and narrow.
+34. Hayes, A. G. 2016, "The lakes and seas of Titan", *Annual Review of
+    Earth and Planetary Sciences* 44, 57–83,
+    [doi:10.1146/annurev-earth-060115-012247](https://doi.org/10.1146/annurev-earth-060115-012247):
+    the areas of Titan's three seas.
+35. Lemmon, E. W., Bell, I. H., Huber, M. L. & McLinden, M. O.,
+    "Thermophysical properties of fluid systems", in *NIST Chemistry
+    WebBook*, SRD 69, [doi:10.18434/T4D303](https://doi.org/10.18434/T4D303):
+    the densities of liquid methane (after Setzmann & Wagner 1991) and
+    nitrogen (after Span et al. 2000) at their triple points.
 
 ## See also
 
 - [Relief study (W2) (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/20-relief-study):
   where the relief's numbers come from, and how W2 departs.
 - [95-sea-level-and-detached-basins (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins):
-  whose area the ocean share is (#773).
+  whose area the ocean share is, and the seas of other liquids (#773).
 - [05-relief (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/05-relief): the study of the
   relief, its noise and erosion.
 - [08-geology (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/08-geology): the geology

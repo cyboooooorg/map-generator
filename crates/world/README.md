@@ -86,22 +86,22 @@ the body seed (no shared stream):
    the air's screen), 4 cells across or more, dug oldest first. On an
    impact-shaped body (airless, a stagnant or episodic lid) the relief
    before them is first scaled down to the depth and rim of the largest
-   crater not drawn (`noise_cap_km`, #984). On a world with liquid,
+   crater not drawn (`noise_cap_km`, #984). On a world with liquid water,
    those under the sea's height before them leave nothing.
    `craters::field` gives the crater list for tests
    (`crates/regression/tests/craters_census.rs`).
 7. Sea level: the height at which the connected sea alone covers
    `ocean_share` (`stats::connected_quantile`, #773; the area mean without
    liquid) is subtracted; placed back after the erosion (`eroded_relief`).
+   Hydrocarbons and nitrogen lie on a dry relief by volume (`connected_fill`).
 
 The height is stored as `relief.height`, `u16` over plus or minus 25 km
 (`HEIGHT_RANGE`), a step under a metre. The sea mask `relief.sea`
 (`sea_mask`) is `u8`, categorical, stored exactly: 1 on the largest
 connected set of cells at or under 0 m on a world with an ocean share
-above 0, 0 elsewhere (#1298; other pits are lakes or land). A world
-whose `ocean_share` the system publishes as 0 or none (no liquid, for
-now hydrocarbons, nitrogen, lava, a snowball) has no sea cell. The
-mask is cut from the same share as the sea level, before the height is
+above 0 or an inventory of hydrocarbons or nitrogen, 0 elsewhere (#1298;
+other pits are lakes or land); none without (no liquid, lava, a frozen
+ocean, #1483). The mask is cut from the same level, before the height is
 quantised for storage: it is the authority on what is sea. A stored
 height decodes within half a quantisation step (under 0.4 m) of its
 value, so the cell at the sea level itself may read slightly above 0
@@ -167,13 +167,13 @@ A body with no zonal profile (no surface, locked, out of the EBM's domain) is
 a cell's temperature is computed: the band rows read linearly in `x = sin(lat)`
 (`band_value`), a sea cell takes the sea row, a land cell `T_sea + (T_land -
 T_sea) w/<w>` (`coast_factors`: the coast weight at the distance to the nearest
-sea cell over the band's land mean, no cap), then `T -= Gamma_s h`. That
-distance (`climate::sea_distance`) is computed once per world and handed to
-`climate::steps` and `climate::precipitation`. `climate::fields` stores, from
-`Seasons`, six fields, and `climate::precipitation_fields` three more from the
-rain. Since engine 7 `climate::seasons` reduces the steps once (with the
-heliocentric year, `PlanetState::year`, a planet's orbital period, passed by the
-caller), `climate::halves` the rain of each half-year, and
+sea cell over the band's land mean, no cap), then `T -= Gamma_s h` (from the
+mean height under a sea that is not water, #773). `climate::sea_distance` is
+computed once per world for `steps` and `precipitation`. `climate::fields`
+stores, from `Seasons`, six fields, and `climate::precipitation_fields` three
+more from the rain. Since engine 7 `climate::seasons` reduces the steps once
+(with the heliocentric year, `PlanetState::year`, a planet's orbital period,
+passed by the caller), `climate::halves` the rain of each half-year, and
 `climate::half_fields` and `climate::koppen` store the rest:
 
 | Code | Content |
@@ -231,7 +231,7 @@ not ice. It stores five fields:
 | --- | --- | --- |
 | `surface.liquid` | 0 land, 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava, `u8`, on the sea and the lakes; a lake is a liquid where `relief.sea` is 0 | exact, categorical |
 | `surface.snow-season` | Days a year under snow, `f32`; never exactly 0 on land under a water cycle (the logistic snow share), so compare it to a number of days | exact |
-| `surface.material` | 0 water (the sea, a lake without salt), 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand, `u8` | exact, categorical |
+| `surface.material` | 0 liquid (the sea, a lake without salt), 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand, `u8` | exact, categorical |
 | `surface.vegetation` | Cover, 0 to 1, `f32` | `u16` over 0 to 1 |
 | `hydrology.discharge` | Mean river discharge through a land cell, m³ s⁻¹, `f32`; 0 on the sea; needs a water cycle, a sea and liquid water; Fu's runoff summed down `surface::Drainage` (Freeman's MFD on the filled surface and its flats), the closed basins' floors keeping theirs, the same pass that sizes their lakes (engine 21, [rivers](../../docs/science/rivers-and-lakes.md#in-the-app)) | exact |
 

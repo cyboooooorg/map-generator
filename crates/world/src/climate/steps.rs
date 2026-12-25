@@ -7,7 +7,7 @@ use timeline::{SEASON_STEPS, ZONAL_BANDS};
 
 use super::{Forcing, band_of, band_value};
 use crate::grid::Grid;
-use crate::stats::distance_to;
+use crate::stats::{area_mean, distance_to};
 
 /// The temperature of every cell of a grid at each of the
 /// [`SEASON_STEPS`] season steps, K. The layout is private: read it
@@ -131,6 +131,12 @@ pub fn coast_factors(grid: &Grid, sea: &[u8], distance: &[f32]) -> Vec<f64> {
 /// `T_sea + (T_land − T_sea) · w/⟨w⟩` ([`coast_factors`]), then
 /// `T −= Γ_s h`, which warms a cell below the datum of a dry world.
 ///
+/// Under a sea of another liquid than water (`forcing.other_sea`) the
+/// system solved the balance of a dry world, whose mean is at the mean
+/// height: every cell, the sea's surface included, is then cooled from
+/// the area mean of the surface, not from the sea level, which would cool
+/// the whole body when the sea is small and deep below it (#773).
+///
 /// # Panics
 ///
 /// When `height`, `sea` or `distance` does not hold one value per cell.
@@ -145,6 +151,14 @@ pub fn steps(
     assert_eq!(height.len(), cells, "one height per cell");
     let factors = coast_factors(grid, sea, distance);
     let xs: Vec<f64> = (0..cells).map(|k| grid.point(k)[2]).collect();
+    let datum = if forcing.other_sea {
+        let surface: Vec<f32> = (0..cells)
+            .map(|k| if sea[k] == 1 { 0.0 } else { height[k] })
+            .collect();
+        f64::from(area_mean(grid, &surface))
+    } else {
+        0.0
+    };
     let profile = &forcing.profile;
     let mut kelvin = Vec::with_capacity(SEASON_STEPS * cells);
     for step in 0..SEASON_STEPS {
@@ -153,10 +167,11 @@ pub fn steps(
         kelvin.extend((0..cells).map(|k| {
             let t_sea = band_value(&water, xs[k]);
             let t = if sea[k] == 1 {
-                t_sea
+                t_sea + forcing.lapse * datum
             } else {
                 let t_land = band_value(&land, xs[k]);
-                t_sea + (t_land - t_sea) * factors[k] - forcing.lapse * f64::from(height[k])
+                t_sea + (t_land - t_sea) * factors[k]
+                    - forcing.lapse * (f64::from(height[k]) - datum)
             };
             t as f32
         }));

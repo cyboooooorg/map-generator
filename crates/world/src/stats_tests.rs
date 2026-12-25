@@ -101,3 +101,50 @@ fn connected_quantile_handles_the_ends_ties_and_a_pit_apart() {
     assert_eq!(connected_quantile(&grid, &v, 0.3), 0.0);
     assert_eq!(connected_quantile(&grid, &v, 0.4), 2.0);
 }
+
+#[test]
+fn connected_fill_holds_the_volume_between_the_sills() {
+    // Faces 0 and 1 are opposite: apart until the sill at 2 drowns, when
+    // the volume of the joined set jumps from 2 to 3 face areas.
+    let grid = Grid::new(1);
+    let v = [0.0, 1.0, 2.0, 3.0, 3.0, 3.0];
+    // The depth that spreads `volume` face areas over the six faces.
+    let fill = |volume: f64| f64::from(connected_fill(&grid, &v, volume / 6.0));
+    let near = |a: f64, b: f64| assert!((a - b).abs() < 1e-6, "{a} against {b}");
+    near(fill(0.0), 0.0);
+    near(fill(0.6), 0.6);
+    // The pit at 1 takes nothing: its set is apart.
+    near(fill(1.5), 1.5);
+    // No level holds 2.4 nor 2.7: the nearest side of the sill.
+    assert_eq!(fill(2.4), f64::from(2.0_f32.next_down()));
+    assert_eq!(fill(2.7), 2.0);
+    // Three faces: 3 L - 3; then all six, above the highest.
+    near(fill(4.5), 2.5);
+    near(fill(60.0), 12.0);
+}
+
+#[test]
+fn connected_fill_keeps_a_deep_basin_a_broad_one_overtakes() {
+    // One cell at -5000 and, apart from it, two at -10 and -9: at -9 the
+    // shallow pair becomes the largest set and the volume falls from 4991
+    // cells' metres to 1. Asked for 5000, the level under -9 is nearer
+    // than the sill at 100, where all the cells join.
+    let grid = Grid::new(4);
+    // The largest cell, so that no single one overtakes it.
+    let deep = (0..grid.cell_count())
+        .max_by(|&a, &b| grid.area(a).total_cmp(&grid.area(b)))
+        .unwrap();
+    let near: Vec<usize> = grid.neighbours(deep).collect();
+    let apart = |k: usize| k != deep && !near.contains(&k);
+    let (shallow, beside) = (0..grid.cell_count())
+        .filter(|&k| apart(k))
+        .find_map(|k| Some((k, grid.neighbours(k).find(|&j| apart(j))?)))
+        .unwrap();
+    let mut v = vec![100.0; grid.cell_count()];
+    v[deep] = -5000.0;
+    v[shallow] = -10.0;
+    v[beside] = -9.0;
+    let sphere: f64 = (0..v.len()).map(|k| grid.area(k)).sum();
+    let depth = 5000.0 * grid.area(deep) / sphere;
+    assert_eq!(connected_fill(&grid, &v, depth), (-9.0_f32).next_down());
+}

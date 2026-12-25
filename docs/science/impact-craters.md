@@ -519,9 +519,10 @@ departs from legacy:
   at the depth and rim of the largest crater not drawn (#984, see [Why
   are mountains lower on heavier planets?](mountains-and-gravity.md)):
   the noise stands for the craters under the grid.
-- **The sea.** On a world with liquid, a crater whose site lies under the
+- **The sea.** On a world with liquid water, a crater whose site lies under the
   sea's height before the craters (found by the same rule as the sea level)
-  leaves nothing.
+  leaves nothing. A sea of methane or nitrogen is laid after the craters
+  and floods them (#773).
 - **Drawn oldest first, one at a time**, each over the cells within its
   ejecta's reach (a flood fill over the grid's neighbours, which crosses
   the cube's seams). No wear, no diffusion (#962), no rays nor maria (#959),
@@ -1011,8 +1012,7 @@ more are flooded flat at a date of that window and darkened.
   (`HYDROCARBON_EROSION`, 0.5, as `NITROGEN_EROSION`; the rewrite's
   world has no erosion factor): nitrogen rain and
   rivers are analogous to Titan's methane cycle, and no source gives them
-  their own, an assumption (issue #558; the map still draws no nitrogen
-  sea). In the legacy's census, of the 38 nitrogen-sea planets of 500
+  their own, an assumption (issue #558). In the legacy's census, of the 38 nitrogen-sea planets of 500
   drawn systems (`planet_census 500`), the 29 under a stagnant lid change surface age
   (the others have plates, a faster renewal), all 38 gain erosion.
 - **Mobile volatile ice renews the surface (Triton).** *Legacy only:

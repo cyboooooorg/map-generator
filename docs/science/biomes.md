@@ -136,9 +136,9 @@ W4c (#863) stores one categorical field, `surface.biome` (world engine
   T1 (#603, from #379) is that such a cell is never an ocean. The other
   inland and shore biomes wait on #1042.
 
-The oracle (#865) reports the share of each biome per archetype. Until
-#1476 it compared them with the legacy generator's through the mapping
-of study 61, § 6.
+The oracle (#865) reports the share of each biome per archetype. Until #1476
+it compared them with the legacy generator's through the mapping of
+study 61, § 6.
 
 ## Sources
 
