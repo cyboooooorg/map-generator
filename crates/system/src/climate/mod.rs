@@ -278,9 +278,8 @@ pub(crate) const GREENHOUSE_DECADES: f64 = 4.0;
 /// [46](https://github.com/cyboooooorg/map-generator/wiki/46-column-upper-atmosphere)
 /// § 3 fitted it on the loop probe: that Titan settled in 4 passes at
 /// 0.7, against 8 at 1 and 6 at 0.5; study 49 § 4 measured it again on
-/// seed 7 and the fixture Earth. Not fitted again since the haze by
-/// height and methane's moist adiabat, under which Titan took 8 passes
-/// (study 49 § 8), 9 since it takes its haze's disc's light (#1402). No source sets a relaxation. What was searched:
+/// seed 7 and the fixture Earth. Not fitted again on today's Titan, which
+/// takes longer (#1471). No source sets a relaxation. What was searched:
 /// `docs/science/radiative-transfer.md`, "Calibrations of the
 /// equilibrium".
 pub(crate) const RCE_RELAXATION: f64 = 0.7;

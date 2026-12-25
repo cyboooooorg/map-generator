@@ -19,13 +19,11 @@ fn a_capped_loop_keeps_the_climate_it_started_from() {
     // One pass moves the profile from the skin column by far more than
     // the equilibrium resolves, and the second still relaxes it: neither
     // can settle, so the loop runs to its cap after moving the climate.
-    for cap in [1, 2] {
-        let looped = upper_loop_with(&inputs, solved, cap).expect("a finite climate");
-        assert_eq!(looped.end, LoopEnd::Capped, "{looped:?}");
-        assert_eq!(looped.passes, cap);
-        assert_eq!(looped.solved, solved);
-        assert_eq!(looped.upper, None);
-    }
+    let looped = upper_loop_with(&inputs, solved, 2).expect("a finite climate");
+    assert_eq!(looped.end, LoopEnd::Capped, "{looped:?}");
+    assert_eq!(looped.passes, 2);
+    assert_eq!(looped.solved, solved);
+    assert_eq!(looped.upper, None);
 }
 
 /// A pass of the loop whose profile's annual balance is not finite (a

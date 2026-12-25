@@ -94,8 +94,9 @@ pub(crate) fn upper_loop(inputs: &ClimateInputs, solved: Solved) -> Result<Loope
 /// ([`state_of`]), as [`super::branches::solve_with`] does.
 ///
 /// Successive moves that change sign or grow do not end the loop: the
-/// profile still relaxes under them, and more than half of such loops
-/// settle later (Wiki study 49 § 8, #1431). One that never settles ends at `cap`.
+/// profile still relaxes under them, and 6 loops of the census that a
+/// stop on such moves gave up settle later (Wiki study 49 § 8, #1431).
+/// One that never settles ends at `cap`.
 ///
 /// # Errors
 ///
