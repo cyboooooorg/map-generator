@@ -1268,9 +1268,11 @@ planet. A gas envelope dissipates little: Jupiter's $k_2/Q$ is about 1400 times
 smaller than Io's. The rocky value is a model baseline for a cold
 planet, not a measurement: Io's measured 0.015 ± 0.003 is that of a
 partly molten body, and Earth's and Mars's, derived from Lainey (2016,
-Table 1), are $1.08 \times 10^{-3}$ and $1.74 \times 10^{-3}$. No icy
-moon has a measured $k_2/Q$; Enceladus's assumed value is $9 \times
-10^{-5}$ (Meyer & Wisdom 2007).
+Table 1), are $1.08 \times 10^{-3}$ and $1.74 \times 10^{-3}$. Of the icy
+moons only Titan's dissipation is measured, $\mathrm{Im}(k_2)$ = 0.135 ±
+0.035 (Petricca et al. 2025), some 50 times the calibration, and its
+authors read it as a Titan without an ocean; Enceladus's assumed value is
+$9 \times 10^{-5}$ (Meyer & Wisdom 2007).
 
 **Orders of magnitude.** The test of the law takes Io round Jupiter with
 Io's measured $k_2/Q$ = 0.015 ± 0.003 (Lainey et al. 2009), $e$ = 0.004
@@ -1626,11 +1628,11 @@ engine 86 the resonance equilibrium heats Enceladus (#1371), and since
 engine 90 (#536) the host torques the inner moon only: measured on the
 asked moon in the chain tests, one seed, its 27.6 GW give it a shell of
 22.2 km, 4.8 km at the poles, over 60.4 km of ocean, venting over a cap
-of 16° (13.63 GW gave 40.7 km, 9.5 km and 41.8 km of ocean). Gaps:
-the 22.2 km of the chain tests' Europa, one seed under about 28 mW/m²,
-is thicker than the 10 to 20 km that 45 mW/m² gives, its own tide being
-more than twice its pair's heat (#1394); in their systems the asked
-Europas' shells (below) are within that range or under it. Since
+of 16° (13.63 GW gave 40.7 km, 9.5 km and 41.8 km of ocean). The
+chain tests' Europa, one seed, has had 18.6 km of shell over 141 km of
+ocean since the chondritic rock (#1354, system engine 104) raised its
+radiogenic heat from 90 to 237 GW; its tide, 0.77 TW, is 28 % under
+Europa's, as that seed draws a dense body, 1462 km in radius. Since
 system engine 94 (#534) the asked Titan's core is the iron-free hydrated
 one of study 89: drawn in its system over eight seeds, with its
 N₂, NH₃ and CH₄ factors pinned, its shell is 64.6 to 143.6 km thick over
@@ -1650,6 +1652,20 @@ inside its host's ice line, where its water stayed in its mantle, with no
 shell; since system engine 108 (#1462) it is a layer there too: 1.7 to
 17.6 km of ice over 103 to 181 km of ocean, on a radiogenic flux of
 8.0 mW/m² (10.0 while the water counted as rock).
+
+**Europa against Juno.** Juno's microwave radiometer finds a conductive
+shell of 29 ± 10 km, for pure ice and over the region it saw, and 15 to
+35 mW/m² through it (Levin et al. 2025). Models agree on the order: 23 to
+47 km in all (Howell 2021), around 30 km at around 20 mW/m² (Hussmann et
+al. 2002). Ringed basins ask for more than 20 km in all, but under a
+conductive lid of 6 to 8 km over convecting ice (Wakita et al. 2024). The
+asked Europas, 7.7 to 17.6 km (seed 1 asked alone, heated by its pair,
+left out: #1395), are thinner, because they are too warm: 31 to 87 mW/m²
+of tide over 8 mW/m² from the rock. The spread is their orbits', drawn in
+radii of the host. With Europa's own radius and orbit the model gives
+1.06 TW and 16 km; an icy $k_2/Q$ of $1.0 \times 10^{-3}$ would give
+30 km. It is not refitted on Europa alone, as Titan's measured
+dissipation lies the other way (#1394, Wiki study 98).
 
 **In words.** The more heat comes up from inside, the thinner the ice and
 the deeper the ocean; a colder surface thickens the ice, but only through
@@ -2278,7 +2294,10 @@ measurement; this is what was searched and not found.
   Heck & Tackley (2011) and arXiv:2110.03295 were not opened.
 - **Rocky $k_2/Q$ 6e-3.** A model baseline (Henning et al. 2009: $k_2$
   0.3, $Q$ 50), not a measurement of a body.
-- **Icy $k_2/Q$ 2.5e-3.** A measured icy-moon value was searched: none.
+- **Icy $k_2/Q$ 2.5e-3.** The one measured icy moon, Titan, at
+  $\mathrm{Im}(k_2)$ = 0.135 ± 0.035 (Petricca et al. 2025), is some 50
+  times above it, and Juno's shell on Europa (Levin et al. 2025) asks for
+  about $1.0 \times 10^{-3}$: one value cannot fit both (Wiki study 98).
   The legacy citations (Wahr et al. 2006, Howett et al. 2011) were not
   reached. Earth, the Moon and Mars at $6 \times 10^{-4}$ to
   $1.7 \times 10^{-3}$ (Lainey 2016, Table 1) and Enceladus's assumed
@@ -2474,7 +2493,9 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
 - **Tides** use one $k_2/Q$ per kind of body, not one per planet: a cold
   rocky planet takes $6 \times 10^{-3}$, a model baseline (Mars's is
   about $1.7 \times 10^{-3}$, Lainey 2016), and every enveloped planet
-  takes Jupiter's, from a mini-Neptune to a hot Jupiter. They neglect the
+  takes Jupiter's, from a mini-Neptune to a hot Jupiter. An icy moon
+  takes $2.5 \times 10^{-3}$, which makes an asked Europa's shell thinner
+  than Juno's 29 ± 10 km ("Europa against Juno", above). They neglect the
   planet's own mass.
 - **Cryovolcanism** is drawn on the volcanic zones of the silicate
   volcanism, their noise, provinces and cones, with fresh ice in place of
@@ -3258,6 +3279,28 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      [doi:10.1002/2014JA020778](https://doi.org/10.1002/2014JA020778)
      (not read, cited by the test of the asked Ganymede): Ganymede's
      ocean under about 150 km of ice.
+189. Levin, S. M. et al. 2025, "Europa's ice thickness and subsurface
+     structure characterized by the Juno microwave radiometer", *Nature
+     Astronomy* 10, 84,
+     [doi:10.1038/s41550-025-02718-0](https://doi.org/10.1038/s41550-025-02718-0)
+     (read, Methods excepted): a conductive shell of 29 ± 10 km, 15 to
+     35 mW/m².
+190. Howell, S. M. 2021, "The likely thickness of Europa's icy shell",
+     *The Planetary Science Journal* 2, 129,
+     [doi:10.3847/PSJ/abfe10](https://doi.org/10.3847/PSJ/abfe10)
+     (read, abstract and summary): 23 to 47 km in all.
+191. Wakita, S. et al. 2024, "Multiring basin formation constrains
+     Europa's ice shell thickness", *Science Advances* 10, eadj8455,
+     [doi:10.1126/sciadv.adj8455](https://doi.org/10.1126/sciadv.adj8455)
+     (read in part): over 20 km in all, a lid of 6 to 8 km.
+192. Hussmann, H., Spohn, T. & Wieczerkowski, K. 2002, "Thermal
+     equilibrium states of Europa's ice shell: implications for internal
+     ocean thickness and surface heat flow", *Icarus* 156, 143–151,
+     [doi:10.1006/icar.2001.6776](https://doi.org/10.1006/icar.2001.6776)
+     (read, abstract): around 30 km at around 20 mW/m².
+193. Wiki study 98, [Europa's ice
+     shell](https://github.com/cyboooooorg/map-generator/wiki/98-europas-ice-shell)
+     (#1394): the sources compared and the calibration.
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in
