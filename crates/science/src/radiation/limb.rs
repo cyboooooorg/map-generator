@@ -53,10 +53,10 @@ pub(crate) const TITAN_INSOLATION: f64 =
 /// the height, km, Titan's column radiates from, 78: the mean area of
 /// the spheres each layer radiates from, weighted by what it sends to
 /// space, on this column with Huygens's temperatures (78.3 km measured
-/// on 2026-12-24, 79.4 km on the climate's grid; 76.7 and 77.7 km since
-/// #1451, which would move the factor on Titan's light from 1.134 to
-/// 1.135: kept, the user's decision of 2026-12-26). Searched: no source
-/// gives the emission's mean radius.
+/// on 2026-12-24, 79.4 km on the climate's grid; 76.7 km since
+/// #1451, a factor on Titan's light of 1.135 instead of 1.134, and
+/// 77.7 km on that grid: 78 kept, the user's decision of 2026-12-26).
+/// Searched: no source gives the emission's mean radius.
 const TITAN_EMISSION_KM: f64 = 78.0;
 
 /// Definition: metres in a kilometre.

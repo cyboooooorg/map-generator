@@ -2318,6 +2318,51 @@ fn titans_methane_holds_its_ground_share_up_to_its_saturation() {
     );
 }
 
+/// Source: Titan's cold point, bar and K: the minimum of HASI's profile
+/// (Fulchignoni et al. 2005; Wiki study 39).
+const TITAN_COLD_POINT: (f64, f64) = (0.0934, 70.33);
+
+#[test]
+fn titans_methane_keeps_its_least_share_under_an_upper_profile() {
+    // Under the equilibrium's profile nothing freezes at the switch: each
+    // level thins the methane to its saturation, so it holds the least
+    // share its saturation left on the way up, the cold point's above it.
+    // The 0.1 bar rule took over at the switch before (#1451, #1426).
+    let titan = |upper: Option<&UpperProfile>| {
+        with_column(
+            &TITAN_SURFACE_AIR,
+            TITAN_SURFACE_K,
+            skin(TITAN_EFFECTIVE_K).0,
+            TITAN.0,
+            Profile::CLIMATE,
+            upper,
+            |c| (c.levels.to_vec(), c.temperature.to_vec()),
+        )
+        .expect("an air")
+    };
+    let (levels, adiabat) = titan(None);
+    let grid: Vec<f64> = levels.iter().map(PartialPressures::total).collect();
+    let (cold_bar, cold_k) = TITAN_COLD_POINT;
+    let temperature = grid
+        .iter()
+        .zip(&adiabat)
+        .map(|(&p, &a)| a.max(cold_k + COLD_SLOPE_K * (p / cold_bar).ln().abs()))
+        .collect();
+    let upper = UpperProfile::new(grid, temperature, adiabat).expect("a valid profile");
+    let (levels, temperatures) = titan(Some(&upper));
+    let mut least = TITAN_SURFACE_AIR.ch4 / TITAN_SURFACE_AIR.total();
+    for (level, &t) in levels.iter().zip(&temperatures) {
+        let p = level.total();
+        least = least.min(methane_saturation_bar(t) / p);
+        assert!(
+            (level.ch4 / (least * p) - 1.0).abs() <= METHANE_SHARE_ROUNDING,
+            "{p} bar, {t} K: {} bar against {}",
+            level.ch4,
+            least * p
+        );
+    }
+}
+
 /// A pure methane air at its saturation over a ground at `surface_k`.
 fn saturated_methane(surface_k: f64) -> PartialPressures {
     PartialPressures {

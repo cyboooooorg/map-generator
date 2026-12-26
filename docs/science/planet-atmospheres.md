@@ -2936,8 +2936,9 @@ sign is not settled.
 calibrated on Titan, was stretched 500-fold past it: a planet at an
 equilibrium temperature of 114 K under 26 bar of methane (seed 182,
 planet d) came out at 351 K with liquid water. Three rules bounded it;
-since study 36 retired the grey law for HITRAN's pairs, the first two
-bound the pairs' methane, and the third is gone:
+since study 36 retired the grey law for HITRAN's pairs, the first bounds the
+pairs' methane, the second only the anti-greenhouse's since #1451, and the third
+is gone:
 
 - *Condensation at the surface.* Inside the climate's fixed point
   (`atmosphere::condense`, applied at each step to the temperature the

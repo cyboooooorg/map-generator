@@ -131,7 +131,8 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 /// Niemann et al. 2010), and settles at 86.756 K, 6.894 K under the
 /// measurement: the bound is refitted by its rule, 6.894 K rounded up to
 /// 6.9 K (the user's decision of 2026-12-26). The model's Titan does not
-/// follow: under the upper air's equilibrium it stays within 0.1 K. The 82 K
+/// follow: under the upper air's equilibrium it was measured at 89.14 K
+/// before and 89.21 K after. The 82 K
 /// are taken as the solid disc's, `((1 − A) S / 4σ)^¼` for an albedo of
 /// 0.31: an assumption, not read in McKay et al. 1991. What the column
 /// still lacks: a radiative

@@ -332,8 +332,8 @@ const TITAN_ACETYLENE: f64 = 2.6e-6;
 /// mixing ratios of these gases are set by saturation and in the
 /// troposphere the minimum value of the mixing ratio is extended to the
 /// ground", a stratospheric source. The trap is at the skin temperature,
-/// as the stratosphere's methane ([`radiating_methane_bar`]), not at the column's own
-/// coldest level: the layout does not move with the temperatures the
+/// as the anti-greenhouse's methane ([`radiating_methane_bar`]), not at
+/// the column's own coldest level: the layout does not move with the temperatures the
 /// equilibrium iterates on, whose first guess holds the whole
 /// stratosphere at the skin. Without a stratosphere (`skin_k` 0) the
 /// whole amount.
