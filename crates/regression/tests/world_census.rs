@@ -1,5 +1,5 @@
-//! The oracle (#865): the worlds of the engines per rocky archetype, as
-//! distributions over seeds 1 to 16. Prints a report (land share, relief
+//! The oracle (#865): the worlds of the engines per rocky archetype, then
+//! per moon archetype (#1486), as distributions over seeds 1 to 16. Prints a report (land share, relief
 //! shape, temperature, biome shares: quartiles over the seeds) and writes
 //! it to `target/world-census.txt`; asserts nothing on it, the main
 //! session judges, reading it against the committed
@@ -17,7 +17,7 @@ use std::path::PathBuf;
 use regression::oracle::sample::{Sample, world_sample};
 use regression::oracle::stats::quartiles;
 use regression::oracle::timing::{Timed, timed};
-use regression::oracle::{ARCHETYPES, CELL, SEEDS};
+use regression::oracle::{ARCHETYPES, CELL, MOON_ARCHETYPES, SEEDS};
 use science::units::Metre;
 use system::planet::Chain;
 use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest, generate_with};
@@ -27,6 +27,12 @@ use world::Grid;
 /// The first line of an error's text: the reason of a refusal.
 fn reason(e: impl std::fmt::Display) -> String {
     e.to_string().lines().next().unwrap_or("").to_owned()
+}
+
+/// The archetypes of the oracle, in the report's order: the planets, then
+/// the moons.
+fn archetypes() -> impl Iterator<Item = &'static str> {
+    ARCHETYPES.into_iter().chain(MOON_ARCHETYPES)
 }
 
 /// The world of `archetype` and `seed`, with the times of the system
@@ -46,11 +52,17 @@ fn new_world(archetype: &'static str, seed: u32) -> Result<(Sample, [Timed; 2]),
     };
     let (generated, system_time) = timed(|| generate_with(&inputs, Chain));
     let generated = generated.map_err(reason)?;
-    let i = generated
-        .drawn
+    // The timelines hold the star, the planets, then the moons.
+    let drawn = &generated.drawn;
+    let asked = |p: &system::Placement| p.trial.archetype.as_ref() == Some(&id);
+    let i = drawn
         .placements
         .iter()
-        .position(|p| p.trial.archetype.as_ref() == Some(&id))
+        .position(asked)
+        .or_else(|| {
+            let k = drawn.moons.iter().position(asked)?;
+            Some(drawn.placements.len() + k)
+        })
         .ok_or("no placement")?;
     let timeline = &generated.timelines[i + 1];
     let BodyState::Planet(state) = timeline.keyframes[0].state() else {
@@ -135,7 +147,7 @@ fn write_times(results: &[(Samples, Times)]) {
         command("git", &["rev-parse", "--short", "HEAD"]).unwrap_or_else(|| "unknown".to_owned());
     let mut csv =
         format!("# machine: {machine}; commit: {commit}\narchetype,seed,step,cpu_s,wall_s\n");
-    for (archetype, (_, times)) in ARCHETYPES.iter().zip(results) {
+    for (archetype, (_, times)) in archetypes().zip(results) {
         for (seed, steps) in times {
             for (step, t) in STEPS.iter().zip(steps) {
                 let (cpu, wall) = (t.cpu.as_secs_f64(), t.wall.as_secs_f64());
@@ -199,16 +211,16 @@ fn report(out: &mut String, archetype: &str, samples: &Samples) {
 }
 
 #[test]
-#[ignore = "heavy: the 15 km worlds of 7 archetypes × 16 seeds"]
+#[ignore = "heavy: the 15 km worlds of 9 archetypes × 16 seeds"]
 fn the_world_census() {
     // One archetype after the other: the process CPU clock of a case
     // would count the cases running beside it (#866).
-    let results: Vec<(Samples, Times)> = ARCHETYPES.iter().map(|a| run(a)).collect();
+    let results: Vec<(Samples, Times)> = archetypes().map(run).collect();
     // The times stay out of the written report: they change at every run,
     // the distributions only with the engines.
     let mut census = String::from("n: seeds with the value; then its quartiles over them\n");
     let mut printed = 0;
-    for (archetype, (samples, times)) in ARCHETYPES.iter().zip(&results) {
+    for (archetype, (samples, times)) in archetypes().zip(&results) {
         report(&mut census, archetype, samples);
         print!("{}", &census[printed..]);
         printed = census.len();
