@@ -77,7 +77,8 @@
 //!   ratio drawn last on its stream; the partner at the commensurate
 //!   axis, not placed), carries the pair's equilibrium heat in
 //!   `Trial::resonance` ([`crate::resonance`]), under the giant's
-//!   `k2/Q` set on its innermost regular moon, recorded only round a
+//!   `k2/Q` set on its innermost regular moon (Jupiter's when that moon
+//!   is an asked member of a Laplace chain, #1395), recorded only round a
 //!   giant with such a pair.
 //!
 //! A rocky planet keeps the impact moon its chain left it
@@ -2140,9 +2141,10 @@ fn of_giant_with(
     let mut inner: Option<(Source, MoonNodes)> = None;
     let links = slot_links(&slots);
     let members = laplace_members(&links);
-    // #1371: the innermost moon's mass and axis, which set the giant's
-    // k2/Q, recorded when a pair first needs it; the outer member of a
-    // drawn pair, recorded at its inner's slot and reused at its own.
+    // #1371: the innermost moon's mass, axis and chain flag, which set
+    // the giant's k2/Q, recorded when a pair first needs it; the outer
+    // member of a drawn pair, recorded at its inner's slot and reused at
+    // its own.
     let (mut innermost, mut k2_over_q, mut outer) = (None, None, None);
     for (slot, &(moon, source)) in slots.iter().enumerate() {
         let (moon_mass, a, e, longitude, archetype) = match source {
@@ -2183,8 +2185,16 @@ fn of_giant_with(
             }
         };
         inner = Some((source, (moon_mass, a, e)));
+        // shortcut: read before the Roche and tidal losses, so a member
+        // lost later still counts for its chain.
+        let in_chain = match source {
+            Source::Drawn(_) => members[slot],
+            Source::Asked(_) => archetype
+                .as_ref()
+                .is_some_and(|id| archetype::moon(id).is_some_and(|m| m.laplace)),
+        };
         if slot == 0 {
-            innermost = Some((moon_mass, a));
+            innermost = Some((moon_mass, a, in_chain));
         }
         // The outer member of its 2:1 pair (#1371): the next drawn moon,
         // which this one places, or an asked moon's partner, not placed.
@@ -2240,14 +2250,6 @@ fn of_giant_with(
             )?,
             inclination: giant.inclination,
         };
-        // shortcut: read before the Roche and tidal losses, so a member
-        // lost later still counts for its chain.
-        let in_chain = match source {
-            Source::Drawn(_) => members[slot],
-            Source::Asked(_) => archetype
-                .as_ref()
-                .is_some_and(|id| archetype::moon(id).is_some_and(|m| m.laplace)),
-        };
         let provenance = match source {
             Source::Drawn(_) => Provenance::Drawn,
             Source::Asked(_) => Provenance::Input,
@@ -2256,13 +2258,16 @@ fn of_giant_with(
             .then(|| trace.leaf(Code::of(codes::LAPLACE), true, provenance))
             .transpose()?;
         let resonance = match (partner, innermost) {
-            (Some((outer_mass, outer_a)), Some((first_mass, first_a))) => {
+            (Some((outer_mass, outer_a)), Some((first_mass, first_a, pushed))) => {
                 let host = match k2_over_q {
                     Some(host) => host,
+                    // #1395: an asked chain member in the innermost slot is
+                    // pushed by an inner moon not in the system: no lock.
                     None => *k2_over_q.insert(resonance::host_k2_over_q(
                         &giant.host_mass,
                         &state.bulk.radius,
                         (&first_mass, &first_a),
+                        pushed,
                         &age,
                         trace,
                     )?),

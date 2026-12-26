@@ -1037,12 +1037,14 @@ fn an_asked_enceladus_brings_its_dione_mass() {
 /// these tests under tier 1's per-test cap on CI (#1406). The tests
 /// check the resonance's structure, not the size of its heat.
 fn jupiter_moons(resonant: bool, asked: &[ArchetypeId]) -> (Vec<Placement>, Trace) {
-    giant_moons((318.0, 5.2), resonant, asked)
+    giant_moons((318.0, 5.2), 0.5, resonant, asked)
 }
 
-/// As [`jupiter_moons`], round a giant of `mass` Earth masses at `au`.
+/// As [`jupiter_moons`], round a giant of `mass` Earth masses at `au`, the
+/// first moon at the share `first` of [`FIRST_ORBIT_RADII`].
 fn giant_moons(
     (mass, au): (f64, f64),
+    first: f64,
     resonant: bool,
     asked: &[ArchetypeId],
 ) -> (Vec<Placement>, Trace) {
@@ -1075,7 +1077,7 @@ fn giant_moons(
         resonant: vec![resonant],
     };
     let draws = OrbitDraws {
-        first: 0.5,
+        first,
         eccentricity: vec![0.5; 2],
         longitude: vec![0.25; 2],
         spacing: vec![0.5],
@@ -1147,6 +1149,29 @@ fn an_asked_europa_is_heated_with_its_partner() {
     );
 }
 
+/// #1395: an asked Europa that replaced the first drawn moon is its
+/// host's innermost, pushed by an Io that is not there: the host keeps
+/// Jupiter's measured `k2/Q`, a leaf of the trace.
+#[test]
+#[ignore = "heavy: settles the asked Europa's climate, about 10 s of CPU (#1406)"]
+fn an_innermost_asked_europa_does_not_lock_its_host() {
+    let europa = ArchetypeId(Code::of("europa-like"));
+    let (moons, trace) = giant_moons((318.0, 5.2), 1.0, false, std::slice::from_ref(&europa));
+    assert_eq!(moons[0].trial.archetype.as_ref(), Some(&europa));
+    let hosts: Vec<_> = (0..trace.len())
+        .map(|i| serde_json::from_value::<NodeId>(i.into()).unwrap())
+        .map(|id| trace.node(id).unwrap())
+        .filter(|node| node.code.as_str() == "system.moons.host-k2-over-q")
+        .collect();
+    let [host] = hosts[..] else {
+        panic!("one k2/Q per giant: {hosts:?}");
+    };
+    assert!(
+        matches!(host.value, timeline::NodeValue::Number { value, .. } if value == ENVELOPED_K2_OVER_Q),
+        "{host:?}"
+    );
+}
+
 /// #1354: every moon of a giant is chondritic: drawn, asked or captured,
 /// here round Neptune (17.15 Earth masses at 30.07 au, NASA planetary fact
 /// sheet).
@@ -1154,7 +1179,7 @@ fn an_asked_europa_is_heated_with_its_partner() {
 #[ignore = "heavy: settles the climates of Neptune's moons, about 7 s of CPU (#1461)"]
 fn a_giants_moons_are_chondritic() {
     let asked = ["enceladus-like", "triton-like"].map(|id| ArchetypeId(Code::of(id)));
-    let (moons, trace) = giant_moons((17.15, 30.07), false, &asked);
+    let (moons, trace) = giant_moons((17.15, 30.07), 0.5, false, &asked);
     for id in &asked {
         assert!(moons.iter().any(|m| m.trial.archetype.as_ref() == Some(id)));
     }
