@@ -13,6 +13,13 @@
 # reference on ff4723d4 (#866 comments). An earlier measure with one thread
 # per archetype reached 1.239. The user kept 0.25.
 GENERATION_TIME_MARGIN = "0.25"
+# Oracle report comparison (#1478): the interquartile ranges of the
+# reference past which a shifted quartile is marked `*`. It sorts the lines
+# `test:heavy` prints and hides none: on one platform every shift is a
+# change of the worlds, there is no noise to calibrate against.
+# Definition: 1, a quartile moved by more than the width of the middle half
+# of the reference's worlds. The user's to fix.
+WORLD_CENSUS_TOLERANCE = "1"
 
 [tools]
 rust = { version = "1.99", components = "clippy,rustfmt" }
@@ -152,7 +159,7 @@ done
 '''
 
 [tasks."test:heavy"]
-description = "Tier 3 (heavy: 15 km worlds, oracle, censuses), release build, no budget; generation times reported, not gated; the oracle's report compared with the reference's; paste its output in a pull request that changes what the engines produce"
+description = "Tier 3 (heavy: 15 km worlds, oracle, censuses), release build, no budget; generation times reported, not gated; the oracle's report compared with the reference's, line by line with the shift of each quartile; paste its output in a pull request that changes what the engines produce"
 usage = 'arg "[nextest_args]..." var=#true'
 run = [
   # A filtered run that skips the oracle must not be checked against a
@@ -169,9 +176,9 @@ run = [
   # machine `test:heavy:gate` holds them to the margin (#1454).
   "cargo run -q -p guardrails -- generation-time --report-only target/generation-time.csv crates/regression/data/generation-time.csv \"$GENERATION_TIME_MARGIN\"",
   # What the engines changed in the worlds since the report of `main`
-  # last retaken with the time reference (#1476); a report,
-  # never a failure. On another platform the bytes may differ (#1263).
-  "[ -f crates/regression/data/world-census.txt ] || { echo 'world census: no reference in this checkout'; exit 0; }; diff crates/regression/data/world-census.txt target/world-census.txt && echo 'world census: as the reference' || echo 'world census: the lines above differ from the reference (< reference, > this run)'",
+  # last retaken with the time reference (#1476, #1478); a report,
+  # never a failure on a difference. On another platform the bytes may differ (#1263).
+  "[ -f crates/regression/data/world-census.txt ] || { echo 'world census: no reference in this checkout'; exit 0; }; cargo run -q -p guardrails -- world-census target/world-census.txt crates/regression/data/world-census.txt \"$WORLD_CENSUS_TOLERANCE\"",
 ]
 
 [tasks."test:heavy:gate"]
