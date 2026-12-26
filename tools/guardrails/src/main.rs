@@ -7,7 +7,8 @@
 //! raised (#1177).
 //! `guardrails world-census <run> <reference> <tolerance>`: prints the
 //! lines of the oracle's report that differ from the reference's, with
-//! the shift of each quartile (#1478); a report, never a failure.
+//! the shift of each quartile (#1478); a report, never a failure on a
+//! difference.
 
 use std::path::PathBuf;
 use std::process::ExitCode;

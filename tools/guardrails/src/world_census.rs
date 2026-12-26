@@ -36,18 +36,21 @@ fn lines(report: &str) -> Lines {
         let (label, value) = if let Some((name, refused)) = header {
             archetype = name;
             ("refused".to_owned(), refused)
-        } else if let Some((label, value)) = line.rsplit_once(" n=") {
-            (label.trim().to_owned(), value)
+        // Before the `n=` lines: a reason may hold ` n=` itself.
         } else if let Some((count, reason)) = line
             .trim()
             .strip_prefix("refused ")
             .and_then(|rest| rest.split_once(": "))
         {
             (format!("refused: {reason}"), count)
+        } else if let Some((label, value)) = line.rsplit_once(" n=") {
+            (label.trim().to_owned(), value)
         } else {
             (line.trim().to_owned(), "")
         };
-        lines.push(((archetype.to_owned(), label), value.trim().to_owned()));
+        // The report pads `n=`: one space reads better beside an arrow.
+        let value = value.split_whitespace().collect::<Vec<_>>().join(" ");
+        lines.push(((archetype.to_owned(), label), value));
     }
     lines
 }
@@ -125,6 +128,10 @@ pub fn compare(run: &str, reference: &str, tolerance: f64) -> String {
                         ' '
                     };
                     (mark, text)
+                }
+                // A side with no quartiles (`n=0 -`), a count of refusals.
+                _ if quartiles(old).or(quartiles(new)).is_some() => {
+                    ('!', format!("n={old} -> n={new}"))
                 }
                 _ => ('!', format!("{old} -> {new}")),
             },
@@ -260,7 +267,7 @@ lava-world: refused 0/16
         let run = REFERENCE
             .replace(
                 "earth-like: refused 0/16",
-                "earth-like: refused 2/16\n  refused x2: system.draw.no-orbit",
+                "earth-like: refused 2/16\n  refused x2: system.draw.no-orbit n=3",
             )
             .replace("n=16 0.494/0.509/0.513", "n=14 0.494/0.509/0.513")
             .replace("n=0  -", "n=16 900.000/950.000/990.000")
@@ -269,11 +276,11 @@ lava-world: refused 0/16
         let out = compare(&run, REFERENCE, 1.0);
         for line in [
             "! refused                                      0/16 -> 2/16\n",
-            "! refused: system.draw.no-orbit                only in this run: x2\n",
+            "! refused: system.draw.no-orbit n=3            only in this run: x2\n",
             "! biome ocean                                  n=16 -> n=14  0.494/",
             "! biome taiga                                  only in the reference: 16 0.000/0.000/0.000\n",
             "! biome tundra                                 only in this run: 16 0.000/0.000/0.000\n",
-            "! T mean K                                     0  - -> 16 900.000/950.000/990.000\n",
+            "! T mean K                                     n=0 - -> n=16 900.000/950.000/990.000\n",
             "titan-like\n! refused                                      only in this run: 16/16\n",
         ] {
             assert!(out.contains(line), "{line:?} not in:\n{out}");
