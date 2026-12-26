@@ -142,9 +142,14 @@ refused (a refusal is counted). The archetypes run one after the other.
 It writes the same report, without the times, to
 `target/world-census.txt`. `data/world-census.txt` is the report of
 `main`, retaken with the time reference: `mise run test:heavy` ends
-with the lines that differ (`diff`), which is what changed in the
+with the lines that differ, which is what changed in the
 worlds since that retake, by the pull request and those merged in
-between. The report is the reference machine's: on
+between: each with the shift of its quartiles, in its unit and in
+interquartile ranges of the reference, and marked `*` past
+`WORLD_CENSUS_TOLERANCE` of them (`mise.toml`, the user's to fix;
+`guardrails world-census`, #1478, marks in
+[`tools/guardrails`](../../tools/guardrails/README.md)).
+The report is the reference machine's: on
 another platform the engines' bytes, so the lines, may differ (#1263).
 
 Until #1476 the oracle also ran the `legacy-final` binary on the same

@@ -20,7 +20,8 @@ scratchpad, and never work in `~/Developer/cyboooooorg/map-generator`
    --no-capture` in the worktree under test and keep its report, with
    the lines `test:heavy` prints as differing from
    `crates/regression/data/world-census.txt` (the report of `main` at
-   the last retake). It asserts nothing on the numbers: report them,
+   the last retake), with their marks and shifts (`!`, `*`, `~`:
+   `tools/guardrails/README.md`). It asserts nothing on the numbers: report them,
    with the refusal counts, and flag what the request names as a
    tolerance. It ran the `legacy-final` binary too until #1476.
 2. **Same-platform identity** between two builds of the new engine,

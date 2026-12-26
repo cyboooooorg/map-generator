@@ -16,3 +16,4 @@ pub mod literals;
 pub mod readme;
 pub mod science_pages;
 pub mod test_code;
+pub mod world_census;

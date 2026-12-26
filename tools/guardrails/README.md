@@ -110,6 +110,37 @@ timestamp,tier,checkout,commit,wall_s,budget_s,tests,failed,load,slow
 prints, per tier, the last runs and the tests most often slow
 (`history-show`). A build that failed ran no test and logs nothing.
 
+It also compares the oracle's report to the reference's (#1478):
+
+```bash
+cargo run -q -p guardrails -- world-census target/world-census.txt crates/regression/data/world-census.txt 1
+```
+
+It pairs the lines of the two reports by archetype and label and prints
+those that differ, reference first: the quartiles of both sides, the
+shift of each quartile in the line's unit and, in parentheses, in
+interquartile ranges of the reference (Q3 − Q1, the only scale the
+report holds). Each line starts with a mark:
+
+| Mark | Meaning |
+| --- | --- |
+| `!` | Structural: the refusals, the count of seeds (`n=`), a line on one side only |
+| `*` | A quartile shifted by more than the tolerance (the last argument, in reference ranges), or by more than the rounding when the reference's range is zero |
+| (none) | Shifted, under the tolerance |
+| `~` | Within the rounding: no quartile moved by more than one unit of the report's third decimal |
+
+```text
+lava-world
+* relief shape                                 0.696/0.735/0.754 -> 0.459/0.494/0.544  -0.237/-0.241/-0.210  (-4.1/-4.2/-3.6 IQR)
+world census (reference -> this run): 1 lines past 1 IQR (*), 0 under, 0 within rounding (~), 0 structural (!)
+```
+
+On one platform the engines are deterministic and the seeds the same:
+every shift is a change of the worlds, so the tolerance sorts the lines
+and hides none. No tolerance covers another platform: no report of
+another one exists to measure it against (#1263). It exits 1 only on an
+unreadable file or a malformed tolerance.
+
 It also compares the oracle's generation times to a reference (#866):
 
 ```bash
