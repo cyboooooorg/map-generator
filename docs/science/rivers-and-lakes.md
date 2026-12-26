@@ -258,12 +258,14 @@ The rules #408, #1298, #1302 and #1313 implement, decided on
   geolink), and once all the children of a parent are full, the
   parent floods on from their lakes with their pooled balance (Gauvain
   et al. 2026; #1313, world engine 27; Wiki study 88). A floor whose top
-  is full overflows and passes its water on by its shares; the others
-  keep it (#1302, world engine 23; Wiki study 80 § 8.4). A cell is in
-  a closed catchment when at least half
-  of its water ends on a floor that keeps it, the water stopping only
-  there and passing every overflowing floor by its shares, as in the
-  discharge. Half is a
+  is full overflows: it passes on, by its shares, what is left over the
+  net evaporation of its lake, $Q_{in} - (E - P)\,A_L$ with $A_L$ its
+  whole floor (Gauvain et al. 2026, Eq. 11; #1408, world engine 33); the
+  others keep their water (#1302, world engine 23; Wiki study 80
+  § 8.4). A cell is in a closed catchment when at least half of its
+  water ends on a floor that keeps it, the water stopping only
+  there and passing every overflowing floor by its shares: a lake
+  with an outlet closes no catchment, however much it evaporates. Half is a
   definition ("most of its water"), not a sourced value;
 - **discharge**: the same pass, in m³ s⁻¹: what passes through each
   cell, the floors that keep their water keeping what reaches them.
@@ -320,10 +322,21 @@ cell to the sea, each through at least two neighbours.
   against 14.6 %) without reaching Prescott's bounds.
 - Away from a face's centre the routing misses Prescott's bounds, with
   or without a width (256 cells a side): at a face's mid-edge the
-  cone's mean error is 9.3 % of its mean (bound 1.9 %), and the cone is
-  over-predicted by 467 % at a cube corner and 492 % eight cells from
-  it (bound 5 %). At 128 cells a side the face's centre misses the
-  cone's bound too (2.2 %). The cause is not known yet (#1396).
+  cone's mean error is 9.3 % of its mean (bound 1.9 %), and the cone
+  is over-predicted by 467 % at a cube corner and 492 % eight cells
+  from it (bound 5 %). At 128 cells a side the face's centre misses
+  the cone's bound too (2.2 %). The cause is the cells' shape (#1396):
+  the mean step of Freeman's shares follows the slope only on square
+  cells. On the stretched cells of a face's edges and the rhombic ones
+  near the cube's corners, the mean step of the shares leaves the true
+  downslope, by 0.7° on average at a face's centre, 7.7° at a mid-edge
+  and 9.5° at a corner (up to 15.7° in a 15° sector). With a split
+  between the two neighbours that bracket the downslope instead, the
+  same cones' excess at the corners falls to that split's own level at
+  a face's centre. On an `earth-like` world at 15 km (one seed, world
+  engine 26) no river follows the cube's edges, but the median
+  discharge is about 45 % lower within some 15 cells of them than
+  further in. No partition without this drift was chosen yet.
 - The flats' distances are great-circle steps between centres, found
   by a shortest-path search (Dijkstra, $O(N \log N)$), not Barnes et
   al.'s hop counts of a breadth-first search (above).
@@ -342,11 +355,6 @@ cell to the sea, each through at least two neighbours.
   time steps). Each lake rounds down by less than one cell, so a row of
   shallow hollows, such as a ring-shaped valley's floor on the grid,
   keeps ponds smaller than a cell that the map does not show.
-- A floor whose top is full passes on all the water it received, by its
-  shares, where a full hollow inside it passes only what is left over
-  its net evaporation: the open lake at the floor's outlet does not
-  evaporate from the water it passes (as in #1302). Gauvain et al.
-  (2026)'s steady state takes it off at every level (#1408).
 - The water runs down to the pits by Freeman's partition, the map's
   routing, where Barnes et al. (2021) and Gauvain et al. (2026) follow
   the single steepest descent: a cell on a divide between two hollows
@@ -383,9 +391,9 @@ cell to the sea, each through at least two neighbours.
   ([how rivers wear the land down](erosion.md#in-the-app), #635), but
   over 2.5 million years only: the pass breaches some pits and fills
   others with its sediment, overflowing lakes included (#1415). An
-  `earth-like` keeps lakes on about 4.0 % of its land at 15 km since the
-  pass breaches the relief's open depressions (#1420; 9.0 % before the
-  pass, both at world engine 31; 5.6 % before the breach, 7.5 % when the
+  `earth-like` keeps lakes on about 4.1 % of its land at 15 km since the
+  pass breaches the relief's open depressions (#1420; 8.5 % before the
+  pass, both at world engine 33; 5.6 % before the breach, 7.5 % when the
   overflowing lakes lost their sediment; the census's medians at world
   engines 28 and 27).
   HydroLAKES' 1.8 % of the land is a yardstick for the oracle's report,

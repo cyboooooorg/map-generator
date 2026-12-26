@@ -70,7 +70,7 @@ const UNDER_RELAXATION: f64 = 0.5;
 /// coarser cells, and no correction of `K` for 15 to 60 km cells was
 /// found (study 84 § 4; the user's decision, 2026-12-14, #635). See
 /// `docs/science/erosion.md#calibrations`.
-const ERODIBILITY: [(f64, f64); 3] = [(15e3, 7.608e-4), (60e3, 7.069e-4), (240e3, 6.309e-4)];
+const ERODIBILITY: [(f64, f64); 3] = [(15e3, 7.698e-4), (60e3, 7.116e-4), (240e3, 6.309e-4)];
 
 /// The erodibility of a grid of cells of `cell` m ([`ERODIBILITY`]):
 /// linear in `ln K` against `ln cell` between the table's sizes, the end
