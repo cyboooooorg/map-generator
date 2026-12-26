@@ -21,6 +21,12 @@ pub const ARCHETYPES: [&str; 7] = [
     "super-earth",
 ];
 
+/// Definition: the moon archetypes the oracle draws after the planets'
+/// (#1486): `titan-like` has a sea of hydrocarbons, which no planet of
+/// [`ARCHETYPES`] has; each is asked with its host giant. Apart from [`ARCHETYPES`]: the erosion
+/// census reads planets only.
+pub const MOON_ARCHETYPES: [&str; 2] = ["titan-like", "triton-like"];
+
 /// Definition: the seeds of every archetype.
 pub const SEEDS: std::ops::RangeInclusive<u32> = 1..=16;
 

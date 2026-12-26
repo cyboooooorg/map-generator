@@ -15,8 +15,9 @@ scratchpad, and never work in `~/Developer/cyboooooorg/map-generator`
 1. **Oracle** (tier 3). Worlds are read **per archetype, as
    distributions over many seeds**, never seed by seed. The report is
    the test `the_world_census`
-   (`crates/regression/tests/world_census.rs`): seven archetypes, seeds
-   1 to 16. Run `mise run test:heavy -- -E 'test(the_world_census)'
+   (`crates/regression/tests/world_census.rs`): seven rocky archetypes
+   and two moon archetypes (`titan-like`, `triton-like`), seeds 1 to
+   16. Run `mise run test:heavy -- -E 'test(the_world_census)'
    --no-capture` in the worktree under test and keep its report, with
    the lines `test:heavy` prints as differing from
    `crates/regression/data/world-census.txt` (the report of `main` at
