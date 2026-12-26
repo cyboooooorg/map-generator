@@ -187,13 +187,14 @@ The fit, on reference request 7's `earth-like` at its present keyframe
 `crates/regression/tests/erosion_census.rs` refits it and fails beyond
 1 %), in m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid
 water at Earth's gravity (the reference world's own factor
-$\rho_{\ell}\,g$ divided out), refitted at world engine 31, whose
-connected sea alone covers the ocean share (#773):
+$\rho_{\ell}\,g$ divided out), refitted at world engine 33, whose
+overflowing lakes pay their net evaporation (#1408), which leaves the
+rivers less water:
 
 | Cell | $K$ |
 | --- | --- |
-| 15 km | $7.608 \times 10^{-4}$ |
-| 60 km | $7.069 \times 10^{-4}$ |
+| 15 km | $7.698 \times 10^{-4}$ |
+| 60 km | $7.116 \times 10^{-4}$ |
 | 240 km | $6.309 \times 10^{-4}$ |
 
 Between the sizes $\ln K$ is linear in the logarithm of the cell size;
@@ -299,7 +300,8 @@ The world pass of #635 (track T1, #603), world engine 24, its
 deposition under-relaxed since engine 25 (#1380), its overflowing
 lakes filled by their sediment since engine 28 (#1415), its
 overflowing depressions breached before its steps since engine 29
-(#1420). It runs on a
+(#1420), its overflowing lakes' net evaporation taken off their water
+since engine 33 (#1408). It runs on a
 world with a zonal climate, a sea, land and a water cycle, where water
 can be liquid at the surface (`can_be_liquid`) and the surface liquid
 (`surface::Forcing::liquid`) is water: the erosion by other liquids
@@ -344,9 +346,9 @@ relief and the surface (drainage, lakes, layers) on it
   spill level, as FastScape fills its lakes ([study
   90](https://github.com/cyboooooorg/map-generator/wiki/90-open-lakes-and-the-reliefs-depressions),
   #1415): a depression that overflows keeps what its free volume takes
-  within the step and passes the rest on with its water, as FastScape's
-  lakes do; a closed lake has no outlet, and the rest is lost (a
-  departure, below);
+  within the step and passes all the rest on, as FastScape's lakes do,
+  whatever its lake evaporates; a closed lake has no outlet, and the
+  rest is lost (a departure, below);
 - **open depressions**: before the steps, each depression whose lake
   overflows ends ([study
   92](https://github.com/cyboooooorg/map-generator/wiki/92-breaching-the-reliefs-open-depressions),
@@ -365,22 +367,22 @@ relief and the surface (drainage, lakes, layers) on it
   (García-Castellanos 2006). Without erodibility nothing is breached.
 
 What it does, on the oracle's seeds 1 to 16 at 15 km
-(`the_erosion_census`, tier 3, world engine 31), medians, shares of the
+(`the_erosion_census`, tier 3, world engine 33), medians, shares of the
 land:
 
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
-| Relief alone | 32.9 % | 21.7 % | 7.5 % | 9.0 % | 41.7 % |
-| Eroded | 33.9 % | 20.6 % | 6.7 % | 4.0 % | 40.7 % |
+| Relief alone | 32.9 % | 21.7 % | 7.5 % | 8.5 % | 44.8 % |
+| Eroded | 33.9 % | 20.6 % | 6.7 % | 4.1 % | 41.9 % |
 | Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | about 20 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
 study 84 on a 0.25° grid), its lakes HydroLAKES (Messager et al. 2016)
 and its closed basins Wang et al. (2018). The land of an `earth-like`
-loses 27 m on average (median; 12 to 55 m: the drop of its mean height
+loses 27 m on average (median; 13 to 54 m: the drop of its mean height
 above the sea, the sea level placed back included). The pass runs on 10
 of the 16 `super-earth` seeds, where the land's mean height moves from
-33 m down to 627 m up, 102 m up in the median: the breach fills their
+34 m down to 627 m up, 107 m up in the median: the breach fills their
 deep basins with more rock than it cuts (below, #1468), and their rivers
 end mostly in closed basins, whose floors the pass does not erode.
 `mars-like`, `venus-like`, `mercury-like` and `lava-world` have
@@ -435,11 +437,11 @@ pass does not run on them.
   95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins)).
   The connected sea's area jumps when a sill drowns, so some shares are
   reached by no level: the sea then takes the nearest area it can.
-  Measured at 15 km (world engine 31, oracle seeds 1 to 16): an
-  `earth-like` sea is within 0.02 points of its share; 12 of the 15
-  `super-earth` seas are within a point, and seeds 1, 9 and 12 cover
-  52.5 %, 12.2 % and 17.9 % of the sphere for shares of 42.4 %, 14.4 %
-  and 20.1 %. The floors of the basins apart may lie under the sea
+  Measured at 15 km (world engine 33, oracle seeds 1 to 16): an
+  `earth-like` sea is within 0.07 points of its share; 14 of the 15
+  `super-earth` seas are within about a point (seed 9: 15.4 % for a
+  share of 14.4 %), and seed 1 covers 52.5 % of the sphere for a share
+  of 42.4 %. The floors of the basins apart may lie under the sea
   level, on 3 % of a `super-earth` (median; at most 18 %).
 - **The breach makes rock.** Where it fills a depression more than it
   cuts the outlet, the difference comes from nowhere. On `super-earth`
@@ -449,7 +451,7 @@ pass does not run on them.
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
-  grow (36 % to 53 % of the land on seed 7, world engine 31) while the
+  grow (37 % to 70 % of the land on seed 7, world engine 33) while the
   lakes shrink.
 - **The grid.** $K$ carries no correction for 15 to 60 km cells, which
   flatten slopes; none was found. Large rivers' profiles are the part

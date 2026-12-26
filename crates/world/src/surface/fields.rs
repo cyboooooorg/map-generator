@@ -360,8 +360,9 @@ pub fn layers(
             let (closed, open) = lake_cells(grid, &drainage, &lakes);
             lake = Some(closed.iter().zip(&open).map(|(&c, &o)| c || o).collect());
             salty = closed;
-            // The water stops only on the floors that hold it, as in the
-            // discharge; overflowing floors pass it on by their shares.
+            // The water stops only on the floors that hold it; what an
+            // overflowing floor's lake evaporates (#1408) closes no
+            // catchment, since the lake has an outlet.
             let ends = drainage.ending(|k| {
                 drainage
                     .depression(k)

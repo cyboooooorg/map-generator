@@ -93,7 +93,7 @@ struct Floor<'a> {
 
 /// The lakes of depression `d` of `drainage`, whose floor cells have
 /// received `water` (the sums [`Drainage::accumulate`] passes its
-/// `holds`): the floor's sub-depressions (Wiki study 88 §§ 5, 7) filled from
+/// `passes`): the floor's sub-depressions (Wiki study 88 §§ 5, 7) filled from
 /// the water that runs down to each one's pits by Freeman's partition on
 /// `height`.
 ///
@@ -104,9 +104,10 @@ struct Floor<'a> {
 /// its own net evaporation into its siblings, from its outlet down one
 /// steepest path to a pit in each; once all of a parent's children are
 /// full, the parent's lake floods on from theirs with their pooled
-/// balance. The floor overflows when its top node is full. `place`
-/// holds one entry per cell of the grid, `u32::MAX` off the floors
-/// already built.
+/// balance. The floor overflows when its top node is full: it passes on
+/// what is left over its lake's net evaporation, the second value (0 for
+/// a floor that holds its water; #1408). `place` holds one entry per cell
+/// of the grid, `u32::MAX` off the floors already built.
 pub(super) fn fill(
     grid: &Grid,
     drainage: &Drainage,
@@ -115,7 +116,7 @@ pub(super) fn fill(
     d: usize,
     water: &[[f64; 1]],
     place: &mut [u32],
-) -> Option<Held> {
+) -> (Option<Held>, f64) {
     let mut floor = Floor::new(grid, drainage, height, cells, d, place);
     let floor_cells = &drainage.floors()[d];
     let poured: Vec<f64> = floor_cells.iter().map(|&k| water[k][0]).collect();
@@ -131,11 +132,11 @@ pub(super) fn fill(
     }
     let root = floor.nodes.len() - 1;
     if floor.lakes[root].full {
-        return None;
+        return (None, floor.lakes[root].surplus());
     }
     let mut held = Held::default();
     floor.emit(root, &mut held);
-    Some(held)
+    (Some(held), 0.0)
 }
 
 impl<'a> Floor<'a> {
