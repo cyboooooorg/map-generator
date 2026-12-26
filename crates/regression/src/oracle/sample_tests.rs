@@ -83,6 +83,8 @@ fn a_world_with_a_sea_counts_land_above_the_waterline() {
     let s = world_sample(&grid, &world).unwrap();
     close(s.land_share, 3.0 / 6.0);
     close(s.detached_share.unwrap(), 2.0 / 6.0);
+    // The land heights are 1, 2 and 3 m: their median is 2 m.
+    close(s.land_height_m.unwrap()[0], 2.0);
     close(s.temperature_k.unwrap()[0], 275.0);
     let biomes = s.biomes.unwrap();
     assert_eq!(biomes.len(), 2);
