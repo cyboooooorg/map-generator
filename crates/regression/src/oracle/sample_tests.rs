@@ -106,6 +106,9 @@ fn a_world_without_a_sea_is_all_land() {
 
 #[test]
 fn a_world_without_relief_has_no_sample() {
+    // Either relief field missing: the height, then the sea.
     let (grid, world) = six_cells(&[(relief::SEA, Values::U8(vec![0; 6]))]);
+    assert!(world_sample(&grid, &world).is_none());
+    let (grid, world) = six_cells(&[(relief::HEIGHT, Values::F32(HEIGHTS.to_vec()))]);
     assert!(world_sample(&grid, &world).is_none());
 }
