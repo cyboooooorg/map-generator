@@ -337,6 +337,17 @@ mod tests {
         dir
     }
 
+    #[test]
+    fn the_census_comparison_refuses_a_bad_tolerance_and_a_missing_report() {
+        let none = Path::new("no-such-report.txt");
+        for bad in ["", "1,5", "NaN", "-1"] {
+            let refused = super::world_census(none, none, bad).unwrap_err();
+            assert!(refused.contains("bad tolerance"), "{bad}: {refused}");
+        }
+        let missing = super::world_census(none, none, "1").unwrap_err();
+        assert!(missing.contains("cannot read"), "{missing}");
+    }
+
     fn run(dir: &Path, margin: &str) -> Result<(), String> {
         generation_time(&dir.join("m.csv"), &dir.join("r.csv"), margin, false)
     }
