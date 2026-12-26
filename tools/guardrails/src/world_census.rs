@@ -19,30 +19,35 @@ type Lines = Vec<((String, String), String)>;
 
 /// The lines of a report. An archetype starts at `<name>: refused a/b`;
 /// under it, `refused x<n>: <reason>` and `<label> n=<n> <q1>/<q2>/<q3>`.
+/// Any other line is kept whole as a label, the legend under `report`: a
+/// change of the report's format shows instead of being dropped.
 fn lines(report: &str) -> Lines {
-    let mut archetype = None;
+    let mut archetype = "report";
     let mut lines = Lines::new();
     for line in report.lines() {
-        let (label, value) = if !line.starts_with(' ') {
-            let Some((name, refused)) = line.split_once(": refused ") else {
-                continue;
-            };
-            archetype = Some(name);
+        if line.trim().is_empty() {
+            continue;
+        }
+        let header = if line.starts_with(' ') {
+            None
+        } else {
+            line.split_once(": refused ")
+        };
+        let (label, value) = if let Some((name, refused)) = header {
+            archetype = name;
             ("refused".to_owned(), refused)
         } else if let Some((label, value)) = line.rsplit_once(" n=") {
             (label.trim().to_owned(), value)
-        } else if let Some((count, reason)) = line.trim().split_once(": ") {
-            (
-                format!("refused: {reason}"),
-                count.trim_start_matches("refused "),
-            )
+        } else if let Some((count, reason)) = line
+            .trim()
+            .strip_prefix("refused ")
+            .and_then(|rest| rest.split_once(": "))
+        {
+            (format!("refused: {reason}"), count)
         } else {
             (line.trim().to_owned(), "")
         };
-        // A line before the first archetype is the report's legend.
-        if let Some(archetype) = archetype {
-            lines.push(((archetype.to_owned(), label), value.trim().to_owned()));
-        }
+        lines.push(((archetype.to_owned(), label), value.trim().to_owned()));
     }
     lines
 }
@@ -109,6 +114,9 @@ pub fn compare(run: &str, reference: &str, tolerance: f64) -> String {
                     let mark = if n_old != n_new {
                         text = format!("n={n_old} -> n={n_new}  {text}");
                         '!'
+                    } else if old.iter().chain(&new).any(|x| !x.is_finite()) {
+                        // A NaN compares false with every tolerance.
+                        '!'
                     } else if shift.iter().all(|s| thousandths(*s) <= ROUNDING) {
                         '~'
                     } else if flat || shift.iter().any(|s| (s / range).abs() > tolerance) {
@@ -170,6 +178,30 @@ lava-world: refused 0/16
             compare(REFERENCE, REFERENCE, 1.0),
             "world census: as the reference\n"
         );
+        // The committed report parses: every line of it is paired.
+        let committed = include_str!("../../../crates/regression/data/world-census.txt");
+        assert_eq!(
+            compare(committed, committed, 1.0),
+            "world census: as the reference\n"
+        );
+        let moved = committed.replacen("0.279/0.281/0.284", "0.279/0.291/0.284", 1);
+        assert!(compare(&moved, committed, 1.0).contains("1 lines past 1 IQR"));
+    }
+
+    #[test]
+    fn a_nan_and_an_unknown_line_are_structural() {
+        let run = REFERENCE
+            .replace("0.494/0.509/0.513", "0.494/0.509/NaN")
+            .replace("n: seeds with", "n: the seeds with")
+            + "a new line\n";
+        let out = compare(&run, REFERENCE, 1.0);
+        assert!(out.contains("! biome ocean   "), "{out}");
+        assert!(out.contains("report\n! n: seeds with"), "{out}");
+        assert!(out.contains("! a new line   "), "{out}");
+        assert!(
+            out.ends_with("0 within rounding (~), 4 structural (!)\n"),
+            "{out}"
+        );
     }
 
     /// The lava worlds of #1487 against the reference before it.
@@ -196,8 +228,9 @@ lava-world: refused 0/16
         let run = REFERENCE
             // One unit of the last decimal: a rounding.
             .replace("0.279/0.281/0.284", "0.279/0.282/0.283")
-            // The range is 0.206 K: 0.1 K is under one range, 0.3 K past it.
+            // The range is 0.206 K: 0.1 K is under one range.
             .replace("286.594/286.705/286.800", "286.694/286.805/286.900")
+            // The range is 0.019: 0.020 is past one range.
             .replace("0.494/0.509/0.513", "0.494/0.509/0.533")
             // A zero range: any shift past the rounding is marked.
             .replace("0.000/0.000/0.000", "0.000/0.000/0.002");
@@ -218,7 +251,7 @@ lava-world: refused 0/16
         assert!(out.ends_with(
             "2 lines past 1 IQR (*), 1 under, 1 within rounding (~), 0 structural (!)\n"
         ));
-        // Half a range of tolerance marks the 0.1 K shift too.
+        // 0.4 range of tolerance marks the 0.1 K shift (0.49 range) too.
         assert!(compare(&run, REFERENCE, 0.4).contains("\n* T mean K"));
     }
 

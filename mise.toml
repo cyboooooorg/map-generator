@@ -176,8 +176,8 @@ run = [
   # machine `test:heavy:gate` holds them to the margin (#1454).
   "cargo run -q -p guardrails -- generation-time --report-only target/generation-time.csv crates/regression/data/generation-time.csv \"$GENERATION_TIME_MARGIN\"",
   # What the engines changed in the worlds since the report of `main`
-  # last retaken with the time reference (#1476); a report,
-  # never a failure. On another platform the bytes may differ (#1263).
+  # last retaken with the time reference (#1476, #1478); a report,
+  # never a failure on a difference. On another platform the bytes may differ (#1263).
   "[ -f crates/regression/data/world-census.txt ] || { echo 'world census: no reference in this checkout'; exit 0; }; cargo run -q -p guardrails -- world-census target/world-census.txt crates/regression/data/world-census.txt \"$WORLD_CENSUS_TOLERANCE\"",
 ]
 

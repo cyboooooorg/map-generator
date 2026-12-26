@@ -164,7 +164,8 @@ the budgets.
   gives the shift of its quartiles, in its unit and in interquartile
   ranges of the reference; `*` marks a shift past
   `WORLD_CENSUS_TOLERANCE` of them (`mise.toml`, the user's to fix),
-  `!` a change of refusals or of seed counts, `~` a rounding (#1478). It no
+  `!` a change of refusals or of seed counts or a line on one side
+  only, `~` a rounding (#1478). It no
   longer runs the `legacy-final` binary (#1476).
 - Tier 3 has no time budget but a generation-time gate: the oracle times
   each case's system draw and world on the process's CPU clock, one
