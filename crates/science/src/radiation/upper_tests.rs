@@ -222,3 +222,30 @@ fn a_level_that_changes_side_of_the_tropopause_moves() {
     assert_eq!(relaxed.tropopause(), high.tropopause());
     assert_eq!(relaxed.excess_at(MOVED_TROPOPAUSE_BAR), 0.5 * moved);
 }
+
+/// Definition: the `σ` halfway in `ln p` between the last level under the
+/// tropopause of [`a_crossed_level_is_read_between_the_previous_levels`]'s
+/// previous profile, 0.5, and that tropopause, 0.1.
+const HALFWAY_SIGMA: f64 = 0.223_606_797_749_979;
+
+#[test]
+fn a_crossed_level_is_read_between_the_previous_levels() {
+    let column = |ground: f64, sigma: [f64; 3], temperature: [f64; 3], adiabat: [f64; 3]| {
+        let pressure = sigma.iter().map(|s| s * ground).collect();
+        UpperProfile::new(pressure, temperature.to_vec(), adiabat.to_vec()).unwrap()
+    };
+    let previous = column(
+        1.0,
+        [1.0, 0.5, 0.1],
+        [300.0, 250.0, 200.0],
+        [300.0, 250.0, 150.0],
+    );
+    let sigma = [1.0, HALFWAY_SIGMA, 0.1];
+    let new = column(2.0, sigma, [300.0, 240.0, 200.0], [300.0, 200.0, 150.0]);
+    assert_eq!(new.tropopause().0, Bar(2.0 * HALFWAY_SIGMA));
+    // Over another ground, halfway between the previous 250 and 200 K.
+    let read = new.relaxed(&previous, 0.0).tropopause().1.0;
+    assert!((read - 225.0).abs() < 1e-9, "{read} K");
+    let moved = new.moves(&previous)[1];
+    assert!((moved - 15.0).abs() < 1e-9, "{moved} K");
+}

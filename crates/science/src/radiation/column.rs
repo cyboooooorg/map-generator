@@ -2172,7 +2172,11 @@ fn built_column<R>(
                 v,
                 co2_share * dry_here,
                 n2_share.map(|n2| n2 * dry_here),
-                ch4_radiating.map(|ch4| ch4 * dry_here),
+                // At most what the CO₂ and the condensed N₂, whose share is
+                // read over the parcel's methane, leave of the dry air.
+                ch4_radiating.map(|ch4| {
+                    ch4.min((1.0 - co2_share - n2_share.unwrap_or(0.0)).max(0.0)) * dry_here
+                }),
             );
         }
         if i == n {

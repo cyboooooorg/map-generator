@@ -1943,19 +1943,6 @@ fn largest_pocket(upper: &UpperProfile) -> f64 {
         .fold(0.0, f64::max)
 }
 
-/// The largest |ΔT|, K, of `new` against `old` on `new`'s levels above
-/// its tropopause, `old` read at the same σ of its own ground.
-fn largest_change(new: &UpperProfile, old: &UpperProfile) -> f64 {
-    let (ground, old_ground) = (new.surface().0, old.surface().0);
-    let top = new.tropopause().0.0;
-    (0..=POCKET_SAMPLES)
-        .map(|i| {
-            let p = top * 1e-4_f64.powf(i as f64 / POCKET_SAMPLES as f64);
-            (new.at(p) - old.at(p / ground * old_ground)).abs()
-        })
-        .fold(0.0, f64::max)
-}
-
 /// Earth with `o2` bar of O₂, its ozone as `ozone_column` makes it under
 /// its star, which is set to `star` at the same flux.
 fn earth_with_o2(o2: f64, star: Option<Kelvin>) -> ClimateInputs {
@@ -2004,7 +1991,9 @@ fn the_upper_air_census() {
         let mut observe = |r: PassRecord| {
             let (tp, tt) = r.upper.tropopause();
             let (cp, ct) = r.upper.cold_point();
-            let change = last.as_ref().map(|old| largest_change(r.upper, old));
+            let change = last
+                .as_ref()
+                .map(|old| r.upper.moves(old).into_iter().fold(0.0, f64::max));
             println!(
                 "   pass {} move {:+.2e} K steps {} CO2 {:.6e} bar albedo {:.4} tropopause {:.4} bar {:.1} K cold {:.4} bar {:.1} K max dT {}",
                 r.pass,
@@ -2060,9 +2049,8 @@ fn the_upper_air_census() {
 }
 
 /// Definition: Titan's light, as multiples of its own, over which its
-/// loop never settled before #1496: every one of 1.10 to 1.19 then
-/// cycled, its tropopause jumping between two levels, on the 31 lights
-/// from 0.90 to 1.20 of that issue's sweep.
+/// loop did not settle before #1496, four of the ten, 1.10 to 1.19, that
+/// cycled in Wiki study 49 § 9's sweep by 0.01.
 const CYCLING_TITAN_LIGHTS: [f64; 4] = [1.10, 1.13, 1.16, 1.19];
 
 #[test]

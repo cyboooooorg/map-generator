@@ -165,8 +165,9 @@ the dry adiabat's 1.3 K/km (Mitchell et al. 2006, Discussion; Charnay et
 al. 2012, citing Griffith et al. 2008; Vallis 2020's estimate); Huygens
 measured 1.0 to 0.9 K/km up to 8 km and 0.76 to 0.63 K/km from 8 to
 20 km (study 39, [Nitrogen
-phases](nitrogen-phases.md#titans-column-against-huygens)). The methane
-of each level is its parcel's: the ground's mixing ratio up to where it
+phases](nitrogen-phases.md#titans-column-against-huygens)). Without an
+upper profile (with one, *The methane under an upper profile*, below), the
+methane of each level is its parcel's: the ground's mixing ratio up to where it
 saturates, as Titan's is uniform from the ground to about 7 km, where it
 reaches saturation (Niemann et al. 2010, §4.1); above, what saturation
 leaves, with no supersaturation (Firanescu et al. 2011: 100 ± 6 % of
@@ -735,7 +736,8 @@ the climate's loop that calls it is part 2 of #852.
   excess under the tropopause, the temperature above it, read at the
   same $\sigma$; a level that changed side of the tropopause between
   two passes is relaxed and compared too, by the temperature each profile
-  holds at that very level, `UpperProfile::moves`) moves between two passes by at most
+  holds at that very level, `UpperProfile::moves`) moves between two passes
+  by at most
 
   $$\max\left(\frac{\tau}{\max(\lambda_i, \Lambda_{floor})},\ 0.05\ \mathrm{K}\right)$$
 
@@ -1307,8 +1309,8 @@ port takes.
   - The relaxation, 0.7: study 46's Titan settled in 4 passes at 0.7,
     against 8 at 1 and 6 at 0.5 (§ 3). Today's, with its haze by height
     and methane's moist adiabat, took 8 at 0.7 (study 49 § 8) then 9
-    under its haze's disc (#1402), 6 since #1451, and the relaxation was not fitted again
-    on it (#1471). Study 49 § 4 measured it on
+    under its haze's disc (#1402), 6 since #1451, and the relaxation was
+    not fitted again on it (#1471). Study 49 § 4 measured it on
     seed 7 and the fixture Earth: the successive moves shrink by 0.76 to 0.87
     per pass at 0.7, 0.78 to 0.87 at 0.5 and 0.60 to 0.81 at 1, so the
     relaxation slows the slow mode without causing it; at 1 the loop
@@ -1317,10 +1319,10 @@ port takes.
     § 7). A level that crosses the tropopause between two passes is
     relaxed toward its own last temperature (issue #1496); it was pulled
     toward the last tropopause's, about 12 K colder on Titan, and with the
-    methane's jump at the switch (above) this kept every Titan under 1.10
-    to 1.19 times its light from settling. Both corrected, those of the
-    tests settle in 8 to 11 passes, and the reference Titan still in 6, at
-    89.21 K (study 49 § 9). Searched and not found: a source for a relaxation of an outer
+    methane's jump at the switch (above) this made every Titan under 1.10
+    to 1.19 times its light cycle. Both corrected, all of them settle, and
+    the reference Titan still in 6 passes, at 89.21 K (study 49
+    § 9). Searched and not found: a source for a relaxation of an outer
     RCE loop (study 49 § 4, "The literature"; the lagged-radiation
     stability of Pauluis & Emanuel 2004 is for time integration and was
     not applied).
@@ -1331,7 +1333,8 @@ port takes.
     which took at most 6 passes: it dropped 14 loops of the 20 the old
     rules gave up on, and Titan settled on its last pass. The census
     predates the light a hazy disc intercepts (#1402), under which Titan
-    settles in 9 passes, past that first cap.
+    settled in 9 passes, past that first cap, and the corrections of
+    #1451 and #1496.
   - No stop on an oscillation. The loop used to end on two successive
     moves of the surface of opposite sign, the second no smaller. The
     profile still relaxes under such moves: 6 of the 20 were given up
@@ -3453,8 +3456,10 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   where its air reaches the skin, every level keeps the share the parcel
   has there; under an upper profile, each level keeps the least share its
   saturation left on the way up, the cold point's above it (issue #1451,
-  the user's decision of 2026-12-26): on Titan, whose trap sits near
-  0.23 bar, 0.85 %. Until then it took the mixing ratio of
+  the user's decision of 2026-12-26), the saturation read at the level's
+  own temperature under the switch too (issue #1496): on
+  Titan, whose trap sits near 0.23 bar, 0.85 %. Until then it took the
+  mixing ratio of
   `radiating_methane_bar` (saturation at the skin over 0.1 bar, 2.03 % on
   Titan) wherever that took methane off the ground's share: at the
   threshold, 0.0597 bar of methane under 1.39 bar of N₂ over a 90.5 K
@@ -3490,7 +3495,7 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   levels);
   `titans_methane_keeps_its_least_share_under_an_upper_profile` (the
   sourced Titan under a profile with HASI's cold point, 70.33 K at
-  0.0934 bar);
+  0.0934 bar, and a pocket 2 K over the adiabat from 0.8 to 0.6 bar);
   `the_radiation_has_no_step_in_the_grounds_methane` (1.39 bar of N₂ over
   a 90.5 K ground, 0.050 to 0.065 bar of methane by 0.0005 bar: the
   outgoing radiation moves by 0.022 % a step at most, under
@@ -4584,7 +4589,7 @@ on system engine 65 (#1229) and 68 (#999).
      2; §§ 1 and 3: the water's jump at the switch, the cycle it drives
      and options A and B measured; § 4: the slow settling and the excess
      read in σ; §§ 5 and 6: the hot Earth and the stop 2f; § 8: the pass
-     cap and the oscillation stop),
+     cap and the oscillation stop; § 9: the tropopause that jumps),
      <https://github.com/cyboooooorg/map-generator/wiki/49-rce-loop-convergence>.
 130. Wiki study 52, "Why the shortwave heated RFMIP's 1 hPa layer 10 %
      under LBLRTM" (issue #880; § 3: O₂'s Herzberg continuum; § 4: the

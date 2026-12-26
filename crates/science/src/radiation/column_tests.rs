@@ -2323,8 +2323,9 @@ fn titans_methane_holds_its_ground_share_up_to_its_saturation() {
 const TITAN_COLD_POINT: (f64, f64) = (0.0934, 70.33);
 
 /// Definition: the pressures, bar, between which the test's profile of
-/// Titan holds a stable pocket under its tropopause, over the methane's
-/// onset ([`TITAN_METHANE_ONSET_BAR`]).
+/// Titan holds a stable pocket ([`POCKET_K`]), between its tropopause
+/// and the higher pressure of its methane's onset
+/// ([`TITAN_METHANE_ONSET_BAR`]).
 const TITAN_POCKET_BAR: (f64, f64) = (0.6, 0.8);
 
 /// Definition: the tropopause, bar, of the test's profile of Titan.
@@ -2368,7 +2369,10 @@ fn titans_methane_keeps_its_least_share_under_an_upper_profile() {
         })
         .collect();
     let upper = UpperProfile::new(grid, temperature, adiabat).expect("a valid profile");
-    assert!(upper.tropopause().0.0 <= TITAN_TEST_TROPOPAUSE_BAR);
+    assert!(
+        upper.tropopause().0.0 <= TITAN_TEST_TROPOPAUSE_BAR,
+        "the pocket lies under the tropopause"
+    );
     let (levels, temperatures) = titan(Some(&upper));
     let mut least = TITAN_SURFACE_AIR.ch4 / TITAN_SURFACE_AIR.total();
     for (level, &t) in levels.iter().zip(&temperatures) {

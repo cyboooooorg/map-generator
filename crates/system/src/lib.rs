@@ -367,6 +367,8 @@ use timeline::EngineVersion;
 /// 111: #1496: a level that crosses the tropopause between two passes of
 /// the upper air's loop is relaxed toward its own temperature, and the
 /// column's methane follows one rule on both sides of the tropopause:
-/// Titan-like bodies whose loop cycled now settle, warmer. (110 is
+/// Titan-like bodies whose loop cycled now settle, warmer, and any body
+/// whose tropopause changes level between passes moves within the loop's
+/// stops (an Earth-like world's CO₂ in its fourth digit). (110 is
 /// #1395's.)
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(111);
