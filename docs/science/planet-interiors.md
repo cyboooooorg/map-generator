@@ -1633,7 +1633,8 @@ chain tests' Europa, one seed, has had 18.6 km of shell over 141 km of
 ocean since the chondritic rock (#1354, system engine 104) raised
 its radiogenic heat from 90 to 237 GW; its tide, 0.77 TW, is 28 % under
 the 1.06 TW that the law gives with Europa's own radius and orbit, as that
-seed draws a dense body, 1462 km in radius. Since system engine 94 (#534) the asked Titan's
+seed draws a dense body, 1462 km in radius.
+Since system engine 94 (#534) the asked Titan's
 core is the iron-free hydrated one of study 89: drawn in its system over eight
 seeds, with its N₂, NH₃ and CH₄ factors pinned, its shell is 64.6 to 143.6 km
 thick over 126.9 to 199.5 km of ocean (main: 85.6 to 249.0 km over 0 to 164 km,
