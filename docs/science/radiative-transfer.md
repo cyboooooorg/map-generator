@@ -715,6 +715,15 @@ the climate's loop that calls it is part 2 of #852.
   saturates under 0.005 ppmv and the saturation binds. CO₂ and N₂ keep
   the least share their saturation leaves, as under the skin. Without an
   upper profile the column still traps its water at the skin.
+- *The methane under an upper profile* follows one rule on both sides of
+  the switch too (issue #1496, Wiki study 49 § 9): each level radiates the
+  least share that saturation leaves on the way up, read at the level's
+  own temperature. It was read on the adiabat under the switch and on the
+  profile above it, so that a level kept near its adiabat jumped in
+  methane, and the outgoing flux with it, whenever the tropopause crossed
+  it. The parcel that sets the adiabat still saturates on the adiabat. A
+  departure: CO₂ and N₂ still change temperature at the switch; whether
+  that keeps a loop from settling was not measured.
 - *The cold point* is the first local minimum of the profile walking up
   from the tropopause, not its lowest point: the column traps its water
   where the air first stops cooling. Study 46 § 5 says only "the
@@ -725,8 +734,8 @@ the climate's loop that calls it is part 2 of #852.
   moves under the balance's 0.01 K and every level of the profile (the
   excess under the tropopause, the temperature above it, read at the
   same $\sigma$; a level that changed side of the tropopause between
-  two passes is relaxed and compared too, by the temperature the profile
-  holds there, `UpperProfile::moves`) moves between two passes by at most
+  two passes is relaxed and compared too, by the temperature each profile
+  holds at that very level, `UpperProfile::moves`) moves between two passes by at most
 
   $$\max\left(\frac{\tau}{\max(\lambda_i, \Lambda_{floor})},\ 0.05\ \mathrm{K}\right)$$
 
@@ -1297,15 +1306,21 @@ port takes.
   (§§ 4, 5, 6 and 8).
   - The relaxation, 0.7: study 46's Titan settled in 4 passes at 0.7,
     against 8 at 1 and 6 at 0.5 (§ 3). Today's, with its haze by height
-    and methane's moist adiabat, took 8 at 0.7 (study 49 § 8) and takes 9
-    under its haze's disc (#1402), and the relaxation was not fitted again
+    and methane's moist adiabat, took 8 at 0.7 (study 49 § 8) then 9
+    under its haze's disc (#1402), 6 since #1451, and the relaxation was not fitted again
     on it (#1471). Study 49 § 4 measured it on
     seed 7 and the fixture Earth: the successive moves shrink by 0.76 to 0.87
     per pass at 0.7, 0.78 to 0.87 at 0.5 and 0.60 to 0.81 at 1, so the
     relaxation slows the slow mode without causing it; at 1 the loop
     takes 5 and 7 passes against 9 and 9 then, 10 and 12 at 0.5. Titan
     under 1 with the loop as now built was not measured again (study 49
-    § 7). Searched and not found: a source for a relaxation of an outer
+    § 7). A level that crosses the tropopause between two passes is
+    relaxed toward its own last temperature (issue #1496); it was pulled
+    toward the last tropopause's, about 12 K colder on Titan, and with the
+    methane's jump at the switch (above) this kept every Titan under 1.10
+    to 1.19 times its light from settling. Both corrected, those of the
+    tests settle in 8 to 11 passes, and the reference Titan still in 6, at
+    89.21 K (study 49 § 9). Searched and not found: a source for a relaxation of an outer
     RCE loop (study 49 § 4, "The literature"; the lagged-radiation
     stability of Pauluis & Emanuel 2004 is for time integration and was
     not applied).

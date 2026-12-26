@@ -364,4 +364,9 @@ use timeline::EngineVersion;
 /// placed with the methane condensing along the step: cold bodies with
 /// methane move, a few by several kelvins where their upper air now
 /// settles.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(109);
+/// 111: #1496: a level that crosses the tropopause between two passes of
+/// the upper air's loop is relaxed toward its own temperature, and the
+/// column's methane follows one rule on both sides of the tropopause:
+/// Titan-like bodies whose loop cycled now settle, warmer. (110 is
+/// #1395's.)
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(111);

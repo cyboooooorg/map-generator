@@ -31,7 +31,7 @@
 use super::body::ClimateBody;
 use super::branches::{Bistable, Solved, solve, solve_with};
 use super::fixture::{EARTH_OBLIQUITY, earth, mars, moved, rotation, titan};
-use super::rce_loop::{LoopEnd, PassRecord, upper_loop_observed};
+use super::rce_loop::{LoopEnd, PassRecord, upper_loop, upper_loop_observed};
 use super::settle::{Settle, albedo_for, frozen_at, frozen_start, pair_residuals};
 use super::settle_tests::{TENTH, cold_methane_world, settled, triton_like};
 use super::wet::{collapsed_climate, wet_balance, wet_climate};
@@ -2056,5 +2056,27 @@ fn the_upper_air_census() {
             assert_ne!(looped.end, LoopEnd::Settled, "#850's case settled");
             assert_eq!(after.temperature, before.temperature);
         }
+    }
+}
+
+/// Definition: Titan's light, as multiples of its own, over which its
+/// loop never settled before #1496: every one of 1.10 to 1.19 then
+/// cycled, its tropopause jumping between two levels, on the 31 lights
+/// from 0.90 to 1.20 of that issue's sweep.
+const CYCLING_TITAN_LIGHTS: [f64; 4] = [1.10, 1.13, 1.16, 1.19];
+
+#[test]
+#[ignore = "heavy: four Titans under more light, their upper air's loop"]
+fn a_warmer_titan_settles_under_its_upper_air() {
+    let titan = titan();
+    for light in CYCLING_TITAN_LIGHTS {
+        let inputs = lit(&titan, light * titan.sources[0].flux.0);
+        let solved = solve(&inputs, WARM_DRAW).expect("a finite climate");
+        let looped = upper_loop(&inputs, solved).expect("a finite climate");
+        println!(
+            "light x {light}: {:?} in {} passes, {:.3} K",
+            looped.end, looped.passes, looped.solved.settle.temperature.0
+        );
+        assert_eq!(looped.end, LoopEnd::Settled, "light x {light}");
     }
 }
