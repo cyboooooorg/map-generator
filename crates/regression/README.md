@@ -138,8 +138,8 @@ unit tests, on hand-built arrays and a hand-built six-cell world
 (#1477), run in tier 2 with the crate.
 `the_world_census` builds the 15 km world of
 seven rocky archetypes, then of the asked moon of `titan-like` and
-`triton-like` (#1486: a sea of hydrocarbons, a frost of nitrogen; each
-asks its host giant too), over seeds 1 to 16 and prints, per archetype,
+`triton-like` (#1486: the first has a sea of hydrocarbons; each asks
+its host giant too), over seeds 1 to 16 and prints, per archetype,
 the quartiles over the seeds of the land share, the relief shape, the land
 heights, the temperatures and the share of each biome; it asserts
 nothing on them, and fails only on a crash or when every case was

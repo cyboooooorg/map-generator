@@ -22,8 +22,8 @@ pub const ARCHETYPES: [&str; 7] = [
 ];
 
 /// Definition: the moon archetypes the oracle draws after the planets'
-/// (#1486): the worlds with a sea of hydrocarbons or a frost of nitrogen,
-/// each asked with its host giant. Apart from [`ARCHETYPES`]: the erosion
+/// (#1486): `titan-like` has a sea of hydrocarbons, which no planet of
+/// [`ARCHETYPES`] has; each is asked with its host giant. Apart from [`ARCHETYPES`]: the erosion
 /// census reads planets only.
 pub const MOON_ARCHETYPES: [&str; 2] = ["titan-like", "triton-like"];
 
