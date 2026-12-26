@@ -97,7 +97,7 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 
 /// Calibration: how far under Titan's measured surface (less its
 /// uncertainty) the column may settle, K, for the warming it does not
-/// hold: 5.0. Its greenhouse is HITRAN's N₂–N₂, N₂–CH₄ and CH₄–CH₄ pairs
+/// hold: 6.9. Its greenhouse is HITRAN's N₂–N₂, N₂–CH₄ and CH₄–CH₄ pairs
 /// (study 36, `docs/science/longwave-absorbers.md`), which settled the
 /// sourced column at 92.30 K, 1.35 K under the measured 93.65 K, with no
 /// fitted constant; the user accepted that on 2026-11-25 (the bound was
@@ -118,16 +118,21 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 /// ground's 5.65 % up to its saturation near 1 bar, then what saturation
 /// leaves, where it held the tropopause trap's mixing ratio, 2.03 %, 36 %
 /// of it, before), the column follows methane's moist pseudo-adiabat
-/// above its onset, and above the trap it keeps the 0.1 bar rule's
-/// mixing ratio, blended over the trap's level in ln p (a definition:
-/// the grid's steps are in ln p). The column settles at
-/// 88.133 K, 5.517 K under the measurement, and the bound is refitted
+/// above its onset, and above the trap it kept the 0.1 bar rule's
+/// mixing ratio. The column settled at
+/// 88.133 K, 5.517 K under the measurement, and the bound was refitted
 /// by its rule, 5.517 K rounded up to 5.6 K (the user's
 /// decision of 2026-12-19). Issue #750 foresaw a bound near 4 K once
 /// its troposphere was fixed. Since #1402 the column takes the light
 /// Titan's haze intercepts beyond its solid disc (× 1.134, Wiki study 87
-/// § 10) and settles at 88.654 K, 4.996 K under the measurement: the
-/// bound is refitted by its rule, 4.996 K rounded up to 5.0 K. The 82 K
+/// § 10) and settled at 88.654 K, 4.996 K under the measurement, a
+/// bound of 5.0 K. Since #1451 it keeps above the trap what its parcel
+/// holds there, 0.85 % where the rule gave 2.03 % (1.48 % measured,
+/// Niemann et al. 2010), and settles at 86.756 K, 6.894 K under the
+/// measurement: the bound is refitted by its rule, 6.894 K rounded up to
+/// 6.9 K (the user's decision of 2026-12-26). The model's Titan does not
+/// follow: under the upper air's equilibrium it was measured at 89.14 K
+/// before and 89.21 K after. The 82 K
 /// are taken as the solid disc's, `((1 − A) S / 4σ)^¼` for an albedo of
 /// 0.31: an assumption, not read in McKay et al. 1991. What the column
 /// still lacks: a radiative
@@ -139,13 +144,13 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 /// the model, #720), absorption that can only warm a column whose
 /// temperature falls with height. So the test is one-sided: no warmer
 /// than the measurement, no colder than
-/// 93.65 − 0.25 − 5.0 = 88.40 K, a margin of 0.254 K under the
+/// 93.65 − 0.25 − 6.9 = 86.50 K, a margin of 0.256 K under the
 /// column. The bound is the measured gap rounded up to the next 0.1 K,
 /// and is re-fitted by the same rule (not only re-checked) when one of
 /// those causes is fixed. What was searched and not found: a split of
 /// Titan's greenhouse that gives each missing term in kelvin (study 36,
 /// "What we do not know").
-const TITAN_MISSING_WARMING_K: f64 = 5.0;
+const TITAN_MISSING_WARMING_K: f64 = 6.9;
 
 /// Definition: the tolerance of `steam_share(1 bar)` against `1 − e⁻¹`,
 /// the rounding of an exponential.
