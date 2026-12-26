@@ -1,7 +1,7 @@
 //! The oracle (#865): the worlds of the engines per rocky archetype, then
-//! per moon archetype (#1486), as distributions over seeds 1 to 16. Prints a report (land share, relief
-//! shape, temperature, biome shares: quartiles over the seeds) and writes
-//! it to `target/world-census.txt`; asserts nothing on it, the main
+//! per moon archetype (#1486), as distributions over seeds 1 to 16.
+//! Prints a report (land share, relief shape, temperature, biome shares:
+//! quartiles over the seeds) and writes it to `target/world-census.txt`; asserts nothing on it, the main
 //! session judges, reading it against the committed
 //! `crates/regression/data/world-census.txt` (`mise run test:heavy` prints
 //! the lines that differ). Until #1476 it also ran the `legacy-final`
