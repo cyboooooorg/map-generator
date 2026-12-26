@@ -346,8 +346,8 @@ relief and the surface (drainage, lakes, layers) on it
   spill level, as FastScape fills its lakes ([study
   90](https://github.com/cyboooooorg/map-generator/wiki/90-open-lakes-and-the-reliefs-depressions),
   #1415): a depression that overflows keeps what its free volume takes
-  within the step and passes the rest on with its water, as FastScape's
-  lakes do; a closed lake has no outlet, and the rest is lost (a
+  within the step and passes all the rest on, as FastScape's lakes do,
+  whatever its lake evaporates; a closed lake has no outlet, and the rest is lost (a
   departure, below);
 - **open depressions**: before the steps, each depression whose lake
   overflows ends ([study

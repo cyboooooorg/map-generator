@@ -194,9 +194,9 @@ from their sources; the rest are definitions.
 
 ## In the app
 
-The rules #408, #1298, #1302 and #1313 implement, decided on
-2026-12-12, 2026-12-13 and 2026-12-18 (track T1, #603; world engines
-21 to 23 and 27), in `world::relief::sea_mask`,
+The rules #408, #1298, #1302, #1313 and #1408 implement, decided on
+2026-12-12, 2026-12-13, 2026-12-18 and 2026-12-26 (track T1, #603;
+world engines 21 to 23, 27 and 33), in `world::relief::sea_mask`,
 `world::surface::Drainage`, the hierarchy of `world::surface` and
 `world::surface::layers`:
 
@@ -333,10 +333,10 @@ cell to the sea, each through at least two neighbours.
   and 9.5° at a corner (up to 15.7° in a 15° sector). With a split
   between the two neighbours that bracket the downslope instead, the
   same cones' excess at the corners falls to that split's own level at
-  a face's centre. On an `earth-like` world at 15 km (one seed, world
+  a face's centre, itself high (93 %, against 3.3 % for Freeman's). On an `earth-like` world at 15 km (one seed, world
   engine 26) no river follows the cube's edges, but the median
-  discharge is about 45 % lower within some 15 cells of them than
-  further in. No partition without this drift was chosen yet.
+  discharge per unit of cell width is about 45 % lower within some 15
+  cells of them than further in. No partition without this drift was chosen yet.
 - The flats' distances are great-circle steps between centres, found
   by a shortest-path search (Dijkstra, $O(N \log N)$), not Barnes et
   al.'s hop counts of a breadth-first search (above).
