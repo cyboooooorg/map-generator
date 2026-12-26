@@ -698,7 +698,8 @@ fn an_asked_enceladus_has_an_ocean_in_its_system() {
 }
 
 /// #1462: an asked Europa has an ocean under an ice shell, inside its
-/// host's ice line too. The shell's thickness is #1394's.
+/// host's ice line too. Its thickness against Juno's:
+/// `docs/science/planet-interiors.md`.
 #[test]
 #[ignore = "heavy: draws 8 asked Europa systems with their moons"]
 fn an_asked_europa_has_an_ocean_in_its_system() {

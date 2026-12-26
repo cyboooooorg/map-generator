@@ -169,8 +169,8 @@ pub fn base_temperature(p: Pascal, nh3: Fraction) -> Kelvin {
 /// `Q (1/r_b − 1/R) = 4π c ln(T_b / T_s)`, so that the shell is
 /// `d = R d₀ / (R + d₀)`: thinner, as its base is smaller than its
 /// surface. An Enceladus of 250 km under a plane 40 km gets 34 km; a
-/// Europa, about 100 K under some 45 mW/m², about 15 km. 0 when the base
-/// is no warmer than the surface, `radius` when no heat flows.
+/// Europa's radius, at 100 K under 45 mW/m², about 15 km. 0 when the
+/// base is no warmer than the surface, `radius` when no heat flows.
 pub fn conductive_shell(
     radius: Metre,
     base: Kelvin,

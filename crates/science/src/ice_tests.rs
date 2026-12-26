@@ -156,11 +156,11 @@ fn a_spherical_shell_is_thinner_than_a_flat_one() {
     assert_eq!(warm, Metre(0.0));
 }
 
-/// Europa: about 100 K at the surface, some 45 mW/m² of tidal and
-/// radiogenic heat; thermal models give a conductive lid of 10 to 30 km
-/// (Hussmann et al. 2006).
+/// Checks the law alone: 100 K at the surface and 45 mW/m², the test's
+/// own flux (near the model's tide and rock heat), not a measured one.
+/// Juno gives 29 +/- 10 km for 15 to 35 mW/m² (Levin et al. 2025).
 #[test]
-fn a_europa_conductive_shell_is_ten_to_twenty_kilometres() {
+fn a_europa_sized_shell_under_45_mw_is_fifteen_kilometres() {
     let d = conductive_shell(
         Metre(1561e3),
         melt(),
@@ -168,7 +168,6 @@ fn a_europa_conductive_shell_is_ten_to_twenty_kilometres() {
         WattPerSquareMetre(0.045),
     )
     .0 / 1e3;
-    assert!((10.0..20.0).contains(&d), "{d}");
     assert!((d - 15.0).abs() < 1.0, "{d}");
 }
 
