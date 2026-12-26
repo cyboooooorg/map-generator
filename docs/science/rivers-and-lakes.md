@@ -332,11 +332,12 @@ cell to the sea, each through at least two neighbours.
   downslope, by 0.7° on average at a face's centre, 7.7° at a mid-edge
   and 9.5° at a corner (up to 15.7° in a 15° sector). With a split
   between the two neighbours that bracket the downslope instead, the
-  same cones' excess at the corners falls to that split's own level at
-  a face's centre, itself high (93 %, against 3.3 % for Freeman's). On an `earth-like` world at 15 km (one seed, world
-  engine 26) no river follows the cube's edges, but the median
-  discharge per unit of cell width is about 45 % lower within some 15
-  cells of them than further in. No partition without this drift was chosen yet.
+  same cones' excess at the corners falls to that split's own level at a
+  face's centre, itself high (93 %, against 3.3 % for Freeman's). On an
+  `earth-like` world at 15 km (one seed, world engine 26) no river
+  follows the cube's edges, but the median discharge per unit of cell
+  width is about 45 % lower within some 15 cells of them than further
+  in. No partition without this drift was chosen yet.
 - The flats' distances are great-circle steps between centres, found
   by a shortest-path search (Dijkstra, $O(N \log N)$), not Barnes et
   al.'s hop counts of a breadth-first search (above).
