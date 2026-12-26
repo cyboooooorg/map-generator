@@ -285,18 +285,18 @@ pub fn skin_temperature(effective: Kelvin) -> Kelvin {
     Kelvin(effective.0.max(0.0) * 0.5_f64.powf(0.25))
 }
 
-/// The methane, bar at the surface, whose mixing ratio a column of `gases`
+/// The methane, bar at the surface, whose mixing ratio an air of `gases`
 /// (summing to `pressure_bar`) under a stratosphere at `skin_k` keeps
-/// above its cold trap: methane is cold-trapped where the air is
+/// above its tropopause: methane is cold-trapped where the air is
 /// coldest, at the tropopause ([`TROPOPAUSE_BAR`]) at about the skin
 /// temperature, so that its mixing ratio above it is at most the
 /// saturation pressure of pure methane there over the tropopause's
 /// pressure ([`methane_saturation_bar`]). Without a stratosphere (`skin_k`
 /// 0) all of it. The construction is the model's own: each ingredient is
-/// sourced, the combination is not (audit, Wiki study 19). The column's
-/// stratosphere ([`built_column`]) and the anti-greenhouse's
-/// ([`stratospheric_methane_bar`]) both read it; under the trap a level
-/// holds its parcel's methane.
+/// sourced, the combination is not (audit, Wiki study 19). The
+/// anti-greenhouse reads it ([`stratospheric_methane_bar`]), before any
+/// column is built; the column itself keeps above its own cold trap what
+/// its parcel holds there ([`built_column`], #1451).
 fn radiating_methane_bar(gases: &PartialPressures, pressure_bar: f64, skin_k: f64) -> f64 {
     let ch4 = gases.ch4.max(0.0);
     if skin_k <= 0.0 || ch4 <= 0.0 {
@@ -332,8 +332,8 @@ const TITAN_ACETYLENE: f64 = 2.6e-6;
 /// mixing ratios of these gases are set by saturation and in the
 /// troposphere the minimum value of the mixing ratio is extended to the
 /// ground", a stratospheric source. The trap is at the skin temperature,
-/// as the stratosphere's methane ([`radiating_methane_bar`]), not at the column's own
-/// coldest level: the layout does not move with the temperatures the
+/// as the anti-greenhouse's methane ([`radiating_methane_bar`]), not at
+/// the column's own coldest level: the layout does not move with the temperatures the
 /// equilibrium iterates on, whose first guess holds the whole
 /// stratosphere at the skin. Without a stratosphere (`skin_k` 0) the
 /// whole amount.
@@ -380,17 +380,13 @@ pub(crate) fn stratospheric_methane_bar(gases: &PartialPressures, skin_k: f64) -
 struct DryAir {
     /// Partial pressures, bar, at the surface (no water).
     gases: PartialPressures,
-    /// The most methane its mixing ratio lets through its cold trap, bar
-    /// at the surface ([`radiating_methane_bar`]).
-    radiating_ch4: f64,
     /// Their sum, bar.
     pressure: f64,
 }
 
 impl DryAir {
-    /// The dry air of `gases` under a stratosphere at `skin_k`; a negative
-    /// or NaN part is none.
-    fn of(gases: &PartialPressures, skin_k: f64) -> Self {
+    /// The dry air of `gases`; a negative or NaN part is none.
+    fn of(gases: &PartialPressures) -> Self {
         let g = PartialPressures {
             n2: gases.n2.max(0.0),
             co2: gases.co2.max(0.0),
@@ -402,11 +398,7 @@ impl DryAir {
             ar: gases.ar.max(0.0),
         };
         let pressure = g.total();
-        Self {
-            radiating_ch4: radiating_methane_bar(&g, pressure, skin_k),
-            gases: g,
-            pressure,
-        }
+        Self { gases: g, pressure }
     }
 
     /// Molar heat capacity, J/(mol·K), of the mixture at `temperature_k`
@@ -934,7 +926,7 @@ fn height_slopes(
     condensate: Condensate,
 ) -> (f64, f64) {
     let t = temperature_k;
-    let dry = DryAir::of(air, t);
+    let dry = DryAir::of(air);
     let per_ln_p =
         saturated_molar_mass(&dry, t, pressure_bar) * gravity.0 / (MOLAR_GAS_CONSTANT * t);
     (
@@ -1244,9 +1236,25 @@ fn climb(air: &DryAir, parcel: &mut Parcel, level: &PartialPressures, p_here: f6
     // no latent heat).
     let critical = NITROGEN_CRITICAL_TEMPERATURE.0;
     if !n2_saturated && level.n2 > 0.0 && t < critical {
-        let share = n2_share.unwrap_or_else(|| air.n2_share(co2_share, ch4_share));
+        // Its partial pressure at `t` and `p`: methane saturated under it
+        // leaves the air along the step, so N₂'s share rises within it
+        // (held at the level's, the onset came late and the air above
+        // jumped where it crossed a level, #1451).
+        let n2_bar = |t: f64, p: f64| {
+            let dry = p * (1.0 - vapour_share);
+            let share = n2_share.unwrap_or_else(|| {
+                let ch4 = if ch4_saturated {
+                    let held = ch4_share.unwrap_or_else(|| air.ch4_share(co2_share, None));
+                    Some(held.min(methane_saturation_bar(t) / dry))
+                } else {
+                    ch4_share
+                };
+                air.n2_share(co2_share, ch4)
+            });
+            share * dry
+        };
         let below = n2_excess(start, level.n2);
-        let above = n2_excess(t, share * p * (1.0 - vapour_share));
+        let above = n2_excess(t, n2_bar(t, p));
         if above >= 0.0 {
             let cooled = if start >= critical {
                 (start - critical) / (start - t)
@@ -1256,8 +1264,10 @@ fn climb(air: &DryAir, parcel: &mut Parcel, level: &PartialPressures, p_here: f6
             let f = if below >= 0.0 {
                 0.0
             } else {
-                let n2 = |g: f64| share * along(g) * (1.0 - vapour_share);
-                onset_fraction(|g| n2_excess(n2_path(g, water_split, co2_split, ch4_split), n2(g)))
+                onset_fraction(|g| {
+                    let t = n2_path(g, water_split, co2_split, ch4_split);
+                    n2_excess(t, n2_bar(t, along(g)))
+                })
             }
             .max(cooled);
             let crossed = n2_path(f, water_split, co2_split, ch4_split).min(critical.next_down());
@@ -1815,7 +1825,7 @@ pub fn co2_kept(
         &[],
         |c, _, _, critical_step| {
             Bar(critical_step.map_or(f64::INFINITY, |step| {
-                let up = step.crossing(&DryAir::of(gases, 0.0));
+                let up = step.crossing(&DryAir::of(gases));
                 c.levels[0].co2 * critical / (step.level.co2 * (-up).exp())
             }))
         },
@@ -2010,7 +2020,7 @@ fn built_column<R>(
         top_bar,
     } = profile;
     let surface_k = surface_k.max(1.0);
-    let air = DryAir::of(gases, skin_k);
+    let air = DryAir::of(gases);
     let haze = super::veils::haze(gases);
     let steam = if gases.h2o > 0.0 {
         gases.h2o.min(STEAM_MAX_BAR)
@@ -2069,16 +2079,13 @@ fn built_column<R>(
     // as N₂'s: the ground's methane up to where it saturates (Niemann et
     // al. 2010, §4.1: Titan's mixing ratio is uniform up to about 7 km,
     // where the air reaches saturation), then what saturation leaves, then
-    // above the cold trap the tropopause trap's mixing ratio
-    // ([`radiating_methane_bar`]). This is the methane that
+    // above the cold trap the share the parcel has there, as the CO₂ and
+    // the N₂ (#1451). This is the methane that
     // radiates at each level (issue #744): no supersaturation (Firanescu
     // et al. 2011: 100 ± 6 % up to about 20 km), and a pure methane
     // condensate (issue #1422).
     let mut ch4_share: Option<f64> = None;
     let mut ch4_saturated = false;
-    // The methane's share above the cold trap, where the tropopause's
-    // rule traps any ([`radiating_methane_bar`]).
-    let trapped_ch4 = (air.radiating_ch4 < air.gases.ch4).then(|| air.radiating_ch4 / air.pressure);
     // The vapour that radiates: in the climate's columns the troposphere's
     // relative humidity falls with the pressure from the surface's
     // ([`relative_humidity`]), the temperature still following the
@@ -2175,7 +2182,6 @@ fn built_column<R>(
             continued.push(parcel.temperature_k);
         }
         if frozen {
-            ch4_share = trapped_ch4.or(ch4_share);
             continue;
         }
         let start = t;
@@ -2284,31 +2290,6 @@ fn built_column<R>(
                 }
             }
         }
-        // Above the cold trap (where the air reaches the skin, or the
-        // upper profile's temperatures), the methane takes the mixing
-        // ratio of the tropopause's trap ([`radiating_methane_bar`], the
-        // one the anti-greenhouse reads), as every level did before #744
-        // (the user's decision of 2026-12-19, Wiki study 91). Where the
-        // column's trap sits deeper than 0.1 bar, as Titan's at about
-        // 0.23 bar without a radiative upper troposphere (#750), the
-        // mixing ratio rises there from the parcel's to the rule's: an
-        // artefact of that trap. Only where the rule traps, so that an
-        // air it leaves whole keeps its bits. The level above the skin's
-        // trap blends the two by the share of its layer below and above
-        // `trap`, so that it does not jump where the trap crosses a level
-        // (the user's decision of 2026-12-19); the levels above it take
-        // the rule's (`if frozen` above).
-        if let Some(rule) = trapped_ch4 {
-            if switched {
-                ch4_share = Some(rule);
-            } else if frozen {
-                // Definition: the share of the layer below the trap, in
-                // ln p as the grid's steps and the trap's placement.
-                let below = (p_here / trap).ln() / h;
-                let parcel = ch4_share.unwrap_or_else(|| air.ch4_share(co2_share, n2_share));
-                ch4_share = Some(below * parcel + (1.0 - below) * rule);
-            }
-        }
     }
 
     // The cloud top, `CLOUD_TOP_SHARE` of the surface pressure: in the
@@ -2336,7 +2317,7 @@ fn built_column<R>(
         has_lines: [
             gases.co2 > 0.0,
             vapour > 0.0,
-            air.radiating_ch4 > 0.0,
+            air.gases.ch4 > 0.0,
             false,
             false,
             haze > 0.0,

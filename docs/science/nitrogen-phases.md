@@ -609,10 +609,10 @@ their size:
    until it meets the skin and holds the skin above (`with_column`, "the
    cold trap: where the air reaches the skin"), so its tropopause sits at
    0.52 to 0.58 bar on `main` and 0.33 to 0.37 bar on the branch. Titan's
-   is at 0.093 bar, near the 0.1 bar of Robinson & Catling 2014 that the
-   column takes (`TROPOPAUSE_BAR`) only for methane's cold trap. Above
-   about 0.6 bar the measured slope (0.132, 0.111, 0.044) is under even
-   methane's moist one (below): there radiation, not convection, sets
+   is at 0.093 bar, near the 0.1 bar of Robinson & Catling 2014
+   (`TROPOPAUSE_BAR`), which the column no longer takes for methane's cold trap
+   (#1451). Above about 0.6 bar the measured slope (0.132, 0.111, 0.044) is
+   under even methane's moist one (below): there radiation, not convection, sets
    the profile.
 2. *Methane does not condense in the adiabat.* The column counts
    methane in its dry air's heat capacity (`DryAir::of`) and steps up
@@ -632,17 +632,14 @@ their size:
    (Niemann et al. 2010, §4.1), saturation above it with no
    supersaturation (Firanescu et al. 2011), and above the skin the
    tropopause trap's mixing ratio (Robinson & Catling 2014's 0.1 bar),
-   instead of that mixing ratio everywhere; with the column's trap near
-   0.23 bar (cause 1 above), the mixing ratio rises with height between the
-   two, an artefact of that trap, and the level above the trap blends
-   both shares by where the trap sits in its layer, in ln p (a
-   definition: the grid's steps are in ln p), so that nothing
-   jumps as the trap crosses a level. The sourced Titan's column saturates
-   from 1.0386 bar (HASI: 1.0 bar), its N₂ does not saturate (at most
-   0.691 of its saturation, 0.88 over the settled ground), and it
-   settles at 88.133 K
+   instead of that mixing ratio everywhere; since issue #1451 the levels
+   above the trap keep the share the parcel has there instead. The sourced
+   Titan's column saturates from 1.0386 bar (HASI: 1.0 bar), its N₂ does not
+   saturate (at most 0.70 of its saturation, 0.90 over the ground it
+   settles on since #1451), and it settled at 88.133 K
    (92.259 K before; `TITAN_MISSING_WARMING_K` refitted to 5.6 K, the user's
-   decision of 2026-12-19; 88.654 K and 5.0 K since #1402). Two departures are
+   decision of 2026-12-19; 88.654 K and 5.0 K since #1402, 86.756 K and
+   6.9 K since #1451). Two departures are
    declared: N₂ takes precedence where both saturate, and the condensate is
    pure methane, over its liquid above 90.69 K and its frost below, whose
    saturation is about 8 % over that of Titan's CH₄–N₂ drops near the ground

@@ -271,12 +271,12 @@ do now.
   level under the skin's cold trap holds its parcel's methane (the ground's
   5.65 % up to its saturation, then what saturation leaves), the column
   follows methane's moist pseudo-adiabat above its onset, and above the trap
-  it holds the 0.1 bar rule's mixing ratio (`radiating_methane_bar`,
-  Robinson & Catling 2014), the trap's level blending the two in ln p (a
-  definition, the grid's steps being in ln p): the
-  column settled at 88.133 K, and settles at 88.654 K since it takes the
-  starlight its haze's disc intercepts (#1402). The bound, refitted by its
-  rule, is `TITAN_MISSING_WARMING_K` = 5.0 K, a floor of 88.40 K, 0.25 K
+  it held the 0.1 bar rule's mixing ratio (`radiating_methane_bar`,
+  Robinson & Catling 2014): the column settled at 88.133 K, then at
+  88.654 K once it took the starlight its haze's disc intercepts (#1402).
+  Since #1451 it keeps above the trap the share its parcel has there,
+  0.85 % on Titan, and settles at 86.756 K. The bound, refitted by its
+  rule, is `TITAN_MISSING_WARMING_K` = 6.9 K, a floor of 86.50 K, 0.26 K
   under it.
   What it still lacks: the N₂–H₂ pairs (issue #720), which can only warm it,
   and a radiative upper troposphere (#750), whose sign is not settled
@@ -401,7 +401,7 @@ missing N₂-O₂ roto-translational band, which HITRAN does not give
   trap's mixing ratio at every level (`radiating_methane_bar`, 2.03 % on
   Titan, 36 % of the sourced surface CH₄, derived); each level under the
   skin's cold trap now holds its parcel's methane, and the levels above
-  the 0.1 bar rule's mixing ratio, the trap's level blended in ln p.
+  the share it has at the trap (#1451).
 - **The temperature grid** of `opacity.bin` starts at 100 K; Titan's
   column runs from 69 to 94 K and takes 100 K lines. The pairs' table
   starts at 70 K and ends at 400 K: Titan's 69 K skin takes the 70 K
@@ -473,7 +473,7 @@ missing N₂-O₂ roto-translational band, which HITRAN does not give
   and derived values exist.
 - Why the column's N₂ pairs take about 0.1 W/m² more than the
   line-by-line sources on Earth.
-- How much of Titan's last 5.0 K belongs to N₂-H₂ (issue #720) or to the
+- How much of Titan's last 6.9 K belongs to N₂-H₂ (issue #720) or to the
   missing
   radiative upper troposphere (#750), whose sign is not settled; the
   methane the column left out of its lower troposphere is in it since
