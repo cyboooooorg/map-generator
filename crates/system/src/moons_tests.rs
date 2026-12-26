@@ -1118,6 +1118,10 @@ fn moons_with_no_pair_record_no_resonance() {
     assert!(moons.iter().all(|moon| moon.trial.resonance.is_none()));
     assert_eq!(count_of(&trace, "system.moons.host-k2-over-q"), 0);
     assert_eq!(count_of(&trace, "system.moons.resonance-heat"), 0);
+    // #1354: a giant's drawn moons are chondritic; the asked and captured
+    // ones are checked in tier 3 (`a_giants_moons_are_chondritic`).
+    assert!(moons.iter().all(|moon| moon.trial.chondritic.is_some()));
+    assert_eq!(count_of(&trace, "system.moons.chondritic"), moons.len());
 }
 
 /// An asked Europa brings its Ganymede: its trial carries the pair's heat;
@@ -1147,6 +1151,7 @@ fn an_asked_europa_is_heated_with_its_partner() {
 /// here round Neptune (17.15 Earth masses at 30.07 au, NASA planetary fact
 /// sheet).
 #[test]
+#[ignore = "heavy: settles the climates of Neptune's moons, about 7 s of CPU (#1461)"]
 fn a_giants_moons_are_chondritic() {
     let asked = ["enceladus-like", "triton-like"].map(|id| ArchetypeId(Code::of(id)));
     let (moons, trace) = giant_moons((17.15, 30.07), false, &asked);
