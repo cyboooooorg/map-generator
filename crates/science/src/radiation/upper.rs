@@ -63,6 +63,8 @@ pub struct UpperProfile {
     under_bar: Vec<f64>,
     /// Their excess over the adiabat, K, zero where convective.
     excess_k: Vec<f64>,
+    /// Their temperatures, K, over the ground the profile was solved on.
+    under_k: Vec<f64>,
     /// The cold point: its pressure, bar, and temperature, K.
     cold: (f64, f64),
 }
@@ -120,6 +122,7 @@ impl UpperProfile {
             excess_k: (0..first)
                 .map(|i| (temperature_k[i] - adiabat_k[i]).max(0.0))
                 .collect(),
+            under_k: temperature_k[..first].to_vec(),
             cold: (pressure_bar[cold], temperature_k[cold]),
             pressure_bar: pressure_bar[first..].to_vec(),
             temperature_k: temperature_k[first..].to_vec(),
@@ -139,6 +142,26 @@ impl UpperProfile {
         }
         let i = p.partition_point(|&q| q > p_bar) - 1;
         t[i] + share(p[i], p[i + 1], p_bar) * (t[i + 1] - t[i])
+    }
+
+    /// The temperature, K, the profile holds at `p_bar` on either side of
+    /// its tropopause: linear in `ln p` between the levels, held at the
+    /// ends.
+    fn held(&self, p_bar: f64) -> f64 {
+        let (p, t) = (&self.under_bar, &self.under_k);
+        if p.is_empty() || p_bar <= self.pressure_bar[0] {
+            return self.at(p_bar);
+        }
+        let i = p.partition_point(|&q| q > p_bar);
+        if i == 0 {
+            return t[0];
+        }
+        let (above, t_above) = if i < p.len() {
+            (p[i], t[i])
+        } else {
+            (self.pressure_bar[0], self.temperature_k[0])
+        };
+        t[i - 1] + share(p[i - 1], above, p_bar) * (t_above - t[i - 1])
     }
 
     /// The excess over the adiabat, K, at `p_bar` under the tropopause:
@@ -203,10 +226,12 @@ impl UpperProfile {
     /// T_prev(σ))`, with `T_prev(σ)` the previous profile read at the same
     /// `σ = p / p_s` of its own ground (the upper levels' temperatures and
     /// the excess under the tropopause alike). A level on the other side
-    /// of the previous profile's tropopause is relaxed too, toward what the
-    /// previous profile holds there: its tropopause's temperature under it
-    /// ([`UpperProfile::at`]), no excess above it
-    /// ([`UpperProfile::excess_at`]). `self`'s adiabat is kept: it is the
+    /// of the previous profile's tropopause is relaxed too, toward the
+    /// temperature the previous profile holds at that very level
+    /// ([`UpperProfile::held`]), read under `self`'s tropopause as an
+    /// excess over its adiabat: pulled toward the previous tropopause's
+    /// temperature instead, 12 K colder on Titan where the tropopause
+    /// jumps, the loop cycled (#1496). `self`'s adiabat is kept: it is the
     /// adiabat of the new surface. Where `σ` lies above the previous
     /// profile's top level, `self`'s temperature is kept. The cold point is
     /// found again on the relaxed temperatures.
@@ -222,12 +247,19 @@ impl UpperProfile {
         let mut relaxed = self.clone();
         for (p, t) in self.pressure_bar.iter().zip(&mut relaxed.temperature_k) {
             if let Some(at) = on_previous(*p) {
-                *t = blend(*t, previous.at(at));
+                *t = blend(*t, previous.held(at));
             }
         }
-        for (p, e) in self.under_bar.iter().zip(&mut relaxed.excess_k) {
-            if let Some(at) = on_previous(*p) {
-                *e = blend(*e, previous.excess_at(at));
+        for (i, &p) in self.under_bar.iter().enumerate() {
+            if let Some(at) = on_previous(p) {
+                let adiabat = self.under_k[i] - self.excess_k[i];
+                let old = if previous.reaches_tropopause(p, own_ground) {
+                    (previous.held(at) - adiabat).max(0.0)
+                } else {
+                    previous.excess_at(at)
+                };
+                relaxed.excess_k[i] = blend(self.excess_k[i], old);
+                relaxed.under_k[i] = adiabat + relaxed.excess_k[i];
             }
         }
         let (p, t) = (&relaxed.pressure_bar, &relaxed.temperature_k);
@@ -244,10 +276,8 @@ impl UpperProfile {
     /// above it), `previous` read at the same `σ = p / p_s` as
     /// [`UpperProfile::relaxed`] reads it. A level under `self`'s
     /// tropopause that the previous profile holds above its own moves by
-    /// the temperature `self` holds there ([`UpperProfile::at`], its
-    /// tropopause's) against the previous one's, as an excess cannot be
-    /// read against a temperature: a tropopause that moves a level moves
-    /// that level either way. A level above the previous profile's top
+    /// its temperature against the previous one's, as an excess cannot be
+    /// read against a temperature. A level above the previous profile's top
     /// counts as not moved, as `relaxed` keeps it.
     pub fn moves(&self, previous: &UpperProfile) -> Vec<f64> {
         // A weight of 0 reads `previous` at each of `self`'s levels.
@@ -256,10 +286,11 @@ impl UpperProfile {
         let under = self
             .under_bar
             .iter()
+            .zip(&self.under_k)
             .zip(self.excess_k.iter().zip(&read.excess_k))
-            .map(|(&p, (new, old))| {
+            .map(|((&p, own), (new, old))| {
                 if previous.reaches_tropopause(p, own_ground) {
-                    (self.at(p) - previous.at(p / own_ground * ground)).abs()
+                    (own - previous.held(p / own_ground * ground)).abs()
                 } else {
                     (new - old).abs()
                 }
@@ -272,8 +303,10 @@ impl UpperProfile {
         under.chain(upper).collect()
     }
 
-    /// A hash of the bits of every level, for the column's cache key: the
-    /// same profile always gives the same number (no random keys).
+    /// A hash of the bits of every level the column reads, for its cache
+    /// key: the same profile always gives the same number (no random keys).
+    /// The temperatures under the tropopause are left out: the column reads
+    /// the excess there.
     pub fn fingerprint(&self) -> u64 {
         let mut hasher = DefaultHasher::new();
         for part in [

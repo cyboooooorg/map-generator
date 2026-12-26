@@ -1942,8 +1942,10 @@ const R_MIN_MASS_SHARE: f64 = 3e-6;
 /// r_min))` ([`R_MIN_MASS_SHARE`] as a share of the air through the dry
 /// air's molar mass), the least kept up to the profile's cold point (which
 /// counts as a level of its own) from the switch and held above it
-/// (study 46 § 5); CO₂, N₂ and methane keep the least share their saturation
-/// leaves, as under the skin.
+/// (study 46 § 5); CO₂ and N₂ keep the least share their saturation
+/// leaves, as under the skin, and methane the least its saturation at each
+/// level's own temperature leaves, by one rule on both sides of the switch
+/// too (#1496).
 fn with_column<R>(
     gases: &PartialPressures,
     surface_k: f64,
@@ -2080,12 +2082,18 @@ fn built_column<R>(
     // al. 2010, §4.1: Titan's mixing ratio is uniform up to about 7 km,
     // where the air reaches saturation), then what saturation leaves, then
     // above the cold trap the share the parcel has there, as the CO₂ and
-    // the N₂ (#1451). This is the methane that
+    // the N₂ (#1451). Without an upper profile this is the methane that
     // radiates at each level (issue #744): no supersaturation (Firanescu
     // et al. 2011: 100 ± 6 % up to about 20 km), and a pure methane
     // condensate (issue #1422).
     let mut ch4_share: Option<f64> = None;
     let mut ch4_saturated = false;
+    // The methane that radiates under an upper profile, once thinned: the
+    // least share the saturation at each level's own temperature leaves on
+    // the way up, on both sides of the switch. The parcel's, saturated on
+    // the adiabat under the switch and on the profile above it, jumped
+    // where the tropopause moved, and the outgoing flux with it (#1496).
+    let mut ch4_radiating: Option<f64> = None;
     // The vapour that radiates: in the climate's columns the troposphere's
     // relative humidity falls with the pressure from the surface's
     // ([`relative_humidity`]), the temperature still following the
@@ -2151,6 +2159,26 @@ fn built_column<R>(
         );
         temperature[i] = t_level;
         levels[i] = level;
+        if upper.is_some() && air.gases.ch4 > 0.0 && dry_here > 0.0 {
+            if t_level < METHANE_CRITICAL_TEMPERATURE {
+                let share = ch4_radiating.unwrap_or_else(|| air.ch4_share(co2_share, n2_share));
+                let most = methane_saturation_bar(t_level) / dry_here;
+                if most < share {
+                    ch4_radiating = Some(most);
+                }
+            }
+            levels[i] = air.with_condensed(
+                dry_here,
+                v,
+                co2_share * dry_here,
+                n2_share.map(|n2| n2 * dry_here),
+                // At most what the CO₂ and the condensed N₂, whose share is
+                // read over the parcel's methane, leave of the dry air.
+                ch4_radiating.map(|ch4| {
+                    ch4.min((1.0 - co2_share - n2_share.unwrap_or(0.0)).max(0.0)) * dry_here
+                }),
+            );
+        }
         if i == n {
             break;
         }
