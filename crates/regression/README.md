@@ -132,7 +132,9 @@ would cost each test's process the eight systems.
 `src/oracle/` and `tests/world_census.rs` hold the oracle (#865, tier
 3). The module has the statistics (weighted quantiles, quartiles), the
 per-seed sample builder, and the cases (`ARCHETYPES`, `SEEDS`, `CELL`)
-the erosion census shares. `the_world_census` builds the 15 km world of
+the erosion census shares; its unit tests, on hand-built arrays and a
+hand-built six-cell world (#1477), run in tier 2 with the crate.
+`the_world_census` builds the 15 km world of
 seven rocky archetypes over seeds 1 to 16 and prints, per archetype, the
 quartiles over the seeds of the land share, the relief shape, the land
 heights, the temperatures and the share of each biome; it asserts

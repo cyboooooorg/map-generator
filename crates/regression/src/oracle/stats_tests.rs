@@ -1,5 +1,7 @@
 use super::*;
 
+// The expected values of this file are computed by hand.
+
 #[test]
 fn weighted_quantile_reads_the_weights() {
     assert_eq!(
