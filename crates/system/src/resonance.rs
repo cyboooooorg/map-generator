@@ -1,16 +1,18 @@
 //! The equilibrium heat of a moon in a 2:1 chain (#1371): the tide its
 //! giant raises on the pair, with a `k2/Q` the resonance lock sets
-//! ([`science::tides::locked_k2_over_q`]), shared by the two moons.
+//! ([`science::tides::locked_k2_over_q`]), or Jupiter's when the innermost
+//! moon sets none (#1395), shared by the two moons.
 
 use std::borrow::Cow;
 
+use science::heat::ENVELOPED_K2_OVER_Q;
 use science::orbit;
 use science::tides::{self, Orbiter};
 use science::units::{
     AstronomicalUnit, EarthMass, EarthRadius, Fraction, Gyr, Kilogram, Metre, Second, SolarMass,
     Watt, Year,
 };
-use timeline::{Code, NodeValue, NodeValueOf, Trace, Traced};
+use timeline::{Code, NodeValue, NodeValueOf, Provenance, Trace, Traced};
 
 use crate::SystemError;
 
@@ -27,11 +29,13 @@ mod codes {
 /// against 1.1e-5 (Lainey et al. 2009).
 pub(crate) const MIGRATION_AGES: f64 = 1.0;
 
-/// Calibration: the greatest `k2/Q` of a giant, 3e-3, kept from legacy,
-/// of the order of Saturn's dissipation at Titan's frequency, Q ~ 100
-/// (Lainey et al. 2020, arXiv:2006.06854 abstract): that Q with a `k2` of
-/// 0.3. Saturn's own `k2` was not checked. Searched: legacy's Q 124 and
-/// k2 0.38; not found.
+/// Calibration: the greatest `k2/Q` of a giant, 3e-3: Saturn's at Titan's
+/// frequency from radio tracking, Im(k2) = (3.08 +/- 0.55)e-3 at 3 sigma,
+/// Q 124 with k2 0.382 (Lainey et al. 2020, arXiv:2006.06854, table 1 and
+/// text, submitted version). Their astrometry gives twice as much, far
+/// less tightly (Q 61, +240/-31); Jacobson 2022 a tenth (quoted by Lainey
+/// et al. 2025, arXiv:2603.01796). Not a limit of structure: searched,
+/// none found (Wiki study 99).
 pub(crate) const MAX_HOST_K2_OVER_Q: f64 = 3e-3;
 
 /// A giant's `k2/Q`: a number with no unit.
@@ -59,7 +63,9 @@ fn orbiter(host: SolarMass, (mass, axis): Moon) -> Orbiter {
 
 /// The `k2/Q` of the giant `host` of `radius` that migrates its
 /// `innermost` chain moon out in [`MIGRATION_AGES`] ages of `age`, at most
-/// [`MAX_HOST_K2_OVER_Q`].
+/// [`MAX_HOST_K2_OVER_Q`]. When `pushed`, the innermost moon is a chain
+/// member that an inner moon absent from the system pushes (#1395): it
+/// sets no lock, and the giant keeps [`ENVELOPED_K2_OVER_Q`].
 ///
 /// # Errors
 ///
@@ -68,9 +74,17 @@ pub(crate) fn host_k2_over_q(
     host: &Traced<SolarMass>,
     radius: &Traced<EarthRadius>,
     innermost: Moon,
+    pushed: bool,
     age: &Traced<Gyr>,
     trace: &mut Trace,
 ) -> Result<Traced<K2OverQ>, SystemError> {
+    if pushed {
+        return Ok(trace.leaf(
+            Code::of(codes::HOST_K2_OVER_Q),
+            K2OverQ(ENVELOPED_K2_OVER_Q),
+            Provenance::Imposed,
+        )?);
+    }
     let migration = Second(MIGRATION_AGES * Second::from(Year::from(*age.value())).0);
     let locked = tides::locked_k2_over_q(
         Kilogram::from(*host.value()),
@@ -130,7 +144,6 @@ pub(crate) fn pair_heat(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use timeline::Provenance;
 
     /// A light moon far out would ask a huge `k2/Q`: the cap holds.
     #[test]
@@ -150,7 +163,13 @@ mod tests {
             AstronomicalUnit(axis_m / science::constants::ASTRONOMICAL_UNIT.0)
         );
         let age = leaf!("test.age", Gyr(4.5));
-        let k = host_k2_over_q(&host, &radius, (&mass, &axis), &age, &mut trace).unwrap();
-        assert_eq!(k.value().0, MAX_HOST_K2_OVER_Q);
+        let mut k = |pushed| {
+            host_k2_over_q(&host, &radius, (&mass, &axis), pushed, &age, &mut trace)
+                .unwrap()
+                .value()
+                .0
+        };
+        assert_eq!(k(false), MAX_HOST_K2_OVER_Q);
+        assert_eq!(k(true), ENVELOPED_K2_OVER_Q);
     }
 }
