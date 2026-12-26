@@ -335,9 +335,9 @@ pub const ROCKY_K2_OVER_Q: f64 = 6e-3;
 /// Calibration: `k2/Q` of an icy body, 2.5e-3 as in legacy. The one
 /// icy moon with a measured Im(k2), Titan, 0.135 +/- 0.035 (Petricca et
 /// al. 2025), is some 50 times above it, and Juno's shell on Europa (Levin
-/// et al. 2025) asks for about 1e-3: one value cannot fit both (Wiki study
-/// 98, #1494). The legacy citations (Wahr 2006 and Howett 2011) were not
-/// reached; Enceladus' assumed 9e-5, Meyer & Wisdom 2007, and Earth, Moon
+/// et al. 2025) asks for 0.6e-3 to 2e-3: one value cannot fit both (Wiki
+/// study 98, #1494). The legacy citations (Wahr 2006 and Howett 2011) were
+/// not reached; Enceladus' assumed 9e-5, Meyer & Wisdom 2007, and Earth, Moon
 /// and Mars at 6e-4 to 1.7e-3, Lainey 2016, Table 1, all lie below it. See
 /// `docs/science/planet-interiors.md#the-heat-inside`.
 pub const ICY_K2_OVER_Q: f64 = 2.5e-3;

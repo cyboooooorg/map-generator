@@ -1630,10 +1630,10 @@ asked moon in the chain tests, one seed, its 27.6 GW give it a shell of
 22.2 km, 4.8 km at the poles, over 60.4 km of ocean, venting over a cap
 of 16° (13.63 GW gave 40.7 km, 9.5 km and 41.8 km of ocean). The
 chain tests' Europa, one seed, has had 18.6 km of shell over 141 km of
-ocean since the chondritic rock (#1354, system engine 104) raised its
-radiogenic heat from 90 to 237 GW; its tide, 0.77 TW, is 28 % under the 1.06 TW
-that the law gives with Europa's own radius and orbit, as that seed draws a
-dense body, 1462 km in radius. Since system engine 94 (#534) the asked Titan's
+ocean since the chondritic rock (#1354, system engine 104) raised
+its radiogenic heat from 90 to 237 GW; its tide, 0.77 TW, is 28 % under
+the 1.06 TW that the law gives with Europa's own radius and orbit, as that
+seed draws a dense body, 1462 km in radius. Since system engine 94 (#534) the asked Titan's
 core is the iron-free hydrated one of study 89: drawn in its system over eight
 seeds, with its N₂, NH₃ and CH₄ factors pinned, its shell is 64.6 to 143.6 km
 thick over 126.9 to 199.5 km of ocean (main: 85.6 to 249.0 km over 0 to 164 km,
@@ -1665,9 +1665,9 @@ alone, heated by its pair, left out: #1395), lie between the two, thinner than
 Juno's because they are warmer: 31 to 87 mW/m² of tide over 8 mW/m² from the
 rock. The spread is mostly their orbits', drawn in radii of the host, and their
 eccentricities'. With Europa's own radius and orbit the model gives 1.06 TW and
-16 km; an icy $k_2/Q$ of $1.0 \times 10^{-3}$ would give 30 km. It is not
-refitted on Europa alone, as Titan's measured dissipation lies the other way
-(Wiki study 98; #1494).
+16 km; Juno's 39 to 19 km would take an icy $k_2/Q$ of 0.6 to
+$2.0 \times 10^{-3}$. It is not refitted on Europa alone, as Titan's
+measured dissipation lies the other way (Wiki study 98; #1494).
 
 **In words.** The more heat comes up from inside, the thinner the ice and
 the deeper the ocean; a colder surface thickens the ice, but only through
@@ -2296,11 +2296,10 @@ measurement; this is what was searched and not found.
   Heck & Tackley (2011) and arXiv:2110.03295 were not opened.
 - **Rocky $k_2/Q$ 6e-3.** A model baseline (Henning et al. 2009: $k_2$
   0.3, $Q$ 50), not a measurement of a body.
-- **Icy $k_2/Q$ 2.5e-3.** The one icy moon whose
-  $\mathrm{Im}(k_2)$ is measured, Titan, at 0.135 ± 0.035 (Petricca et
-  al. 2025), is some 50 times above it, and Juno's shell on Europa (Levin
-  et al. 2025) asks for about $1.0 \times 10^{-3}$: one value cannot fit
-  both (Wiki study 98, #1494).
+- **Icy $k_2/Q$ 2.5e-3.** Titan's measured $\mathrm{Im}(k_2)$ ("The
+  heat inside") lies far above it and Juno's shell on Europa below it
+  ("Europa against Juno"): one value cannot fit both (Wiki study 98,
+  #1494).
   The legacy citations (Wahr et al. 2006, Howett et al. 2011) were not
   reached. Earth, the Moon and Mars at $6 \times 10^{-4}$ to
   $1.7 \times 10^{-3}$ (Lainey 2016, Table 1) and Enceladus's assumed
@@ -2498,7 +2497,7 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
   about $1.7 \times 10^{-3}$, Lainey 2016), and every enveloped planet
   takes Jupiter's, from a mini-Neptune to a hot Jupiter. An icy moon
   takes $2.5 \times 10^{-3}$, which makes an asked Europa's shell thinner
-  than Juno's 29 ± 10 km ("Europa against Juno", above). They neglect the
+  than Juno's ("Europa against Juno", above). They neglect the
   planet's own mass.
 - **Cryovolcanism** is drawn on the volcanic zones of the silicate
   volcanism, their noise, provinces and cones, with fresh ice in place of
