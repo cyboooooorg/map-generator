@@ -5,6 +5,9 @@
 //! `guardrails engine-digests <current> <main>`: fails when an engine's
 //! pinned digests changed against `main`'s file without its version
 //! raised (#1177).
+//! `guardrails world-census <run> <reference> <tolerance>`: prints the
+//! lines of the oracle's report that differ from the reference's, with
+//! the shift of each quartile (#1478); a report, never a failure.
 
 use std::path::PathBuf;
 use std::process::ExitCode;
@@ -70,6 +73,15 @@ enum Command {
         #[arg(default_value_t = 10)]
         last: usize,
     },
+    /// Print the lines of the oracle's report that differ from the reference's, with their shifts.
+    WorldCensus {
+        /// The oracle's report (target/world-census.txt).
+        run: PathBuf,
+        /// The committed reference.
+        reference: PathBuf,
+        /// Interquartile ranges of the reference past which a shifted quartile is marked, e.g. 1.
+        tolerance: String,
+    },
     /// Fail when a pinned engine digest changed against main's without its engine version raised.
     EngineDigests {
         /// The branch's file (crates/regression/data/engine-digests.csv).
@@ -114,6 +126,11 @@ fn main() -> ExitCode {
             Ok(())
         }
         Command::EngineDigests { current, main } => engine_digests(&current, &main),
+        Command::WorldCensus {
+            run,
+            reference,
+            tolerance,
+        } => world_census(&run, &reference, &tolerance),
     };
     match outcome {
         Ok(()) => ExitCode::SUCCESS,
@@ -122,6 +139,27 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn world_census(
+    run: &std::path::Path,
+    reference: &std::path::Path,
+    tolerance: &str,
+) -> Result<(), String> {
+    let read = |path: &std::path::Path| {
+        std::fs::read_to_string(path)
+            .map_err(|error| format!("cannot read {}: {error}", path.display()))
+    };
+    // A typo must not mark every line, or none.
+    let tolerance = match tolerance.trim().parse::<f64>() {
+        Ok(tolerance) if tolerance.is_finite() && tolerance >= 0.0 => tolerance,
+        _ => return Err(format!("world census: bad tolerance {tolerance:?}")),
+    };
+    print!(
+        "{}",
+        guardrails::world_census::compare(&read(run)?, &read(reference)?, tolerance)
+    );
+    Ok(())
 }
 
 fn engine_digests(current: &std::path::Path, main: &std::path::Path) -> Result<(), String> {
