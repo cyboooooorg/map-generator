@@ -27,8 +27,22 @@ pub const ARCHETYPES: [&str; 7] = [
 /// [`ARCHETYPES`]: the erosion census reads planets only.
 pub const MOON_ARCHETYPES: [&str; 2] = ["titan-like", "triton-like"];
 
-/// Definition: the seeds of every archetype.
+/// Definition: the seeds of the erosion census, and of the oracle's two
+/// costly archetypes (see [`oracle_seeds`]).
 pub const SEEDS: std::ops::RangeInclusive<u32> = 1..=16;
+
+/// Definition: the seeds the oracle draws of `archetype` (#1061): 1 to
+/// 32, twice [`SEEDS`], so that a quartile over them is less noisy;
+/// `earth-like` and `super-earth` stay on [`SEEDS`], being 35 of the
+/// oracle's 46 minutes at 16 seeds each (measured with #1504), which
+/// keeps the oracle near the escape census, the heavy run's other long
+/// test.
+pub fn oracle_seeds(archetype: &str) -> std::ops::RangeInclusive<u32> {
+    match archetype {
+        "earth-like" | "super-earth" => SEEDS,
+        _ => 1..=32,
+    }
+}
 
 /// Definition: the cell size of its worlds, as `map-generator world`.
 pub const CELL: Metre = Metre(15e3);

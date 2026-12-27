@@ -1,5 +1,6 @@
 //! The oracle (#865): the worlds of the engines per rocky archetype, then
-//! per moon archetype (#1486), as distributions over seeds 1 to 16.
+//! per moon archetype (#1486), as distributions over seeds 1 to 32
+//! (1 to 16 for `earth-like` and `super-earth`, #1061).
 //! Prints a report (land share, relief shape, temperature, biome shares:
 //! quartiles over the seeds) and writes it to `target/world-census.txt`;
 //! asserts nothing on it, the main session judges, reading it against the
@@ -18,7 +19,7 @@ use std::path::PathBuf;
 use regression::oracle::sample::{Sample, world_sample};
 use regression::oracle::stats::quartiles;
 use regression::oracle::timing::{Timed, timed};
-use regression::oracle::{ARCHETYPES, CELL, MOON_ARCHETYPES, SEEDS};
+use regression::oracle::{ARCHETYPES, CELL, MOON_ARCHETYPES, oracle_seeds};
 use science::units::Metre;
 use system::planet::Chain;
 use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest, generate_with};
@@ -94,7 +95,7 @@ type Times = Vec<(u32, [Timed; 2])>;
 
 fn run(archetype: &'static str) -> (Samples, Times) {
     let mut times = Times::new();
-    let samples = SEEDS
+    let samples = oracle_seeds(archetype)
         .map(|seed| {
             new_world(archetype, seed).map(|(sample, steps)| {
                 times.push((seed, steps));
@@ -212,7 +213,7 @@ fn report(out: &mut String, archetype: &str, samples: &Samples) {
 }
 
 #[test]
-#[ignore = "heavy: the 15 km worlds of 9 archetypes × 16 seeds"]
+#[ignore = "heavy: the 15 km worlds of 9 archetypes × 16 or 32 seeds"]
 fn the_world_census() {
     // One archetype after the other: the process CPU clock of a case
     // would count the cases running beside it (#866).
