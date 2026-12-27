@@ -3018,9 +3018,9 @@ const GROUND_METHANE_STEPS: u32 = 30;
 /// that scan, as a share of it, 0.5 %: a tenth of the step it had at
 /// 0.05969 bar, 4.9 %, and thirteen times the 0.038 % the methane itself
 /// moves it by at most (measured on #1451's change and, the second, since
-/// Titan's hydrogen, #720). Searched: no source gives a tolerance on a column model's smoothness (see
-/// [`SMOOTH_RISE_CHANGE`]; `docs/science/radiative-transfer.md`, "Methane's
-/// pseudo-adiabat").
+/// Titan's hydrogen, #720). Searched: no source gives a tolerance on a
+/// column model's smoothness (see [`SMOOTH_RISE_CHANGE`];
+/// `docs/science/radiative-transfer.md`, "Methane's pseudo-adiabat").
 const GROUND_METHANE_CHANGE: f64 = 0.005;
 
 #[test]
@@ -3055,8 +3055,8 @@ fn the_radiation_has_no_step_in_the_grounds_methane() {
 /// crosses a level (the user's decision of 2026-12-27). The same crossing
 /// changed it by 7.3 % before Titan's air held hydrogen (#720), whose
 /// pairs flatten the rise there by a quarter and raise the onset's step
-/// by as much, from 9.2e-5 to 1.14e-4 W/m². Searched: no source gives a tolerance (see
-/// [`SMOOTH_RISE_CHANGE`]).
+/// by as much, from 9.2e-5 to 1.14e-4 W/m². Searched: no source gives a
+/// tolerance (see [`SMOOTH_RISE_CHANGE`]).
 const TITAN_N2_ONSET_RISE_CHANGE: f64 = 0.12;
 
 #[test]
