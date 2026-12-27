@@ -249,7 +249,7 @@ fn report(out: &mut String, archetype: &str, samples: &Samples) {
 }
 
 #[test]
-#[ignore = "heavy: the 15 km worlds of 9 archetypes × 16 or 32 seeds"]
+#[ignore = "heavy: the 15 km worlds of 9 archetypes × 16 or 32 seeds and of their systems' moons with a sea"]
 fn the_world_census() {
     // One archetype after the other: the process CPU clock of a case
     // would count the cases running beside it (#866).

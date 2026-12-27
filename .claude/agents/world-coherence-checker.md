@@ -42,7 +42,8 @@ diff base.sha new.sha
 The test weights every sample by its cell's area. Per archetype it
 prints land share, relief shape, land height p50 and p99 (m above the
 shoreline), temperature (mean, p5, p95) and the share of each biome,
-each with the count of seeds that have it and its quartiles over them.
+each with the count of seeds that have it (of moons, in the drawn
+moons' sections) and its quartiles over them.
 Moisture is not reported yet.
 
 ## Shell pitfalls
