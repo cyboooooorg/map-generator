@@ -327,8 +327,8 @@ pub enum TidalKind {
 /// Calibration: `k2/Q` of a rocky body, 6e-3 (k2 0.3, Q 50 at one Earth
 /// mass; Henning, O'Connell & Sasselov 2009, ApJ 707, 1000, p. 5, a model
 /// baseline, not a measurement). Io's measured 0.015 +/- 0.003 (Lainey et
-/// al. 2009; Lainey 2016, Table 1) is partly molten, Earth 1.08e-3, Mars
-/// 1.74e-3 (derived, Lainey 2016, Table 1). See
+/// al. 2009, abstract; Lainey 2016, Table 1) is partly molten, Earth
+/// 1.08e-3, Mars 1.74e-3 (derived, Lainey 2016, Table 1). See
 /// `docs/science/planet-interiors.md#the-heat-inside`.
 pub const ROCKY_K2_OVER_Q: f64 = 6e-3;
 
@@ -336,15 +336,17 @@ pub const ROCKY_K2_OVER_Q: f64 = 6e-3;
 /// icy moon with a measured Im(k2), Titan, 0.135 +/- 0.035 (Petricca et
 /// al. 2025), is some 50 times above it, and Juno's shell on Europa (Levin
 /// et al. 2025) asks for 0.6e-3 to 2e-3: one value cannot fit both (Wiki
-/// study 98, #1494). The legacy citations (Wahr 2006 and Howett 2011) were
-/// not reached; Enceladus' assumed 9e-5, Meyer & Wisdom 2007, and Earth, Moon
-/// and Mars at 6e-4 to 1.7e-3, Lainey 2016, Table 1, all lie below it. See
+/// study 98, #1494). The legacy citations: Wahr 2006 was not reached;
+/// Howett 2011 (abstract) gives a heat, 15.8 +/- 3.1 GW, no k2/Q.
+/// Enceladus' assumed 9e-5, Meyer & Wisdom 2007, and Earth, Moon and Mars at
+/// 6e-4 to 1.7e-3, Lainey 2016, Table 1, lie below it; Nimmo et al. 2023
+/// estimate Enceladus's at 0.02, above it (#1494). See
 /// `docs/science/planet-interiors.md#the-heat-inside`.
 pub const ICY_K2_OVER_Q: f64 = 2.5e-3;
 
 /// Source: `k2/Q` of a body wrapped in hydrogen and helium, Jupiter's
-/// (1.102 +/- 0.203)e-5 (Lainey et al. 2009, Nature 459, 957; Lainey et al.
-/// 2016, Celest. Mech. Dyn. Astron. 126, 145, Table 1). Saturn's is
+/// (1.102 +/- 0.203)e-5 (Lainey et al. 2009, Nature 459, 957, abstract;
+/// Lainey 2016, Celest. Mech. Dyn. Astron. 126, 145, Table 1). Saturn's is
 /// (1.59 +/- 0.74)e-4, same table.
 pub const ENVELOPED_K2_OVER_Q: f64 = 1.102e-5;
 
@@ -457,7 +459,8 @@ mod tests {
         /// semi-major axis; printed to one figure).
         const IO_ECCENTRICITY: f64 = 0.004;
         /// Source: Io's `k2/Q`, 0.015 +/- 0.003 (Lainey et al. 2009, Nature
-        /// 459, 957; Lainey 2016, Table 1), as its lower and upper ends.
+        /// 459, 957, abstract; Lainey 2016, Table 1), as its lower and upper
+        /// ends; Park et al. 2025 find 0.0109 +/- 0.0054.
         const IO_K2_OVER_Q: [f64; 2] = [0.012, 0.018];
         let [low, high] =
             IO_K2_OVER_Q.map(|k| tidal(JUPITER, IO_RADIUS, IO_ORBIT, IO_ECCENTRICITY, k).0);

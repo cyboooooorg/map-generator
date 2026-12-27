@@ -735,8 +735,9 @@ mass dependence (see [plate tectonics](plate-tectonics.md)):
   Earth", doi:10.1038/nature12473, from Veeder et al. 2004; checked);
   Lainey et al. 2009 (doi:10.1038/nature08108) measure
   Io's tidal dissipation from its orbit, with 2.24 ± 0.45 W/m² as the legacy
-  had it; the paper was reached only through its abstract record, so that
-  figure is not checked. 1 W/m² keeps Io a heat pipe even at the low end of
+  had it; the paper was reached only through its abstract, which gives
+  k2/Q (0.015 ± 0.003), not a heat, so that figure is derived from it, not
+  printed there. 1 W/m² keeps Io a heat pipe even at the low end of
   that range;
 - plates from 0.3 M⊕ (`geology::PLATES_MIN_MASS_EARTH`, shared with the
   generator; the app's choice, the geometric mean of Mars's 0.107 M⊕ and
@@ -751,8 +752,9 @@ mass dependence (see [plate tectonics](plate-tectonics.md)):
 Calibration targets: Earth keeps 0.9 to 1.1 oceans and has plates; Venus
 is in runaway, loses even an Earth ocean and is episodic; Mars and
 Mercury are stagnant; Io with 1e14 W of tidal heat is a heat pipe, and
-still is with 7.5e13 W (1.79 W/m², the low end of Lainey et al.); a dry
-5 M⊕ planet outside the runaway has no plates.
+still is with 7.5e13 W (1.79 W/m², derived from the low end of Lainey et
+al.'s k2/Q, not printed there); a dry 5 M⊕ planet outside the runaway has
+no plates.
 
 ### Surface water
 
