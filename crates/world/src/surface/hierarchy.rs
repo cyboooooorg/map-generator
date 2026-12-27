@@ -68,11 +68,14 @@ pub(super) struct Cells<'a> {
 
 /// The lakes of one floor: `None` when it overflows; otherwise the cells
 /// of its closed lakes (not full) and of its open ones (full, spilling
-/// into a sibling), in flood order.
+/// into a sibling), in flood order, and its playas: the lowest cell of
+/// each hollow that receives water, but whose steady lake does not cover
+/// that cell (Wiki study 101, #1317).
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Held {
     pub closed: Vec<usize>,
     pub open: Vec<usize>,
+    pub playas: Vec<usize>,
 }
 
 /// One floor's hierarchy and the state of its fill.
@@ -491,7 +494,8 @@ impl<'a> Floor<'a> {
 
     /// The lakes standing in node `x`'s subtree, into `held`: a formed
     /// node's own lake (its children's cells and the cells its flood
-    /// took), closed or open as it is full; otherwise its children's.
+    /// took), closed or open as it is full, or its playa when water reaches
+    /// it but floods no cell; otherwise its children's.
     fn emit(&self, x: usize, held: &mut Held) {
         // A stack, not calls: the tree may be thousands of nodes deep.
         let mut stack = vec![x];
@@ -502,6 +506,11 @@ impl<'a> Floor<'a> {
             }
             let mut cells = Vec::new();
             self.flooded(y, &mut cells);
+            // A parent's lake starts from its full children's: only a leaf
+            // floods no cell.
+            if cells.is_empty() && self.lakes[y].supply > 0.0 {
+                held.playas.push(self.nodes[y].cells[0]);
+            }
             if self.lakes[y].full {
                 held.open.extend(cells);
             } else {

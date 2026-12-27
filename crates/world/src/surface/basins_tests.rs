@@ -155,6 +155,32 @@ fn a_dry_bowl_holds_its_lake_at_its_bottom() {
 }
 
 #[test]
+fn a_bowl_too_dry_for_a_lake_holds_a_playa() {
+    // Wiki study 101 § 6: a closed hollow that receives water, but whose
+    // steady lake does not cover its lowest cell, has its salt there.
+    let (grid, centre, theta) = setup();
+    let (height, sea) = (bowl(&theta), sea(&theta));
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
+    let n = grid.cell_count();
+    let held = |p: f32| {
+        lakes(&grid, &drainage, &height, &vec![p; n], &vec![2000.0; n])
+            .0
+            .remove(0)
+            .expect("a closed floor")
+    };
+    // At most all the world's runoff reaches it: its lake is below a cell.
+    let world: f64 = (0..n).map(|k| grid.area(k)).sum();
+    assert!(runoff_mm(20.0, 2000.0) * world / (2000.0 - 20.0) < grid.area(centre));
+    let dry = held(20.0);
+    assert_eq!(dry.playas, [centre]);
+    assert!(dry.closed.is_empty() && dry.open.is_empty());
+    // No water, no salt; and a hollow with a lake has no playa beside it.
+    assert!(held(0.0).playas.is_empty());
+    let lake = held(400.0);
+    assert!(lake.playas.is_empty() && lake.closed.contains(&centre));
+}
+
+#[test]
 fn only_a_dry_bowl_is_closed() {
     let (grid, _, theta) = setup();
     let (height, sea) = (bowl(&theta), sea(&theta));

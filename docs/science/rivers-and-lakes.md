@@ -275,7 +275,9 @@ world engines 21 to 23, 27 and 33), in `world::relief::sea_mask`,
   pit, the lowest neighbour first (Barnes et al. 2021's traversal), as
   long as its balance closes (**basins**, above); the flood stops at the
   first cell that would not fit. A lake that does not reach its outlet
-  is closed: its salt takes the same cells, as the lake's bed. A full
+  is closed: its salt takes the same cells, as the lake's bed; one that
+  does not cover its first cell leaves a playa there, dry salt
+  ([Material](surface-layers.md#material), #1317). A full
   sub-depression spilling into its sibling is an open lake standing at
   its outlet, without salt, like a floor that overflows, which is lake
   over its whole floor, filled to its spill level. Without that
