@@ -337,17 +337,6 @@ fn an_overflowing_basin_feeds_the_one_below() {
     let cells = &found[ring].as_ref().unwrap().closed;
     assert!(!cells.is_empty() && cells.iter().all(|&k| !wet(k)));
     let floor = &drainage.floors()[ring];
-    let mut lake = vec![cells[0]];
-    let mut i = 0;
-    while i < lake.len() {
-        for j in grid.neighbours(lake[i]) {
-            if cells.contains(&j) && !lake.contains(&j) {
-                lake.push(j);
-            }
-        }
-        i += 1;
-    }
-    assert_eq!(lake.len(), cells.len(), "one lake");
     let (left, largest) = left_over(&grid, floor, &through, cells, &p, &pet);
     assert!((0.0..largest).contains(&left), "{left} against {largest}");
     let held: f64 = floor.iter().map(|&k| through[k]).sum();

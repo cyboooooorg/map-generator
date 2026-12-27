@@ -258,12 +258,14 @@ fn a_floor_passes_on_only_the_sediment_it_does_not_keep() {
     let area: Vec<f64> = (0..n).map(|k| grid.area(k) * RADIUS * RADIUS).collect();
     let k = fit(&grid, RADIUS, &height, &sea, &water).unwrap();
     let runoff = reference_runoff(&grid, &sea, &water);
-    // One step of 1000 years: the relief after it, and the deposition past
-    // the moat (m³).
+    // One of the engine's steps (over a much shorter one the solver stops,
+    // under its tolerance, before it converges): the relief after it, and
+    // the deposition past the moat (m³).
+    let dt = RESPONSE_YEARS / STEPS as f64;
     let mut after = |holds: bool, start: &[f64], k: f64| {
         routing.holds[0] = holds;
         let mut raised = vec![0.0; n];
-        let next = step(&routing, &area, start, k * 1e3, runoff, 1e3, &mut raised);
+        let next = step(&routing, &area, start, k * dt, runoff, dt, &mut raised);
         let passed: f64 = past.iter().map(|&k| raised[k] * area[k]).sum();
         (next, passed)
     };
@@ -291,9 +293,20 @@ fn a_floor_passes_on_only_the_sediment_it_does_not_keep() {
     let (next, passed) = after(true, &full, k);
     assert_eq!(gain(&next, &full, &on_floor), 0.0);
     assert_eq!(passed, 0.0, "a lake passes nothing on");
-    let (next, passed) = after(false, &full, k);
+    let (next, all) = after(false, &full, k);
     assert_eq!(gain(&next, &full, &on_floor), 0.0);
-    assert!(passed > 0.0, "a full floor passes the sediment on");
+    assert!(all > 0.0, "a full floor passes the sediment on");
+    // Room for half of it: the floor fills up and passes the rest on.
+    let room = -gain(&next, &full, &|k| !past.contains(&k) && !on_floor(k)) / 2.0;
+    let floor_area: f64 = (0..n).filter(|&k| on_floor(k)).map(|k| area[k]).sum();
+    let mut half = full.clone();
+    for &k in &drainage.floors()[0] {
+        half[k] -= room / floor_area;
+    }
+    let (next, rest) = after(false, &half, k);
+    let kept = gain(&next, &half, &on_floor);
+    assert!((kept / room - 1.0).abs() < 1e-6, "{kept} of {room}");
+    assert!(0.0 < rest && rest < all, "{rest} of {all}");
     // No sediment: nothing moves, and the share passed on is not 0 / 0
     // (`Drainage::accumulate`'s debug assertion would panic).
     assert_eq!(after(false, &empty, 0.0), (empty.clone(), 0.0));
