@@ -220,6 +220,40 @@ fn a_wet_bowl_overflows() {
     assert_eq!(open.iter().filter(|&&o| o).count(), floor.len());
 }
 
+#[test]
+fn an_overflowing_lake_pays_its_net_evaporation() {
+    // Gauvain et al. 2026, Eq. 11: a lake at its outlet passes on what is
+    // left over its net evaporation. Over the whole world the sea then
+    // receives Fu's runoff of the dry land and, off the lake, its rain
+    // less its PET, here a loss: the wet rim feeds it.
+    let (grid, _, theta) = setup();
+    let (height, sea) = (bowl(&theta), sea(&theta));
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
+    let n = grid.cell_count();
+    let pet = 1050.0;
+    let p: Vec<f32> = (0..n)
+        .map(|k| match drainage.depression(k) {
+            Some(_) => 1000.0,
+            None if sea[k] == 0 => 5000.0,
+            None => 0.0,
+        })
+        .collect();
+    let (found, through) = lakes(&grid, &drainage, &height, &p, &vec![pet; n]);
+    assert_eq!(found, [None], "the bowl overflows");
+    let left: f64 = (0..n)
+        .map(|k| {
+            let (rain, pet) = (f64::from(p[k]), f64::from(pet));
+            grid.area(k)
+                * match drainage.depression(k) {
+                    Some(_) => rain - pet,
+                    None => runoff_mm(rain, pet),
+                }
+        })
+        .sum();
+    let into_sea: f64 = (0..n).filter(|&k| sea[k] != 0).map(|k| through[k]).sum();
+    assert!((into_sea / left - 1.0).abs() < 1e-9, "{into_sea} of {left}");
+}
+
 /// Two basins in a row: a pit perched at the centre, its rim at 1.5,
 /// spilling into a ring-shaped basin whose rim, at 1.0, spills to the sea.
 pub(in crate::surface) fn cascade(theta: &[f64]) -> Vec<f32> {
@@ -259,10 +293,16 @@ fn an_overflowing_basin_feeds_the_one_below() {
     let (found, through) = lakes(&grid, &drainage, &height, &p, &pet);
     assert_eq!(found[pit], None);
     // The ring's inflow is the runoff of every cell by the share of its
-    // water that reaches the ring's floor, the pit's overflow included.
+    // water that reaches the ring's floor, the pit's overflow included,
+    // less what the pit's lake evaporates over Fu's evaporation.
     let reach = drainage.ending(|k| (drainage.depression(k) == Some(ring)).then_some(1.0));
     let runoff = |k: usize| runoff_mm(f64::from(p[k]), f64::from(pet[k])) * grid.area(k);
-    let inflow: f64 = (0..n).map(|k| runoff(k) * reach[k]).sum();
+    let lost: f64 = drainage.floors()[pit]
+        .iter()
+        .map(|&k| runoff(k) + f64::from(pet[k] - p[k]) * grid.area(k))
+        .sum();
+    assert!(lost > 0.0);
+    let inflow = (0..n).map(|k| runoff(k) * reach[k]).sum::<f64>() - lost;
     assert!(reach[centre] > 1.0 - 1e-9, "{}", reach[centre]);
     // The ring's lakes lie on dry cells, within their balance: Q - r A =
     // (E - P) A at most. Here r is negligible (P 50, E 2000): this test
