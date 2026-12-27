@@ -325,11 +325,10 @@ const SMOOTH_STEP_K: f64 = 0.25;
 /// at any step): measured on #999's branch by the code, before methane
 /// condensed in the adiabat, 5.6 % with the onset found exactly, 59 %
 /// with it taken linear across its step, a factor 1.8 under the bound and
-/// 5.9 above; in the mixed air whose methane condenses, 7.3 % across its
-/// onset aloft (`titans_mixed_air_rises_across_its_nitrogen_onset_aloft`)
-/// and 5.1 % across its methane onset and cold trap
+/// 5.9 above; in the mixed air whose methane condenses, 5.1 % across its methane onset and cold trap
 /// (`titans_column_rises_across_its_methane_onset_and_trap`), measured on
-/// #1451's change.
+/// #1451's change; its N₂ onset aloft has its own bound
+/// ([`TITAN_N2_ONSET_RISE_CHANGE`]).
 const SMOOTH_RISE_CHANGE: f64 = 0.1;
 
 /// The skin temperature of a body of equilibrium temperature `t_eq_k`.
@@ -3054,8 +3053,8 @@ fn the_radiation_has_no_step_in_the_grounds_methane() {
 /// larger, 12 %, over the 11.7 % measured at 82.3 K, where N₂'s onset
 /// crosses a level (the user's decision of 2026-12-27). The same crossing
 /// changed it by 7.3 % before Titan's air held hydrogen (#720), whose
-/// pairs flatten the rise there by a quarter while the step stays near
-/// 1e-4 W/m². Searched: no source gives a tolerance (see
+/// pairs flatten the rise there by a quarter and raise the onset's step
+/// by as much, from 9.2e-5 to 1.14e-4 W/m². Searched: no source gives a tolerance (see
 /// [`SMOOTH_RISE_CHANGE`]).
 const TITAN_N2_ONSET_RISE_CHANGE: f64 = 0.12;
 

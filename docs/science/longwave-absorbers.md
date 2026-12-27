@@ -13,7 +13,8 @@ The app's infrared column holds the lines of water vapour, carbon
 dioxide, methane, ozone and nitrous oxide (N₂O; the last three since
 study 36's second pull request, issue #704), the continua, and the brief
 pairs that colliding molecules form (CO₂–CO₂, and since study 36 N₂–N₂,
-O₂–O₂, O₂–N₂, N₂–CH₄ and CH₄–CH₄); the pairs replaced a grey stand-in
+O₂–O₂, O₂–N₂, N₂–CH₄ and CH₄–CH₄, and since issue #720 N₂–H₂ and
+H₂–CH₄); the pairs replaced a grey stand-in
 for Titan's methane. Of Earth's real absorbers it still misses the
 halocarbons: line-by-line codes put them at about 0.4 to 0.55 W/m² of
 Earth's clear-sky outgoing infrared at present-day amounts (Hogan &
@@ -180,6 +181,8 @@ section; the 2024 references list the source of each block):
 | `O2-N2_2024.cia` | 1300-1850 (O₂ band); 1850-3000 (N₂ band) | 193-356; 228-363 | Thibault et al. 1997; Orlando et al. 1991; N₂ band estimated from N₂-N₂ (Lafferty et al. 1996) |
 | `N2-CH4_2024.cia` | 0-800 | 70-400 | Finenko et al. 2022 (built for Titan) |
 | `CH4-CH4_2011.cia` (alternate set) | 0-990 | 40-400 | Borysow & Frommhold 1987 |
+| `N2-H2_2024.cia` | 0-1886; 3900-5100 (H₂ band) | 40-400; 296 | Borysow & Frommhold 1986 (*ApJ* 303, 495); Wei et al. 2024 |
+| `H2-CH4_eq_2011.cia` | 0-1946 | 40-400 | Borysow & Frommhold 1986 (*ApJ* 304, 849) |
 
 On Titan these pairs make most of the greenhouse: Bézard & Vinatier 2019
 fit Cassini's spectra with N₂-N₂, N₂-CH₄, N₂-H₂ and CH₄-CH₄ pairs, and
@@ -213,23 +216,22 @@ do now.
 
 ## In the app
 
-- **Absorbers.** The infrared column holds the lines of water, CO₂,
-  methane, ozone and N₂O (`opacity.bin`'s eight sets: CO₂, water and
-  methane each broadened by air and by itself, ozone and N₂O by air;
-  methane, ozone and N₂O since study 36's second pull request, issue
-  #704), MT_CKD 4.3's water
-  continuum (self, and foreign with every other gas of the air,
-  `spectrum.rs`), MT_CKD's CO₂ continuum, and HITRAN's collision-induced
-  pairs (`spectrum::PAIRS`): CO₂–CO₂ (`co2-cia.tsv`), and N₂–N₂, O₂–O₂,
-  O₂–N₂, N₂–CH₄ and CH₄–CH₄ (`pairs-cia.tsv`, study 36's first pull
-  request, issue #703). Each gas with lines keeps its eight g-points, and
-  the gases multiply their transmissions (random overlap,
+- **Absorbers.** The infrared column holds the lines of water, CO₂, methane,
+  ozone and N₂O (`opacity.bin`'s eight sets: CO₂, water and methane each
+  broadened by air and by itself, ozone and N₂O by air; methane, ozone and N₂O
+  since study 36's second pull request, issue #704), MT_CKD 4.3's water
+  continuum (self, and foreign with every other gas of the air, `spectrum.rs`),
+  MT_CKD's CO₂ continuum, and HITRAN's collision-induced pairs
+  (`spectrum::PAIRS`): CO₂–CO₂ (`co2-cia.tsv`), and N₂–N₂, O₂–O₂, O₂–N₂, N₂–CH₄
+  and CH₄–CH₄ (`pairs-cia.tsv`, study 36's first pull request, issue #703), and
+  N₂–H₂ and H₂–CH₄ (same file, issue #720). Each gas with lines keeps its eight
+  g-points, and the gases multiply their transmissions (random overlap,
   `spectrum::LineGas`). NH₃ and SO₂ are in the air but have no infrared
-  absorption. N₂O is not a gas of the model's airs until its law
-  (#737): its lines are in the table, and only the tests give a column
-  N₂O (`Column::with_n2o`, a mole fraction of the dry air at every
-  level), RFMIP's and AR6's, to compare like for like with the
-  line-by-line codes, whose air holds it.
+  absorption. N₂O is not a gas of the model's airs until its law (#737): its
+  lines are in the table, and only the tests give a column N₂O
+  (`Column::with_n2o`, a mole fraction of the dry air at every level), RFMIP's
+  and AR6's, to compare like for like with the line-by-line codes, whose air
+  holds it.
 - **Methane's, ozone's and N₂O's lines.** Their HITRAN2024 lines (ids
   32-35, 16-20 and 21-25, downloaded 2026-11-27) are summed like
   water's, cut at
@@ -522,6 +524,8 @@ missing N₂-O₂ roto-translational band, which HITRAN does not give
    (SHA-256 `f0525f75…849d`), `O2-O2_2024.cia` (`0146acfe…1efd4961`),
    `O2-N2_2024.cia` (`90851fbf…3799f`), `N2-CH4_2024.cia`
    (`7056ee0b…12523`), alternate `CH4-CH4_2011.cia` (`12de7692…403a`),
+   `N2-H2_2024.cia` (`986d7355…badb1`) and `H2-CH4_eq_2011.cia`
+   (`9c4c7449…27871`, both downloaded 2026-12-26),
    <https://hitran.org/cia/>, downloaded 2026-11-25 (and 2026-11-26,
    the same bytes), with `CIA_References_2024.pdf` (read) and
    `CIA_Readme_2024.pdf` (its eq. 3, the absorption of a mixture, read).

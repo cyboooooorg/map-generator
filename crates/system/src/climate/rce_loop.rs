@@ -29,7 +29,7 @@ pub(crate) enum LoopEnd {
     /// Not run: no air, a runaway that keeps water, a surface above
     /// water's critical point, or a climate that did not converge.
     Skipped,
-    /// The surface moved under [`TOLERANCE`] and every
+    /// The balance lies within [`TOLERANCE`] of the ground the pass held and every
     /// level of the profile ([`UpperProfile::moves`]) by at most what the
     /// pass's equilibrium resolves there, or [`RCE_PROFILE_TOLERANCE_K`]
     /// where it resolves finer, between two successive passes (Wiki study
@@ -94,7 +94,7 @@ pub(crate) fn upper_loop(inputs: &ClimateInputs, solved: Solved) -> Result<Loope
 /// ([`state_of`]), as [`super::branches::solve_with`] does.
 ///
 /// The next pass holds the ground moved by [`RCE_RELAXATION`] of the way
-/// to that balance. Held at the balance itself, a Titan with its hydrogen
+/// to that balance, under the air of the balance itself. Held at the balance itself, a Titan with its hydrogen
 /// under 1.19 times its light moved by 5.2 K on the first pass, 2.7 K past
 /// where it settles: its tropopause then stayed in the low troposphere,
 /// and the ground swung by 7 K until no balance was left (#720).

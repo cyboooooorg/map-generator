@@ -377,5 +377,6 @@ use timeline::EngineVersion;
 /// strength, whose pairs with N₂ and methane warm it (the reference Titan
 /// by 1.2 K), and each pass of the upper air's loop holds the ground
 /// moved by 0.7 of the way to the last balance, not all of it: any body
-/// the loop settles moves within its stops.
+/// the loop settles moves within its stops, and a loop that failed may
+/// settle: a Titan under 1.19 times its light, from 92.5 to 95.0 K.
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(112);

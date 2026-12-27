@@ -40,7 +40,8 @@
 //!   ([`MT_CKD`]); it assumes the 25 cm⁻¹ line cutoff the table uses.
 //! - **Collision-induced absorption:** HITRAN's CIA files, binned
 //!   ([`PAIRS`]): CO₂–CO₂ (HITRAN2024, documented by Terragni et al.,
-//!   [`CO2_CIA`]), and the N₂–N₂, O₂–O₂, O₂–N₂, N₂–CH₄ and CH₄–CH₄ pairs
+//!   [`CO2_CIA`]), and the N₂–N₂, O₂–O₂, O₂–N₂, N₂–CH₄, CH₄–CH₄,
+//!   N₂–H₂ and H₂–CH₄ pairs
 //!   ([`PAIRS_CIA`], study 36, `docs/science/longwave-absorbers.md`),
 //!   each growing as the product of its two gases' densities, not
 //!   broadened. Titan's greenhouse is mostly these pairs; methane's own
@@ -538,7 +539,7 @@ pub(crate) const PAIRS_CIA_K: [f64; 34] = {
 /// - `H2-CH4_eq_2011.cia`: 0-1946 cm⁻¹ at 40 to 400 K, Borysow &
 ///   Frommhold 1986 (*Astrophys. J.* 304, 849, doi:10.1086/164221), for
 ///   ortho- and para-hydrogen at their equilibrium, near which Titan's is
-///   at about 20 km (Bézard et al., arXiv:1909.10458).
+///   at about 20 km (Bézard & Vinatier 2019, arXiv:1909.10458).
 ///
 /// Cells under 1e-50 cm⁵ at every temperature are left out.
 static PAIRS_CIA: LazyLock<Vec<(String, f64, Vec<f64>)>> = LazyLock::new(|| {

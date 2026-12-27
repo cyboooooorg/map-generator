@@ -293,6 +293,8 @@ pub(crate) const RCE_RELAXATION: f64 = 0.7;
 /// [49](https://github.com/cyboooooorg/map-generator/wiki/49-rce-loop-convergence)
 /// § 8 (the user's choice of 2026-12-24): of the 807 loops that settle
 /// over 14 archetypes and seeds 1 to 16, the slowest takes 23 passes.
+/// Since the ground is damped too (#720), of the 873 that settle over 16
+/// archetypes and the same seeds, the slowest takes 27.
 /// What was searched:
 /// `docs/science/radiative-transfer.md`, "Calibrations of the
 /// equilibrium".

@@ -28,8 +28,8 @@
 //! The radiation is summed bin by bin over the thermal infrared
 //! ([`super::spectrum`]): in each bin the transmission to space of CO₂'s
 //! and water's lines (a correlated-k table, a few g-points per bin), of
-//! their continua and of the collision-induced pairs (CO₂, N₂, O₂ and
-//! methane), and the two-stream, non-scattering emission of each layer's mean
+//! their continua and of the collision-induced pairs (CO₂, N₂, O₂,
+//! methane and hydrogen), and the two-stream, non-scattering emission of each layer's mean
 //! Planck flux with the diffusivity 1.66. Whatever no gas closes stays
 //! open: water's window, the far wings of thin CO₂.
 //!
@@ -324,7 +324,7 @@ const TITAN_ACETYLENE: f64 = 2.6e-6;
 /// 1.01e-3: (1.01 ± 0.16)e-3 over Huygens' descent, `H₂ / (N₂ + CH₄)`
 /// (Niemann et al. 2010, *J. Geophys. Res.* 115, E12006,
 /// doi:10.1029/2010JE003659, eq. 4), which its § 2.3 calls a lower limit.
-/// Cassini's infrared spectra give (0.88 ± 0.13)e-3 (Bézard et al.,
+/// Cassini's infrared spectra give (0.88 ± 0.13)e-3 (Bézard & Vinatier 2019,
 /// arXiv:1909.10458). Mixed from the ground up: nothing condenses it.
 ///
 /// Calibration: on another hazy world, this ratio times the haze's
