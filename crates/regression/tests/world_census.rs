@@ -257,7 +257,9 @@ fn the_world_census() {
     let results: Vec<(Samples, Times)> = archetypes().map(|a| run(a, &mut seas)).collect();
     // The times stay out of the written report: they change at every run,
     // the distributions only with the engines.
-    let mut census = String::from("n: seeds (drawn moons: moons) with the value; then its quartiles over them\n");
+    let mut census = String::from(
+        "n: seeds (drawn moons: moons) with the value; then its quartiles over them\n",
+    );
     let mut printed = 0;
     for (archetype, (samples, times)) in archetypes().zip(&results) {
         report(&mut census, archetype, samples);
