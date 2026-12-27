@@ -6,7 +6,8 @@
 # longwave table's only) through HITRAN's public line-by-line API, the
 # HITRAN partition sums (TIPS),
 # MT_CKD 4.3's water continuum coefficients, HITRAN's CO2-CO2, N2-N2,
-# O2-O2, O2-N2, N2-CH4 and CH4-CH4 collision-induced absorption, and
+# O2-O2, O2-N2, N2-CH4, CH4-CH4, N2-H2 and H2-CH4 collision-induced
+# absorption, and
 # Serdyuchenko et al.'s ozone cross-sections (IUP Bremen). The files the
 # continuum tables are built from and the ozone file are checked against
 # the SHA-256 recorded below. Anonymous requests: no account, no personal data.
@@ -69,11 +70,12 @@ done
 [[ -s raw/CO2-CO2_2024.cia ]] || curl -sSL -A "$agent" -o raw/CO2-CO2_2024.cia \
   "https://hitran.org/data/CIA/main/CO2-CO2_2024.cia"
 
-# HITRAN's nitrogen, oxygen and methane pairs (the main set, and CH4-CH4
-# from the alternate set, the only CH4-CH4 file HITRAN serves), binned
+# HITRAN's nitrogen, oxygen, methane and hydrogen pairs (the main set,
+# and CH4-CH4 from the alternate set, the only CH4-CH4 file HITRAN
+# serves; H2-CH4 at the equilibrium of hydrogen's two spin forms), binned
 # into crates/science/data/pairs-cia.tsv by `opacity-table --continua`.
 for file in main/N2-N2_2021 main/O2-O2_2024 main/O2-N2_2024 main/N2-CH4_2024 \
-  alternate/CH4-CH4_2011; do
+  alternate/CH4-CH4_2011 main/N2-H2_2024 main/H2-CH4_eq_2011; do
   name="${file#*/}.cia"
   [[ -s "raw/$name" ]] || curl -sSL -A "$agent" -o "raw/$name" \
     "https://hitran.org/data/CIA/${file}.cia"
@@ -87,8 +89,8 @@ done
   "https://www.iup.uni-bremen.de/gruppen/molspec/downloads/serdyuchenkogorshelev5digits.dat"
 
 # The inputs of the continuum tables, as downloaded on 2026-11-18
-# (MT_CKD), 2026-11-22 (CO2-CO2) and 2026-11-25 (the other pairs), and
-# the ozone file (2026-11-25). A
+# (MT_CKD), 2026-11-22 (CO2-CO2), 2026-11-25 (the other pairs and the
+# ozone file) and 2026-12-26 (the hydrogen pairs). A
 # mismatch fails the script: HITRAN's server serves its current edition,
 # so a changed CIA file means a new edition to review before the tables
 # are regenerated.
@@ -101,6 +103,8 @@ f0525f75c667802e8dbbfd7054a0a7e07863d8a4ffdb449fe80666bc658c849d  N2-N2_2021.cia
 90851fbfae226d7ecda93efc0de16105f72966a532adc7f1bc234cb13833799f  O2-N2_2024.cia
 7056ee0bc4a38a4a4d2b215b40312ba5be6029dd6098bf1b1c76d5522eb12523  N2-CH4_2024.cia
 12de769200685d2bb7faff7550b6276ee20c9e3d3af4f318d2dc46935d39403a  CH4-CH4_2011.cia
+986d73551da83810d4729cfaa4f49a7256eea83c6fc95ec51b4ffc1bb80badb1  N2-H2_2024.cia
+9c4c744970a50952ade2388ca78b096e293aaa82ea49a01dfc285fa619627871  H2-CH4_eq_2011.cia
 4dfbf021b746512c192df5f0d43c54cee6ea3b4365bb490bcf6ed347f0ce7092  serdyuchenkogorshelev5digits.dat
 SUMS
 )

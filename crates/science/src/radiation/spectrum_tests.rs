@@ -267,6 +267,7 @@ fn olr_bins(
             n2o_bar: 0.0,
             c2h6_bar: 0.0,
             c2h2_bar: 0.0,
+            h2_bar: 0.0,
             haze_per_ln_p: 0.0,
             ice_per_ln_p: 0.0,
             gravity_m_s2: EARTH_GRAVITY,
@@ -329,6 +330,7 @@ fn venus_level() -> Level {
         n2o_bar: 0.0,
         c2h6_bar: 0.0,
         c2h2_bar: 0.0,
+        h2_bar: 0.0,
         haze_per_ln_p: 0.0,
         ice_per_ln_p: 0.0,
         gravity_m_s2: VENUS_GRAVITY,
@@ -361,6 +363,7 @@ fn water_mixes_its_two_broadenings_by_its_share() {
         n2o_bar: 0.0,
         c2h6_bar: 0.0,
         c2h2_bar: 0.0,
+        h2_bar: 0.0,
         haze_per_ln_p: 0.0,
         ice_per_ln_p: 0.0,
         gravity_m_s2: EARTH_GRAVITY,
@@ -490,6 +493,7 @@ fn the_spectrum_of_a_level_is_its_bins() {
             n2o_bar: 0.0,
             c2h6_bar: 0.0,
             c2h2_bar: 0.0,
+            h2_bar: 0.0,
             haze_per_ln_p: 0.0,
             ice_per_ln_p: 0.0,
             gravity_m_s2: EARTH_GRAVITY,
@@ -506,6 +510,7 @@ fn the_spectrum_of_a_level_is_its_bins() {
             n2o_bar: 0.0,
             c2h6_bar: 0.0,
             c2h2_bar: 0.0,
+            h2_bar: 0.0,
             haze_per_ln_p: 0.0,
             ice_per_ln_p: 0.0,
             gravity_m_s2: TITAN_GRAVITY,
@@ -522,6 +527,7 @@ fn the_spectrum_of_a_level_is_its_bins() {
             n2o_bar: 0.0,
             c2h6_bar: 0.0,
             c2h2_bar: 0.0,
+            h2_bar: 0.0,
             haze_per_ln_p: 0.0,
             ice_per_ln_p: 0.0,
             gravity_m_s2: EARTH_GRAVITY,
@@ -626,6 +632,7 @@ fn a_level_weighs_its_argon() {
         n2o_bar: 0.0,
         c2h6_bar: 0.0,
         c2h2_bar: 0.0,
+        h2_bar: 0.0,
         haze_per_ln_p: 0.0,
         ice_per_ln_p: 0.0,
         gravity_m_s2: EARTH_GRAVITY,
@@ -654,8 +661,9 @@ fn a_level_weighs_its_argon() {
 /// `O2-O2_2024.cia`, 297.8 K at 1550.1 cm⁻¹; `O2-N2_2024.cia`, 293.0 K at
 /// 1550.4882 cm⁻¹; `N2-CH4_2024.cia`, 90.0 K at 110 and 310 cm⁻¹
 /// (Finenko et al. 2022); `CH4-CH4_2011.cia`, 400.0 K at 110 and 310 cm⁻¹
-/// (Borysow & Frommhold 1987).
-const PAIR_FILE_POINTS: [(&str, f64, f64, f64); 8] = [
+/// (Borysow & Frommhold 1987); `N2-H2_2024.cia` and `H2-CH4_eq_2011.cia`,
+/// 400.0 K at 110 and 590 cm⁻¹ (Borysow & Frommhold 1986).
+const PAIR_FILE_POINTS: [(&str, f64, f64, f64); 12] = [
     ("N2-N2", 70.0, 110.0, 4.4969e-45),
     ("N2-N2", 290.0, 110.0, 6.4148e-45),
     ("O2-O2", 300.0, 1550.1, 6.340e-45),
@@ -664,6 +672,10 @@ const PAIR_FILE_POINTS: [(&str, f64, f64, f64); 8] = [
     ("N2-CH4", 90.0, 310.0, 7.4544e-45),
     ("CH4-CH4", 400.0, 110.0, 4.193e-45),
     ("CH4-CH4", 400.0, 310.0, 1.388e-44),
+    ("N2-H2", 400.0, 110.0, 2.490e-45),
+    ("N2-H2", 400.0, 590.0, 2.194e-44),
+    ("H2-CH4", 400.0, 110.0, 1.649e-45),
+    ("H2-CH4", 400.0, 590.0, 4.063e-44),
 ];
 
 /// Calibration: how far a 20 cm⁻¹ cell's mean may stray from the file's
@@ -691,13 +703,15 @@ fn pair(a: Partner, b: Partner) -> &'static Pair {
 
 #[test]
 fn the_pairs_are_hitrans_files() {
-    use Partner::{Ch4, N2, O2};
+    use Partner::{Ch4, H2, N2, O2};
     let named = |name: &str| match name {
         "N2-N2" => pair(N2, N2),
         "O2-O2" => pair(O2, O2),
         "O2-N2" => pair(O2, N2),
         "N2-CH4" => pair(N2, Ch4),
         "CH4-CH4" => pair(Ch4, Ch4),
+        "N2-H2" => pair(N2, H2),
+        "H2-CH4" => pair(H2, Ch4),
         other => panic!("{other}"),
     };
     for (name, t, nu, file) in PAIR_FILE_POINTS {
@@ -722,6 +736,7 @@ fn the_pairs_are_hitrans_files() {
         n2o_bar: 0.0,
         c2h6_bar: 0.0,
         c2h2_bar: 0.0,
+        h2_bar: 0.0,
         haze_per_ln_p: 0.0,
         ice_per_ln_p: 0.0,
         gravity_m_s2: TITAN_GRAVITY,
@@ -740,8 +755,8 @@ pub(in crate::radiation) const ICE_PEAK_BAR: f64 = 0.014;
 fn the_fast_pairs_are_the_reference() {
     // The fast path's smooth part against the reference's, on dry airs
     // whose smooth part is all pairs: Earth's N₂ and O₂ at 288 K, and
-    // Titan's N₂ and methane at 93.7 K; then Titan's with the haze's and
-    // the nitrile ice's infrared at the ice's peak.
+    // Titan's N₂ and methane at 93.7 K; then Titan's with the hydrogen,
+    // the haze's and the nitrile ice's infrared at the ice's peak.
     let [titan_k, titan_n2, titan_ch4] = TITAN_LEVEL;
     let earth = Level {
         temperature_k: EARTH_SURFACE_K,
@@ -753,6 +768,7 @@ fn the_fast_pairs_are_the_reference() {
         n2o_bar: 0.0,
         c2h6_bar: 0.0,
         c2h2_bar: 0.0,
+        h2_bar: 0.0,
         haze_per_ln_p: 0.0,
         ice_per_ln_p: 0.0,
         gravity_m_s2: EARTH_GRAVITY,
@@ -768,11 +784,13 @@ fn the_fast_pairs_are_the_reference() {
         n2o_bar: 0.0,
         c2h6_bar: 0.0,
         c2h2_bar: 0.0,
+        h2_bar: 0.0,
         haze_per_ln_p: 0.0,
         ice_per_ln_p: 0.0,
         gravity_m_s2: TITAN_GRAVITY,
     };
     let hazy = Level {
+        h2_bar: 1e-3 * (titan_n2 + titan_ch4),
         haze_per_ln_p: super::super::haze::infrared_per_ln_p(1.0, ICE_PEAK_BAR),
         ice_per_ln_p: super::super::haze::ice_per_ln_p(1.0, ICE_PEAK_BAR),
         ..titan
@@ -816,6 +834,7 @@ fn a_share_of_the_bins_is_the_whole_spectrums() {
         n2o_bar: 0.0,
         c2h6_bar: 0.0,
         c2h2_bar: 0.0,
+        h2_bar: 0.0,
         haze_per_ln_p: 0.0,
         ice_per_ln_p: 0.0,
         gravity_m_s2: EARTH_GRAVITY,
@@ -882,6 +901,7 @@ fn the_depth_above_a_hazy_top_is_the_profiles_columns() {
             n2o_bar: 0.0,
             c2h6_bar: 0.0,
             c2h2_bar: 0.0,
+            h2_bar: 0.0,
             haze_per_ln_p: infrared_per_ln_p(strength, TOP_BAR),
             ice_per_ln_p: ice_per_ln_p(strength, TOP_BAR),
             gravity_m_s2: TITAN_GRAVITY,

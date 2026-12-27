@@ -100,10 +100,12 @@ It fetches:
 - HITRAN2024's CO₂–CO₂ collision-induced absorption,
   `https://hitran.org/data/CIA/main/CO2-CO2_2024.cia` (read by
   `--continua`).
-- HITRAN's nitrogen, oxygen and methane pairs (read by `--continua`;
+- HITRAN's nitrogen, oxygen, methane and hydrogen pairs (read by `--continua`;
   `--shortwave` reads the two O₂ files):
   `https://hitran.org/data/CIA/main/N2-N2_2021.cia`, `O2-O2_2024.cia`,
-  `O2-N2_2024.cia` and `N2-CH4_2024.cia` from the same directory, and
+  `O2-N2_2024.cia`, `N2-CH4_2024.cia`, `N2-H2_2024.cia` and
+  `H2-CH4_eq_2011.cia` (hydrogen's two spin forms at equilibrium) from
+  the same directory, and
   `https://hitran.org/data/CIA/alternate/CH4-CH4_2011.cia` (the only
   CH₄–CH₄ file HITRAN serves).
 - Serdyuchenko et al. 2014's ozone cross-sections (IUP Bremen),
@@ -163,7 +165,7 @@ and 800 K (`cell_start_cm k_200K k_300K k_450K k_800K`): each band of the
 file takes the set nearest each temperature, and cells under
 1e-50 cm⁵ at every temperature are left out.
 `crates/science/data/pairs-cia.tsv` holds the N₂–N₂, O₂–O₂, O₂–N₂,
-N₂–CH₄ and CH₄–CH₄ pairs on the same cells up to 5000 cm⁻¹, at every
+N₂–CH₄, CH₄–CH₄, N₂–H₂ and H₂–CH₄ pairs on the same cells up to 5000 cm⁻¹, at every
 10 K from 70 to 400 K (`pair cell_start_cm k_70K … k_400K`): each band of
 a file (its blocks that share wavenumbers) is averaged over the cell and
 interpolated linearly in temperature between its blocks, held at its

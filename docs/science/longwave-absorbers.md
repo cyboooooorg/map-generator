@@ -275,12 +275,30 @@ do now.
   Robinson & Catling 2014): the column settled at 88.133 K, then at
   88.654 K once it took the starlight its haze's disc intercepts (#1402).
   Since #1451 it keeps above the trap the share its parcel has there,
-  0.85 % on Titan, and settles at 86.756 K. The bound, refitted by its
-  rule, is `TITAN_MISSING_WARMING_K` = 6.9 K, a floor of 86.50 K, 0.26 K
-  under it.
-  What it still lacks: the N₂–H₂ pairs (issue #720), which can only warm it,
-  and a radiative upper troposphere (#750), whose sign is not settled
-  ([radiative-transfer.md](radiative-transfer.md)).
+  0.85 % on Titan, and settled at 86.756 K (a bound of 6.9 K). With its
+  hydrogen (issue #720, next) it settles at 87.976 K. The bound, refitted
+  by its rule, is `TITAN_MISSING_WARMING_K` = 5.7 K, a floor of 87.70 K,
+  0.28 K under it.
+  What it still lacks: a radiative upper troposphere (#750), whose sign is
+  not settled ([radiative-transfer.md](radiative-transfer.md)).
+- **Titan's hydrogen** (issue #720). A hazy air holds
+  `TITAN_HYDROGEN` = 1.01e-3 mole of H₂ per mole of its N₂ and methane,
+  times its haze's strength, at every level: nothing condenses it. It
+  absorbs through its collisions with N₂ and with methane alone (HITRAN's
+  `N2-H2_2024.cia` and `H2-CH4_eq_2011.cia`), and warms Titan's column by
+  1.220 K. An air without haze holds none, and its infrared is unchanged,
+  bit for bit.
+  - *Source.* Huygens's mass spectrometer: (1.01 ± 0.16)e-3 over the
+    descent, `H₂ / (N₂ + CH₄)` (Niemann et al. 2010, eq. 4), a lower limit
+    by its § 2.3. Cassini's infrared spectra give (0.88 ± 0.13)e-3 (Bézard
+    & Vinatier 2019), within both errors.
+  - *Calibration, on other worlds.* Titan's ratio times the haze's
+    strength, as its ethane and acetylene (the user's decision of
+    2026-12-26). Hydrogen comes from the photochemistry that makes the haze
+    from methane, and leaves by escape; neither is modelled, and no source
+    read gives it on a hazy world other than Titan.
+  - *Kept out.* The hydrogen's own share of the pressure, 0.1 %, is not
+    added to the air's, nor to its heat capacity.
 - **Which airs hold methane.** Methane is outgassed and survives only
   under an equilibrium temperature of 150 K (`METHANE_SURVIVES`), capped
   by its saturation: Titan's chain air keeps 0.091 bar. The `Modern`
@@ -394,8 +412,8 @@ missing N₂-O₂ roto-translational band, which HITRAN does not give
   affected.
 - **Titan's grey stand-in is gone.** Spectral N₂-N₂ and N₂-CH₄ pairs
   reach 92.3 K without a fit; methane's lines (#704) add 0.004 K, their
-  bands lying far on the Wien side of a 93 K Planck curve. What is still
-  missing is N₂-H₂ (the model's air has no H₂, issue #720). The haze's
+  bands lying far on the Wien side of a 93 K Planck curve. Titan's
+  hydrogen came with issue #720. The haze's
   infrared came with issue #750, and the methane of the lower
   troposphere with issue #744 (Wiki study 91): the column held the cold
   trap's mixing ratio at every level (`radiating_methane_bar`, 2.03 % on
@@ -473,11 +491,12 @@ missing N₂-O₂ roto-translational band, which HITRAN does not give
   and derived values exist.
 - Why the column's N₂ pairs take about 0.1 W/m² more than the
   line-by-line sources on Earth.
-- How much of Titan's last 6.9 K belongs to N₂-H₂ (issue #720) or to the
-  missing
-  radiative upper troposphere (#750), whose sign is not settled; the
-  methane the column left out of its lower troposphere is in it since
-  issue #744 (Wiki study 91).
+- How much of Titan's last 5.7 K belongs to the missing radiative upper
+  troposphere (#750), whose sign is not settled; the methane the column
+  left out of its lower troposphere is in it since issue #744 (Wiki
+  study 91), its hydrogen since issue #720.
+- How much hydrogen a hazy world other than Titan holds: its source, the
+  photochemistry of methane, and its escape are not modelled.
 
 ## Sources
 
@@ -582,6 +601,17 @@ missing N₂-O₂ roto-translational band, which HITRAN does not give
     doi:10.1029/2019MS001621 (read: §3.2 and Table 1, RTE+RRTMGP within
     0.4 % of LBLRTM at the top of RFMIP's profiles; LBLRTM's present-day
     outgoing longwave 263.197 W/m²).
+27. Niemann, H. B. et al. 2010, *J. Geophys. Res. Planets* 115, E12006,
+    doi:10.1029/2010JE003659 (read: § 2.3 and eq. 4, Titan's hydrogen).
+28. Borysow, A., Frommhold, L. 1986, *Astrophys. J.* 303, 495,
+    doi:10.1086/164096 (N₂–H₂, as HITRAN's CIA references give it; not
+    read).
+29. Borysow, A., Frommhold, L. 1986, *Astrophys. J.* 304, 849,
+    doi:10.1086/164221 (H₂–CH₄, as HITRAN's CIA references give it; not
+    read).
+30. Wei et al. 2024, *Int. J. Hydrogen Energy* 93, 364,
+    doi:10.1016/j.ijhydene.2024.10.318 (H₂'s fundamental with N₂, as
+    HITRAN's CIA references give it; not read).
 
 ## See also
 

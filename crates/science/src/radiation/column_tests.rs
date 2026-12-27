@@ -1624,7 +1624,7 @@ pub(super) fn earth_skin() -> Kelvin {
 
 /// Definition: every pair of [`spectrum::PAIRS`], as the bits of
 /// [`spectrum::PAIRS_LEFT_OUT`].
-const ALL_PAIRS: u8 = (1 << spectrum::PAIR_COUNT) - 1;
+const ALL_PAIRS: u8 = u8::MAX >> (u8::BITS as usize - spectrum::PAIR_COUNT);
 
 /// The bits of [`spectrum::PAIRS_LEFT_OUT`] of the pairs made only of
 /// `gases`.
@@ -3049,14 +3049,23 @@ fn the_radiation_has_no_step_in_the_grounds_methane() {
     assert!(worst <= GROUND_METHANE_CHANGE, "{worst}: {olrs:?}");
 }
 
+/// Calibration: the most a rise of Titan's outgoing radiation over
+/// [`TITAN_N2_ONSET_RANGE_K`] may change over the next, as a share of the
+/// larger, 12 %, over the 11.7 % measured at 82.3 K, where N₂'s onset
+/// crosses a level (the user's decision of 2026-12-27). The same crossing
+/// changed it by 7.3 % before Titan's air held hydrogen (#720), whose
+/// pairs flatten the rise there by a quarter while the step stays near
+/// 1e-4 W/m². Searched: no source gives a tolerance (see
+/// [`SMOOTH_RISE_CHANGE`]).
+const TITAN_N2_ONSET_RISE_CHANGE: f64 = 0.12;
+
 #[test]
 fn titans_mixed_air_rises_across_its_nitrogen_onset_aloft() {
     // N₂'s onset step is split as CO₂'s, its path before the onset on
     // methane's pseudo-adiabat in Titan's mixed air: where the onset
     // crosses a level as the ground warms, the outgoing radiation keeps
-    // rising, its rise changing no more than the water column's
-    // ([`SMOOTH_RISE_CHANGE`]), as it did across the onset in a dry
-    // air before methane condensed in the adiabat (5.6 %, #999). The
+    // rising, its rise changing by at most
+    // [`TITAN_N2_ONSET_RISE_CHANGE`]. The
     // search of the onset lets the methane condense along the step: held
     // at the share of the level below, it placed the onset too high and
     // the air above jumped by 0.015 K at each crossing (#1451).
@@ -3074,7 +3083,10 @@ fn titans_mixed_air_rises_across_its_nitrogen_onset_aloft() {
     let worst = most_change(&rises);
     println!("rises {rises:.6?}, most change {worst:.4}");
     assert!(rises.iter().all(|&r| r >= 0.0), "falls: {rises:?}");
-    assert!(worst <= SMOOTH_RISE_CHANGE, "a rise changes by {worst:.3}");
+    assert!(
+        worst <= TITAN_N2_ONSET_RISE_CHANGE,
+        "a rise changes by {worst:.3}"
+    );
 }
 
 /// Definition: the temperature, K, whose CO₂ frost pressure
@@ -3459,12 +3471,14 @@ fn the_co2_kept_above_the_critical_point_does_not_depend_on_the_grid() {
 }
 
 #[test]
-fn a_hazy_column_holds_ethane_and_acetylene_under_their_cold_trap() {
+fn a_hazy_column_holds_its_hydrogen_and_its_trapped_ethane_and_acetylene() {
     // Titan's column as McKay, Pollack & Courtin 1989 lay it out (Appendix,
     // p. 44): Titan's mole fractions times its haze's strength above the
     // cold trap, the tropopause at the skin temperature; at and under it
     // the mixing ratio saturation leaves at the trap, never more than the
-    // gas above holds, down to the ground. Earth's has none.
+    // gas above holds, down to the ground. Its hydrogen, which nothing
+    // condenses, keeps one ratio to the N₂ and the methane (Niemann et al.
+    // 2010, #720). Earth's has none.
     let levels =
         |air: &PartialPressures, surface: f64, skin_k: Kelvin, gravity: MetrePerSecondSquared| {
             with_column(
@@ -3504,6 +3518,12 @@ fn a_hazy_column_holds_ethane_and_acetylene_under_their_cold_trap() {
             );
             trapped += usize::from(bar < mixed);
         }
+        let hydrogen = strength * TITAN_HYDROGEN * (level.gases.n2 + level.gases.ch4);
+        assert!(
+            level.h2_bar > 0.0 && level.h2_bar == hydrogen,
+            "{p} bar: {} of hydrogen against {hydrogen}",
+            level.h2_bar
+        );
         // The haze's profile ends at Huygens's ground, where the column's
         // own ground sits since its levels hold all their methane (#744).
         if p < TITAN_SURFACE_AIR.total() {
@@ -3515,6 +3535,7 @@ fn a_hazy_column_holds_ethane_and_acetylene_under_their_cold_trap() {
     let earth = levels(&EARTH_AIR, EARTH_SURFACE_K, Kelvin(0.0), EARTH);
     assert!(earth.iter().all(|l| l.c2h6_bar == 0.0
         && l.c2h2_bar == 0.0
+        && l.h2_bar == 0.0
         && l.haze_per_ln_p == 0.0
         && l.ice_per_ln_p == 0.0));
 }

@@ -974,6 +974,7 @@ fn ckdmip_alone(gas: Alone) -> Levels {
                 n2o_bar: 0.0,
                 c2h6_bar: 0.0,
                 c2h2_bar: 0.0,
+                h2_bar: 0.0,
                 haze_per_ln_p: 0.0,
                 ice_per_ln_p: 0.0,
                 gravity_m_s2: LBLRTM_GRAVITY,

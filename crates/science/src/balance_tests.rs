@@ -130,7 +130,9 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 /// holds there, 0.85 % where the rule gave 2.03 % (1.48 % measured,
 /// Niemann et al. 2010), and settles at 86.756 K, 6.894 K under the
 /// measurement: the bound is refitted by its rule, 6.894 K rounded up to
-/// 6.9 K (the user's decision of 2026-12-26). The model's Titan does not
+/// 6.9 K (the user's decision of 2026-12-26). Since #720 its air holds
+/// Titan's hydrogen, whose pairs with N₂ and methane warm it to
+/// 87.976 K, 5.674 K under the measurement: 5.7 K by the same rule. The model's Titan does not
 /// follow: under the upper air's equilibrium it was measured at 89.14 K
 /// before and 89.21 K after. The 82 K
 /// are taken as the solid disc's, `((1 − A) S / 4σ)^¼` for an albedo of
@@ -140,17 +142,15 @@ const TITAN_SURFACE_TOLERANCE_K: f64 = 0.25;
 /// methane's trap sit near 0.23 bar against 0.093 bar measured (HASI,
 /// Fulchignoni et al. 2005), a change whose sign is not settled (a
 /// warmer upper troposphere cools the ground, #750; a trap at 0.1 bar
-/// moves the methane above it), and Titan's N₂–H₂ pairs (H₂ is not a gas of
-/// the model, #720), absorption that can only warm a column whose
-/// temperature falls with height. So the test is one-sided: no warmer
+/// moves the methane above it). So the test is one-sided: no warmer
 /// than the measurement, no colder than
-/// 93.65 − 0.25 − 6.9 = 86.50 K, a margin of 0.256 K under the
+/// 93.65 − 0.25 − 5.7 = 87.70 K, a margin of 0.276 K under the
 /// column. The bound is the measured gap rounded up to the next 0.1 K,
 /// and is re-fitted by the same rule (not only re-checked) when one of
 /// those causes is fixed. What was searched and not found: a split of
 /// Titan's greenhouse that gives each missing term in kelvin (study 36,
 /// "What we do not know").
-const TITAN_MISSING_WARMING_K: f64 = 6.9;
+const TITAN_MISSING_WARMING_K: f64 = 5.7;
 
 /// Definition: the tolerance of `steam_share(1 bar)` against `1 − e⁻¹`,
 /// the rounding of an exponential.
@@ -357,10 +357,10 @@ fn titans_pairs_hold_its_column_just_under_its_measured_surface() {
     // Issue #646, study 36: the sourced column of `test_points` (1.467
     // bar, 5.65 % of methane, an effective temperature of 82 K, Titan's
     // gravity, no heat, a black surface) under the anti-greenhouse of its
-    // stratosphere, warmed by its nitrogen and methane pairs alone, sits
+    // stratosphere, warmed by its nitrogen, methane and hydrogen pairs, sits
     // at most `TITAN_MISSING_WARMING_K` under Titan's measured surface:
-    // what it lacks (N₂–H₂ pairs, #720; a radiative upper troposphere,
-    // #750) is in the bound, which is re-fitted when one of them lands.
+    // what it lacks (a radiative upper troposphere, #750) is in the bound,
+    // which is re-fitted when it lands.
     // Its haze's disc takes more light than its solid one (#1402).
     let disc = hazy_disc(
         &TITAN_SURFACE_AIR,
