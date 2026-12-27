@@ -90,8 +90,10 @@ use timeline::WorldEngine;
 /// and leaves the pits off the sea dry where no water balance sizes
 /// their lakes (#773); 32 lays a sea of hydrocarbons or nitrogen from its
 /// volume, and gives every world whose liquid is not water, lava's too,
-/// the relief of a dry world (#773, #846).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(32);
+/// the relief of a dry world (#773, #846); 33 takes the net evaporation
+/// of an overflowing depression's lake off the water it passes on, in
+/// the discharge and in the erosion (#1408).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(33);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

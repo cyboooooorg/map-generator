@@ -31,9 +31,10 @@ pub(crate) fn discharge_scale(radius: f64, year_seconds: f64) -> f64 {
 /// ([`hierarchy::fill`], Wiki study 88, #1313). A depression whose top
 /// sub-depression is not full holds its water (`Some`: its closed and
 /// open lakes, possibly none); one whose top is full overflows (`None`)
-/// and its water runs on to the depressions below. The runoff is in mm
-/// times the grid's area unit per year; the floors of the depressions
-/// that hold keep theirs.
+/// and what is left over its lake's net evaporation runs on to the
+/// depressions below (Gauvain et al. 2026, Eq. 11; #1408). The runoff is
+/// in mm times the grid's area unit per year; the floors of the
+/// depressions that hold keep theirs.
 ///
 /// # Panics
 ///
@@ -64,9 +65,16 @@ pub fn lakes(
     let mut lakes = vec![None; drainage.floors().len()];
     // The floors' places, shared by every floor: the floors are disjoint.
     let mut place = vec![u32::MAX; n];
-    let through = drainage.accumulate(&runoff, |d, _, water| {
-        lakes[d] = hierarchy::fill(grid, drainage, height, &cells, d, water, &mut place);
-        if lakes[d].is_some() { 0.0 } else { 1.0 }
+    let through = drainage.accumulate(&runoff, |d, [total], water| {
+        let (held, surplus) = hierarchy::fill(grid, drainage, height, &cells, d, water, &mut place);
+        lakes[d] = held;
+        // At most 1 but for rounding: a lake evaporates no less than Fu's
+        // curve takes off its cells (AET <= PET).
+        if surplus > 0.0 {
+            (surplus / total).min(1.0)
+        } else {
+            0.0
+        }
     });
     (lakes, through.into_iter().map(|[q]| q).collect())
 }
