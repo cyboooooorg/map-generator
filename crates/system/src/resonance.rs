@@ -33,9 +33,13 @@ pub(crate) const MIGRATION_AGES: f64 = 1.0;
 /// frequency from radio tracking, Im(k2) = (3.08 +/- 0.55)e-3 at 3 sigma,
 /// Q 124 with k2 0.382 (Lainey et al. 2020, arXiv:2006.06854, table 1 and
 /// text, submitted version). Their astrometry gives twice as much, far
-/// less tightly (Q 61, +240/-31); Jacobson 2022 a tenth (quoted by Lainey
-/// et al. 2025, arXiv:2603.01796). Not a limit of structure: searched,
-/// none found (Wiki study 99).
+/// less tightly (Q 61, +240/-31); Jacobson 2022 (AJ 164, 199), who could
+/// not replicate the radio result, finds a Q about ten times larger, 1224
+/// +/- 119, a k2/Q of (3.13 +/- 0.31)e-4. Petricca et al. 2025 lower Lainey
+/// et al.'s Q to about 75 once Titan's own dissipation is counted (same
+/// expansion rate, not an independent measurement); Magnanini et al. 2026
+/// (abstract) confirm a low Q. Not a limit of structure: searched, none
+/// found (Wiki studies 99 and 100).
 pub(crate) const MAX_HOST_K2_OVER_Q: f64 = 3e-3;
 
 /// A giant's `k2/Q`: a number with no unit.

@@ -40,7 +40,8 @@ const IO: ReferenceBody = ReferenceBody {
 const IO_TIDE: f64 = 1.0e14;
 
 /// Source: the low end of Lainey et al. 2009 in legacy's test, 7.5e13 W,
-/// 1.79 W/m² over Io's 4.17e13 m².
+/// 1.79 W/m² over Io's 4.17e13 m². Not a figure of the paper: derived from
+/// the low end of its k2/Q, 0.012 (Wiki study 100).
 const IO_TIDE_LOW: f64 = 7.5e13;
 
 /// Source: the dry super-Earth of legacy's test, 5 M_E at 1.5 au with
