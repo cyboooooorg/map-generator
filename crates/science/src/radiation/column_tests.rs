@@ -2322,12 +2322,24 @@ fn titans_methane_holds_its_ground_share_up_to_its_saturation() {
 /// (Fulchignoni et al. 2005; Wiki study 39).
 const TITAN_COLD_POINT: (f64, f64) = (0.0934, 70.33);
 
+/// Definition: the pressures, bar, between which the test's profile of
+/// Titan holds a stable pocket ([`POCKET_K`]), between its tropopause
+/// and the higher pressure of its methane's onset
+/// ([`TITAN_METHANE_ONSET_BAR`]).
+const TITAN_POCKET_BAR: (f64, f64) = (0.6, 0.8);
+
+/// Definition: the tropopause, bar, of the test's profile of Titan.
+const TITAN_TEST_TROPOPAUSE_BAR: f64 = 0.3;
+
 #[test]
 fn titans_methane_keeps_its_least_share_under_an_upper_profile() {
     // Under the equilibrium's profile nothing freezes at the switch: each
     // level thins the methane to its saturation, so it holds the least
     // share its saturation left on the way up, the cold point's above it.
     // The 0.1 bar rule took over at the switch before (#1451, #1426).
+    // Under the tropopause too a level reads its own temperature, the
+    // adiabat plus the profile's excess, so that its methane does not jump
+    // where the tropopause passes it (#1496): the pocket shows it.
     let titan = |upper: Option<&UpperProfile>| {
         with_column(
             &TITAN_SURFACE_AIR,
@@ -2346,9 +2358,21 @@ fn titans_methane_keeps_its_least_share_under_an_upper_profile() {
     let temperature = grid
         .iter()
         .zip(&adiabat)
-        .map(|(&p, &a)| a.max(cold_k + COLD_SLOPE_K * (p / cold_bar).ln().abs()))
+        .map(|(&p, &a)| {
+            if (TITAN_POCKET_BAR.0..=TITAN_POCKET_BAR.1).contains(&p) {
+                a + POCKET_K
+            } else if p > TITAN_TEST_TROPOPAUSE_BAR {
+                a
+            } else {
+                a.max(cold_k + COLD_SLOPE_K * (p / cold_bar).ln().abs())
+            }
+        })
         .collect();
     let upper = UpperProfile::new(grid, temperature, adiabat).expect("a valid profile");
+    assert!(
+        upper.tropopause().0.0 <= TITAN_TEST_TROPOPAUSE_BAR,
+        "the pocket lies under the tropopause"
+    );
     let (levels, temperatures) = titan(Some(&upper));
     let mut least = TITAN_SURFACE_AIR.ch4 / TITAN_SURFACE_AIR.total();
     for (level, &t) in levels.iter().zip(&temperatures) {
@@ -2359,6 +2383,53 @@ fn titans_methane_keeps_its_least_share_under_an_upper_profile() {
             "{p} bar, {t} K: {} bar against {}",
             level.ch4,
             least * p
+        );
+    }
+}
+
+/// Definition: the test's cold N₂ air: its ground, K, its N₂, bar, and
+/// its methane there as a share of its saturation. Unsaturated at the
+/// ground, both gases condense within its first ten levels.
+const COLD_AIR: (f64, f64, f64) = (84.0, 1.4, 0.95);
+
+#[test]
+fn a_condensing_air_holds_no_more_gas_than_its_pressure() {
+    // Where the N₂ condenses, its share is read over the parcel's methane.
+    // A pocket warmer than the parcel leaves more methane than that: capped
+    // at the room left, or the level holds 0.2 % too much gas (#1496).
+    let (ground_k, n2, humidity) = COLD_AIR;
+    let air = PartialPressures {
+        n2,
+        ch4: humidity * methane_saturation_bar(ground_k),
+        ..PartialPressures::default()
+    };
+    let column = |upper: Option<&UpperProfile>| {
+        with_column(&air, ground_k, 1.0, TITAN.0, Profile::CLIMATE, upper, |c| {
+            (c.levels.to_vec(), c.temperature.to_vec())
+        })
+        .expect("an air")
+    };
+    let (levels, adiabat) = column(None);
+    let step = std::f64::consts::LN_10 / Profile::CLIMATE.levels_per_decade;
+    let grid: Vec<f64> = (0..levels.len())
+        .map(|i| air.total() * (-(i as f64) * step).exp())
+        .collect();
+    let temperature = grid
+        .iter()
+        .zip(&adiabat)
+        .map(|(&p, &a)| {
+            let pocket = (TITAN_POCKET_BAR.0..=TITAN_POCKET_BAR.1).contains(&p);
+            a + if pocket { POCKET_K } else { 0.0 }
+        })
+        .collect();
+    let upper = UpperProfile::new(grid.clone(), temperature, adiabat).expect("a valid profile");
+    let (levels, _) = column(Some(&upper));
+    // The top level is left out: its step is cut short.
+    for (level, p) in levels.iter().zip(grid).rev().skip(1) {
+        let total = level.total();
+        assert!(
+            total <= p * (1.0 + METHANE_SHARE_ROUNDING),
+            "{total} bar of gas at {p} bar"
         );
     }
 }
