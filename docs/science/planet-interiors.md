@@ -1259,7 +1259,7 @@ from its composition, never from a class or a type name:
 | Body | Rule | $k_2/Q$ | Source |
 | --- | --- | --- | --- |
 | Enveloped | at least 0.1 % of the mass in gas | $1.102 \times 10^{-5}$ | Jupiter's, measured (Lainey et al. 2009; Lainey 2016, Table 1) |
-| Icy | otherwise, at least 5 % water and ices | $2.5 \times 10^{-3}$ | calibration, as the earlier model |
+| Icy | otherwise, at least 5 % water and ices | $1.5 \times 10^{-3}$ | calibration, on Europa's shell alone (Levin et al. 2025; #1494) |
 | Rocky | the rest | $6 \times 10^{-3}$ | calibration: $k_2$ 0.3, $Q$ 50 (Henning et al. 2009) |
 
 The two thresholds are calibrations as well, kept from the earlier model.
@@ -1270,10 +1270,13 @@ planet, not a measurement: Io's measured 0.015 ± 0.003 is that of a
 partly molten body, and Earth's and Mars's, derived from Lainey (2016,
 Table 1), are $1.08 \times 10^{-3}$ and $1.74 \times 10^{-3}$. Of the icy
 moons only Titan has a measured $\mathrm{Im}(k_2)$, 0.135 ±
-0.035 (Petricca et al. 2025), some 50 times the calibration, and its
-authors read it as a Titan without an ocean; Enceladus's assumed value is
+0.035 (Petricca et al. 2025), some 90 times the calibration, and its
+authors read it as a Titan without an ocean; its spin gives a $k_2/Q$ of
+0.058 to 0.12 (Downey & Nimmo 2025). Enceladus's assumed value is
 $9 \times 10^{-5}$ (Meyer & Wisdom 2007), or 0.02 as Nimmo et al. (2023)
-estimate it.
+estimate it. The icy value was $2.5 \times 10^{-3}$ before system engine 113
+(#1494), a $k_2$ of 0.25 over an assumed $Q$ of about 100 (Quick & Marsh
+2015): a convention, not a measurement.
 
 **Orders of magnitude.** The test of the law takes Io round Jupiter with
 Io's measured $k_2/Q$ = 0.015 ± 0.003 (Lainey et al. 2009), $e$ = 0.004
@@ -1421,9 +1424,10 @@ engine 90). The Io–Europa pair gives Io $1.88 \times 10^{13}$ W
 ($1.83 \times 10^{13}$ W before), under its own tide (22.4 TW on the
 asked moon in the chain tests, one seed), which stands. The
 Europa–Ganymede pair gives Europa 0.32 TW (0.27 TW before), under its
-own tide's 0.77 TW as measured there. Asked alone in a drawn system, it
-keeps its own tide on seeds 1 to 8 too: seed 1's, its giant's innermost
-moon, gets 0.60 TW from its pair against 1.33 TW of its own, where before
+own tide's 0.46 TW as measured there (0.77 TW before system engine 113).
+Asked alone in a drawn system, it keeps its own tide on seeds 1 to 8 too:
+seed 1's, its giant's innermost moon, gets 0.60 TW from its pair against
+0.80 TW of its own (1.33 TW before system engine 113), where before
 system engine 110 it locked its host at $2.4 \times 10^{-4}$ and took
 12.9 TW.
 
@@ -1655,10 +1659,11 @@ engine 90 (#536) the host torques the inner moon only: measured on the
 asked moon in the chain tests, one seed, its 27.6 GW give it a shell of
 22.2 km, 4.8 km at the poles, over 60.4 km of ocean, venting over a cap
 of 16° (13.63 GW gave 40.7 km, 9.5 km and 41.8 km of ocean). The
-chain tests' Europa, one seed, has had 18.6 km of shell over 141 km of
-ocean since the chondritic rock (#1354, system engine 104) raised
-its radiogenic heat from 90 to 237 GW; its tide, 0.77 TW, is 28 % under
-the 1.06 TW that the law gives with Europa's own radius and orbit, as that
+chain tests' Europa, one seed, had 18.6 km of shell over 141 km of
+ocean once the chondritic rock (#1354, system engine 104) had raised
+its radiogenic heat from 90 to 237 GW, and has 26.2 km over 133 km since
+system engine 113 (#1494). Its tide, 0.46 TW (0.77 TW before), is 28 % under
+the 0.64 TW that the law gives with Europa's own radius and orbit, as that
 seed draws a dense body, 1462 km in radius.
 Since system engine 94 (#534) the asked Titan's
 core is the iron-free hydrated one of study 89: drawn in its system over eight
@@ -1680,6 +1685,15 @@ shell; since system engine 108 (#1462) it is a layer there too: 7.7 to
 17.6 km of ice over 103 to 181 km of ocean, on a radiogenic flux of
 8.0 mW/m² (10.0 while the water counted as rock).
 
+Since system engine 113 (#1494) every icy tide is 40 % weaker. On the same
+seeds, Europa has 12.0 to 25.4 km of ice (median 20.3, 13.6 before) over 96
+to 175 km of ocean; Titan 80.3 to 109.6 km over 158 to 185 km (66.8 to 107.2
+over 160 to 197 before); Ganymede 80.0 to 115.8 km over 133 to 159 km;
+Callisto 126.3 to 140.3 km over 133 to 159 km. Enceladus, heated by its pair,
+and Triton do not move. Of 162 drawn icy moons (32 free systems, 24 asked
+giants), 46 shells move by more than 10 %, 4 moons lose their ocean, 2 their
+geysers, and 2 go from an ice lid to a liquid cycle.
+
 **Europa against Juno.** Juno's microwave radiometer finds a conductive shell of
 29 ± 10 km, for pure ice and over the region it saw, and 15 to 35 mW/m² through
 it (Levin et al. 2025). The sources disagree. Equilibrium models find 23 to 47
@@ -1687,13 +1701,26 @@ km in all (Howell 2021) and around 30 km at around 20 mW/m² (Hussmann et al.
 2002). Ringed basins ask for more than 20 km in all, but under a conductive lid
 of 6 to 8 km over convecting ice (Wakita et al. 2024), and the crater shapes fit
 a conductive shell of 8 km (Silber & Johnson 2017) or warm ice at 7 to 8 km
-(Schenk 2002). The asked Europas, 7.7 to 17.6 km of conductive ice, lie between
-the two, thinner than Juno's because they are warmer: 31 to 87 mW/m² of tide
-over 8 mW/m² from the rock. The spread is mostly their orbits', drawn in radii
-of the host, and their eccentricities'. With Europa's own radius and orbit the
-model gives 1.06 TW and 16 km; Juno's 39 to 19 km would take an icy $k_2/Q$ of
-0.6 to $2.0 \times 10^{-3}$. It is not refitted on Europa alone, as Titan's
-measured dissipation lies the other way (Wiki study 98; #1494).
+(Schenk 2002).
+
+The icy $k_2/Q$ is a calibration, set on Europa alone and on Juno's side
+(Wiki study 102, #1494). With Europa's own radius and orbit ($e$ = 0.009,
+JPL) and 7.9 mW/m² from its rock, the model gives:
+
+| $k_2/Q$ | Tide | Whole flux | Shell | Surface age |
+| --- | --- | --- | --- | --- |
+| $2.5 \times 10^{-3}$ (before) | 1.06 TW | 43 mW/m² | 16 km | 11 to 13 Ma |
+| $1.5 \times 10^{-3}$ (the model) | 0.64 TW | 29 mW/m² | 23 km | 53 to 63 Ma |
+| $1.0 \times 10^{-3}$ | 0.42 TW | 22 mW/m² | 30 km | 156 to 185 Ma |
+| Published | | 15 to 35 mW/m² | 29 ± 10 km | 40 to 90 Ma |
+
+Juno's 39 to 19 km take 0.6 to $2.0 \times 10^{-3}$. The age is a consistency
+check, not a second measurement: the ice lid's law was itself fitted on
+Europa ([impact craters](impact-craters.md)). The crater studies' 6 to 8 km of
+cold ice ask for more heat, and the calibration moves away from them. The
+asked Europas have 12.0 to 25.4 km of conductive ice under 19 to 52 mW/m² of
+tide and 7 to 9 mW/m² from the rock; the spread is mostly their orbits',
+drawn in radii of the host, and their eccentricities'.
 
 **In words.** The more heat comes up from inside, the thinner the ice and
 the deeper the ocean; a colder surface thickens the ice, but only through
@@ -1775,9 +1802,11 @@ three to six fractures, four or five on most seeds). When that was
 measured, Europa's polar shell, 6 to 16 km under 1.3 m/s², never
 cracked through, nor did Ganymede's, Titan's or Callisto's. Nor does an
 asked Europa's inside its host's ice line (#1462): asked alone, seeds 1
-to 8, it gets 0.9 to 2.6 TW and keeps 3.9 to 9.6 km of ice at its poles
-(system engine 110). Across 300
-drawn systems, 11 % of the icy moons and 3 % of the icy planets vent;
+to 8, it gets 0.5 to 1.6 TW and keeps 6.3 to 14.8 km of ice at its poles
+(system engine 113). Across 300
+drawn systems, measured before system engine 113 (which stills 2 of the 25
+venting moons among 162 drawn icy ones), 11 % of the icy moons and 3 % of
+the icy planets vent;
 the moons among them are close-in, most of them in a 2:1 chain (some
 vent on their own tide).
 
@@ -2157,7 +2186,7 @@ four are explained in "From layers to radius".
   from density and moment of inertia (Kuskov & Kronrod 2006; Kronrod et
   al. 2020, for Titan; study 94 lists the CI cores others take). It is 6
   to 20 % high on Callisto and 25 % on Enceladus's bound, and it leaves
-  an asked Ganymede 78 to 114 km of ice, under the about 150 km of Saur
+  an asked Ganymede 80 to 116 km of ice, under the about 150 km of Saur
   et al. 2015 (entry 188). Water bound in hydrated rock (Titan's core,
   perhaps 10 % and more) is counted as rock, which overstates its heat
   by that share; potassium leached into Titan's ocean (30 %, study 94)
@@ -2321,15 +2350,22 @@ measurement; this is what was searched and not found.
   Heck & Tackley (2011) and arXiv:2110.03295 were not opened.
 - **Rocky $k_2/Q$ 6e-3.** A model baseline (Henning et al. 2009: $k_2$
   0.3, $Q$ 50), not a measurement of a body.
-- **Icy $k_2/Q$ 2.5e-3.** Titan's measured $\mathrm{Im}(k_2)$ ("The
-  heat inside") lies far above it and Juno's shell on Europa below it
-  ("Europa against Juno"): one value cannot fit both (Wiki study 98,
-  #1494).
+- **Icy $k_2/Q$ 1.5e-3.** Set on Juno's heat flow and shell on Europa
+  ("Europa against Juno", #1494, Wiki study 102). No measured value was
+  found for Europa, nor a sourced law that covers both Europa and Titan.
+  Beuthe's (2015) law of a viscoelastic shell over an ocean was tried: a
+  conductive shell whose ice has $10^{13}$ to $10^{15}$ Pa s at the melting
+  point gives Europa 0.9 to $0.15 \times 10^{-3}$ and 31 to 64 km (derived).
+  It needs a viscosity that is not known, and says nothing of Titan's
+  high-pressure ice. Enceladus does not constrain the value: its pair's heat
+  exceeds its own tide, and its shell is the same from 1.0 to
+  $2.5 \times 10^{-3}$. Ganymede's 0.0025 and Callisto's 0.045 (Downey et
+  al. 2020) are fitted by an orbital scenario, not measured.
   Of the legacy citations, Wahr et al. 2006 was not reached and Howett
   et al. 2011 (abstract) gives a heat, 15.8 $\pm$ 3.1 GW, not a
   $k_2/Q$. Earth, the Moon and Mars at $6 \times 10^{-4}$ to
-  $1.7 \times 10^{-3}$ (Lainey 2016, Table 1) and Enceladus's assumed
-  $9 \times 10^{-5}$ lie below it; Nimmo et al. (2023) estimate
+  $1.7 \times 10^{-3}$ (Lainey 2016, Table 1) lie around it and Enceladus's
+  assumed $9 \times 10^{-5}$ below it; Nimmo et al. (2023) estimate
   Enceladus's at 0.02, above it (#1494).
 - **Icy threshold 5 % water and envelope threshold 0.1 % gas** for the
   tidal kind. A published threshold of the tidal response against
@@ -2539,9 +2575,15 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
   rocky planet takes $6 \times 10^{-3}$, a model baseline (Mars's is
   about $1.7 \times 10^{-3}$, Lainey 2016), and every enveloped planet
   takes Jupiter's, from a mini-Neptune to a hot Jupiter. An icy moon
-  takes $2.5 \times 10^{-3}$, which makes an asked Europa's shell thinner
-  than Juno's ("Europa against Juno", above). They neglect the
-  planet's own mass.
+  takes $1.5 \times 10^{-3}$, set on Europa ("Europa against Juno", above).
+  Titan's is 40 to 90 times higher, 0.058 to 0.12 from its spin (Downey &
+  Nimmo 2025) and an $\mathrm{Im}(k_2)$ of 0.135 (Petricca et al. 2025), so
+  the model heats Titan far too little by its tide. Petricca et al. put most
+  of that dissipation in a layer of high-pressure ice close to melting, under
+  no global ocean; the model's Titan has an ocean, and no tide of its own in
+  that ice (#1512): at 0.135 the asked Titans
+  would keep 2.7 to 28 km of ice, two of the eight venting (#1494). The tides
+  neglect the planet's own mass.
 - **Cryovolcanism** is drawn on the volcanic zones of the silicate
   volcanism, their noise, provinces and cones, with fresh ice in place of
   lava: no eruption rate, reservoir or cryomagma composition is computed,
@@ -3379,6 +3421,29 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
 200. Wiki study 100, [The sources of the resonance
      heat](https://github.com/cyboooooorg/map-generator/wiki/100-resonance-heat-sources)
      (#1398): the sources compared.
+201. Quick, L. C. & Marsh, B. D. 2015, "Constraining the thickness of
+     Europa's water–ice shell: Insights from tidal dissipation and
+     conductive cooling", *Icarus* 253, 16–24,
+     [doi:10.1016/j.icarus.2015.02.016](https://doi.org/10.1016/j.icarus.2015.02.016)
+     (read in part, the section on tidal heat): $k_2$ 0.25 over an assumed
+     $Q$ of about 100, about 1 TW.
+202. Downey, B. G. & Nimmo, F. 2025, "Titan's spin state as a constraint
+     on tidal dissipation", *Science Advances* 11, eadl4741,
+     [doi:10.1126/sciadv.adl4741](https://doi.org/10.1126/sciadv.adl4741)
+     (read in part, PMC11797539): Titan's $k_2/Q$, 0.058 to 0.12.
+203. Downey, B. G., Nimmo, F. & Matsuyama, I. 2020, "Inclination damping
+     on Callisto", *Monthly Notices of the Royal Astronomical Society* 499,
+     40–51, [doi:10.1093/mnras/staa2802](https://doi.org/10.1093/mnras/staa2802)
+     (read in part, arXiv:2009.05002): the $k_2/Q$ that their scenario fits,
+     0.045 for Callisto and 0.0025 for Ganymede.
+204. Beuthe, M. 2015, "Tides on Europa: the membrane paradigm", *Icarus*
+     248, 109–134,
+     [doi:10.1016/j.icarus.2014.10.027](https://doi.org/10.1016/j.icarus.2014.10.027)
+     (read in part, arXiv:1410.4735): the tidal response of a thin
+     viscoelastic shell over an ocean.
+205. Wiki study 102, [One k2/Q for every icy
+     body](https://github.com/cyboooooorg/map-generator/wiki/102-icy-tidal-response)
+     (#1494): the sources compared, the calibration and what it moves.
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in

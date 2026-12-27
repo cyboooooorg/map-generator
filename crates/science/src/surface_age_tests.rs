@@ -11,13 +11,14 @@ fn callisto_keeps_an_old_surface_and_europa_a_young_one() {
     /// Calibration: Callisto's radiogenic flux in the model, upper end,
     /// W/m2, as the page gives it (`ICE_LID_HALF_FLUX`).
     const CALLISTO: WattPerSquareMetre = WattPerSquareMetre(0.005);
-    /// Calibration: Europa's tidal flux in the model, W/m2, from
-    /// `ICY_K2_OVER_Q`, as the page gives it.
-    const EUROPA: WattPerSquareMetre = WattPerSquareMetre(0.035);
+    /// Calibration: Europa's whole flux in the model, W/m2, its tide by
+    /// `ICY_K2_OVER_Q` and its rock (pinned in `heat.rs`,
+    /// `europa_loses_the_heat_juno_reads_in_its_shell`).
+    const EUROPA: WattPerSquareMetre = WattPerSquareMetre(0.029);
     let callisto = SOLAR_AGE.0 * ice_lid_age_share(CALLISTO).unwrap().get();
     let europa = SOLAR_AGE.0 * ice_lid_age_share(EUROPA).unwrap().get();
     assert!(callisto > 4.0, "{callisto}");
-    assert!(europa < 0.1, "{europa}");
+    assert!((0.04..=0.09).contains(&europa), "{europa}");
 }
 
 #[test]
