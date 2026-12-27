@@ -99,8 +99,9 @@ study 75, Decisions).
 
 `tests/erosion_census.rs` (tier 3, #635) fits the erodibility table on
 the earth-like reference world, then builds the oracle's cases at
-15 km (the archetypes, seeds and cell of `src/oracle/`) on six cores,
-each relief drawn once and eroded on a copy (#1362), and prints the
+15 km (the planet archetypes `ARCHETYPES`, the seeds and the cell of
+`src/oracle/`) on six cores, each relief drawn once and eroded on a
+copy (#1362), and prints the
 hypsometry, lakes and closed basins before and after the pass. It asserts
 that every `earth-like` seed is built and eroded by the pass.
 
@@ -132,11 +133,14 @@ would cost each test's process the eight systems.
 `src/oracle/` and `tests/world_census.rs` hold the oracle (#865, tier
 3). The module has the statistics (weighted quantiles, quartiles), the
 per-seed sample builder, and the cases (`ARCHETYPES`, `SEEDS`, `CELL`)
-the erosion census shares; its unit tests, on hand-built arrays and a
-hand-built six-cell world (#1477), run in tier 2 with the crate.
+the erosion census shares, and the oracle's own `MOON_ARCHETYPES`; its
+unit tests, on hand-built arrays and a hand-built six-cell world
+(#1477), run in tier 2 with the crate.
 `the_world_census` builds the 15 km world of
-seven rocky archetypes over seeds 1 to 16 and prints, per archetype, the
-quartiles over the seeds of the land share, the relief shape, the land
+seven rocky archetypes, then of the asked moon of `titan-like` and
+`triton-like` (#1486: the first has a sea of hydrocarbons; each asks
+its host giant too), over seeds 1 to 16 and prints, per archetype,
+the quartiles over the seeds of the land share, the relief shape, the land
 heights, the temperatures and the share of each biome; it asserts
 nothing on them, and fails only on a crash or when every case was
 refused (a refusal is counted). The archetypes run one after the other.
