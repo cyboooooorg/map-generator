@@ -1,6 +1,7 @@
 // Expected values are the rules of docs/superpowers/specs/2026-12-03-w4b-surface-layers-design.md, "Material, in this order", salt in closed basins"; the lakes, Wiki study 80 § 8.2; the closed lake's balance, Huybers, Rupper & Roe 2015 (study 80 § 8.4, #1302); the inputs are hand-built.
 
 use super::*;
+use crate::surface::hierarchy::tests::left_over;
 use science::surface::runoff_mm;
 
 /// The grid, its centre cell and each cell's angular distance from it.
@@ -309,10 +310,11 @@ fn an_overflowing_basin_feeds_the_one_below() {
     let ring = drainage.depression(bottom).unwrap();
     assert_eq!(drainage.floors().len(), 2);
     assert_ne!(pit, ring);
-    // Wet over the pit (E <= P: it overflows), dry over the ring.
+    // Very wet over the pit (E <= P: it overflows), dry over the ring: the
+    // overflow drowns the sub-pits of the ring's bottom under one lake.
     let n = grid.cell_count();
     let wet = |k: usize| theta[k] < 0.4;
-    let p: Vec<f32> = (0..n).map(|k| if wet(k) { 1000.0 } else { 50.0 }).collect();
+    let p: Vec<f32> = (0..n).map(|k| if wet(k) { 5000.0 } else { 50.0 }).collect();
     let pet: Vec<f32> = (0..n)
         .map(|k| if wet(k) { 800.0 } else { 2000.0 })
         .collect();
@@ -330,26 +332,25 @@ fn an_overflowing_basin_feeds_the_one_below() {
     assert!(lost > 0.0);
     let inflow = (0..n).map(|k| runoff(k) * reach[k]).sum::<f64>() - lost;
     assert!(reach[centre] > 1.0 - 1e-9, "{}", reach[centre]);
-    // The ring's lakes lie on dry cells, within their balance: Q - r A =
-    // (E - P) A at most. Here r is negligible (P 50, E 2000): this test
-    // checks the pit's overflow reaching the ring. The ring's bottom is a
-    // row of sub-pits on the grid, each holding its own pond (Wiki study
-    // 88) that rounds down by less than a cell: one cell per pit.
+    // The ring's lake lies on dry cells and stops within one cell of its
+    // balance.
     let cells = &found[ring].as_ref().unwrap().closed;
     assert!(!cells.is_empty() && cells.iter().all(|&k| !wet(k)));
-    let lake = inflow / (2000.0 - 50.0 + runoff_mm(50.0, 2000.0));
-    let covered: f64 = cells.iter().map(|&k| grid.area(k)).sum();
     let floor = &drainage.floors()[ring];
-    let pits = floor
-        .iter()
-        .filter(|&&k| grid.neighbours(k).all(|j| height[j] >= height[k]))
-        .count();
-    let largest = (0..n).map(|k| grid.area(k)).fold(0.0, f64::max);
-    assert!(
-        covered <= lake && lake - covered < pits as f64 * largest,
-        "{covered} against {lake}, {pits} pits"
-    );
-    let held: f64 = drainage.floors()[ring].iter().map(|&k| through[k]).sum();
+    let mut lake = vec![cells[0]];
+    let mut i = 0;
+    while i < lake.len() {
+        for j in grid.neighbours(lake[i]) {
+            if cells.contains(&j) && !lake.contains(&j) {
+                lake.push(j);
+            }
+        }
+        i += 1;
+    }
+    assert_eq!(lake.len(), cells.len(), "one lake");
+    let (left, largest) = left_over(&grid, floor, &through, cells, &p, &pet);
+    assert!((0.0..largest).contains(&left), "{left} against {largest}");
+    let held: f64 = floor.iter().map(|&k| through[k]).sum();
     assert!(
         (held / inflow - 1.0).abs() < 1e-9,
         "{held} against {inflow}"

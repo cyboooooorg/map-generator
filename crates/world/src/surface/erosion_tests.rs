@@ -216,6 +216,90 @@ fn an_overflowing_lake_fills_with_the_sediment_reaching_it() {
 }
 
 #[test]
+fn a_floor_passes_on_only_the_sediment_it_does_not_keep() {
+    // Mass conservation under Wiki study 90's rules (#1415): a floor that
+    // holds a lake keeps all that reaches it; an overflowing one keeps
+    // what its free volume takes. A peak, a moat around it, a rim, then
+    // the sea; ice everywhere but on the cells whose water all ends in the
+    // moat, so whatever is deposited past them came through the moat.
+    let (grid, theta) = setup();
+    let sea = sea(&theta);
+    let n = grid.cell_count();
+    let height: Vec<f32> = theta
+        .iter()
+        .map(|&t| match t {
+            t if t > 2.5 => -1000.0,
+            t if t < 0.8 => (3000.0 - 2500.0 * t) as f32,
+            t if t < 1.3 => (1000.0 * (t + 0.2)) as f32,
+            t => (1500.0 - 1000.0 * (t - 1.3)) as f32,
+        })
+        .collect();
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
+    assert_eq!(drainage.floors().len(), 1, "one moat");
+    let reach = drainage.ending(|k| drainage.depression(k).map(|_| 1.0));
+    let past: Vec<usize> = (0..n)
+        .filter(|&k| sea[k] == 0 && reach[k] < 1.0 - 1e-9)
+        .collect();
+    let mut ice = vec![false; n];
+    past.iter().for_each(|&k| ice[k] = true);
+    let water = Water {
+        precipitation_mm: vec![RAIN_MM; n],
+        pet_mm: vec![PET_MM; n],
+        ice,
+        year_seconds: YEAR,
+    };
+    let empty: Vec<f64> = height.iter().map(|&h| f64::from(h)).collect();
+    let around = Around::new(&grid);
+    let mut routing = Routing::new(&grid, &around, RADIUS, &empty, &sea, &water).unwrap();
+    let mut full = empty.clone();
+    for &k in &drainage.floors()[0] {
+        full[k] = f64::from(drainage.level()[k]);
+    }
+    let area: Vec<f64> = (0..n).map(|k| grid.area(k) * RADIUS * RADIUS).collect();
+    let k = fit(&grid, RADIUS, &height, &sea, &water).unwrap();
+    let runoff = reference_runoff(&grid, &sea, &water);
+    // One step of 1000 years: the relief after it, and the deposition past
+    // the moat (m³).
+    let mut after = |holds: bool, start: &[f64], k: f64| {
+        routing.holds[0] = holds;
+        let mut raised = vec![0.0; n];
+        let next = step(&routing, &area, start, k * 1e3, runoff, 1e3, &mut raised);
+        let passed: f64 = past.iter().map(|&k| raised[k] * area[k]).sum();
+        (next, passed)
+    };
+    // The volume (m³) the cells `of` gain.
+    let gain = |next: &[f64], start: &[f64], of: &dyn Fn(usize) -> bool| -> f64 {
+        (0..n)
+            .filter(|&k| of(k))
+            .map(|k| (next[k] - start[k]) * area[k])
+            .sum()
+    };
+    let on_floor = |k: usize| drainage.depression(k).is_some();
+
+    // Room enough, a lake or an overflow: all that leaves the peak is on
+    // the floor, nothing goes past it.
+    for holds in [true, false] {
+        let (next, passed) = after(holds, &empty, k);
+        let floor = gain(&next, &empty, &on_floor);
+        let peak = gain(&next, &empty, &|k| !on_floor(k));
+        assert!(floor > 0.0);
+        assert!((floor / -peak - 1.0).abs() < 1e-6, "{floor} of {}", -peak);
+        assert_eq!(passed, 0.0, "holds: {holds}");
+    }
+    // No room left: the floor does not rise; a lake still passes nothing,
+    // an overflowing floor passes the sediment on.
+    let (next, passed) = after(true, &full, k);
+    assert_eq!(gain(&next, &full, &on_floor), 0.0);
+    assert_eq!(passed, 0.0, "a lake passes nothing on");
+    let (next, passed) = after(false, &full, k);
+    assert_eq!(gain(&next, &full, &on_floor), 0.0);
+    assert!(passed > 0.0, "a full floor passes the sediment on");
+    // No sediment: nothing moves, and the share passed on is not 0 / 0
+    // (`Drainage::accumulate`'s debug assertion would panic).
+    assert_eq!(after(false, &empty, 0.0), (empty.clone(), 0.0));
+}
+
+#[test]
 fn the_reference_runoff_is_the_land_mean() {
     let (grid, theta) = setup();
     let sea = sea(&theta);
