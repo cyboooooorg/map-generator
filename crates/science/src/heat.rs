@@ -332,17 +332,15 @@ pub enum TidalKind {
 /// `docs/science/planet-interiors.md#the-heat-inside`.
 pub const ROCKY_K2_OVER_Q: f64 = 6e-3;
 
-/// Calibration: `k2/Q` of an icy body, 2.5e-3 as in legacy. The one
-/// icy moon with a measured Im(k2), Titan, 0.135 +/- 0.035 (Petricca et
-/// al. 2025), is some 50 times above it, and Juno's shell on Europa (Levin
-/// et al. 2025) asks for 0.6e-3 to 2e-3: one value cannot fit both (Wiki
-/// study 98, #1494). The legacy citations: Wahr 2006 was not reached;
-/// Howett 2011 (abstract) gives a heat, 15.8 +/- 3.1 GW, no k2/Q.
-/// Enceladus' assumed 9e-5, Meyer & Wisdom 2007, and Earth, Moon and Mars at
-/// 6e-4 to 1.7e-3, Lainey 2016, Table 1, lie below it; Nimmo et al. 2023
-/// estimate Enceladus's at 0.02, above it (#1494). See
+/// Calibration: `k2/Q` of an icy body, 1.5e-3, set on Europa alone: with
+/// its rock's 8 mW/m2 the tide gives 29 mW/m2 and a shell of 23 km, inside
+/// Juno's 15 to 35 mW/m2 and 29 +/- 10 km (Levin et al. 2025), which ask
+/// for 0.6e-3 to 2.0e-3 (#1494, Wiki study 102). Not Titan's: 0.058 to
+/// 0.12 from its spin (Downey & Nimmo 2025), Im(k2) 0.135 +/- 0.035
+/// (Petricca et al. 2025). The former 2.5e-3 is a k2 of 0.25 over an
+/// assumed Q of about 100 (Quick & Marsh 2015). See
 /// `docs/science/planet-interiors.md#the-heat-inside`.
-pub const ICY_K2_OVER_Q: f64 = 2.5e-3;
+pub const ICY_K2_OVER_Q: f64 = 1.5e-3;
 
 /// Source: `k2/Q` of a body wrapped in hydrogen and helium, Jupiter's
 /// (1.102 +/- 0.203)e-5 (Lainey et al. 2009, Nature 459, 957, abstract;
@@ -474,6 +472,29 @@ mod tests {
             low <= *OBSERVED.end() && high >= *OBSERVED.start(),
             "{low} to {high}"
         );
+    }
+
+    #[test]
+    fn europa_loses_the_heat_juno_reads_in_its_shell() {
+        /// Source: Jupiter's mass, 1898.13e24 kg (NASA Jupiter Fact Sheet).
+        const JUPITER: Kilogram = Kilogram(1898.13e24);
+        /// Source: Europa's radius, 1560.8 km (NASA Jovian Satellite Fact
+        /// Sheet).
+        const RADIUS: Metre = Metre(1560.8e3);
+        /// Source: Europa's semi-major axis, 671 100 km (JPL planetary
+        /// satellite mean elements, ssd.jpl.nasa.gov/sats/elem/).
+        const ORBIT: Metre = Metre(671.1e6);
+        /// Source: Europa's eccentricity, 0.009 (same table).
+        const ECCENTRICITY: f64 = 0.009;
+        /// Calibration: the flux of Europa's rock in the model, W/m2
+        /// (`docs/science/planet-interiors.md`, "Europa against Juno").
+        const ROCK: f64 = 8e-3;
+        /// Source: the heat flow through Europa's shell, 15 to 35 mW/m2
+        /// (Levin et al. 2025, doi:10.1038/s41550-025-02718-0).
+        const JUNO: std::ops::RangeInclusive<f64> = 15e-3..=35e-3;
+        let tide = tidal(JUPITER, RADIUS, ORBIT, ECCENTRICITY, ICY_K2_OVER_Q).0;
+        let flux = tide / (4.0 * std::f64::consts::PI * RADIUS.0 * RADIUS.0) + ROCK;
+        assert!(JUNO.contains(&flux), "{flux}");
     }
 
     #[test]
