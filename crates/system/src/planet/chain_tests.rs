@@ -1420,6 +1420,9 @@ fn asked_moon_chain(moon: &AskedMoon, trace: &mut Trace) -> (Placement, Chained)
             &host_mass,
             &radius,
             (&inner_mass, &orbit.semi_major_axis),
+            // Io and Enceladus, the moons with a partner here, are the inner
+            // members of their chains: they lock their host (#1395).
+            false,
             &t.age,
             trace,
         )
