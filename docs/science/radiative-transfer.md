@@ -783,25 +783,23 @@ the climate's loop that calls it is part 2 of #852.
   itself, a Titan with its hydrogen under 1.19 times its light moved by
   5.2 K on the first pass, 2.7 K past where it settles; its tropopause then
   stayed in the low troposphere, and the ground swung by 7 K until no
-  balance was left. No light tried from there to 1.5 settled. The loop ends `settled` (the stop
-  above), `capped` after 30 passes (`RCE_PASS_CAP`, `Calibration:` study
-  49 § 8: the slowest loop that settles takes 23; "Calibrations of the
-  equilibrium" below) or `failed` (the equilibrium finds none, the balance under
-  the profile does not converge or lands on its grey body where that is
-  no balance, the column sending out more there, and one tolerance under
-  it, than the surface absorbs (#850, Wiki study 82), no light heats the
-  air, as under a
-  whole sulphuric deck, or the column never reaches its skin on the first
-  pass). Any end but `settled` and `skipped` restores the
-  climate found before the loop, so a planet the loop cannot settle keeps
-  the skin's temperature rather than a half-settled profile (a guard, not
-  a fix: #850 stays open). The passes and the end are recorded, for
-  every end, as `planet.climate.upper.passes` and
-  `planet.climate.upper.end`. On a settled end the state (temperate,
-  runaway, snowball...) is derived again on the climate the loop settles
-  (`state_of`), the frozen branch keeps the CO₂ of the branch solved (not
-  the one its state would suggest), and the boil's verdict reads the
-  profile the loop settled on, so that no value is read on the skin's
+  balance was left. No light tried from there to 1.5 settled. The loop ends
+  `settled` (the stop above), `capped` after 30 passes (`RCE_PASS_CAP`,
+  `Calibration:` study 49 § 8: the slowest loop that settles takes 23;
+  "Calibrations of the equilibrium" below) or `failed` (the equilibrium finds
+  none, the balance under the profile does not converge or lands on its grey
+  body where that is no balance, the column sending out more there, and one
+  tolerance under it, than the surface absorbs (#850, Wiki study 82), no light
+  heats the air, as under a whole sulphuric deck, or the column never reaches
+  its skin on the first pass). Any end but `settled` and `skipped` restores the
+  climate found before the loop, so a planet the loop cannot settle keeps the
+  skin's temperature rather than a half-settled profile (a guard, not a fix:
+  #850 stays open). The passes and the end are recorded, for every end, as
+  `planet.climate.upper.passes` and `planet.climate.upper.end`. On a settled
+  end the state (temperate, runaway, snowball...) is derived again on the
+  climate the loop settles (`state_of`), the frozen branch keeps the CO₂ of the
+  branch solved (not the one its state would suggest), and the boil's verdict
+  reads the profile the loop settled on, so that no value is read on the skin's
   column once the loop has run.
 
 Earth at 288 K, its heating shaped by the sunlit hemisphere's beams
@@ -888,15 +886,14 @@ one change at a time:
   bar settles 1.20 K warmer, 0.1 bar 0.66 K, 1 hPa 0.90 K (study 59
   § 6). The share study 56 § 4 put on the diffuse light's total
   (about +0.45 K) is in it.
-- *About −2.3 K left before #955*, closed by two estimates at the settled column's
-  damping of about 0.095 K/day per K at 10 hPa (measured in the probes):
-  the code heats RFMIP's 8.8-10.9 hPa layer 4 % under LBLRTM (2.324
-  against 2.419 K/day, about −1.0 K; issue #955), and LBLRTM's net on
-  RFMIP's observed temperatures is −0.145 K/day at 9.84 hPa (about
-  −1.5 K, the observed layer lying over its radiative equilibrium).
-  #955 brought the code's heating there to 2.357 K/day, #989 to
-  2.386, 1.4 % under LBLRTM; the column lies 0.9 K under RFMIP, within
-  the observed layer's own imbalance.
+- *About −2.3 K left before #955*, closed by two estimates at the settled
+  column's damping of about 0.095 K/day per K at 10 hPa (measured in the
+  probes): the code heats RFMIP's 8.8-10.9 hPa layer 4 % under LBLRTM (2.324
+  against 2.419 K/day, about −1.0 K; issue #955), and LBLRTM's net on RFMIP's
+  observed temperatures is −0.145 K/day at 9.84 hPa (about −1.5 K, the observed
+  layer lying over its radiative equilibrium). #955 brought the code's heating
+  there to 2.357 K/day, #989 to 2.386, 1.4 % under LBLRTM; the column lies 0.9
+  K under RFMIP, within the observed layer's own imbalance.
 
 The cloud screen is not a cause: the mean of a clear and an overcast
 column, weighted by the cover (0.682), settles within 0.03 K of the
@@ -1334,10 +1331,10 @@ port takes.
     not fitted (the user's decision of 2026-12-27). With Titan's hydrogen,
     over eleven lights from 1 to 1.5 times its own, 0.7 settles every loop
     in 7 to 14 passes, 0.5 in 8 to 13, and 1 none of the six from 1.19 up.
-    The reference Titan settles in 9 passes. Searched and not found: a source for a relaxation of an outer
-    RCE loop (study 49 § 4, "The literature"; the lagged-radiation
-    stability of Pauluis & Emanuel 2004 is for time integration and was
-    not applied).
+    The reference Titan settles in 9 passes. Searched and not found: a source
+    for a relaxation of an outer RCE loop (study 49 § 4, "The literature"; the
+    lagged-radiation stability of Pauluis & Emanuel 2004 is for time
+    integration and was not applied).
   - The cap, 30: the user's choice on study 49 § 8's census (14
     archetypes, seeds 1 to 16, 959 distinct loops run up to 30 passes).
     807 settle, the slowest in 23 passes, 4 still move at 30 and 148
@@ -2946,23 +2943,22 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   calibration on the measured gap): 5.7 K, its floor 87.70 K, refitted by
   its rule. The missing piece known is
   a radiative upper troposphere (#750), whose sign is not settled (the
-  bound was 6.9 K and its floor 86.50 K before #720, 5.0 K and its floor 88.40 K before #1451, 5.6 K and 87.80 K
-  before #1402; the column settled
-  at 92.259 K before #744, the bound 1.4 K and its floor 92.00 K;
-  1.5 K and 91.90 K before the stratosphere's ethane and acetylene took their
-  cold trap, 1.9 K and 91.50 K before #750, 1.4 K and 92.00 K before
-  2026-11-27). The column's troposphere is still too cold where radiation,
-  not convection, sets Huygens's profile, above about 0.6 bar (study 39,
-  [Nitrogen phases](nitrogen-phases.md#titans-column-against-huygens)).
-  The grey stand-in it
-  replaced
-  (`CH4_OPACITY` 15.1, `CH4_SATURATION_BAR` 0.01 bar, two calibrations on Titan,
-  see `planet-atmospheres.md`, "Calibration of `CH4_OPACITY`") put it at 93.60
-  K. The cold-trap construction that sets how much methane the stratosphere
-  holds for its near-infrared share (`stratospheric_methane_bar`: the
-  saturation pressure at the skin temperature, over the tropopause pressure)
-  is the app's own model: each ingredient is sourced, the combination is not.
-  Since #1451 the column's levels no longer read it.
+  bound was 6.9 K and its floor 86.50 K before #720, 5.0 K and its floor 88.40
+  K before #1451, 5.6 K and 87.80 K before #1402; the column settled at 92.259
+  K before #744, the bound 1.4 K and its floor 92.00 K; 1.5 K and 91.90 K
+  before the stratosphere's ethane and acetylene took their cold trap, 1.9 K
+  and 91.50 K before #750, 1.4 K and 92.00 K before 2026-11-27). The column's
+  troposphere is still too cold where radiation, not convection, sets Huygens's
+  profile, above about 0.6 bar (study 39, [Nitrogen
+  phases](nitrogen-phases.md#titans-column-against-huygens)). The grey stand-in
+  it replaced (`CH4_OPACITY` 15.1, `CH4_SATURATION_BAR` 0.01 bar, two
+  calibrations on Titan, see `planet-atmospheres.md`, "Calibration of
+  `CH4_OPACITY`") put it at 93.60 K. The cold-trap construction that sets how
+  much methane the stratosphere holds for its near-infrared share
+  (`stratospheric_methane_bar`: the saturation pressure at the skin
+  temperature, over the tropopause pressure) is the app's own model: each
+  ingredient is sourced, the combination is not. Since #1451 the column's
+  levels no longer read it.
 - **N₂'s and O₂'s pairs take more than the line-by-line sources** on
   Earth: 0.41 W/m² of the clear sky at 288 K, against 0.25 (Hogan &
   Matricardi 2020) to 0.28 (Höpfner et al. 2012), most of the excess in
@@ -3577,11 +3573,11 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
     Searched and not found: a tolerance on a column model's smoothness.
   - *`TITAN_MISSING_WARMING_K`, 5.7 K*: how far under Titan's measured
     93.65 ± 0.25 K the column may settle, the measured gap (87.976 K,
-    5.674 K under it; 6.9 K before #720, 5.0 K before #1451, 5.6 K before #1402) rounded up to the
-    next 0.1 K, refitted by that rule when one of its causes is fixed (*Titan's
-    greenhouse is short of the measured one*, above). Searched and not found: a
-    split of Titan's greenhouse that gives each missing term in kelvin
-    (study 36).
+    5.674 K under it; 6.9 K before #720, 5.0 K before #1451, 5.6 K before
+    #1402) rounded up to the next 0.1 K, refitted by that rule when one of its
+    causes is fixed (*Titan's greenhouse is short of the measured one*, above).
+    Searched and not found: a split of Titan's greenhouse that gives each
+    missing term in kelvin (study 36).
 - **Condensing only below the critical point** (#796). CO₂ and N₂ have
   no curve above their critical points (304.1282 K and 73.773 bar, Span
   & Wagner 1996; 126.192 K and 33.958 bar, Span et al. 2000): there their

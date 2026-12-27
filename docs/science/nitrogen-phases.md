@@ -667,8 +667,8 @@ column's absorbers (N₂–N₂, N₂–CH₄, CH₄–CH₄ pairs) hold it abou
 1.2 to 2.3 K of that gap on the branch (1.7 to 2.8 K on `main`). The
 gap is the greenhouse McKay, Pollack & Courtin 1991 attribute in part to
 H₂ ("primarily responsible for the absorption in the wave number 400 to
-600 cm⁻¹ window"), missing here (in the column since #720), with methane's lines and the
-haze's infrared.
+600 cm⁻¹ window"), missing here (in the column since #720), with methane's
+lines and the haze's infrared.
 
 **What follows for #741.**
 

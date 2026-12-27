@@ -495,10 +495,10 @@ and a negative mean (the file's noise) counts as zero.
   averages a band's blocks at the same temperature, interpolates the
   band linearly in temperature between its blocks, held at its coldest
   and warmest, and adds the bands that reach the cell. Cells under
-  1e-50 cm⁵/molecule² at every temperature are left out, which leaves 127 cells of
-  N₂–N₂, 41 of O₂–O₂, 86 of O₂–N₂, 40 of N₂–CH₄, 50 of CH₄–CH₄,
-  150 of N₂–H₂ and 98 of H₂–CH₄, 224 439 bytes. Bands past 5000 cm⁻¹ (O₂'s visible and near-infrared
-  ones) are outside the longwave spectrum and not written.
+  1e-50 cm⁵/molecule² at every temperature are left out, which leaves 127 cells
+  of N₂–N₂, 41 of O₂–O₂, 86 of O₂–N₂, 40 of N₂–CH₄, 50 of CH₄–CH₄, 150 of N₂–H₂
+  and 98 of H₂–CH₄, 224 439 bytes. Bands past 5000 cm⁻¹ (O₂'s visible and
+  near-infrared ones) are outside the longwave spectrum and not written.
 - **Terms of the CIA files:** HITRAN's pages state a citation policy
   (cite the edition, HITRAN2024, Gordon et al. 2026, and the original
   sources of the data used), no licence; the CIA readme and the files
