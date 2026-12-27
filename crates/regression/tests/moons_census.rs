@@ -10,6 +10,7 @@
 
 use std::collections::BTreeMap;
 
+use science::constants::TITAN_SURFACE_PRESSURE;
 use system::planet::Chain;
 use system::{
     ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest, TIDAL_EPISODE_AGE_SHARE,
@@ -561,15 +562,11 @@ const TITAN_SURFACE_K: (f64, f64) = (94.0, 8.0);
 /// bound, private to that crate).
 const TITAN_AIR_METHANE_MIN: f64 = 0.01;
 
-/// Definition: the surface pressure band of an asked Titan, 0.5 to 5 bar:
-/// `TITAN_TOTAL` of the `system` crate's `air_tests.rs` (legacy's bound,
-/// private to that crate). Titan's 10 % round 1.467 bar waits for #1441.
-const TITAN_PRESSURE_BAR: (f64, f64) = (0.5, 5.0);
-
 /// #1372: an asked Titan keeps Titan's methane whatever metallicity and
 /// flux its host draws: a hydrocarbon world (its seas need a stock over
 /// what the air holds), at Titan's temperature, with methane in its air,
-/// at a pressure of Titan's order, its methane target reached.
+/// at Titan's surface pressure within 1 % (#1441), its methane and pressure
+/// targets reached.
 #[test]
 #[ignore = "heavy: draws 8 asked Titan systems with their moons"]
 fn an_asked_titan_keeps_its_methane_in_its_system() {
@@ -605,11 +602,11 @@ fn an_asked_titan_keeps_its_methane_in_its_system() {
         if methane <= TITAN_AIR_METHANE_MIN {
             failures.push(format!("seed {seed}: methane {methane} bar"));
         }
-        if !(TITAN_PRESSURE_BAR.0..=TITAN_PRESSURE_BAR.1).contains(&pressure) {
+        if (pressure / TITAN_SURFACE_PRESSURE.0 - 1.0).abs() > 0.01 {
             failures.push(format!("seed {seed}: air {pressure} bar"));
         }
         let targets: Vec<_> = state.targets.iter().map(|t| *t.value()).collect();
-        if targets != [TargetOutcome::Reached] {
+        if targets != [TargetOutcome::Reached, TargetOutcome::Reached] {
             failures.push(format!("seed {seed}: targets {targets:?}"));
         }
     }

@@ -212,11 +212,12 @@ pub(super) fn next_scale(runs: &[(f64, f64)], goal: f64) -> Option<f64> {
     (next.is_finite() && next > 0.0).then_some(next)
 }
 
-/// The scatter index of a factor the search moves: CO2 or N2.
+/// The scatter index of a factor the search moves: CO2, N2 or NH3.
 fn factor(gas: Gas) -> usize {
     match gas {
         Gas::Co2 => 0,
         Gas::N2 => 1,
+        Gas::Nh3 => 4,
         other => unreachable!("no archetype searches on {other:?}"),
     }
 }

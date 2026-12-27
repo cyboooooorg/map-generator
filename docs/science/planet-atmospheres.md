@@ -1004,7 +1004,9 @@ N₂ target_ below, the NASA Earth Fact Sheet's 78.08 % by volume of
 Trenberth & Smith 2005's dry air); its CO₂ is drawn. `mars-like` starts
 from 0.4 on CO₂ and 0.3 on N₂, legacy's calibration, and aims at Mars's
 6.36 mbar (NASA Mars Fact Sheet); `venus-like` starts from 1 on both and
-aims at Venus's 92 bar (NASA Venus Fact Sheet). `ocean-world`, which no
+aims at Venus's 92 bar (NASA Venus Fact Sheet). `titan-like` starts from
+1 on N₂, NH₃ and CH₄ and aims at Titan's 1.467 bar (Huygens HASI,
+Fulchignoni et al. 2005; #1441, Wiki study 103). `ocean-world`, which no
 body resembles, draws its volatiles. Legacy's `earth-like` set 0.7 on
 NH₃, fitted so that its air reached Earth's 1.013 bar (US Standard
 Atmosphere 1976) with an ice ammonia of 0.01 kg/kg. Their product, 7e-3,
@@ -1015,28 +1017,36 @@ calibrated air: its ice carries no N₂ at 1 au (`traps_nitrogen`).
 
 The search runs the chain, reads the present air and, when it misses a
 target by more than 1 %, scales the factors the target moves together
-(CO₂ and N₂ for a pressure, N₂ alone for Earth's N₂) and runs again from
-the trace it started on, at most three runs: a proportional step after
-the first, the secant through the last two in log–log after that. Study
-74 found the present air proportional to the factors for Mars, Venus and
-Earth's N₂, so one step lands; a response that is not proportional is
-left to the secant. The 1 % and the three runs are calibrations: study
-74 chose them, the target defining the archetype, so the tolerance is
-numerical (Mars's seasons swing its pressure from 4.0 to 8.7 mbar about
-its annual mean); no source gives a tolerance for an archetype. Each
-target's outcome, `planet.archetype.target.*` (`reached` or
-`unreachable`), is published in the state from its goal
-(`planet.archetype.goal.*`) and the present value, and a scaled factor
-is derived from its goal instead of an input. Earth's CO₂ cannot be
-reached: the carbonate thermostat sets the present CO₂ whatever the
-inventory, 1.4 to 64 times Earth's weight today (420 ppm) on seeds 1 to
-16 (#1168), so its target moves no factor and is recorded unreachable.
-On seeds 1 to 16 the search gives Mars 6.35 to 6.39 mbar (4.1 to 29
-before) and Venus 91.7 to 92.8 bar (28 to 188 drawn); Earth's N₂, 0.7458
-bar, already lay within 1 %. One target is not a factor: the asked
-Titan's methane stock (`planet.archetype.goal.methane`), solved
-backwards in the air (*Titan's methane stock* below), with its own
-outcome `planet.archetype.target.methane`.
+(CO₂ and N₂ for Mars's and Venus's pressure, NH₃ for Titan's, N₂ alone
+for Earth's N₂) and runs again from the trace it started on, at most
+three runs: a proportional step after the first, the secant through the
+last two in log–log after that. Study 74 found the present air
+proportional to the factors for Mars, Venus and Earth's N₂, so one step
+lands; a response that is not proportional is left to the secant. The
+1 % and the three runs are calibrations: study 74 chose them, the target
+defining the archetype, so the tolerance is numerical (Mars's seasons
+swing its pressure from 4.0 to 8.7 mbar about its annual mean); no
+source gives a tolerance for an archetype. Each target's outcome,
+`planet.archetype.target.*` (`reached` or `unreachable`), is published
+in the state from its goal (`planet.archetype.goal.*`) and the present
+value, and a scaled factor is derived from its goal instead of an input.
+Earth's CO₂ cannot be reached: the carbonate thermostat sets the present
+CO₂ whatever the inventory, 1.4 to 64 times Earth's weight today (420
+ppm) on seeds 1 to 16 (#1168), so its target moves no factor and is
+recorded unreachable. On seeds 1 to 16 the search gives Mars 6.35 to
+6.39 mbar (4.1 to 29 before) and Venus 91.7 to 92.8 bar (28 to 188
+drawn); Earth's N₂, 0.7458 bar, already lay within 1 %. Titan's pressure
+moves NH₃, not N₂: its nitrogen is the ammonia its interior decomposes,
+its rock's N₂ 0.0045 bar, so 10 % on the N₂ factor moves the pressure by
+0.03 %. On seeds 1 to 16 the asked Titan goes from 1.268 to 1.778 bar to
+1.466 to 1.468 bar in two runs, with NH₃ factors of 0.825 to 1.157, 0.62
+to 0.87 mole % of NH₃ in its ice, inside the typical abundances of about
+0.5 to 1 % (Biver et al. 2022). Departure: the NH₃ is solved, not
+predicted, and the search costs one more chain run. One target is not a
+factor: the asked Titan's methane stock
+(`planet.archetype.goal.methane`), solved backwards in the air (*Titan's
+methane stock* below), with its own outcome
+`planet.archetype.target.methane`.
 
 The rewrite's ice is the **surface water** (`planet.water.surface`, see
 [Surface water](#surface-water)): a dry planet's ocean, the surface share
@@ -1617,25 +1627,26 @@ the stock within 10 % of the methane seen; no reference system of tier
 2 has a Titan on which to pin it. Departure: the share and the window
 are Titan's, applied to every body that outgasses methane.
 
-**The asked Titan's stock is a target** (#1372). Its CH₄ factor pinned at
-1 (the inventory the rule gives) is not enough: on seeds 1 to 8 of
-`titan-like` drawn in its system the stock still went from 0 to 1.30 bar,
-and seeds 3 and 4 collapsed to 65 K and 0.17 bar. The host pins its
-star's mass and age, not its metallicity, which sets the XUV and
-Lyman α per unit of light: a metal-rich star ([Fe/H] +0.42, +0.43 on
-seeds 3 and 4) lets a smaller share of the methane past the shoreline
-(0.68 against 0.96 at −0.70) and destroys more of what is kept, and the
-flux, drawn in a band, moves both again. So `titan-like` aims at
-`TITAN_METHANE_SEEN`: the air solves the methane it outgasses backwards
+**The asked Titan's stock is a target** (#1372). Its CH₄ factor pinned
+at 1 (the inventory the rule gives) is not enough: on seeds 1 to 8 of
+`titan-like` drawn in its system the stock still went from 0 to 1.30
+bar, and seeds 3 and 4 collapsed to 65 K and 0.17 bar. The host pins its
+star's mass and age, not its metallicity, which sets the XUV and Lyman α
+per unit of light: a metal-rich star ([Fe/H] +0.42, +0.43 on seeds 3 and
+4) lets a smaller share of the methane past the shoreline (0.68 against
+0.96 at −0.70) and destroys more of what is kept, and the flux, drawn in
+a band, moves both again. So `titan-like` aims at `TITAN_METHANE_SEEN`:
+the air solves the methane it outgasses backwards
 (`science::photochemistry::methane_supply_for`, the supply past the
 shoreline whose `methane_left` is the goal, found by bisection), divided
 by the shoreline's share, which reads no gas, so that no second chain
 run is needed and the kept methane is still the outgassed one times that
-share. The photolysis then runs unchanged. `planet.archetype.goal.methane`
-records the goal (an input), `planet.air.outgassed.ch4` cites it with the
-share, the gravity, each star's flux and mass, the metallicity and the
-age, and `planet.archetype.target.methane` is `reached` when the stock
-lies within 1 % of the goal. A body with no CH₄ to scale or no share kept
+share. The photolysis then runs unchanged.
+`planet.archetype.goal.methane` records the goal (an input),
+`planet.air.outgassed.ch4` cites it with the share, the gravity, each
+star's flux and mass, the metallicity and the age, and
+`planet.archetype.target.methane` is `reached` when the stock lies
+within 1 % of the goal. A body with no CH₄ to scale or no share kept
 keeps the rule's. On the eight seeds the stock is 0.05675 bar on every
 one, with 5.8 to 12.2 bar of methane outgassed (9.83 bar by the rule),
 and all eight are hydrocarbon worlds; seeds 3 and 4 settle at 88.9 K and
@@ -1647,8 +1658,9 @@ inventory, about five times the rule's outgassing under a stagnant lid
 air, that is not enough and the target is then `unreachable`. The 5.8 to
 12.2 bar it takes on the eight seeds lies inside the 0.3 dex scatter of
 the volatile draws (0.59 to 1.24 times the rule's inventory before the
-fix). The surface pressure is not a target of this change: it spans
-1.26 to 1.79 bar against Titan's 1.467 (#1441).
+fix). The surface pressure was not a target of that change (it spanned
+1.26 to 1.79 bar against Titan's 1.467); since #1441 it is one, met by
+scaling NH₃ (above).
 
 The stock is all the methane the chain gives the climate, so the seas
 form only where the air cannot hold it: at the model's settled
@@ -2188,11 +2200,13 @@ the stock went from 0 to 1.30 bar and seeds 3 and 4 collapsed to frost
 seed, from 5.8 to 12.2 bar of methane outgassed, and the eight keep 1.26
 to 1.79 bar of air at 86.3 to 92.1 K with 0.0175 to 0.0406 bar of
 methane in the air, the rest condensed (seeds 3 and 4: 88.9 and 89.0 K,
-1.26 and 1.27 bar); the pressure is left to #1441. The drawn icy moons
-take their N₂ from ammonia, whose share goes from 0.120 to 0.224 (about
-×1.86): Callisto-like 0.025 to 0.735 bar on main, 0.047 to 1.370 bar here;
-Ganymede-like 0.105 to 3.575 bar, 0.193 to 6.669 bar; the Triton-like and
-Europa-like moons do not move.
+1.26 and 1.27 bar); the pressure was then left to #1441, which aims it
+at 1.467 bar by scaling NH₃: the eight now keep 1.466 to 1.468 bar at
+87.2 to 92.1 K with 0.0202 to 0.0409 bar of methane in the air. The
+drawn icy moons take their N₂ from ammonia, whose share goes from 0.120
+to 0.224 (about ×1.86): Callisto-like 0.025 to 0.735 bar on main, 0.047
+to 1.370 bar here; Ganymede-like 0.105 to 3.575 bar, 0.193 to 6.669 bar;
+the Triton-like and Europa-like moons do not move.
 
 **Effect on the reference bodies** (#679; the bare air before the
 climate, before and after). Titan: N₂ 2.876 to 1.422 bar, CH₄ unchanged
@@ -3044,11 +3058,11 @@ Departure: Raoult's law ties the two numbers, whereas a non-ideal sea
 relative humidity; and the Huygens site is an equatorial plain, drier
 than the polar seas.
 
-The asked Titan (`titan-like`), which pins its N₂ and NH₃ factors at 1
-and aims at Titan's methane stock (see
-[atmospheres.md](atmospheres.md)), comes out at 86.3 to 92.1 K and 1.26
-to 1.79 bar on seeds 1 to 8, drawn in its system, against Titan's 93.7 K
-and 1.47 bar. Legacy's, at Saturn's orbit with `n2 = 0.82` (seeds 1 to
+The asked Titan (`titan-like`), which pins its N₂ factor at 1 and aims
+at Titan's methane stock and surface pressure (see
+[atmospheres.md](atmospheres.md)), comes out at 87.2 to 92.1 K and 1.466
+to 1.468 bar on seeds 1 to 8, drawn in its system, against Titan's 93.7
+K and 1.47 bar. Legacy's, at Saturn's orbit with `n2 = 0.82` (seeds 1 to
 40 of `archetype_census`), came out at 92.4 to 94.5 K (mean 93.69 K,
 median 93.75 K), 1.31 to 1.61 bar (median 1.48 bar) and 5.5 to 5.9 %
 methane (median 5.7 %), against Titan's 5.65 % (95.1 K and 6.6 % on the
@@ -7354,6 +7368,7 @@ another paper, from memory) is said where it is used.
 - Weiss and Tikoo 2014, the lunar dynamo.
 - Wiki study 74, the present air an archetype promises (#1079):
   measured response of the air to the volatile factors, and the targets.
+- Wiki study 103, the nitrogen pressure of an asked Titan (#1441).
 - Wiki study 76, potassium in the radiogenic draw (#1092): why the air's
   ⁴⁰Ar no longer follows the radiogenic abundance.
 - Wiki study 94, the chondritic rock of moons (#1354): why a giant's moons

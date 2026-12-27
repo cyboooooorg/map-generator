@@ -24,7 +24,7 @@ use crate::spin;
 use crate::star::star;
 use crate::{Formation, Placement, SystemError, Trial, TrialOutcome};
 use science::classes::basin_capacity_oceans;
-use science::constants::MARS_SURFACE_PRESSURE;
+use science::constants::{MARS_SURFACE_PRESSURE, TITAN_SURFACE_PRESSURE};
 use science::habitable::OCEAN_MASS;
 use science::heat::TidalKind;
 use science::surface::ocean_fraction;
@@ -1623,11 +1623,29 @@ fn an_asked_titan_has_a_hydrated_core_and_an_ocean() {
     let radius = interior.structure.radius.0;
     assert!((moment / 0.3414 - 1.0).abs() < 0.02, "C/MR² {moment}");
     assert!((radius / 2574.7e3 - 1.0).abs() < 0.02, "radius {radius} m");
+    // #1441: its NH3 is solved for its pressure, so derived from the goal.
+    let [_, outcome] = chained.targets.as_slice() else {
+        panic!("its methane's, then its pressure's: {:?}", chained.targets);
+    };
+    let Origin::Derived { from } = trace.node(outcome.node()).unwrap().origin.clone() else {
+        panic!("an outcome is derived");
+    };
+    let nh3 = chained.living.settled.bare.drawn.volatiles.nh3;
+    assert_eq!(
+        trace.node(nh3.node()).unwrap().origin,
+        Origin::Derived {
+            from: vec![from[0]]
+        }
+    );
     let state = state_of(&placement, chained, &mut trace).unwrap();
     state.validate().unwrap();
-    // Its one target, its methane stock, is published as reached (#1372).
+    // Its methane stock (#1372) and its surface pressure (#1441) are
+    // published as reached.
     let targets: Vec<_> = state.targets.iter().map(|t| *t.value()).collect();
-    assert_eq!(targets, [TargetOutcome::Reached]);
+    assert_eq!(targets, [TargetOutcome::Reached, TargetOutcome::Reached]);
+    let air = state.surface.as_ref().and_then(|s| s.atmosphere.as_ref());
+    let ratio = air.expect("an air").surface_pressure.value().0 / TITAN_SURFACE_PRESSURE.0;
+    assert!((ratio - 1.0).abs() <= 0.01, "{ratio}");
     let layers = &state.interior.layers;
     assert!(
         layers
