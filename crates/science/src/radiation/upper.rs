@@ -63,8 +63,8 @@ pub struct UpperProfile {
     under_bar: Vec<f64>,
     /// Their excess over the adiabat, K, zero where convective.
     excess_k: Vec<f64>,
-    /// Their temperatures, K, over the ground the profile was solved on.
-    under_k: Vec<f64>,
+    /// Their adiabat, K, over the ground the profile was solved on.
+    adiabat_k: Vec<f64>,
     /// The cold point: its pressure, bar, and temperature, K.
     cold: (f64, f64),
 }
@@ -122,7 +122,7 @@ impl UpperProfile {
             excess_k: (0..first)
                 .map(|i| (temperature_k[i] - adiabat_k[i]).max(0.0))
                 .collect(),
-            under_k: temperature_k[..first].to_vec(),
+            adiabat_k: adiabat_k[..first].to_vec(),
             cold: (pressure_bar[cold], temperature_k[cold]),
             pressure_bar: pressure_bar[first..].to_vec(),
             temperature_k: temperature_k[first..].to_vec(),
@@ -148,20 +148,21 @@ impl UpperProfile {
     /// its tropopause: linear in `ln p` between the levels, held at the
     /// ends.
     fn held(&self, p_bar: f64) -> f64 {
-        let (p, t) = (&self.under_bar, &self.under_k);
+        let p = &self.under_bar;
         if p.is_empty() || p_bar <= self.pressure_bar[0] {
             return self.at(p_bar);
         }
         let i = p.partition_point(|&q| q > p_bar);
+        let t = |i: usize| self.adiabat_k[i] + self.excess_k[i];
         if i == 0 {
-            return t[0];
+            return t(0);
         }
         let (above, t_above) = if i < p.len() {
-            (p[i], t[i])
+            (p[i], t(i))
         } else {
             (self.pressure_bar[0], self.temperature_k[0])
         };
-        t[i - 1] + share(p[i - 1], above, p_bar) * (t_above - t[i - 1])
+        t(i - 1) + share(p[i - 1], above, p_bar) * (t_above - t(i - 1))
     }
 
     /// The excess over the adiabat, K, at `p_bar` under the tropopause:
@@ -252,14 +253,12 @@ impl UpperProfile {
         }
         for (i, &p) in self.under_bar.iter().enumerate() {
             if let Some(at) = on_previous(p) {
-                let adiabat = self.under_k[i] - self.excess_k[i];
                 let old = if previous.reaches_tropopause(p, own_ground) {
-                    (previous.held(at) - adiabat).max(0.0)
+                    (previous.held(at) - self.adiabat_k[i]).max(0.0)
                 } else {
                     previous.excess_at(at)
                 };
                 relaxed.excess_k[i] = blend(self.excess_k[i], old);
-                relaxed.under_k[i] = adiabat + relaxed.excess_k[i];
             }
         }
         let (p, t) = (&relaxed.pressure_bar, &relaxed.temperature_k);
@@ -286,11 +285,11 @@ impl UpperProfile {
         let under = self
             .under_bar
             .iter()
-            .zip(&self.under_k)
+            .zip(&self.adiabat_k)
             .zip(self.excess_k.iter().zip(&read.excess_k))
-            .map(|((&p, own), (new, old))| {
+            .map(|((&p, adiabat), (new, old))| {
                 if previous.reaches_tropopause(p, own_ground) {
-                    (own - previous.held(p / own_ground * ground)).abs()
+                    (adiabat + new - previous.held(p / own_ground * ground)).abs()
                 } else {
                     (new - old).abs()
                 }
@@ -305,8 +304,8 @@ impl UpperProfile {
 
     /// A hash of the bits of every level the column reads, for its cache
     /// key: the same profile always gives the same number (no random keys).
-    /// The temperatures under the tropopause are left out: the column reads
-    /// the excess there.
+    /// The adiabat under the tropopause is left out: the column reads the
+    /// excess there.
     pub fn fingerprint(&self) -> u64 {
         let mut hasher = DefaultHasher::new();
         for part in [

@@ -2387,6 +2387,53 @@ fn titans_methane_keeps_its_least_share_under_an_upper_profile() {
     }
 }
 
+/// Definition: the test's cold N₂ air: its ground, K, its N₂, bar, and
+/// its methane there as a share of its saturation. Unsaturated at the
+/// ground, both gases condense within its first ten levels.
+const COLD_AIR: (f64, f64, f64) = (84.0, 1.4, 0.95);
+
+#[test]
+fn a_condensing_air_holds_no_more_gas_than_its_pressure() {
+    // Where the N₂ condenses, its share is read over the parcel's methane.
+    // A pocket warmer than the parcel leaves more methane than that: capped
+    // at the room left, or the level holds 0.2 % too much gas (#1496).
+    let (ground_k, n2, humidity) = COLD_AIR;
+    let air = PartialPressures {
+        n2,
+        ch4: humidity * methane_saturation_bar(ground_k),
+        ..PartialPressures::default()
+    };
+    let column = |upper: Option<&UpperProfile>| {
+        with_column(&air, ground_k, 1.0, TITAN.0, Profile::CLIMATE, upper, |c| {
+            (c.levels.to_vec(), c.temperature.to_vec())
+        })
+        .expect("an air")
+    };
+    let (levels, adiabat) = column(None);
+    let step = std::f64::consts::LN_10 / Profile::CLIMATE.levels_per_decade;
+    let grid: Vec<f64> = (0..levels.len())
+        .map(|i| air.total() * (-(i as f64) * step).exp())
+        .collect();
+    let temperature = grid
+        .iter()
+        .zip(&adiabat)
+        .map(|(&p, &a)| {
+            let pocket = (TITAN_POCKET_BAR.0..=TITAN_POCKET_BAR.1).contains(&p);
+            a + if pocket { POCKET_K } else { 0.0 }
+        })
+        .collect();
+    let upper = UpperProfile::new(grid.clone(), temperature, adiabat).expect("a valid profile");
+    let (levels, _) = column(Some(&upper));
+    // The top level is left out: its step is cut short.
+    for (level, p) in levels.iter().zip(grid).rev().skip(1) {
+        let total = level.total();
+        assert!(
+            total <= p * (1.0 + METHANE_SHARE_ROUNDING),
+            "{total} bar of gas at {p} bar"
+        );
+    }
+}
+
 /// A pure methane air at its saturation over a ground at `surface_k`.
 fn saturated_methane(surface_k: f64) -> PartialPressures {
     PartialPressures {
