@@ -134,16 +134,15 @@ would cost each test's process the eight systems.
 3). The module has the statistics (weighted quantiles, quartiles), the
 per-seed sample builder, and the cases (`ARCHETYPES`, `SEEDS`, `CELL`)
 the erosion census shares, and the oracle's own `MOON_ARCHETYPES` and
-`oracle_seeds`; its
-unit tests, on hand-built arrays and a hand-built six-cell world
-(#1477), run in tier 2 with the crate.
+`oracle_seeds`; its unit tests, on hand-built arrays and a hand-built
+six-cell world (#1477), run in tier 2 with the crate.
 `the_world_census` builds the 15 km world of
 seven rocky archetypes, then of the asked moon of `titan-like` and
 `triton-like` (#1486: the first has a sea of hydrocarbons; each asks
 its host giant too), over seeds 1 to 32 (1 to 16 for `earth-like` and
 `super-earth`, which are three quarters of its time, #1061) and prints,
-per archetype,
-the quartiles over the seeds of the land share, the relief shape, the land
+per archetype, the quartiles over the seeds of the land share, the
+relief shape, the land
 heights, the temperatures and the share of each biome; it asserts
 nothing on them, and fails only on a crash or when every case was
 refused (a refusal is counted). The archetypes run one after the other.

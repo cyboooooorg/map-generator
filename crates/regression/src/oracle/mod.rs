@@ -46,3 +46,17 @@ pub fn oracle_seeds(archetype: &str) -> std::ops::RangeInclusive<u32> {
 
 /// Definition: the cell size of its worlds, as `map-generator world`.
 pub const CELL: Metre = Metre(15e3);
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn two_archetypes_keep_the_short_seed_set() {
+        // A renamed archetype would fall to the long set unseen, and
+        // double the oracle's time.
+        let short = ARCHETYPES.iter().filter(|a| oracle_seeds(a) == SEEDS);
+        assert_eq!(short.count(), 2);
+        assert!(MOON_ARCHETYPES.iter().all(|a| oracle_seeds(a) != SEEDS));
+    }
+}
