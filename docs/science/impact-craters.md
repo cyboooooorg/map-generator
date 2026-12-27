@@ -919,16 +919,18 @@ more are flooded flat at a date of that window and darkened.
   flux, radiogenic,
   tidal and secular (`science::surface_age::ICE_LID_HALF_FLUX`). The law
   is a calibration that puts Callisto (2 to 5 mW/m² in the model) and
-  Ganymede's dark terrain near 4 Ga and Europa (about 35 mW/m² of tides)
-  under 0.1 Ga, near its 40 to 90 Ma (Zahnle et al. 2003; Bierhaus et al.
-  2009). No study read for these pages gives a surface age as a function
-  of an ice shell's heat flux: the crater counts of the Galilean moons
+  Ganymede's dark terrain near 4 Ga and Europa (about 29 mW/m² of tides
+  and rock, 35 of tides alone when it was fitted, before system engine 113)
+  at 64 Ma before the share drawn, within its 40 to 90 Ma (Zahnle et al.
+  2003; Bierhaus et al. 2009). The Europas asked by name, seeds 1 to 8, come
+  out 3 to 81 Ma old, 32 at the median (0.5 to 18 before). No study read for these pages gives a surface age as
+  a function of an ice shell's heat flux: the crater counts of the Galilean moons
   (Zahnle et al. 2003) give ages, not the law, so the law was fitted to
-  them. Past Europa's flux the law is an extrapolation, kept on purpose
+  them. Past the 35 mW/m² of the fit the law is an extrapolation, kept on purpose
   (#1041). Of the 8 ice lids of seeds 1 to 300 (engine 39), four lie
   past it. Two are just past it, at 40 and 42 mW/m², aged 12 and
-  5.6 Myr, younger than Europa's 40 to 90 Ma. Two are hot young worlds, at 249 and 343 mW/m², aged
-  523 years and 19 years. These two ages stay under Io's bound (younger
+  5.6 Myr, younger than Europa's 40 to 90 Ma. Two are hot young worlds, at
+  249 and 343 mW/m², aged 523 years and 19 years. These two ages stay under Io's bound (younger
   than 1 Myr) and keep no crater at any grid. An age of decades is the
   law's arithmetic, not a resurfacing rate: an age read from the rate at
   which eruptions bury craters is #1046.
@@ -976,7 +978,7 @@ more are flooded flat at a date of that window and darkened.
     times the share an ice lid would renew at the episode's flux
     (`1 − 1 / (1 + (F / 10 mW/m²)⁴)`, the tide at e = 0.07 on the moon's
     present orbit, `ICY_K2_OVER_Q`). Ganymede's episode heats it about
-    0.3 W/m², so the share is 65 %; a small or distant moon, barely
+    0.18 W/m², so the share is 65 %; a small or distant moon, barely
     heated, keeps more of its surface, and a patch under 1 %
     (`TIDAL_EPISODE_MIN_SHARE`, a calibration with no source found) is
     no unit;
