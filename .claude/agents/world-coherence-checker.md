@@ -17,8 +17,9 @@ scratchpad, and never work in `~/Developer/cyboooooorg/map-generator`
    the test `the_world_census`
    (`crates/regression/tests/world_census.rs`): seven rocky archetypes
    and two moon archetypes (`titan-like`, `triton-like`), seeds 1 to
-   16. Run `mise run test:heavy -- -E 'test(the_world_census)'
-   --no-capture` in the worktree under test and keep its report, with
+   32 (1 to 16 for `earth-like` and `super-earth`). Run
+   `mise run test:heavy -- -E 'test(the_world_census)' --no-capture`
+   in the worktree under test and keep its report, with
    the lines `test:heavy` prints as differing from
    `crates/regression/data/world-census.txt` (the report of `main` at
    the last retake), with their marks and shifts (`!`, `*`, `~`:
