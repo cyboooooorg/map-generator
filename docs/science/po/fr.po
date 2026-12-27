@@ -29881,7 +29881,6 @@ msgstr ""
 "aussi bas que 0,295."
 
 #: planet-interiors.md
-#, fuzzy
 msgid ""
 "**Tides** use one $k_2/Q$ per kind of body, not one per planet: a cold rocky "
 "planet takes $6 \\times 10^{-3}$, a model baseline (Mars's is about $1.7 "
@@ -29906,10 +29905,11 @@ msgstr ""
 "& Nimmo 2025) et un $\\mathrm{Im}(k_2)$ de 0,135 (Petricca et al. 2025), si "
 "bien que le modèle chauffe beaucoup trop peu Titan par sa marée. Petricca et "
 "al. placent l’essentiel de cette dissipation dans une couche de glace de "
-"haute pression proche de la fusion, sous aucun océan global, que le modèle "
-"n’a pas : à 0,135, les Titans demandés garderaient de 2,7 à 28 km de glace, "
-"deux des huit émettant des geysers (#1494). Les marées négligent la masse "
-"propre de la planète."
+"haute pression proche de la fusion, sans océan global au-dessus ; le Titan "
+"du modèle a un océan, et aucune marée propre à cette glace (#1512) : à "
+"0,135, les Titans demandés garderaient de 2,7 à 28 km de glace, deux des "
+"huit émettant des geysers (#1494). Les marées négligent la masse propre de "
+"la planète."
 
 #: planet-interiors.md
 msgid ""
