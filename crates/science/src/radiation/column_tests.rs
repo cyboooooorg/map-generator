@@ -325,7 +325,8 @@ const SMOOTH_STEP_K: f64 = 0.25;
 /// at any step): measured on #999's branch by the code, before methane
 /// condensed in the adiabat, 5.6 % with the onset found exactly, 59 %
 /// with it taken linear across its step, a factor 1.8 under the bound and
-/// 5.9 above; in the mixed air whose methane condenses, 5.1 % across its methane onset and cold trap
+/// 5.9 above; in the mixed air whose methane condenses, 5.1 % across
+/// its methane onset and cold trap
 /// (`titans_column_rises_across_its_methane_onset_and_trap`), measured on
 /// #1451's change; its N₂ onset aloft has its own bound
 /// ([`TITAN_N2_ONSET_RISE_CHANGE`]).
@@ -3015,9 +3016,9 @@ const GROUND_METHANE_STEPS: u32 = 30;
 
 /// Calibration: the most the outgoing radiation may move over a step of
 /// that scan, as a share of it, 0.5 %: a tenth of the step it had at
-/// 0.05969 bar, 4.9 %, and twenty times the 0.022 % the methane itself
-/// moves it by at most (both measured on #1451's change). Searched: no
-/// source gives a tolerance on a column model's smoothness (see
+/// 0.05969 bar, 4.9 %, and thirteen times the 0.038 % the methane itself
+/// moves it by at most (measured on #1451's change and, the second, since
+/// Titan's hydrogen, #720). Searched: no source gives a tolerance on a column model's smoothness (see
 /// [`SMOOTH_RISE_CHANGE`]; `docs/science/radiative-transfer.md`, "Methane's
 /// pseudo-adiabat").
 const GROUND_METHANE_CHANGE: f64 = 0.005;

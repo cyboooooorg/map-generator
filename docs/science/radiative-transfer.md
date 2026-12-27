@@ -3518,7 +3518,7 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   pocket 2 K over the adiabat from 0.8 to 0.6 bar);
   `the_radiation_has_no_step_in_the_grounds_methane` (1.39 bar of N₂ over a
   90.5 K ground, 0.050 to 0.065 bar of methane by 0.0005 bar: the outgoing
-  radiation moves by 0.022 % a step at most, under `GROUND_METHANE_CHANGE`, 0.5
+  radiation moves by 0.038 % a step at most, under `GROUND_METHANE_CHANGE`, 0.5
   %, a tenth of the 4.9 % step it had);
   `titans_column_rises_across_its_methane_onset_and_trap` (grounds from 93 to
   96 K, the onset and the trap each crossing a level, the rise changing by 5.1
@@ -3570,7 +3570,8 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
     condenses on.
   - *`GROUND_METHANE_CHANGE`, 0.5 %*: the most the outgoing radiation may
     move over a step of the ground's methane (#1451), a tenth of the
-    4.9 % step it had and twenty times the 0.022 % measured without it.
+    4.9 % step it had and thirteen times the 0.038 % measured without it
+    (0.022 % before Titan's hydrogen, #720).
     Searched and not found: a tolerance on a column model's smoothness.
   - *`TITAN_MISSING_WARMING_K`, 5.7 K*: how far under Titan's measured
     93.65 ± 0.25 K the column may settle, the measured gap (87.976 K,
