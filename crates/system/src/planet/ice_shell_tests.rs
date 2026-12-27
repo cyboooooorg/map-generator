@@ -235,7 +235,8 @@ fn no_tides_no_vent() {
     assert_eq!(shell.vent_cap, None, "{shell:?}");
 }
 
-/// A Europa's shell, some 15 km thick, does not crack through.
+/// A shell under 45 mW/m², some 15 km thick, thinner than Europa's, does
+/// not crack through.
 #[test]
 fn a_thick_shell_does_not_vent() {
     let mut trace = Trace::new();

@@ -157,7 +157,7 @@ fn a_spherical_shell_is_thinner_than_a_flat_one() {
 }
 
 /// Checks the law alone: 100 K at the surface and 45 mW/m², the test's
-/// own flux (near the model's tide and rock heat), not a measured one.
+/// own flux (the model's before system engine 113), not a measured one.
 /// Juno gives 29 +/- 10 km for 15 to 35 mW/m² (Levin et al. 2025).
 #[test]
 fn a_europa_sized_shell_under_45_mw_is_fifteen_kilometres() {

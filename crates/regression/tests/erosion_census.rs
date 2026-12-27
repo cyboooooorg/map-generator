@@ -1,7 +1,7 @@
 //! The fluvial erosion pass (#635): the fit of its erodibility table on
 //! the earth-like reference world, and what the pass does to the relief,
-//! the lakes and the closed basins of the oracle's archetypes and
-//! seeds, before and after.
+//! the lakes and the closed basins of the oracle's planet archetypes
+//! over seeds 1 to 16, before and after.
 //!
 //! Tier 3: it builds worlds at 15 km.
 

@@ -295,7 +295,9 @@ pub(crate) fn water(
 /// Lakes (Wiki studies 80 § 8 and 88) stand in the hollows of each
 /// depression of the drainage that holds its water: a closed one on its
 /// hollow's lowest cells, with its salt as its bed, an open one, without
-/// salt, filling a hollow that spills into its neighbour; a lake fills
+/// salt, filling a hollow that spills into its neighbour; a hollow whose
+/// water covers none of its cells has salt, dry, on its lowest one, a
+/// playa without vegetation (Wiki study 101, #1317); a lake fills
 /// each depression that overflows; without that balance (no `rain`, or
 /// no liquid water) there is no lake, only the sea (#773).
 /// Lakes have no vegetation, and no material but their salt or ice.
@@ -349,9 +351,9 @@ pub fn layers(
             ice[k] = y.as_ref().is_some_and(|y| y.perennial);
         }
         closed_catchment = vec![false; n];
-        // A closed basin holds a lake, and its salt is the lake's floor:
-        // neither without liquid water (IAPWS R10-06's triple point,
-        // #1011), nor rivers.
+        // A closed basin holds a lake, and its salt is the lake's floor, or
+        // a playa where its water floods no cell (#1317): neither without
+        // liquid water (IAPWS R10-06's triple point, #1011), nor rivers.
         if forcing.can_be_liquid
             && let Some(drainage) = Drainage::new(grid, height, sea)
         {
@@ -360,6 +362,9 @@ pub fn layers(
             let (closed, open) = lake_cells(grid, &drainage, &lakes);
             lake = Some(closed.iter().zip(&open).map(|(&c, &o)| c || o).collect());
             salty = closed;
+            for &k in lakes.iter().flatten().flat_map(|held| &held.playas) {
+                salty[k] = true;
+            }
             // The water stops only on the floors that hold it; what an
             // overflowing floor's lake evaporates (#1408) closes no
             // catchment, since the lake has an outlet.
@@ -387,7 +392,9 @@ pub fn layers(
         }
     }
     let lake: Vec<bool> = lake.unwrap_or_else(|| vec![false; n]);
-    let candidates: Vec<bool> = (0..n).map(|k| sea[k] == 0 && !lake[k] && !ice[k]).collect();
+    let candidates: Vec<bool> = (0..n)
+        .map(|k| sea[k] == 0 && !lake[k] && !ice[k] && !salty[k])
+        .collect();
     let bare = rock(grid, radius, cones, height, &candidates, forcing.young_lava);
     // Calibration: soil where liquid water can weather the ground, read
     // as a season step's mean above 0 °C (SWI > 0), not as warm days;
@@ -428,7 +435,12 @@ pub fn layers(
     if rain.is_some() && forcing.plants {
         let cover = (0..n)
             .map(|k| match &years[k] {
-                Some(y) if material[k] != material_code(Material::Ice) && !lake[k] => {
+                Some(y)
+                    if ![Material::Ice, Material::Salt]
+                        .map(material_code)
+                        .contains(&material[k])
+                        && !lake[k] =>
+                {
                     let ai = if y.pet > 0.0 {
                         y.precipitation / y.pet
                     } else {

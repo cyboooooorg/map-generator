@@ -43,13 +43,13 @@ pub const HEAT_PIPE_SURFACE_AGE: [Gyr; 2] = [Gyr(0.0), Gyr(0.001)];
 /// moons, no source for the law itself: 10 mW/m² and 4 keep Callisto's
 /// surface (2 to 5 mW/m² of radiogenic heat in the model) about 4 Ga old, saturated
 /// with craters (Zahnle et al. 2003, doi:10.1016/S0019-1035(03)00048-4),
-/// and put Europa's (35 mW/m² of tides in the model, `ICY_K2_OVER_Q`)
-/// under 0.1 Ga, near its 40 to
+/// and put Europa's (29 mW/m² in the model, its tide by `ICY_K2_OVER_Q`
+/// and its rock) at 64 Ma, within its 40 to
 /// 90 Ma (Zahnle et al. 2003; Bierhaus et al. 2009, *Europa*, University
 /// of Arizona Press). A rock lid keeps its age (Mars and Mercury, about
 /// 20 mW/m², keep 4 Ga surfaces). These are model ages: the system draws
 /// a lid's share of them (`system::planet::STAGNANT_AGE_SHARE`), as the
-/// legacy's map did. Past Europa's flux the law is an extrapolation, kept
+/// legacy's map did. Past the 35 mW/m² of the fit the law is an extrapolation, kept
 /// on purpose (#1041): the hottest young ice worlds reach 250 to
 /// 350 mW/m² and ages of decades to centuries, under Io's bound
 /// ([`HEAT_PIPE_SURFACE_AGE`]) and craterless; such an age is the law's

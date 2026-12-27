@@ -373,10 +373,13 @@ use timeline::EngineVersion;
 /// Titan-like bodies whose loop cycled now settle, warmer, and any body
 /// whose tropopause changes level between passes moves within the loop's
 /// stops (an Earth-like world's CO₂ in its fourth digit).
-/// 112: #720: a hazy air holds Titan's hydrogen times its haze's
+/// 113: #1494: an icy body's `k2/Q` is 1.5e-3, set on Europa's shell, no
+/// longer 2.5e-3: every icy tide falls by 40 %, shells thicken and ice
+/// lids age. (112 was never merged.)
+/// 114: #720: a hazy air holds Titan's hydrogen times its haze's
 /// strength, whose pairs with N₂ and methane warm it (the reference Titan
 /// by 1.2 K), and each pass of the upper air's loop holds the ground
 /// moved by 0.7 of the way to the last balance, not all of it: any body
 /// the loop settles moves within its stops, and a loop that failed may
 /// settle: a Titan under 1.19 times its light, from 92.5 to 95.0 K.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(112);
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(114);

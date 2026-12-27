@@ -40,7 +40,7 @@ fn ganymede_episode_renews_its_light_terrain() {
         .unwrap()
         .unwrap();
     assert!((age.0 - 2.0108).abs() < 1e-3);
-    // The tide at e = 0.07, about 0.30 W/m2, is far above F1/2.
+    // The tide at e = 0.07, about 0.18 W/m2, is far above F1/2.
     assert!((share.get() - 0.65).abs() < 1e-3);
 }
 
