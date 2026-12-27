@@ -146,6 +146,11 @@ relief shape, the land
 heights, the temperatures and the share of each biome; it asserts
 nothing on them, and fails only on a crash or when every case was
 refused (a refusal is counted). The archetypes run one after the other.
+Its last sections, `drawn moons, sea of <liquid>`, hold the other moons
+of the systems it drew that have a sea, by the sea's liquid (the kind
+the system engine publishes, lava left out), with n counting moons:
+no archetype asks for a moon with a nitrogen sea (#1503). Their worlds
+are built outside the cases' clocks.
 
 It writes the same report, without the times, to
 `target/world-census.txt`. `data/world-census.txt` is the report of

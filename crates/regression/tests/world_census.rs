@@ -1,6 +1,7 @@
 //! The oracle (#865): the worlds of the engines per rocky archetype, then
 //! per moon archetype (#1486), as distributions over seeds 1 to 32
-//! (1 to 16 for `earth-like` and `super-earth`, #1061).
+//! (1 to 16 for `earth-like` and `super-earth`, #1061), then of the other
+//! moons its systems drew with a sea, by the sea's liquid (#1503).
 //! Prints a report (land share, relief shape, temperature, biome shares:
 //! quartiles over the seeds) and writes it to `target/world-census.txt`;
 //! asserts nothing on it, the main session judges, reading it against the
@@ -23,7 +24,7 @@ use regression::oracle::{ARCHETYPES, CELL, MOON_ARCHETYPES, oracle_seeds};
 use science::units::Metre;
 use system::planet::Chain;
 use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest, generate_with};
-use timeline::{BodyState, Code, Seed};
+use timeline::{BodyState, Code, LiquidKind, Seed, Timeline};
 use world::Grid;
 
 /// The first line of an error's text: the reason of a refusal.
@@ -37,10 +38,51 @@ fn archetypes() -> impl Iterator<Item = &'static str> {
     ARCHETYPES.into_iter().chain(MOON_ARCHETYPES)
 }
 
+/// The sample of the world of `timeline`'s body at its first keyframe,
+/// with the world's time; `Err` is a refusal, with its reason.
+fn world_of(timeline: &Timeline) -> Result<(Sample, Timed), String> {
+    let BodyState::Planet(state) = timeline.keyframes[0].state() else {
+        return Err("not a planet".into());
+    };
+    let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), CELL);
+    let (built, world_time) = timed(|| {
+        world::build(
+            state,
+            timeline.seed,
+            grid.clone(),
+            timeline.body,
+            0,
+            system::ENGINE_VERSION,
+        )
+    });
+    let (world, _) = built.map_err(reason)?;
+    let sample = world_sample(&grid, &world).ok_or("no relief field")?;
+    Ok((sample, world_time))
+}
+
+/// The liquid of the sea of `timeline`'s body; `None` without one. Lava
+/// lays no sea (`SurfaceLiquid::inventory`).
+fn sea(timeline: &Timeline) -> Option<&'static str> {
+    let BodyState::Planet(state) = timeline.keyframes[0].state() else {
+        return None;
+    };
+    let kind = *state.surface.as_ref()?.liquid.as_ref()?.kind.value();
+    (kind != LiquidKind::Lava).then(|| kind.code())
+}
+
+/// The samples of the drawn moons that have a sea, by its liquid (#1503):
+/// the nitrogen seas are on moons no archetype asks for.
+type MoonSeas = BTreeMap<&'static str, Samples>;
+
 /// The world of `archetype` and `seed`, with the times of the system
 /// draw and of the world; `Err` is a refusal, with its reason (the draw or
 /// `world::build` failed, no placement, no relief), and has no timing.
-fn new_world(archetype: &'static str, seed: u32) -> Result<(Sample, [Timed; 2]), String> {
+/// The system's other moons that have a sea go to `seas`.
+fn new_world(
+    archetype: &'static str,
+    seed: u32,
+    seas: &mut MoonSeas,
+) -> Result<(Sample, [Timed; 2]), String> {
     let id = ArchetypeId(Code::of(archetype));
     let inputs = Inputs {
         schema: INPUTS_SCHEMA,
@@ -66,23 +108,17 @@ fn new_world(archetype: &'static str, seed: u32) -> Result<(Sample, [Timed; 2]),
             Some(drawn.placements.len() + k)
         })
         .ok_or("no placement")?;
-    let timeline = &generated.timelines[i + 1];
-    let BodyState::Planet(state) = timeline.keyframes[0].state() else {
-        return Err("not a planet".into());
-    };
-    let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), CELL);
-    let (built, world_time) = timed(|| {
-        world::build(
-            state,
-            timeline.seed,
-            grid.clone(),
-            timeline.body,
-            0,
-            system::ENGINE_VERSION,
-        )
-    });
-    let (world, _) = built.map_err(reason)?;
-    let sample = world_sample(&grid, &world).ok_or("no relief field")?;
+    // Outside the case's clocks: its time is the asked body's.
+    for (k, moon) in generated.timelines[drawn.placements.len() + 1..]
+        .iter()
+        .enumerate()
+    {
+        if let Some(liquid) = sea(moon).filter(|_| drawn.placements.len() + k != i) {
+            let sample = world_of(moon).map(|(sample, _)| sample);
+            seas.entry(liquid).or_default().push(sample);
+        }
+    }
+    let (sample, world_time) = world_of(&generated.timelines[i + 1])?;
     Ok((sample, [system_time, world_time]))
 }
 
@@ -93,11 +129,11 @@ type Samples = Vec<Result<Sample, String>>;
 /// The times of the accepted cases of one archetype: seed, system, world.
 type Times = Vec<(u32, [Timed; 2])>;
 
-fn run(archetype: &'static str) -> (Samples, Times) {
+fn run(archetype: &'static str, seas: &mut MoonSeas) -> (Samples, Times) {
     let mut times = Times::new();
     let samples = oracle_seeds(archetype)
         .map(|seed| {
-            new_world(archetype, seed).map(|(sample, steps)| {
+            new_world(archetype, seed, seas).map(|(sample, steps)| {
                 times.push((seed, steps));
                 sample
             })
@@ -217,10 +253,11 @@ fn report(out: &mut String, archetype: &str, samples: &Samples) {
 fn the_world_census() {
     // One archetype after the other: the process CPU clock of a case
     // would count the cases running beside it (#866).
-    let results: Vec<(Samples, Times)> = archetypes().map(run).collect();
+    let mut seas = MoonSeas::new();
+    let results: Vec<(Samples, Times)> = archetypes().map(|a| run(a, &mut seas)).collect();
     // The times stay out of the written report: they change at every run,
     // the distributions only with the engines.
-    let mut census = String::from("n: seeds with the value; then its quartiles over them\n");
+    let mut census = String::from("n: seeds (drawn moons: moons) with the value; then its quartiles over them\n");
     let mut printed = 0;
     for (archetype, (samples, times)) in archetypes().zip(&results) {
         report(&mut census, archetype, samples);
@@ -228,6 +265,15 @@ fn the_world_census() {
         printed = census.len();
         report_times(times);
     }
+    // Under each, n counts moons, of every archetype's systems.
+    for (liquid, samples) in &seas {
+        report(
+            &mut census,
+            &format!("drawn moons, sea of {liquid}"),
+            samples,
+        );
+    }
+    print!("{}", &census[printed..]);
     write_target("world-census.txt", &census);
     write_times(&results);
     // The distributions are a report the user reads, gated by nothing; the
