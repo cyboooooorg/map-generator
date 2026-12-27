@@ -538,4 +538,4 @@ impl<'a> Floor<'a> {
 
 #[cfg(test)]
 #[path = "hierarchy_tests.rs"]
-mod tests;
+pub(super) mod tests;
