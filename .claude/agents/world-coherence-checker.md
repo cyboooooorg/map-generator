@@ -17,7 +17,9 @@ scratchpad, and never work in `~/Developer/cyboooooorg/map-generator`
    the test `the_world_census`
    (`crates/regression/tests/world_census.rs`): seven rocky archetypes
    and two moon archetypes (`titan-like`, `triton-like`), seeds 1 to
-   32 (1 to 16 for `earth-like` and `super-earth`). Run
+   32 (1 to 16 for `earth-like` and `super-earth`), then the other
+   drawn moons that have a sea, by its liquid (few moons: read their
+   quartiles with their n). Run
    `mise run test:heavy -- -E 'test(the_world_census)' --no-capture`
    in the worktree under test and keep its report, with
    the lines `test:heavy` prints as differing from
@@ -40,7 +42,8 @@ diff base.sha new.sha
 The test weights every sample by its cell's area. Per archetype it
 prints land share, relief shape, land height p50 and p99 (m above the
 shoreline), temperature (mean, p5, p95) and the share of each biome,
-each with the count of seeds that have it and its quartiles over them.
+each with the count of seeds that have it (of moons, in the drawn
+moons' sections) and its quartiles over them.
 Moisture is not reported yet.
 
 ## Shell pitfalls

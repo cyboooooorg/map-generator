@@ -231,7 +231,7 @@ not ice. It stores five fields:
 | --- | --- | --- |
 | `surface.liquid` | 0 land, 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava, `u8`, on the sea and the lakes; a lake is a liquid where `relief.sea` is 0 | exact, categorical |
 | `surface.snow-season` | Days a year under snow, `f32`; never exactly 0 on land under a water cycle (the logistic snow share), so compare it to a number of days | exact |
-| `surface.material` | 0 liquid (the sea, a lake without salt), 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand, `u8` | exact, categorical |
+| `surface.material` | 0 liquid (the sea, a lake without salt), 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt (a closed lake's bed, or a playa where `surface.liquid` is 0, engine 34, #1317), 6 sand, `u8` | exact, categorical |
 | `surface.vegetation` | Cover, 0 to 1, `f32` | `u16` over 0 to 1 |
 | `hydrology.discharge` | Mean river discharge through a land cell, m³ s⁻¹, `f32`; 0 on the sea; needs a water cycle, a sea and liquid water; Fu's runoff summed down `surface::Drainage` (Freeman's MFD on the filled surface and its flats), the closed basins' floors keeping theirs and the overflowing ones passing on what their lake's net evaporation leaves (engine 33, #1408), the same pass that sizes their lakes (engine 21, [rivers](../../docs/science/rivers-and-lakes.md#in-the-app)) | exact |
 

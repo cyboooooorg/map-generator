@@ -156,6 +156,25 @@ fn a_hollow_behind_a_saddle_holds_its_own_lake() {
 }
 
 #[test]
+fn a_hollow_too_dry_for_a_lake_holds_a_playa_beside_its_siblings_lake() {
+    // Wiki study 101 § 6 (#1317): the rain falls on A's side; B receives
+    // water for less than a cell of lake.
+    let (grid, a, b, ta, tb) = setup();
+    let (height, sea) = twins(&ta, &tb);
+    let drainage = Drainage::new(&grid, &height, &sea).unwrap();
+    let n = grid.cell_count();
+    let dry = |k: usize| tb[k] + 0.1 < ta[k];
+    let p: Vec<f32> = (0..n).map(|k| if dry(k) { 20.0 } else { 400.0 }).collect();
+    let pet: Vec<f32> = (0..n)
+        .map(|k| if dry(k) { 2000.0 } else { 1000.0 })
+        .collect();
+    let (found, _) = lakes(&grid, &drainage, &height, &p, &pet);
+    let held = found[0].as_ref().expect("a closed floor");
+    assert_eq!(held.playas, [b]);
+    assert!(held.closed.contains(&a) && !held.closed.contains(&b));
+}
+
+#[test]
 fn a_full_hollow_spills_into_its_sibling_as_an_open_lake() {
     // Wet over B's bottom (E < P), inside its basin: B fills to its
     // outlet and spills into A, which holds a closed lake (Barnes et
