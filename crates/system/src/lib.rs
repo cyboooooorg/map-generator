@@ -367,4 +367,10 @@ use timeline::EngineVersion;
 /// 110: #1395: an asked moon its archetype puts in a Laplace chain, in
 /// the giant's innermost slot, is pushed by an inner moon that is not in
 /// the system: it sets no lock, and its host keeps the enveloped `k2/Q`.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(110);
+/// 111: #1496: a level that crosses the tropopause between two passes of
+/// the upper air's loop is relaxed toward its own temperature, and the
+/// column's methane follows one rule on both sides of the tropopause:
+/// Titan-like bodies whose loop cycled now settle, warmer, and any body
+/// whose tropopause changes level between passes moves within the loop's
+/// stops (an Earth-like world's CO₂ in its fourth digit).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(111);
