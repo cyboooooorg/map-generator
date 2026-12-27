@@ -13,7 +13,8 @@ The app's infrared column holds the lines of water vapour, carbon
 dioxide, methane, ozone and nitrous oxide (N₂O; the last three since
 study 36's second pull request, issue #704), the continua, and the brief
 pairs that colliding molecules form (CO₂–CO₂, and since study 36 N₂–N₂,
-O₂–O₂, O₂–N₂, N₂–CH₄ and CH₄–CH₄); the pairs replaced a grey stand-in
+O₂–O₂, O₂–N₂, N₂–CH₄ and CH₄–CH₄, and since issue #720 N₂–H₂ and
+H₂–CH₄); the pairs replaced a grey stand-in
 for Titan's methane. Of Earth's real absorbers it still misses the
 halocarbons: line-by-line codes put them at about 0.4 to 0.55 W/m² of
 Earth's clear-sky outgoing infrared at present-day amounts (Hogan &
@@ -180,6 +181,8 @@ section; the 2024 references list the source of each block):
 | `O2-N2_2024.cia` | 1300-1850 (O₂ band); 1850-3000 (N₂ band) | 193-356; 228-363 | Thibault et al. 1997; Orlando et al. 1991; N₂ band estimated from N₂-N₂ (Lafferty et al. 1996) |
 | `N2-CH4_2024.cia` | 0-800 | 70-400 | Finenko et al. 2022 (built for Titan) |
 | `CH4-CH4_2011.cia` (alternate set) | 0-990 | 40-400 | Borysow & Frommhold 1987 |
+| `N2-H2_2024.cia` | 0-1886; 3900-5100 (H₂ band) | 40-400; 296 | Borysow & Frommhold 1986 (*ApJ* 303, 495); Wei et al. 2024 |
+| `H2-CH4_eq_2011.cia` | 0-1946 | 40-400 | Borysow & Frommhold 1986 (*ApJ* 304, 849) |
 
 On Titan these pairs make most of the greenhouse: Bézard & Vinatier 2019
 fit Cassini's spectra with N₂-N₂, N₂-CH₄, N₂-H₂ and CH₄-CH₄ pairs, and
@@ -213,23 +216,22 @@ do now.
 
 ## In the app
 
-- **Absorbers.** The infrared column holds the lines of water, CO₂,
-  methane, ozone and N₂O (`opacity.bin`'s eight sets: CO₂, water and
-  methane each broadened by air and by itself, ozone and N₂O by air;
-  methane, ozone and N₂O since study 36's second pull request, issue
-  #704), MT_CKD 4.3's water
-  continuum (self, and foreign with every other gas of the air,
-  `spectrum.rs`), MT_CKD's CO₂ continuum, and HITRAN's collision-induced
-  pairs (`spectrum::PAIRS`): CO₂–CO₂ (`co2-cia.tsv`), and N₂–N₂, O₂–O₂,
-  O₂–N₂, N₂–CH₄ and CH₄–CH₄ (`pairs-cia.tsv`, study 36's first pull
-  request, issue #703). Each gas with lines keeps its eight g-points, and
-  the gases multiply their transmissions (random overlap,
+- **Absorbers.** The infrared column holds the lines of water, CO₂, methane,
+  ozone and N₂O (`opacity.bin`'s eight sets: CO₂, water and methane each
+  broadened by air and by itself, ozone and N₂O by air; methane, ozone and N₂O
+  since study 36's second pull request, issue #704), MT_CKD 4.3's water
+  continuum (self, and foreign with every other gas of the air, `spectrum.rs`),
+  MT_CKD's CO₂ continuum, and HITRAN's collision-induced pairs
+  (`spectrum::PAIRS`): CO₂–CO₂ (`co2-cia.tsv`), and N₂–N₂, O₂–O₂, O₂–N₂, N₂–CH₄
+  and CH₄–CH₄ (`pairs-cia.tsv`, study 36's first pull request, issue #703), and
+  N₂–H₂ and H₂–CH₄ (same file, issue #720). Each gas with lines keeps its eight
+  g-points, and the gases multiply their transmissions (random overlap,
   `spectrum::LineGas`). NH₃ and SO₂ are in the air but have no infrared
-  absorption. N₂O is not a gas of the model's airs until its law
-  (#737): its lines are in the table, and only the tests give a column
-  N₂O (`Column::with_n2o`, a mole fraction of the dry air at every
-  level), RFMIP's and AR6's, to compare like for like with the
-  line-by-line codes, whose air holds it.
+  absorption. N₂O is not a gas of the model's airs until its law (#737): its
+  lines are in the table, and only the tests give a column N₂O
+  (`Column::with_n2o`, a mole fraction of the dry air at every level), RFMIP's
+  and AR6's, to compare like for like with the line-by-line codes, whose air
+  holds it.
 - **Methane's, ozone's and N₂O's lines.** Their HITRAN2024 lines (ids
   32-35, 16-20 and 21-25, downloaded 2026-11-27) are summed like
   water's, cut at
@@ -275,12 +277,30 @@ do now.
   Robinson & Catling 2014): the column settled at 88.133 K, then at
   88.654 K once it took the starlight its haze's disc intercepts (#1402).
   Since #1451 it keeps above the trap the share its parcel has there,
-  0.85 % on Titan, and settles at 86.756 K. The bound, refitted by its
-  rule, is `TITAN_MISSING_WARMING_K` = 6.9 K, a floor of 86.50 K, 0.26 K
-  under it.
-  What it still lacks: the N₂–H₂ pairs (issue #720), which can only warm it,
-  and a radiative upper troposphere (#750), whose sign is not settled
-  ([radiative-transfer.md](radiative-transfer.md)).
+  0.85 % on Titan, and settled at 86.756 K (a bound of 6.9 K). With its
+  hydrogen (issue #720, next) it settles at 87.976 K. The bound, refitted
+  by its rule, is `TITAN_MISSING_WARMING_K` = 5.7 K, a floor of 87.70 K,
+  0.28 K under it.
+  What it still lacks: a radiative upper troposphere (#750), whose sign is
+  not settled ([radiative-transfer.md](radiative-transfer.md)).
+- **Titan's hydrogen** (issue #720). A hazy air holds
+  `TITAN_HYDROGEN` = 1.01e-3 mole of H₂ per mole of its N₂ and methane,
+  times its haze's strength, at every level: nothing condenses it. It
+  absorbs through its collisions with N₂ and with methane alone (HITRAN's
+  `N2-H2_2024.cia` and `H2-CH4_eq_2011.cia`), and warms Titan's column by
+  1.220 K. An air without haze holds none, and its infrared is unchanged,
+  bit for bit.
+  - *Source.* Huygens's mass spectrometer: (1.01 ± 0.16)e-3 over the
+    descent, `H₂ / (N₂ + CH₄)` (Niemann et al. 2010, eq. 4), a lower limit
+    by its § 2.3. Cassini's infrared spectra give (0.88 ± 0.13)e-3 (Bézard
+    & Vinatier 2019), within both errors.
+  - *Calibration, on other worlds.* Titan's ratio times the haze's
+    strength, as its ethane and acetylene (the user's decision of
+    2026-12-26). Hydrogen comes from the photochemistry that makes the haze
+    from methane, and leaves by escape; neither is modelled, and no source
+    read gives it on a hazy world other than Titan.
+  - *Kept out.* The hydrogen's own share of the pressure, 0.1 %, is not
+    added to the air's, nor to its heat capacity.
 - **Which airs hold methane.** Methane is outgassed and survives only
   under an equilibrium temperature of 150 K (`METHANE_SURVIVES`), capped
   by its saturation: Titan's chain air keeps 0.091 bar. The `Modern`
@@ -394,8 +414,8 @@ missing N₂-O₂ roto-translational band, which HITRAN does not give
   affected.
 - **Titan's grey stand-in is gone.** Spectral N₂-N₂ and N₂-CH₄ pairs
   reach 92.3 K without a fit; methane's lines (#704) add 0.004 K, their
-  bands lying far on the Wien side of a 93 K Planck curve. What is still
-  missing is N₂-H₂ (the model's air has no H₂, issue #720). The haze's
+  bands lying far on the Wien side of a 93 K Planck curve. Titan's
+  hydrogen came with issue #720. The haze's
   infrared came with issue #750, and the methane of the lower
   troposphere with issue #744 (Wiki study 91): the column held the cold
   trap's mixing ratio at every level (`radiating_methane_bar`, 2.03 % on
@@ -473,11 +493,12 @@ missing N₂-O₂ roto-translational band, which HITRAN does not give
   and derived values exist.
 - Why the column's N₂ pairs take about 0.1 W/m² more than the
   line-by-line sources on Earth.
-- How much of Titan's last 6.9 K belongs to N₂-H₂ (issue #720) or to the
-  missing
-  radiative upper troposphere (#750), whose sign is not settled; the
-  methane the column left out of its lower troposphere is in it since
-  issue #744 (Wiki study 91).
+- How much of Titan's last 5.7 K belongs to the missing radiative upper
+  troposphere (#750), whose sign is not settled; the methane the column
+  left out of its lower troposphere is in it since issue #744 (Wiki
+  study 91), its hydrogen since issue #720.
+- How much hydrogen a hazy world other than Titan holds: its source, the
+  photochemistry of methane, and its escape are not modelled.
 
 ## Sources
 
@@ -503,6 +524,8 @@ missing N₂-O₂ roto-translational band, which HITRAN does not give
    (SHA-256 `f0525f75…849d`), `O2-O2_2024.cia` (`0146acfe…1efd4961`),
    `O2-N2_2024.cia` (`90851fbf…3799f`), `N2-CH4_2024.cia`
    (`7056ee0b…12523`), alternate `CH4-CH4_2011.cia` (`12de7692…403a`),
+   `N2-H2_2024.cia` (`986d7355…badb1`) and `H2-CH4_eq_2011.cia`
+   (`9c4c7449…27871`, both downloaded 2026-12-26),
    <https://hitran.org/cia/>, downloaded 2026-11-25 (and 2026-11-26,
    the same bytes), with `CIA_References_2024.pdf` (read) and
    `CIA_Readme_2024.pdf` (its eq. 3, the absorption of a mixture, read).
@@ -582,6 +605,17 @@ missing N₂-O₂ roto-translational band, which HITRAN does not give
     doi:10.1029/2019MS001621 (read: §3.2 and Table 1, RTE+RRTMGP within
     0.4 % of LBLRTM at the top of RFMIP's profiles; LBLRTM's present-day
     outgoing longwave 263.197 W/m²).
+27. Niemann, H. B. et al. 2010, *J. Geophys. Res. Planets* 115, E12006,
+    doi:10.1029/2010JE003659 (read: § 2.3 and eq. 4, Titan's hydrogen).
+28. Borysow, A., Frommhold, L. 1986, *Astrophys. J.* 303, 495,
+    doi:10.1086/164096 (N₂–H₂, as HITRAN's CIA references give it; not
+    read).
+29. Borysow, A., Frommhold, L. 1986, *Astrophys. J.* 304, 849,
+    doi:10.1086/164221 (H₂–CH₄, as HITRAN's CIA references give it; not
+    read).
+30. Wei et al. 2024, *Int. J. Hydrogen Energy* 93, 364,
+    doi:10.1016/j.ijhydene.2024.10.318 (H₂'s fundamental with N₂, as
+    HITRAN's CIA references give it; not read).
 
 ## See also
 

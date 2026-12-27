@@ -18,7 +18,8 @@
 //! spectrum reads: `mt-ckd-water.tsv` (MT_CKD's water continuum at every
 //! 50 cm⁻¹), `co2-cia.tsv` (HITRAN's CO₂–CO₂ collision-induced
 //! absorption on 20 cm⁻¹ cells) and `pairs-cia.tsv` (HITRAN's N₂–N₂,
-//! O₂–O₂, O₂–N₂, N₂–CH₄ and CH₄–CH₄ pairs on the same cells), into
+//! O₂–O₂, O₂–N₂, N₂–CH₄, CH₄–CH₄, N₂–H₂ and H₂–CH₄ pairs on the same
+//! cells), into
 //! `crates/science/data/` (or the directory of `--out`).
 //!
 //! `--ozone` writes, instead of a table, `ozone.tsv`: ozone's
@@ -564,12 +565,14 @@ const PAIR_TEMPERATURES_K: [f64; 34] = {
 
 /// The pairs of `pairs-cia.tsv`, in its order: the name its rows carry
 /// and HITRAN's file (`fetch.sh`; sources in `crates/science/data/OPACITY.md`).
-const PAIR_FILES: [(&str, &str); 5] = [
+const PAIR_FILES: [(&str, &str); 7] = [
     ("N2-N2", "N2-N2_2021.cia"),
     ("O2-O2", "O2-O2_2024.cia"),
     ("O2-N2", "O2-N2_2024.cia"),
     ("N2-CH4", "N2-CH4_2024.cia"),
     ("CH4-CH4", "CH4-CH4_2011.cia"),
+    ("N2-H2", "N2-H2_2024.cia"),
+    ("H2-CH4", "H2-CH4_eq_2011.cia"),
 ];
 
 /// The pairs binned into the shortwave table, in its order, and HITRAN's
@@ -640,7 +643,8 @@ fn write_continua(o: &Options) -> Result<(), String> {
     eprintln!("{} water nodes, {} CIA cells", nodes.len(), cells.len());
 
     let mut tsv = pairs_header() + "\n";
-    tsv += "# HITRAN N2-N2_2021, O2-O2_2024, O2-N2_2024, N2-CH4_2024 and CH4-CH4_2011 (alternate) .cia\n\
+    tsv += "# HITRAN N2-N2_2021, O2-O2_2024, O2-N2_2024, N2-CH4_2024, CH4-CH4_2011 (alternate), N2-H2_2024\n\
+         # and H2-CH4_eq_2011 .cia\n\
          # binned on 20 cm-1 cells to 5000 cm-1 (trapezoid mean; blocks interpolated linearly in temperature\n\
          # within each band, held at its ends): pair; cell start in cm-1; binary absorption coefficient\n\
          # in cm5 per molecule2 at every 10 K from 70 to 400 K. Written by tools/opacity-table --continua.\n";

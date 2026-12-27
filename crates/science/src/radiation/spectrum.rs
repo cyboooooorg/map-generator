@@ -40,7 +40,8 @@
 //!   ([`MT_CKD`]); it assumes the 25 cm⁻¹ line cutoff the table uses.
 //! - **Collision-induced absorption:** HITRAN's CIA files, binned
 //!   ([`PAIRS`]): CO₂–CO₂ (HITRAN2024, documented by Terragni et al.,
-//!   [`CO2_CIA`]), and the N₂–N₂, O₂–O₂, O₂–N₂, N₂–CH₄ and CH₄–CH₄ pairs
+//!   [`CO2_CIA`]), and the N₂–N₂, O₂–O₂, O₂–N₂, N₂–CH₄, CH₄–CH₄,
+//!   N₂–H₂ and H₂–CH₄ pairs
 //!   ([`PAIRS_CIA`], study 36, `docs/science/longwave-absorbers.md`),
 //!   each growing as the product of its two gases' densities, not
 //!   broadened. Titan's greenhouse is mostly these pairs; methane's own
@@ -136,6 +137,10 @@ pub(crate) struct Level {
     /// products, which the column lays out (`column::hydrocarbon_bar`).
     pub c2h6_bar: f64,
     pub c2h2_bar: f64,
+    /// Hydrogen at the level, bar, a trace left out of the pressure like
+    /// them, for its collision-induced pairs only: a hazy air's
+    /// (`column::TITAN_HYDROGEN`).
+    pub h2_bar: f64,
     /// The organic haze's absorption at 160 cm⁻¹ per unit `ln p` at the
     /// level (`haze::infrared_per_ln_p`), which absorbs in every bin as
     /// its infrared shape says (`haze::infrared_share`).
@@ -491,7 +496,7 @@ pub(crate) const PAIRS_CIA_K: [f64; 34] = {
     out
 };
 
-/// Source: the nitrogen, oxygen and methane pairs, binned from HITRAN's
+/// Source: the nitrogen, oxygen, methane and hydrogen pairs, binned from HITRAN's
 /// collision-induced absorption files by `tools/opacity-table
 /// --continua` into `crates/science/data/pairs-cia.tsv` (study 36,
 /// `docs/science/longwave-absorbers.md`; SHA-256 of each file in
@@ -525,7 +530,16 @@ pub(crate) const PAIRS_CIA_K: [f64; 34] = {
 ///   built for Titan;
 /// - `CH4-CH4_2011.cia` (HITRAN's alternate set, the only CH₄–CH₄ file it
 ///   serves): 0-990 cm⁻¹ at 40 to 400 K, Borysow & Frommhold 1987
-///   (*Astrophys. J.* 318, 940, doi:10.1086/165426).
+///   (*Astrophys. J.* 318, 940, doi:10.1086/165426);
+/// - `N2-H2_2024.cia`: 0-1886 cm⁻¹ at 40 to 400 K, Borysow & Frommhold
+///   1986 (*Astrophys. J.* 303, 495, doi:10.1086/164096), built for Titan;
+///   H₂'s fundamental, 3900-5100 cm⁻¹ at 296 K only, Wei et al. 2024
+///   (*Int. J. Hydrogen Energy* 93, 364,
+///   doi:10.1016/j.ijhydene.2024.10.318);
+/// - `H2-CH4_eq_2011.cia`: 0-1946 cm⁻¹ at 40 to 400 K, Borysow &
+///   Frommhold 1986 (*Astrophys. J.* 304, 849, doi:10.1086/164221), for
+///   ortho- and para-hydrogen at their equilibrium, near which Titan's is
+///   at about 20 km (Bézard & Vinatier 2019, arXiv:1909.10458).
 ///
 /// Cells under 1e-50 cm⁵ at every temperature are left out.
 static PAIRS_CIA: LazyLock<Vec<(String, f64, Vec<f64>)>> = LazyLock::new(|| {
@@ -599,16 +613,18 @@ pub(crate) enum Partner {
     O2,
     Co2,
     Ch4,
+    H2,
 }
 
 impl Partner {
-    /// Partial pressure of this gas in `gases`, bar.
-    fn bar(self, gases: &PartialPressures) -> f64 {
+    /// Partial pressure of this gas at `level`, bar.
+    fn bar(self, level: &Level) -> f64 {
         match self {
-            Self::N2 => gases.n2,
-            Self::O2 => gases.o2,
-            Self::Co2 => gases.co2,
-            Self::Ch4 => gases.ch4,
+            Self::N2 => level.gases.n2,
+            Self::O2 => level.gases.o2,
+            Self::Co2 => level.gases.co2,
+            Self::Ch4 => level.gases.ch4,
+            Self::H2 => level.h2_bar,
         }
     }
 }
@@ -686,10 +702,7 @@ impl Pair {
     /// densities, the air's thickness per `ln p`); none when either gas
     /// is absent.
     fn factor(&self, level: &Level) -> Option<f64> {
-        let (a, b) = (
-            self.gases.0.bar(&level.gases),
-            self.gases.1.bar(&level.gases),
-        );
+        let (a, b) = (self.gases.0.bar(level), self.gases.1.bar(level));
         (a > 0.0 && b > 0.0).then(|| {
             // Definition: 1e-10 m^5 per cm^5.
             1e-10 * level.density_m3(a) * level.density_m3(b) * level.thickness_per_ln_p_m()
@@ -720,11 +733,11 @@ impl Pair {
 pub(crate) const CO2_PAIR: usize = 0;
 
 /// Definition: the number of pairs in [`PAIRS`].
-pub(crate) const PAIR_COUNT: usize = 6;
+pub(crate) const PAIR_COUNT: usize = 8;
 
 /// The collision-induced pairs of the column, each with its source
-/// ([`CO2_CIA`], [`PAIRS_CIA`]): CO₂–CO₂, N₂–N₂, O₂–O₂, O₂–N₂, N₂–CH₄
-/// and CH₄–CH₄.
+/// ([`CO2_CIA`], [`PAIRS_CIA`]): CO₂–CO₂, N₂–N₂, O₂–O₂, O₂–N₂, N₂–CH₄,
+/// CH₄–CH₄, N₂–H₂ and H₂–CH₄.
 pub(crate) static PAIRS: LazyLock<[Pair; PAIR_COUNT]> = LazyLock::new(|| {
     let of = |name: &'static str, gases| {
         let rows = PAIRS_CIA
@@ -736,7 +749,7 @@ pub(crate) static PAIRS: LazyLock<[Pair; PAIR_COUNT]> = LazyLock::new(|| {
         check_cells(&rows, SPECTRUM_TOP_CM, "pairs-cia.tsv");
         Pair::new(name, gases, &PAIRS_CIA_K, rows)
     };
-    use Partner::{Ch4, Co2, N2, O2};
+    use Partner::{Ch4, Co2, H2, N2, O2};
     [
         Pair::new("CO2-CO2", (Co2, Co2), &CO2_CIA_K, CO2_CIA.iter().cloned()),
         of("N2-N2", (N2, N2)),
@@ -744,6 +757,8 @@ pub(crate) static PAIRS: LazyLock<[Pair; PAIR_COUNT]> = LazyLock::new(|| {
         of("O2-N2", (O2, N2)),
         of("N2-CH4", (N2, Ch4)),
         of("CH4-CH4", (Ch4, Ch4)),
+        of("N2-H2", (N2, H2)),
+        of("H2-CH4", (H2, Ch4)),
     ]
 });
 

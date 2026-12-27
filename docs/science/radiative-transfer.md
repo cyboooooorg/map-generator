@@ -506,6 +506,9 @@ bands:
   2018, § 4.1). Since #750 the column holds ethane's and acetylene's
   HITRAN lines (their sets in `opacity.bin`) and the haze's absorption,
   on every air with a haze ("Titan's stratospheric coolers", below).
+- **A hazy air's hydrogen.** Titan's hydrogen, times the haze's strength,
+  absorbs through its collisions with N₂ and methane since #720
+  ([longwave-absorbers.md](longwave-absorbers.md), *Titan's hydrogen*).
 - **Gases that only broaden.** Argon absorbs nothing the column counts,
   and N₂ and O₂ nothing but their pairs, but their collisions widen the
   lines of CO₂ and water. HITRAN's
@@ -730,14 +733,13 @@ the climate's loop that calls it is part 2 of #852.
   where the air first stops cooling. Study 46 § 5 says only "the
   profile's cold point"; the first local minimum is the probe's (§ 2,
   "numerical settings"), taken by the port in a fix of this branch.
-- *The loop's stop* (`system`'s outer loop, Wiki study 49 § 6, the
-  user's option "2f" of 2026-12-03). The loop settles when the surface
-  moves under the balance's 0.01 K and every level of the profile (the
-  excess under the tropopause, the temperature above it, read at the
-  same $\sigma$; a level that changed side of the tropopause between
-  two passes is relaxed and compared too, by the temperature each profile
-  holds at that very level, `UpperProfile::moves`) moves between two passes
-  by at most
+- *The loop's stop* (`system`'s outer loop, Wiki study 49 § 6, the user's
+  option "2f" of 2026-12-03). The loop settles when the balance lies within its
+  0.01 K of the ground the pass held and every level of the profile (the excess
+  under the tropopause, the temperature above it, read at the same $\sigma$; a
+  level that changed side of the tropopause between two passes is relaxed and
+  compared too, by the temperature each profile holds at that very level,
+  `UpperProfile::moves`) moves between two passes by at most
 
   $$\max\left(\frac{\tau}{\max(\lambda_i, \Lambda_{floor})},\ 0.05\ \mathrm{K}\right)$$
 
@@ -775,25 +777,28 @@ the climate's loop that calls it is part 2 of #852.
   `skipped`. Each pass relaxes the new equilibrium toward the last profile
   by 0.7 (`RCE_RELAXATION`, `Calibration:` study 46 § 3: its Titan settled
   in 4 passes at 0.7, 8 at 1 and 6 at 0.5; no source sets a relaxation), then
-  solves the balance again under it. The loop ends `settled` (the stop
-  above), `capped` after 30 passes (`RCE_PASS_CAP`, `Calibration:` study
-  49 § 8: the slowest loop that settles takes 23; "Calibrations of the
-  equilibrium" below) or `failed` (the equilibrium finds none, the balance under
-  the profile does not converge or lands on its grey body where that is
-  no balance, the column sending out more there, and one tolerance under
-  it, than the surface absorbs (#850, Wiki study 82), no light heats the
-  air, as under a
-  whole sulphuric deck, or the column never reaches its skin on the first
-  pass). Any end but `settled` and `skipped` restores the
-  climate found before the loop, so a planet the loop cannot settle keeps
-  the skin's temperature rather than a half-settled profile (a guard, not
-  a fix: #850 stays open). The passes and the end are recorded, for
-  every end, as `planet.climate.upper.passes` and
-  `planet.climate.upper.end`. On a settled end the state (temperate,
-  runaway, snowball...) is derived again on the climate the loop settles
-  (`state_of`), the frozen branch keeps the CO₂ of the branch solved (not
-  the one its state would suggest), and the boil's verdict reads the
-  profile the loop settled on, so that no value is read on the skin's
+  solves the balance again under it. The next pass holds the ground moved
+  by the same 0.7 of the way to that balance (#720). Held at the balance
+  itself, a Titan with its hydrogen under 1.19 times its light moved by
+  5.2 K on the first pass, 2.7 K past where it settles; its tropopause then
+  stayed in the low troposphere, and the ground swung by 7 K until no
+  balance was left. No light tried from there to 1.5 settled. The loop ends
+  `settled` (the stop above), `capped` after 30 passes (`RCE_PASS_CAP`,
+  `Calibration:` study 49 § 8: the slowest loop that settles took 23, 27 since #720;
+  "Calibrations of the equilibrium" below) or `failed` (the equilibrium finds
+  none, the balance under the profile does not converge or lands on its grey
+  body where that is no balance, the column sending out more there, and one
+  tolerance under it, than the surface absorbs (#850, Wiki study 82), no light
+  heats the air, as under a whole sulphuric deck, or the column never reaches
+  its skin on the first pass). Any end but `settled` and `skipped` restores the
+  climate found before the loop, so a planet the loop cannot settle keeps the
+  skin's temperature rather than a half-settled profile (a guard, not a
+  fix: #850 stays open). The passes and the end are recorded, for every end, as
+  `planet.climate.upper.passes` and `planet.climate.upper.end`. On a settled
+  end the state (temperate, runaway, snowball...) is derived again on the
+  climate the loop settles (`state_of`), the frozen branch keeps the CO₂ of the
+  branch solved (not the one its state would suggest), and the boil's verdict
+  reads the profile the loop settled on, so that no value is read on the skin's
   column once the loop has run.
 
 Earth at 288 K, its heating shaped by the sunlit hemisphere's beams
@@ -1322,10 +1327,14 @@ port takes.
     methane's jump at the switch (above) this made every Titan under 1.10
     to 1.19 times its light cycle. Both corrected, all of them settle, and
     the reference Titan still in 6 passes, at 89.21 K (study 49
-    § 9). Searched and not found: a source for a relaxation of an outer
-    RCE loop (study 49 § 4, "The literature"; the lagged-radiation
-    stability of Pauluis & Emanuel 2004 is for time integration and was
-    not applied).
+    § 9). The same 0.7 weighs the ground's move since #720, taken over and
+    not fitted (the user's decision of 2026-12-27). With Titan's hydrogen,
+    over eleven lights from 1 to 1.5 times its own, 0.7 settles every loop
+    in 7 to 14 passes, 0.5 in 8 to 13, and 1 none of the six from 1.19 up.
+    The reference Titan settles in 9 passes. Searched and not found: a source
+    for a relaxation of an outer RCE loop (study 49 § 4, "The literature"; the
+    lagged-radiation stability of Pauluis & Emanuel 2004 is for time
+    integration and was not applied).
   - The cap, 30: the user's choice on study 49 § 8's census (14
     archetypes, seeds 1 to 16, 959 distinct loops run up to 30 passes).
     807 settle, the slowest in 23 passes, 4 still move at 30 and 148
@@ -1334,7 +1343,13 @@ port takes.
     rules gave up on, and Titan settled on its last pass. The census
     predates the light a hazy disc intercepts (#1402), under which Titan
     settled in 9 passes, past that first cap, and the corrections of
-    #1451 and #1496.
+    #1451 and #1496. It was run again for #720, on 16 archetypes (with the
+    Titan-like and Triton-like moons), seeds 1 to 16, up to 60 passes: of
+    1187 distinct loops, 873 settle, the slowest in 27 passes, and 2 still
+    move at 60. Without the damped ground 870 settle, the slowest in 26, and
+    4 still move. The damping loses none and settles three more, near 111 to
+    118 K; of the 858 loops matched that settle both ways, 13 end more than
+    0.02 K apart and none more than 0.12 K. It takes 12 % more passes.
   - No stop on an oscillation. The loop used to end on two successive
     moves of the surface of opposite sign, the second no smaller. The
     profile still relaxes under such moves: 6 of the 20 were given up
@@ -2390,7 +2405,8 @@ troposphere would hold it.
   +1.6 and −3.7 K from the albedo fixed point's 90.61 K, and the loop,
   which no longer stops on such moves (#1431), settled in 9 passes at
   89.14 K. Since the column keeps its parcel's methane above its trap
-  (#1451), it settles in 6 passes at 89.21 K. Tomasko et al. 2008c found the
+  (#1451), it settled in 6 passes at 89.21 K, and with its hydrogen (#720)
+  it settles in 9 at 90.44 K. Tomasko et al. 2008c found the
   day-averaged heating above the cooling by up to 0.5 K per Titan day near 5.5
   mbar at the Huygens site, carried away by the circulation, which the
   column does not hold.
@@ -2551,8 +2567,8 @@ reads the forcings, never the central object's kind).
    the lines of CO₂, water, methane, ozone and N₂O (eight $g$-points
    each, overlapped at random; ozone laid out on Earth's global-mean shape, see
    [ozone.md](ozone.md); N₂O in the tests' airs only, #737), the
-   water and CO₂ continua, and the collision-induced pairs of CO₂, N₂, O₂
-   and methane (HITRAN's CIA files, one optical depth per bin growing as
+   water and CO₂ continua, and the collision-induced pairs of CO₂, N₂, O₂,
+   methane and hydrogen (HITRAN's CIA files, one optical depth per bin growing as
    the product of the two gases' densities) set the transmission; the
    layers' mean Planck fluxes are summed with the diffusivity 1.66.
 3. **The shortwave.** 240 bands, even in $\ln\lambda$, from 0.2 to 5 µm,
@@ -2598,7 +2614,7 @@ and never by the generator:
 | `shortwave.bin` (2b-2) | CO₂'s, water's, methane's (each broadened by air and by itself) and O₂'s lines, and ozone's lines by air, on 9 $g$-points in each of the 159 albedo bands from 0.6 to 5 µm (2000 to 16 872 cm⁻¹), plus MT_CKD's water and CO₂ continua and the O₂–O₂ and O₂–N₂ pairs (#955) | 4.56 MB (4 559 492 bytes) |
 | `ozone.tsv` (#653, #852) | Ozone's cross-sections (Serdyuchenko et al. 2014) at its eleven temperatures, 193 to 293 K, as 8 $g$-points on each of the 240 albedo bands, 0.2 to 1.1 µm | 145 889 B |
 | `co2-cia.tsv` | HITRAN's CO₂–CO₂ pairs on 20 cm⁻¹ cells at 200, 300, 450 and 800 K | 7 kB |
-| `pairs-cia.tsv` (#703) | HITRAN's N₂–N₂, O₂–O₂, O₂–N₂, N₂–CH₄ and CH₄–CH₄ pairs on 20 cm⁻¹ cells at every 10 K from 70 to 400 K | 131 kB |
+| `pairs-cia.tsv` (#703) | HITRAN's N₂–N₂, O₂–O₂, O₂–N₂, N₂–CH₄, CH₄–CH₄, N₂–H₂ and H₂–CH₄ pairs on 20 cm⁻¹ cells at every 10 K from 70 to 400 K | 224 kB |
 
 Their inputs, versions, download dates and checksums, the regeneration
 commands and the stale paths are in
@@ -2902,21 +2918,21 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   its 80 K frost pressure in Titan's air, saturating seven levels above
   methane's onset, under the skin). Both joint cases occur in tier 1's airs;
   on Titan's sourced column N₂ does not saturate (at most 0.70 of its
-  saturation over the 93.65 K ground, 0.90 over the settled 86.76 K).
+  saturation over the 93.65 K ground, 0.90 over the 86.76 K it settled on before
+  its hydrogen, #720).
 - **The ideal-vapour latent heat of methane.** As CO₂'s and N₂'s, it is
   the slope of the curve, 1.8 % over the measured enthalpy of
   vaporisation at 99.54 K and 4.5 % at 111.7 K (*Carbon dioxide and
   methane: saturation*), kept because it agrees with the curve the
   adiabat condenses on (the 5 % tolerance at 111.7 K accepted by the
   user on 2026-12-19).
-- **Titan's greenhouse lacks its N₂–H₂ pairs.** Since study 36 (issue #703)
+- **Titan's greenhouse is short of the measured one.** Since study 36 (issue #703)
   methane's infrared is HITRAN's N₂–CH₄ and CH₄–CH₄ pairs, with N₂–N₂, which
   settled the sourced Titan (1.467 bar, 5.65 % of methane at the surface,
   Niemann et al. 2010) at 92.30 K against the measured 93.65 ± 0.25 K
   (Fulchignoni et al. 2005), without a fitted constant; since N₂ condenses in
-  its column (issue #741, below) it settles at 91.81 K. The column misses N₂–H₂
-  pairs (Titan's H₂ is not a gas of the model, issue #720). Until issue #744
-  it also held too little methane low down: it applied the cold trap's mixing
+  its column (issue #741, below) it settles at 91.81 K. Until issue #744
+  it held too little methane low down: it applied the cold trap's mixing
   ratio (2.03 %) at every level, so its lower troposphere held 36 % of the
   sourced surface CH₄ (derived). Since #744 each level holds its parcel's
   methane, the ground's 5.65 % up to its saturation (*The temperature of
@@ -2927,29 +2943,29 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   it takes the starlight the haze's disc intercepts (#1402, *The light a
   hazy disc intercepts*). Since #1451 it keeps above its trap the methane
   its parcel has there, 0.85 % where the 0.1 bar rule gave 2.03 %, and
-  settles at 86.756 K; the settled climate, under its upper air's
-  equilibrium, moves by 0.07 K only. The tier-1 test allows
+  settled at 86.756 K; the settled climate, under its upper air's
+  equilibrium, moved by 0.07 K only. Since #720 its air holds hydrogen,
+  whose pairs warm the column to 87.976 K. The tier-1 test allows
   the column `TITAN_MISSING_WARMING_K` under the measurement (a
-  calibration on the measured gap): 6.9 K, its floor 86.50 K, refitted by
-  its rule. The gap holds two missing pieces: the N₂–H₂ pairs (#720) and
+  calibration on the measured gap): 5.7 K, its floor 87.70 K, refitted by
+  its rule. The missing piece known is
   a radiative upper troposphere (#750), whose sign is not settled (the
-  bound was 5.0 K and its floor 88.40 K before #1451, 5.6 K and 87.80 K
-  before #1402; the column settled
-  at 92.259 K before #744, the bound 1.4 K and its floor 92.00 K;
-  1.5 K and 91.90 K before the stratosphere's ethane and acetylene took their
-  cold trap, 1.9 K and 91.50 K before #750, 1.4 K and 92.00 K before
-  2026-11-27). The column's troposphere is still too cold where radiation,
-  not convection, sets Huygens's profile, above about 0.6 bar (study 39,
-  [Nitrogen phases](nitrogen-phases.md#titans-column-against-huygens)).
-  The grey stand-in it
-  replaced
-  (`CH4_OPACITY` 15.1, `CH4_SATURATION_BAR` 0.01 bar, two calibrations on Titan,
-  see `planet-atmospheres.md`, "Calibration of `CH4_OPACITY`") put it at 93.60
-  K. The cold-trap construction that sets how much methane the stratosphere
-  holds for its near-infrared share (`stratospheric_methane_bar`: the
-  saturation pressure at the skin temperature, over the tropopause pressure)
-  is the app's own model: each ingredient is sourced, the combination is not.
-  Since #1451 the column's levels no longer read it.
+  bound was 6.9 K and its floor 86.50 K before #720, 5.0 K and its floor 88.40
+  K before #1451, 5.6 K and 87.80 K before #1402; the column settled at 92.259
+  K before #744, the bound 1.4 K and its floor 92.00 K; 1.5 K and 91.90 K
+  before the stratosphere's ethane and acetylene took their cold trap, 1.9 K
+  and 91.50 K before #750, 1.4 K and 92.00 K before 2026-11-27). The column's
+  troposphere is still too cold where radiation, not convection, sets Huygens's
+  profile, above about 0.6 bar (study 39, [Nitrogen
+  phases](nitrogen-phases.md#titans-column-against-huygens)). The grey stand-in
+  it replaced (`CH4_OPACITY` 15.1, `CH4_SATURATION_BAR` 0.01 bar, two
+  calibrations on Titan, see `planet-atmospheres.md`, "Calibration of
+  `CH4_OPACITY`") put it at 93.60 K. The cold-trap construction that sets how
+  much methane the stratosphere holds for its near-infrared share
+  (`stratospheric_methane_bar`: the saturation pressure at the skin
+  temperature, over the tropopause pressure) is the app's own model: each
+  ingredient is sourced, the combination is not. Since #1451 the column's
+  levels no longer read it.
 - **N₂'s and O₂'s pairs take more than the line-by-line sources** on
   Earth: 0.41 W/m² of the clear sky at 288 K, against 0.25 (Hogan &
   Matricardi 2020) to 0.28 (Höpfner et al. 2012), most of the excess in
@@ -3342,6 +3358,15 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   mis-phased step shifts the column above by a jump that does not
   shrink with the sweep's step, while the rise does, so the change of
   the rise depends on the sweep's step as well.
+
+  *Calibration of 12 % for Titan's mixed air* (`TITAN_N2_ONSET_RISE_CHANGE`,
+  the user's decision of 2026-12-27).
+  `titans_mixed_air_rises_across_its_nitrogen_onset_aloft` has a bound of its
+  own since Titan's air holds hydrogen (#720): where N₂'s onset crosses a
+  level, at 82.3 K, a rise changes by 11.7 % over the next, against 7.3 %
+  without the hydrogen, whose pairs flatten the rise there by a quarter and
+  raise the onset's step by as much (9.2e-5 to 1.14e-4 W/m²). Every step still
+  rises. No source gives a tolerance, as above.
 - **CO₂'s phase step** (#703 PR 1). CO₂'s pseudo-adiabat had the same
   fault at its own triple point, 216.592 K (Span & Wagner 1996): its
   latent heat, the slope of its curve, jumps there from vaporisation to
@@ -3437,90 +3462,84 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   column's troposphere is issue #750). The user kept the condensation
   and refitted the Titan test's bound to 1.9 K on 2026-11-27, 1.5 K
   since issue #750 (above).
-- **Methane's pseudo-adiabat** (issues #744 and #750, Wiki
-  [study 91](https://github.com/cyboooooorg/map-generator/wiki/91-methane-moist-adiabat)).
-  The column counted methane in its dry air's heat capacity and stepped up
-  the dry adiabat through Titan's saturated troposphere (study 39's second
-  cause of its too-cold column), and it held at every level the mixing
-  ratio its cold trap lets through, the saturation at the skin over
-  0.1 bar: 2.03 % on Titan, 36 % of the 5.65 % measured low down
-  (derived; issue #744). Methane is now a condensable of the column's parcel, as
-  N₂: below its onset a level holds the ground's methane, above it what
-  methane's saturation leaves, and the air follows methane's
-  pseudo-adiabat (`ch4_lapse`, `ch4_step` split at its triple point
-  through `split_step`, the onset placed by `onset_fraction`, nothing
-  above its critical point, `ch4_excess` held at the critical pressure
-  there), its latent heat the slope of methane's curve
-  (`volatiles::methane_latent_j_mol_over`) and its non-condensing air the
-  other gases (`DryAir::cp_without_ch4`). Above the column's cold trap,
-  where its air reaches the skin, every level keeps the share the parcel
-  has there; under an upper profile, each level keeps the least share its
-  saturation left on the way up, the cold point's above it (issue #1451,
-  the user's decision of 2026-12-26), the saturation read at the level's
-  own temperature under the switch too (issue #1496): on
-  Titan, whose trap sits near 0.23 bar, 0.85 %. Until then it took the
-  mixing ratio of
-  `radiating_methane_bar` (saturation at the skin over 0.1 bar, 2.03 % on
-  Titan) wherever that took methane off the ground's share: at the
-  threshold, 0.0597 bar of methane under 1.39 bar of N₂ over a 90.5 K
-  ground, the outgoing radiation fell by 4.9 % at once, and Titans near
-  it did not settle. Only the anti-greenhouse
-  (`stratospheric_methane_bar`) still reads that rule, before any column
-  is built (issue #1493).
-  The search of N₂'s onset in a step lets the methane condense along it:
-  held at the share of the level below, it placed the onset too high, and
-  the air above jumped by 0.015 K wherever the onset crossed a level.
-  Between 81.75 and 88.25 K a rise of Titan's outgoing radiation now
-  changes by 7.3 % at most against the next (44 % at 87.0 K before, where
-  N₂ stops saturating at the trap); it still changes by 41 % at 88.35 K,
-  where the ground's own methane saturates, and by up to 17 % between
-  78.3 and 81.1 K, a cause not isolated (issue #1427; measured from 78 to
-  97 K by 0.05 K). Under grounds of 91 to 114 K, about 17 bar of N₂ and
-  2 bar of methane, the outgoing radiation still falls by up to 5 % of the
-  absorbed light. The fall ends within about 3 K of the ground where that
-  N₂ saturates, 112.6 K at 16.97 bar: it may belong to airs that could not
-  exist over such grounds, which is not shown (issue #1451). The tests
-  (tier 1):
-  `methane_latent_heat_is_the_curves_slope` (8.67 kJ/mol against
-  8.519 kJ/mol at 99.54 K within 2 %, 8.54 against 8.17 at 111.7 K within
-  `METHANE_BOILING_LATENT_TOLERANCE`, 5 %, 9.70 against 9.62 at 77 K over
-  the frost within 2 %);
-  `titans_methane_holds_its_ground_share_up_to_its_saturation`
-  (the sourced Titan's ground holds its 5.65 %, no level under the trap
-  over its saturation, the trap's own share at every level above it, and
-  the column saturates from 1.0386 bar against the 1.0 bar of Niemann et al.
-  2010 and HASI, within `TITAN_METHANE_ONSET_TOLERANCE_BAR`, 0.13 bar,
-  one step of the grid at 1 bar, and the skin's
-  saturation leaves the trap's share between the pressures of its two
-  levels);
-  `titans_methane_keeps_its_least_share_under_an_upper_profile` (the
-  sourced Titan under a profile with HASI's cold point, 70.33 K at
-  0.0934 bar, and a pocket 2 K over the adiabat from 0.8 to 0.6 bar);
-  `the_radiation_has_no_step_in_the_grounds_methane` (1.39 bar of N₂ over
-  a 90.5 K ground, 0.050 to 0.065 bar of methane by 0.0005 bar: the
-  outgoing radiation moves by 0.022 % a step at most, under
-  `GROUND_METHANE_CHANGE`, 0.5 %, a tenth of the 4.9 % step it had);
-  `titans_column_rises_across_its_methane_onset_and_trap` (grounds from
-  93 to 96 K, the onset and the trap each crossing a level, the rise
-  changing by 5.1 % at most, under `SMOOTH_RISE_CHANGE`, 10 %);
-  `a_methane_column_is_smooth_across_its_triple_point` (a saturated
-  methane air from 91 to 94 K, its rise changing by 1.797 %, under
-  `METHANE_SMOOTH_RISE_CHANGE`, 2 %, placed between the split step's
-  1.797 % and the unsplit step's 39.5 %) and
-  `a_methane_step_across_its_triple_point_takes_each_phase_on_its_part`
-  (one step from 90.9 to 91.5 K within 4.5e-5 to 2.1e-4 K of 2000 substeps,
-  under `CH4_STEP_TOLERANCE_K`, 0.001 K, N₂'s bound reused);
-  `a_methane_column_cools_through_its_critical_point_finite` sweeps
-  100 bar of methane over 10 bar of N₂ from 185 to 200 K. Earth's and
-  Mars's columns, where methane never saturates, keep their bits
-  (checked against `main` on Earth, Earth with 1.9 ppm of methane, a
-  250 K Earth with methane, and Mars, clear and climate columns and
-  shortwave). Titan's column settled at 88.133 K (92.259 K before).
-  The shortwave columns (`levels`, `levels_under`, built with no skin)
-  held all the ground's methane at every level (the cold trap needed a
-  skin); they now condense it on their own adiabat too,
-  their methane thinning to its saturation above the onset: Titan's Bond
-  albedo moves from 0.2512 to 0.2726.
+- **Methane's pseudo-adiabat** (issues #744 and #750, Wiki [study
+  91](https://github.com/cyboooooorg/map-generator/wiki/91-methane-moist-adiabat)).
+  The column counted methane in its dry air's heat capacity and stepped up the
+  dry adiabat through Titan's saturated troposphere (study 39's second cause of
+  its too-cold column), and it held at every level the mixing ratio its cold
+  trap lets through, the saturation at the skin over 0.1 bar: 2.03 % on Titan,
+  36 % of the 5.65 % measured low down (derived; issue #744). Methane is now a
+  condensable of the column's parcel, as N₂: below its onset a level holds the
+  ground's methane, above it what methane's saturation leaves, and the air
+  follows methane's pseudo-adiabat (`ch4_lapse`, `ch4_step` split at its triple
+  point through `split_step`, the onset placed by `onset_fraction`, nothing
+  above its critical point, `ch4_excess` held at the critical pressure there),
+  its latent heat the slope of methane's curve
+  (`volatiles::methane_latent_j_mol_over`) and its non-condensing air the other
+  gases (`DryAir::cp_without_ch4`). Above the column's cold trap, where its air
+  reaches the skin, every level keeps the share the parcel has there; under an
+  upper profile, each level keeps the least share its saturation left on the
+  way up, the cold point's above it (issue #1451, the user's decision of
+  2026-12-26), the saturation read at the level's own temperature under the
+  switch too (issue #1496): on Titan, whose trap sits near 0.23 bar, 0.85 %.
+  Until then it took the mixing ratio of `radiating_methane_bar` (saturation at
+  the skin over 0.1 bar, 2.03 % on Titan) wherever that took methane off the
+  ground's share: at the threshold, 0.0597 bar of methane under 1.39 bar of N₂
+  over a 90.5 K ground, the outgoing radiation fell by 4.9 % at once, and
+  Titans near it did not settle. Only the anti-greenhouse
+  (`stratospheric_methane_bar`) still reads that rule, before any column is
+  built (issue #1493). The search of N₂'s onset in a step lets the methane
+  condense along it: held at the share of the level below, it placed the onset
+  too high, and the air above jumped by 0.015 K wherever the onset crossed a
+  level. Between 81.75 and 88.25 K a rise of Titan's outgoing radiation then
+  changed by 7.3 % at most against the next, 11.7 % since its air holds
+  hydrogen (#720), which the figures that follow predate (44 % at 87.0 K
+  before, where N₂ stops saturating at the trap); it still changes by 41 % at
+  88.35 K, where the ground's own methane saturates, and by up to 17 % between
+  78.3 and 81.1 K, a cause not isolated (issue #1427; measured from 78 to 97 K
+  by 0.05 K). Under grounds of 91 to 114 K, about 17 bar of N₂ and 2 bar of
+  methane, the outgoing radiation still falls by up to 5 % of the absorbed
+  light. The fall ends within about 3 K of the ground where that N₂ saturates,
+  112.6 K at 16.97 bar: it may belong to airs that could not exist over such
+  grounds, which is not shown (issue #1451). The tests (tier 1):
+  `methane_latent_heat_is_the_curves_slope` (8.67 kJ/mol against 8.519 kJ/mol
+  at 99.54 K within 2 %, 8.54 against 8.17 at 111.7 K within
+  `METHANE_BOILING_LATENT_TOLERANCE`, 5 %, 9.70 against 9.62 at 77 K over the
+  frost within 2 %);
+  `titans_methane_holds_its_ground_share_up_to_its_saturation` (the sourced
+  Titan's ground holds its 5.65 %, no level under the trap over its saturation,
+  the trap's own share at every level above it, and the column saturates from
+  1.0386 bar against the 1.0 bar of Niemann et al. 2010 and HASI, within
+  `TITAN_METHANE_ONSET_TOLERANCE_BAR`, 0.13 bar, one step of the grid at 1 bar,
+  and the skin's saturation leaves the trap's share between the pressures of
+  its two levels);
+  `titans_methane_keeps_its_least_share_under_an_upper_profile` (the sourced
+  Titan under a profile with HASI's cold point, 70.33 K at 0.0934 bar, and a
+  pocket 2 K over the adiabat from 0.8 to 0.6 bar);
+  `the_radiation_has_no_step_in_the_grounds_methane` (1.39 bar of N₂ over a
+  90.5 K ground, 0.050 to 0.065 bar of methane by 0.0005 bar: the outgoing
+  radiation moves by 0.038 % a step at most, under `GROUND_METHANE_CHANGE`, 0.5
+  %, a tenth of the 4.9 % step it had);
+  `titans_column_rises_across_its_methane_onset_and_trap` (grounds from 93 to
+  96 K, the onset and the trap each crossing a level, the rise changing by 5.1
+  % at most, under `SMOOTH_RISE_CHANGE`, 10 %);
+  `a_methane_column_is_smooth_across_its_triple_point` (a saturated methane air
+  from 91 to 94 K, its rise changing by 1.797 %, under
+  `METHANE_SMOOTH_RISE_CHANGE`, 2 %, placed between the split step's 1.797 %
+  and the unsplit step's 39.5 %) and
+  `a_methane_step_across_its_triple_point_takes_each_phase_on_its_part` (one
+  step from 90.9 to 91.5 K within 4.5e-5 to 2.1e-4 K of 2000 substeps, under
+  `CH4_STEP_TOLERANCE_K`, 0.001 K, N₂'s bound reused);
+  `a_methane_column_cools_through_its_critical_point_finite` sweeps 100 bar of
+  methane over 10 bar of N₂ from 185 to 200 K. Earth's and Mars's columns,
+  where methane never saturates, keep their bits (checked against `main` on
+  Earth, Earth with 1.9 ppm of methane, a 250 K Earth with methane, and Mars,
+  clear and climate columns and shortwave). Titan's column settled at 88.133 K
+  (92.259 K before). The shortwave columns (`levels`, `levels_under`, built
+  with no skin) held all the ground's methane at every level (the cold trap
+  needed a skin); they now condense it on their own adiabat too, their methane
+  thinning to its saturation above the onset: Titan's Bond albedo moves from
+  0.2512 to 0.2726.
 - **The methane adiabat's tolerances** (#744, Wiki
   [study 91](https://github.com/cyboooooorg/map-generator/wiki/91-methane-moist-adiabat)
   §§ 8 and 10). Calibrations, not laws, each the user's decision of
@@ -3551,15 +3570,17 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
     condenses on.
   - *`GROUND_METHANE_CHANGE`, 0.5 %*: the most the outgoing radiation may
     move over a step of the ground's methane (#1451), a tenth of the
-    4.9 % step it had and twenty times the 0.022 % measured without it.
+    4.9 % step it had and thirteen times the 0.038 % measured without it
+    (0.022 % before Titan's hydrogen, #720).
     Searched and not found: a tolerance on a column model's smoothness.
-  - *`TITAN_MISSING_WARMING_K`, 6.9 K*: how far under Titan's measured
-    93.65 ± 0.25 K the column may settle, the measured gap (86.756 K,
-    6.894 K under it; 5.0 K before #1451, 5.6 K before #1402) rounded up to the
-    next 0.1 K, refitted by that rule when one of its causes is fixed (*Titan's
-    greenhouse lacks its N₂–H₂ pairs*, above). Searched and not found: a
-    split of Titan's greenhouse that gives each missing term in kelvin
-    (study 36).
+  - *`TITAN_MISSING_WARMING_K`, 5.7 K*: how far under Titan's measured
+    93.65 ± 0.25 K the column may settle, the measured gap (87.976 K,
+    5.674 K under it; 6.9 K before #720, 5.0 K before #1451, 5.6 K
+    before #1402) rounded up to the next 0.1 K, refitted by that rule when one
+    of its
+    causes is fixed (*Titan's greenhouse is short of the measured one*, above).
+    Searched and not found: a split of Titan's greenhouse that gives each
+    missing term in kelvin (study 36).
 - **Condensing only below the critical point** (#796). CO₂ and N₂ have
   no curve above their critical points (304.1282 K and 73.773 bar, Span
   & Wagner 1996; 126.192 K and 33.958 bar, Span et al. 2000): there their
@@ -3618,7 +3639,8 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   and its N₂ saturates aloft only from about 80 to 87 K:
   `titans_mixed_air_rises_across_its_nitrogen_onset_aloft` scans it from
   81.75 to 88.25 K, its N₂ onset crossing levels 3 to 12, its rises
-  changing by 7.3 % at most since the search of that onset lets methane
+  changing by 11.7 % at most (#720, a bound of its own above), 7.3 %
+  before its hydrogen, since the search of that onset lets methane
   condense along the step (#1451; 10 to 14 % at each crossing under
   84.6 K before), and
   `titans_column_rises_across_its_methane_onset_and_trap` scans 93 to

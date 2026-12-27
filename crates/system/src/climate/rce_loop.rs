@@ -29,7 +29,7 @@ pub(crate) enum LoopEnd {
     /// Not run: no air, a runaway that keeps water, a surface above
     /// water's critical point, or a climate that did not converge.
     Skipped,
-    /// The surface moved under [`TOLERANCE`] and every
+    /// The balance lies within [`TOLERANCE`] of the ground the pass held and every
     /// level of the profile ([`UpperProfile::moves`]) by at most what the
     /// pass's equilibrium resolves there, or [`RCE_PROFILE_TOLERANCE_K`]
     /// where it resolves finer, between two successive passes (Wiki study
@@ -93,6 +93,12 @@ pub(crate) fn upper_loop(inputs: &ClimateInputs, solved: Solved) -> Result<Loope
 /// settles derives the state again on the climate it settled
 /// ([`state_of`]), as [`super::branches::solve_with`] does.
 ///
+/// The next pass holds the ground moved by [`RCE_RELAXATION`] of the way
+/// to that balance, under the air of the balance itself. Held at the balance itself, a Titan with its hydrogen
+/// under 1.19 times its light moved by 5.2 K on the first pass, 2.7 K past
+/// where it settles: its tropopause then stayed in the low troposphere,
+/// and the ground swung by 7 K until no balance was left (#720).
+///
 /// Successive moves that change sign or grow do not end the loop: the
 /// profile still relaxes under them, and 6 loops of the census that a
 /// stop on such moves gave up settle later (Wiki study 49 § 8, #1431).
@@ -115,7 +121,7 @@ pub(crate) fn upper_loop_with(
 pub(crate) struct PassRecord<'a> {
     /// The pass, from 1.
     pub pass: usize,
-    /// How far the pass moved the surface, K.
+    /// How far the pass's balance lies from the ground it held, K.
     pub surface_move: f64,
     /// The steps the pass's equilibrium took.
     pub steps: usize,
@@ -189,8 +195,8 @@ pub(crate) fn upper_loop_observed(
     let Some(mut current) = first else {
         return Ok(failed(0, LoopEnd::Failed(LoopFailure::Light)));
     };
+    let mut t = solved.settle.temperature;
     for passes in 1..=cap {
-        let t = solved.settle.temperature;
         let gases = gases_of(&mut body, &solved.settle.air, t);
         let Some((albedo, heating)) = body.upper_light(t, &gases, &current) else {
             return Ok(failed(passes, LoopEnd::Failed(LoopFailure::Light)));
@@ -261,6 +267,7 @@ pub(crate) fn upper_loop_observed(
                 end: LoopEnd::Settled,
             });
         }
+        t = Kelvin(t.0 + RCE_RELAXATION * this_move);
     }
     Ok(failed(cap, LoopEnd::Capped))
 }

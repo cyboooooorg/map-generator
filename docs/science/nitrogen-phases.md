@@ -635,11 +635,12 @@ their size:
    instead of that mixing ratio everywhere; since issue #1451 the levels
    above the trap keep the share the parcel has there instead. The sourced
    Titan's column saturates from 1.0386 bar (HASI: 1.0 bar), its N₂ does not
-   saturate (at most 0.70 of its saturation, 0.90 over the ground it
-   settles on since #1451), and it settled at 88.133 K
+   saturate (at most 0.70 of its saturation, 0.90 over the 86.76 K
+   it settled on before its hydrogen, #720), and it settled at 88.133 K
    (92.259 K before; `TITAN_MISSING_WARMING_K` refitted to 5.6 K, the user's
    decision of 2026-12-19; 88.654 K and 5.0 K since #1402, 86.756 K and
-   6.9 K since #1451). Two departures are
+   6.9 K since #1451, 87.976 K and 5.7 K
+   with its hydrogen, #720). Two departures are
    declared: N₂ takes precedence where both saturate, and the condensate is
    pure methane, over its liquid above 90.69 K and its frost below, whose
    saturation is about 8 % over that of Titan's CH₄–N₂ drops near the ground
@@ -666,8 +667,8 @@ column's absorbers (N₂–N₂, N₂–CH₄, CH₄–CH₄ pairs) hold it abou
 1.2 to 2.3 K of that gap on the branch (1.7 to 2.8 K on `main`). The
 gap is the greenhouse McKay, Pollack & Courtin 1991 attribute in part to
 H₂ ("primarily responsible for the absorption in the wave number 400 to
-600 cm⁻¹ window"), missing here (#720), with methane's lines and the
-haze's infrared.
+600 cm⁻¹ window"), missing here (in the column since #720), with methane's
+lines and the haze's infrared.
 
 **What follows for #741.**
 

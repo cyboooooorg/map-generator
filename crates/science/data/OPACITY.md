@@ -151,7 +151,9 @@ day with the URLs of `fetch.sh` (their SHA-256 equal to those of study
 36's downloads of 2026-11-25, recorded below), which also gave
 `mt-ckd-water.tsv` and `co2-cia.tsv` byte for byte again; its values
 equal, to the last printed digit, those of the scratch binning study 36
-measured with.
+measured with. On 2026-12-26 the same command wrote it again with the two
+hydrogen files (issue #720): the 344 rows of the five older pairs, and the
+two other files, came out byte for byte.
 
 The raw downloads (about 80 MB) stay in `tools/opacity-table/raw/`, which
 is git-ignored.
@@ -309,7 +311,12 @@ Partition sums: `q36.txt`
   96, 20755 (1991), doi:10.1029/91JD02042 (O₂–N₂); A. A. Finenko et al.,
   *Astrophys. J. Suppl.* 258, 33 (2022), doi:10.3847/1538-4365/ac36d3
   (N₂–CH₄); A. Borysow and L. Frommhold, *Astrophys. J.* 318, 940
-  (1987), doi:10.1086/165426 (CH₄–CH₄).
+  (1987), doi:10.1086/165426 (CH₄–CH₄); A. Borysow and L. Frommhold,
+  *Astrophys. J.* 303, 495 (1986), doi:10.1086/164096 (N₂–H₂
+  roto-translational); Wei et al., *Int. J. Hydrogen Energy* 93, 364
+  (2024), doi:10.1016/j.ijhydene.2024.10.318 (H₂'s fundamental with N₂);
+  A. Borysow and L. Frommhold, *Astrophys. J.* 304, 849 (1986),
+  doi:10.1086/164221 (H₂–CH₄).
 - The sources of O₂'s pair blocks past 5000 cm⁻¹ in `shortwave.bin`, as
   `CIA_References_2024.pdf` gives them (its reference numbers in the
   files' headers): D. Mondelain, S. Kassi and A. Campargue, *J. Geophys.
@@ -464,7 +471,8 @@ and a negative mean (the file's noise) counts as zero.
 
 - `pairs-cia.tsv`: HITRAN's nitrogen, oxygen and methane pairs (study
   36, issue #703, `docs/science/longwave-absorbers.md`), downloaded on
-  2026-11-25 and again on 2026-11-26 (same bytes):
+  2026-11-25 and again on 2026-11-26 (same bytes), and its hydrogen
+  pairs (issue #720), downloaded on 2026-12-26:
 
   | File | Where | SHA-256 | Bands below 5000 cm⁻¹ (K) | Sources of the blocks (`CIA_References_2024.pdf`) |
   | --- | --- | --- | --- | --- |
@@ -473,6 +481,8 @@ and a negative mean (the file's noise) counts as zero.
   | `O2-N2_2024.cia` | same | `90851fbfae226d7ecda93efc0de16105f72966a532adc7f1bc234cb13833799f` | 1300-1850 (193-356); 1850-3000 and 2000-2698 (228-363) | Thibault et al. 1997, Orlando et al. 1991; N₂'s band estimated from N₂–N₂ (Lafferty et al. 1996, eq. 7) |
   | `N2-CH4_2024.cia` | same | `7056ee0bc4a38a4a4d2b215b40312ba5be6029dd6098bf1b1c76d5522eb12523` | 0-800 (70-400) | Finenko et al. 2022 |
   | `CH4-CH4_2011.cia` | `https://hitran.org/data/CIA/alternate/` (the only CH₄–CH₄ file HITRAN serves) | `12de769200685d2bb7faff7550b6276ee20c9e3d3af4f318d2dc46935d39403a` | 0-990 (40-400) | Borysow & Frommhold 1987 |
+  | `N2-H2_2024.cia` | `https://hitran.org/data/CIA/main/` | `986d73551da83810d4729cfaa4f49a7256eea83c6fc95ec51b4ffc1bb80badb1` | 0-1886 (40-400); 3900-5000 (296) | Borysow & Frommhold 1986 (*ApJ* 303, 495); Wei et al. 2024 |
+  | `H2-CH4_eq_2011.cia` | same | `9c4c744970a50952ade2388ca78b096e293aaa82ea49a01dfc285fa619627871` | 0-1946 (40-400) | Borysow & Frommhold 1986 (*ApJ* 304, 849) |
 
   One row per pair and 20 cm⁻¹ cell up to 5000 cm⁻¹ (`pair
   cell_start_cm k_70K … k_400K`, cm⁵/molecule², five significant
@@ -485,10 +495,10 @@ and a negative mean (the file's noise) counts as zero.
   averages a band's blocks at the same temperature, interpolates the
   band linearly in temperature between its blocks, held at its coldest
   and warmest, and adds the bands that reach the cell. Cells under
-  1e-50 cm⁵/molecule² at every temperature are left out: 127 cells of
-  N₂–N₂, 41 of O₂–O₂, 86 of O₂–N₂, 40 of N₂–CH₄ and 50 of CH₄–CH₄,
-  130 767 bytes. Bands past 5000 cm⁻¹ (O₂'s visible and near-infrared
-  ones) are outside the longwave spectrum and not written.
+  1e-50 cm⁵/molecule² at every temperature are left out, which leaves 127 cells
+  of N₂–N₂, 41 of O₂–O₂, 86 of O₂–N₂, 40 of N₂–CH₄, 50 of CH₄–CH₄, 150 of N₂–H₂
+  and 98 of H₂–CH₄, 224 439 bytes. Bands past 5000 cm⁻¹ (O₂'s visible and
+  near-infrared ones) are outside the longwave spectrum and not written.
 - **Terms of the CIA files:** HITRAN's pages state a citation policy
   (cite the edition, HITRAN2024, Gordon et al. 2026, and the original
   sources of the data used), no licence; the CIA readme and the files
@@ -578,7 +588,7 @@ kind of line lists, partition sums and line shapes as `opacity.bin`:
   which its cross-sections (`ozone.tsv`) hold within 1 % (Wiki study 57
   § 4b-4c); N₂O; the nitrogen and
   methane pairs of `pairs-cia.tsv` (N₂'s fundamental at 4.3 µm and
-  first overtone at 2.2 µm); the light past 5 µm (#988).
+  first overtone at 2.2 µm) and the hydrogen ones; the light past 5 µm (#988).
 - **Read by the infrared too:** the longwave column's sum past
   `opacity.bin`'s 5000 cm⁻¹ (`column::beyond`, study 41, #775) takes the
   air's emission and absorption on this table's bins from 5000 cm⁻¹ to

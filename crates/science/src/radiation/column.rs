@@ -28,8 +28,8 @@
 //! The radiation is summed bin by bin over the thermal infrared
 //! ([`super::spectrum`]): in each bin the transmission to space of CO₂'s
 //! and water's lines (a correlated-k table, a few g-points per bin), of
-//! their continua and of the collision-induced pairs (CO₂, N₂, O₂ and
-//! methane), and the two-stream, non-scattering emission of each layer's mean
+//! their continua and of the collision-induced pairs (CO₂, N₂, O₂,
+//! methane and hydrogen), and the two-stream, non-scattering emission of each layer's mean
 //! Planck flux with the diffusivity 1.66. Whatever no gas closes stays
 //! open: water's window, the far wings of thin CO₂.
 //!
@@ -319,6 +319,21 @@ const TITAN_ETHANE: f64 = 1.0e-5;
 /// 2.62 ± 0.4e-6 at 7°N (Coustenis et al. 2013, Table 2, as
 /// [`TITAN_ETHANE`]).
 const TITAN_ACETYLENE: f64 = 2.6e-6;
+
+/// Source: Titan's hydrogen, moles per mole of its N₂ and methane,
+/// 1.01e-3: (1.01 ± 0.16)e-3 over Huygens' descent, `H₂ / (N₂ + CH₄)`
+/// (Niemann et al. 2010, *J. Geophys. Res.* 115, E12006,
+/// doi:10.1029/2010JE003659, eq. 4), which its § 2.3 calls a lower limit.
+/// Cassini's infrared spectra give (0.88 ± 0.13)e-3 (Bézard & Vinatier 2019,
+/// arXiv:1909.10458). Mixed from the ground up: nothing condenses it.
+///
+/// Calibration: on another hazy world, this ratio times the haze's
+/// strength ([`super::veils`]'s), as its ethane and acetylene
+/// ([`hydrocarbon_bar`]): the photochemistry that makes H₂ from methane
+/// and its escape are not modelled (the user's decision of 2026-12-26).
+///
+/// Page: `docs/science/longwave-absorbers.md`.
+const TITAN_HYDROGEN: f64 = 1.01e-3;
 
 /// A hazy air's ethane or acetylene at a level at `p_bar`, bar, in a
 /// column of `surface_bar` under a stratosphere at `skin_k`: Titan's mole
@@ -2478,6 +2493,7 @@ impl Column<'_> {
             n2o_bar: self.n2o * (p - self.levels[i].h2o.max(0.0)),
             c2h6_bar: hydrocarbon(TITAN_ETHANE, ethane_saturation_bar),
             c2h2_bar: hydrocarbon(TITAN_ACETYLENE, acetylene_saturation_bar),
+            h2_bar: self.haze * TITAN_HYDROGEN * (self.levels[i].n2 + self.levels[i].ch4),
             haze_per_ln_p: super::haze::infrared_per_ln_p(self.haze, p),
             ice_per_ln_p: super::haze::ice_per_ln_p(self.haze, p),
             gravity_m_s2: self.gravity_m_s2,
@@ -2507,6 +2523,7 @@ impl Column<'_> {
             n2o_bar: 0.0,
             c2h6_bar: 0.0,
             c2h2_bar: 0.0,
+            h2_bar: 0.0,
             haze_per_ln_p: 0.0,
             ice_per_ln_p: 0.0,
             gravity_m_s2: self.gravity_m_s2,

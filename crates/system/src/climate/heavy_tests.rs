@@ -30,7 +30,7 @@
 
 use super::body::ClimateBody;
 use super::branches::{Bistable, Solved, solve, solve_with};
-use super::fixture::{EARTH_OBLIQUITY, earth, mars, moved, rotation, titan};
+use super::fixture::{EARTH_OBLIQUITY, earth, lit, mars, moved, rotation, titan};
 use super::rce_loop::{LoopEnd, PassRecord, upper_loop, upper_loop_observed};
 use super::settle::{Settle, albedo_for, frozen_at, frozen_start, pair_residuals};
 use super::settle_tests::{TENTH, cold_methane_world, settled, triton_like};
@@ -60,7 +60,7 @@ use science::radiation::upper::UpperProfile;
 use science::surface::{
     Liquid, N2_ICE_EMISSIVITY, PHASE_BAND, Sea, methane_freezes, surface_vapour,
 };
-use science::units::{Bar, EarthFlux, Fraction, Kelvin, Pascal};
+use science::units::{Bar, Fraction, Kelvin, Pascal};
 use science::volatiles::{NITROGEN_TRIPLE_TEMPERATURE, co2_saturation_pressure};
 use science::water::{CRITICAL_POINT_TEMPERATURE, melting_temperature};
 use timeline::{ClimateState, Trace};
@@ -412,19 +412,6 @@ fn inputs_from(body: &ReferenceBody, au: f64, teff: Kelvin, fluence: Option<f64>
 /// Earth's inputs at `au` round the Sun.
 fn earth_at(au: f64) -> ClimateInputs {
     inputs_at(&EARTH, au, SUN)
-}
-
-/// `inputs` of a body lit by one star, its flux replaced by `flux` and
-/// its equilibrium temperature scaled as `flux^¼` (a `Definition:`, the
-/// trial's own scaling).
-fn lit(inputs: &ClimateInputs, flux: f64) -> ClimateInputs {
-    assert_eq!(inputs.sources.len(), 1);
-    let mut lit = inputs.clone();
-    let source = &mut lit.sources[0];
-    let ratio = flux / source.flux.0;
-    source.flux = EarthFlux(flux);
-    source.equilibrium = Kelvin(source.equilibrium.0 * ratio.powf(0.25));
-    lit
 }
 
 /// Whether the body `build` places at `au` round a star of `teff` keeps
@@ -2049,12 +2036,13 @@ fn the_upper_air_census() {
 }
 
 /// Definition: Titan's light, as multiples of its own, over which its
-/// loop did not settle before #1496, four of the ten, 1.10 to 1.19, that
-/// cycled in Wiki study 49 § 9's sweep by 0.01.
-const CYCLING_TITAN_LIGHTS: [f64; 4] = [1.10, 1.13, 1.16, 1.19];
+/// loop did not settle: before #1496 from 1.10 to 1.19 (Wiki study 49
+/// § 9), then with its hydrogen from 1.19 to 1.5, the last tried, while
+/// each pass held the ground its last balance gave (#720).
+const CYCLING_TITAN_LIGHTS: [f64; 7] = [1.10, 1.13, 1.16, 1.19, 1.25, 1.35, 1.50];
 
 #[test]
-#[ignore = "heavy: four Titans under more light, their upper air's loop"]
+#[ignore = "heavy: seven Titans under more light, their upper air's loop"]
 fn a_warmer_titan_settles_under_its_upper_air() {
     let titan = titan();
     for light in CYCLING_TITAN_LIGHTS {
