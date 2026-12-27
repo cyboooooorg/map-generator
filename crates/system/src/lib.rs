@@ -385,5 +385,8 @@ use timeline::EngineVersion;
 /// 115: #1441: an asked titan-like aims its surface pressure at Titan's,
 /// 1.467 bar, by scaling its NH3 (the nitrogen its interior decomposes):
 /// its NH3, air and every value downstream move; 1.268 to 1.778 bar on
-/// seeds 1-16 before, 1.466 to 1.468 after. No other body moves.
+/// seeds 1-16 before, 1.466 to 1.468 after. The search takes at most 1.33
+/// times the NH3 rule, a calibration, so that round a dim star the pressure
+/// is `unreachable` rather than met by an impossible inventory. No other
+/// body moves.
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(115);

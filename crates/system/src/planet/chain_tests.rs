@@ -943,17 +943,18 @@ fn an_asked_mars_like_lands_on_mars_pressure() {
 fn the_search_step_solves_a_power_of_the_scale() {
     // Constructed responses (definitions): a linear air lands after one
     // proportional step, a power of the scale after one secant step; an
-    // air that does not grow with the factors gives no scale.
-    let goal = 2.0;
-    let k = super::chain::next_scale(&[(1.0, 8.0)], goal).unwrap();
+    // air that does not grow with the factors gives no scale. A step past
+    // the most scale stops there, and one already there gives no scale.
+    use super::chain::next_scale;
+    let (goal, free) = (2.0, f64::INFINITY);
+    let k = next_scale(&[(1.0, 8.0)], goal, free).unwrap();
     assert!((k - 0.25).abs() < 1e-12, "{k}");
     let p = |k: f64| 8.0 * k.powf(0.5);
-    let k = super::chain::next_scale(&[(1.0, p(1.0)), (0.25, p(0.25))], goal).unwrap();
+    let k = next_scale(&[(1.0, p(1.0)), (0.25, p(0.25))], goal, free).unwrap();
     assert!((p(k) - goal).abs() < 1e-12, "{k}");
-    assert_eq!(
-        super::chain::next_scale(&[(1.0, 8.0), (0.25, 8.0)], goal),
-        None
-    );
+    assert_eq!(next_scale(&[(1.0, 8.0), (0.25, 8.0)], goal, free), None);
+    assert_eq!(next_scale(&[(1.0, 0.5)], goal, 1.5), Some(1.5));
+    assert_eq!(next_scale(&[(1.0, 0.5), (1.5, 0.75)], goal, 1.5), None);
 }
 
 /// Definition: the semi-major axis of a one-day orbit round the trial's

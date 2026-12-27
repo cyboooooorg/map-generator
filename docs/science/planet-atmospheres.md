@@ -1042,10 +1042,18 @@ its rock's N₂ 0.0045 bar, so 10 % on the N₂ factor moves the pressure by
 1.466 to 1.468 bar in two runs, with NH₃ factors of 0.825 to 1.157, 0.62
 to 0.87 mole % of NH₃ in its ice, inside the typical abundances of about
 0.5 to 1 % (Biver et al. 2022). Departure: the NH₃ is solved, not
-predicted, and the search costs one more chain run. One target is not a
-factor: the asked Titan's methane stock
-(`planet.archetype.goal.methane`), solved backwards in the air (*Titan's
-methane stock* below), with its own outcome
+predicted, and the search costs one more chain run. The search takes at
+most 1.33 times the NH₃ rule (`AMMONIA_FACTOR_MAX`), the top of those
+typical abundances over the 0.75 % the rule takes: a calibration, not a
+measured maximum, the same section of Biver et al. 2022 (§4.3.2) giving
+comets from less than 0.1 to 5 %. Without it, a system asked round a dim
+star, whose ultraviolet strips the air, got factors no inventory has:
+1.04 to 3.9 at 0.8 M☉, 54 to 119 at 0.5 M☉ on seeds 1 to 4. With it,
+round a star of about 0.8 M☉ or less some or all asked Titans keep less
+air and the pressure is `unreachable` (at 0.8 M☉, seeds 2 to 4 of 1 to
+4, at 0.51 to 1.42 bar). One target is not a factor: the asked Titan's
+methane stock (`planet.archetype.goal.methane`), solved backwards in the
+air (*Titan's methane stock* below), with its own outcome
 `planet.archetype.target.methane`.
 
 The rewrite's ice is the **surface water** (`planet.water.surface`, see

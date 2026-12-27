@@ -11,6 +11,8 @@
 use std::collections::BTreeMap;
 
 use science::constants::TITAN_SURFACE_PRESSURE;
+use science::units::SolarMass;
+use science::volatiles::AMMONIA_FACTOR_MAX;
 use system::planet::Chain;
 use system::{
     ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest, TIDAL_EPISODE_AGE_SHARE,
@@ -614,6 +616,50 @@ fn an_asked_titan_keeps_its_methane_in_its_system() {
         println!("{failure}");
     }
     assert!(failures.is_empty(), "{} failures", failures.len());
+}
+
+/// #1441: round a 0.5 M☉ star the escape takes nearly all the air, so the
+/// search stops at `AMMONIA_FACTOR_MAX` rather than invent an inventory:
+/// both targets `unreachable`, the NH3 scatter at the cap.
+#[test]
+#[ignore = "heavy: draws an asked Titan system round a 0.5 M☉ star"]
+fn an_asked_titan_round_a_dim_star_stops_at_the_ammonia_cap() {
+    let mut inputs = asked(1, &["titan-like"]);
+    let Request::System(request) = &mut inputs.request else {
+        unreachable!("asked makes a system request");
+    };
+    request.host_mass = Some(SolarMass(0.5));
+    let generated = generate_with(&inputs, Chain).unwrap();
+    let k = generated
+        .drawn
+        .moons
+        .iter()
+        .position(|m| {
+            m.trial
+                .archetype
+                .as_ref()
+                .is_some_and(|a| a.0.as_str() == "titan-like")
+        })
+        .unwrap();
+    let timeline = &generated.timelines[1 + generated.drawn.placements.len() + k];
+    let BodyState::Planet(state) = timeline.keyframes[0].state() else {
+        panic!("no planet state");
+    };
+    let air = state.surface.as_ref().and_then(|s| s.atmosphere.as_ref());
+    let mut scatter = Vec::new();
+    let json = serde_json::to_value(timeline).unwrap();
+    leaf_numbers(&json, "planet.volatiles.scatter.nh3", &mut scatter);
+    println!(
+        "class {:?}, pressure {:?}, NH3 scatter {scatter:?}",
+        state.class.value(),
+        air.map(|a| a.surface_pressure.value())
+    );
+    let targets: Vec<_> = state.targets.iter().map(|t| *t.value()).collect();
+    assert_eq!(
+        targets,
+        [TargetOutcome::Unreachable, TargetOutcome::Unreachable]
+    );
+    assert_eq!(scatter, [AMMONIA_FACTOR_MAX.log10()]);
 }
 
 /// The terrain units of the asked moon `id` at `seed`, with its age in Gyr.

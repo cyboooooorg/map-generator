@@ -39,7 +39,7 @@ use science::outgassing::column_mass;
 use science::units::{
     Bar, Degree, EarthFlux, Fraction, Kilogram, Metre, Pascal, Radian, Second, WattPerSquareMetre,
 };
-use science::volatiles::ICE_NH3;
+use science::volatiles::{AMMONIA_FACTOR_MAX, ICE_NH3};
 use science::water::boiling_temperature;
 use timeline::{
     Bulk, Code, Composition, Gas, IceShell, InteriorProfile, Layer, LiquidKind, NodeId,
@@ -107,8 +107,9 @@ const SEARCH_RUNS: usize = 3;
 /// searches backwards for its birth inventories: each run records the
 /// targets, draws, chains and reads the present air; a target missed by
 /// more than [`SEARCH_TOLERANCE`] scales the factors it moves
-/// ([`next_scale`]: by target over present, then a log-log secant), and
-/// the chain runs again from the trace it started on,
+/// ([`next_scale`]: by target over present, then a log-log secant), a
+/// scale on NH3 at most [`AMMONIA_FACTOR_MAX`], and the chain runs again
+/// from the trace it started on,
 /// at most [`SEARCH_RUNS`] times. The last run is kept, with one
 /// `planet.archetype.target.*` outcome per target, from its goal and the
 /// present value, published in the state: a target missed is recorded as
@@ -164,7 +165,12 @@ pub(super) fn chain(
                 continue;
             }
             runs[i].push((k, now.value().0));
-            scale[i] = next_scale(&runs[i], t.value.0);
+            let max = if t.moves.contains(&Gas::Nh3) {
+                AMMONIA_FACTOR_MAX
+            } else {
+                f64::INFINITY
+            };
+            scale[i] = next_scale(&runs[i], t.value.0, max);
             missed |= scale[i].is_some();
         }
         if !missed || run == SEARCH_RUNS {
@@ -194,9 +200,10 @@ pub(super) fn within(present: f64, goal: f64) -> bool {
 /// proportional after one run, the air's main gases scaling with their
 /// inventory (study 74); then the secant through the last two in
 /// `ln present` against `ln scale`, exact for a present air that is a
-/// power of the scale. `None` when the runs give no positive scale: the
-/// air did not grow with the factors.
-pub(super) fn next_scale(runs: &[(f64, f64)], goal: f64) -> Option<f64> {
+/// power of the scale; at most `max`. `None` when the runs give no
+/// positive scale (the air did not grow with the factors), or the last
+/// run's own, at `max`: running it again would change nothing.
+pub(super) fn next_scale(runs: &[(f64, f64)], goal: f64, max: f64) -> Option<f64> {
     let next = match runs {
         [] => return None,
         [(k, p)] => k * goal / p,
@@ -209,7 +216,10 @@ pub(super) fn next_scale(runs: &[(f64, f64)], goal: f64) -> Option<f64> {
             k2 * (goal / p2).powf(1.0 / slope)
         }
     };
-    (next.is_finite() && next > 0.0).then_some(next)
+    let last = runs.last()?.0;
+    (next.is_finite() && next > 0.0)
+        .then(|| next.min(max))
+        .filter(|&next| next != last)
 }
 
 /// The scatter index of a factor the search moves: CO2, N2 or NH3.
