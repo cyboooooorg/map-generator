@@ -796,9 +796,9 @@ nothing changes.
   lowest cell of its hollow, whatever its water: no flat spreads over
   several cells, a hollow with very little water still marks a whole
   cell, and about a third of them hold water over more than a quarter of
-  their cell, too wet for Briere's playa (his playa lake). The salt a closed lake bares in
-  its dry years is not drawn: how far a lake moves depends on the
-  shape of its shores, finer than a cell. On the oracle's `earth-like`
+  their cell, too wet for Briere's playa (his playa lake). The salt a
+  closed lake bares in its dry years is not drawn: how far a lake moves
+  depends on the shape of its shores, finer than a cell. On the oracle's `earth-like`
   worlds at 15 km (seeds 1 to 8, world engine 33's lakes) playas cover
   0.64 % of the closed catchments in the median, and 1.5 to 2.1 % on
   three dry `super-earth` ones; in the western United States 0.24 to
