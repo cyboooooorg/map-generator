@@ -1343,16 +1343,35 @@ for that moon's $m$, $a$ and $n$. Two calibrations set it: the migration
 time is one age of the system (`MIGRATION_AGES`, from Fuller, Luan &
 Quataert's eq. 1 and 12, a migration "comparable to the age of the solar
 system"), and $k_2/Q$ is at most $3 \times 10^{-3}$
-(`MAX_HOST_K2_OVER_Q`, a calibration kept from legacy, of the order of
-Saturn's dissipation at Titan's frequency, $Q \sim 100$, Lainey et al.
-2020: that $Q$ with a $k_2$ of 0.3; Saturn's own $k_2$ was not checked,
-and legacy's $Q$ of 124 and $k_2$ of 0.38 were not found in a source).
+(`MAX_HOST_K2_OVER_Q`, a calibration: Saturn's dissipation at Titan's
+frequency from radio tracking, $(3.08 \pm 0.55) \times 10^{-3}$ at 3
+sigma, a $Q$ of 124 with a $k_2$ of 0.382, Lainey et al. 2020, table 1
+and text; no limit set by a giant's structure was found, see the
+calibrations below).
 One value per giant, taken at its innermost regular
 moon, drawn or asked (never a captured one), as the measured ones are
 taken at their inner moons' frequencies (Jupiter's at Io's, Lainey et
 al. 2009; Saturn's from its inner moons, Lainey et al. 2012). It is
-recorded only round a giant with a pair, and used for this heat alone:
-the tidal bound on the moons' masses keeps Jupiter's constant.
+recorded only round a giant with a pair, and used for this heat alone.
+
+**A chain member alone sets no lock.** `europa-like` and
+`ganymede-like` stand inside a Laplace chain, not at its inner end: the
+real Europa is pushed out by Io, not by its own lock. When such a moon is
+asked and is the giant's innermost, the moon that would push it is not in
+the system, and its host keeps Jupiter's measured
+$1.102 \times 10^{-5}$ (#1395, system engine 110). `io-like` and
+`enceladus-like` are the inner members of their chains, and lock their
+host.
+
+**Two values, on purpose.** The tidal bound on the moons' masses
+([how-many-moons.md](how-many-moons.md)) keeps Jupiter's constant, not
+the locked value. Barnes & O'Brien (2002) integrate a $Q$ that does not
+depend on the tide's frequency; under a lock a moon migrates in about the
+age of the system whatever its mass, so no bound on its mass follows. The
+choice hardly shows: of the 355 moons of 90 drawn chains (the tier-3
+censuses, system engine 108), Jupiter's value and the locked one remove
+none, Saturn's $1.59 \times 10^{-4}$ or $2.3 \times 10^{-4}$ two, round
+one ice giant at 0.20 au (Wiki study 99).
 
 **Which drawn moons are locked.** The disc decides (`system::moons`,
 [how-many-moons.md](how-many-moons.md)): a disc with an inner cavity
@@ -1396,10 +1415,11 @@ engine 90). The Io–Europa pair gives Io $1.88 \times 10^{13}$ W
 ($1.83 \times 10^{13}$ W before), under its own tide (22.4 TW on the
 asked moon in the chain tests, one seed), which stands. The
 Europa–Ganymede pair gives Europa 0.32 TW (0.27 TW before), under its
-own tide's 0.77 TW as measured there: on that seed Europa keeps its own
-tide. Not on every one: asked alone, seed 1's Europa takes its pair's
-12.9 TW, under a host $k_2/Q$ of $2.4 \times 10^{-4}$ (see the geysers
-below).
+own tide's 0.77 TW as measured there. Asked alone in a drawn system, it
+keeps its own tide on seeds 1 to 8 too: seed 1's, its giant's innermost
+moon, gets 0.60 TW from its pair against 1.33 TW of its own, where before
+system engine 110 it locked its host at $2.4 \times 10^{-4}$ and took
+12.9 TW.
 
 ### The ice shell and the ocean beneath
 
@@ -1650,7 +1670,7 @@ Kuskov & Kronrod 2006 (entry 184). Ganymede has 78 to 114 km over 134 to
 55 to 123 km, an ocean on every seed where five of the eight had none.
 Enceladus, heated by its tides, barely changes. An asked Europa lies
 inside its host's ice line, where its water stayed in its mantle, with no
-shell; since system engine 108 (#1462) it is a layer there too: 1.7 to
+shell; since system engine 108 (#1462) it is a layer there too: 7.7 to
 17.6 km of ice over 103 to 181 km of ocean, on a radiogenic flux of
 8.0 mW/m² (10.0 while the water counted as rock).
 
@@ -1661,13 +1681,12 @@ km in all (Howell 2021) and around 30 km at around 20 mW/m² (Hussmann et al.
 2002). Ringed basins ask for more than 20 km in all, but under a conductive lid
 of 6 to 8 km over convecting ice (Wakita et al. 2024), and the crater shapes fit
 a conductive shell of 8 km (Silber & Johnson 2017) or warm ice at 7 to 8 km
-(Schenk 2002). The asked Europas, 7.7 to 17.6 km of conductive ice (seed 1 asked
-alone, heated by its pair, left out: #1395), lie between the two, thinner than
-Juno's because they are warmer: 31 to 87 mW/m² of tide over 8 mW/m² from the
-rock. The spread is mostly their orbits', drawn in radii of the host, and their
-eccentricities'. With Europa's own radius and orbit the model gives 1.06 TW and
-16 km; Juno's 39 to 19 km would take an icy $k_2/Q$ of 0.6 to
-$2.0 \times 10^{-3}$. It is not refitted on Europa alone, as Titan's
+(Schenk 2002). The asked Europas, 7.7 to 17.6 km of conductive ice, lie between
+the two, thinner than Juno's because they are warmer: 31 to 87 mW/m² of tide
+over 8 mW/m² from the rock. The spread is mostly their orbits', drawn in radii
+of the host, and their eccentricities'. With Europa's own radius and orbit the
+model gives 1.06 TW and 16 km; Juno's 39 to 19 km would take an icy $k_2/Q$ of
+0.6 to $2.0 \times 10^{-3}$. It is not refitted on Europa alone, as Titan's
 measured dissipation lies the other way (Wiki study 98; #1494).
 
 **In words.** The more heat comes up from inside, the thinner the ice and
@@ -1748,11 +1767,10 @@ Over seeds 1 to 20, every asked Enceladus vents (a polar shell of 7 to
 10 km, at most 1 MPa of ice under its 0.11 m/s², over a cap of 16°:
 three to six fractures, four or five on most seeds). When that was
 measured, Europa's polar shell, 6 to 16 km under 1.3 m/s², never
-cracked through, nor did Ganymede's, Titan's or Callisto's. Since an
-asked Europa has its shell inside its host's ice line too (#1462, system
-engine 108), one of eight, asked alone, vents: seed 1, whose 2:1 pair
-gives it 12.9 TW and leaves 0.8 km of ice at its poles, where the seven
-others get 0.9 to 2.6 TW and keep 3.9 to 9.6 km. Across 300
+cracked through, nor did Ganymede's, Titan's or Callisto's. Nor does an
+asked Europa's inside its host's ice line (#1462): asked alone, seeds 1
+to 8, it gets 0.9 to 2.6 TW and keeps 3.9 to 9.6 km of ice at its poles
+(system engine 110). Across 300
 drawn systems, 11 % of the icy moons and 3 % of the icy planets vent;
 the moons among them are close-in, most of them in a 2:1 chain (some
 vent on their own tide).
@@ -2315,15 +2333,19 @@ measurement; this is what was searched and not found.
   water-rich planets that formed beyond the ice line and migrated in was
   searched: none found (Luque & Pallé 2022 say they exist, with no
   fraction in the main text; heat study, section B7).
-- **Migration time of one age and a host $k_2/Q$ cap of
-  $3 \times 10^{-3}$** (`MIGRATION_AGES`, `MAX_HOST_K2_OVER_Q`) of the
-  resonance heat of moon pairs. Neither is a measurement of a body: the migration
-  time is read from Fuller, Luan & Quataert (2016, "comparable to the
-  age of the solar system"), the cap is of the order of Saturn's
-  $Q \sim 100$ at Titan's frequency (Lainey et al. 2020), that $Q$ with
-  a $k_2$ of 0.3 (Saturn's own $k_2$ not checked); legacy's $Q$ of 124
-  and $k_2$ of 0.38 were searched and not found. The locking checks and the orders
-  of magnitude are in the section on moons' resonance heat, above.
+- **Migration time of one age and a host $k_2/Q$ cap of $3 \times 10^{-3}$**
+  (`MIGRATION_AGES`, `MAX_HOST_K2_OVER_Q`) of the resonance heat of moon
+  pairs. No measurement sets either for every giant: the migration time is
+  read from Fuller, Luan & Quataert (2016, "comparable to the age of the
+  solar system"), the cap is Saturn's $(3.08 \pm 0.55) \times 10^{-3}$ at
+  Titan's frequency from radio tracking (Lainey et al. 2020, table 1),
+  rounded, not a limit. Their astrometry gives about $6 \times 10^{-3}$
+  there, far less tightly ($Q = 61^{+240}_{-31}$), and Jacobson (2022) a $Q$
+  about ten times larger than radio tracking's (as quoted by Lainey et al.
+  2025). A bound set by the giant's structure was searched and not found
+  (Wiki study 99). The cap binds 2 of the 84 giants with moons of the
+  censuses. The locking checks and the orders of magnitude are in the
+  section on moons' resonance heat, above.
 - **Twenty steps per layer.** Fitted on a $10^{-4}$ accuracy goal; ten
   steps give $1.03 \times 10^{-4}$ against a 1280-step reference.
 - **Test tolerances against PREM.** 1 % for the core (the study gives no
@@ -2478,12 +2500,16 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
   $k_2/Q$ comes from the moon in its innermost slot alone, read before
   the Roche limit and the tidal bound can remove it, as the pair members
   are, with a migration time of exactly the system's age, capped at
-  $3 \times 10^{-3}$, of the order of the strongest dissipation
-  measured in a giant (Saturn's at Titan's frequency, Lainey et al.
-  2020): a light or
-  distant innermost moon gives its host a strong dissipation, and a moon
-  in that slot, drawn or asked, that is the inner member of a pair sets
-  the dissipation that heats it.
+  $3 \times 10^{-3}$: a light or distant innermost moon gives its host a
+  strong dissipation, and a moon in that slot that is the inner member of
+  a pair sets the dissipation that heats it. An asked `europa-like` or
+  `ganymede-like` in that slot sets none: its host, whatever its kind,
+  then has Jupiter's value for every pair round it. A giant's dissipation
+  depends on the moon's frequency (Saturn's $k_2/Q$ grows about 50-fold
+  from Tethys to Titan, Lainey et al. 2020), and Fuller, Luan & Quataert
+  lock each chain on its own inner moon: a drawn chain that starts
+  farther out takes the innermost moon's lock all the same (11 of the 146
+  drawn pairs of the censuses, Wiki study 99).
 - **Differentiation** follows the two arguments of Barr & Canup in
   their simplest form, not their models: the accretion heat kept is one
   share for every moon, and the impacts count their number, not their
@@ -2782,8 +2808,9 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
     the papers themselves. Of the resonance sources (#1371), Fuller, Luan &
     Quataert 2016's migration "comparable to the age of the solar system"
     was read in its eq. 1 and 12 (arXiv:1601.05804), and Lainey et al.
-    2012's $(2.3 \pm 0.7) \times 10^{-4}$ and Lainey et al. 2020's
-    $Q \sim 100$ match their arXiv abstracts; Meyer & Wisdom 2007 (the pair
+    2012's $(2.3 \pm 0.7) \times 10^{-4}$ matches its arXiv abstract and
+    Lainey et al. 2020's values table 1 of its submitted version
+    (arXiv:2006.06854); Meyer & Wisdom 2007 (the pair
     heat's method) and Lainey et al. 2009's Jupiter at $1.1 \times 10^{-5}$
     were not checked in the papers themselves, and the resonance sources'
     DOIs and page ranges were not checked. Rudolph &
@@ -3304,6 +3331,24 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
 193. Wiki study 98, [Europa's ice
      shell](https://github.com/cyboooooorg/map-generator/wiki/98-europas-ice-shell)
      (#1394): the sources compared and the calibration.
+194. Lainey, V., Zannoni, M., Robert, V. & Guillot, T. 2025,
+     "Quantification of tides in giant planets from observations", *Space
+     Science Reviews* 221, 93,
+     [doi:10.1007/s11214-025-01209-y](https://doi.org/10.1007/s11214-025-01209-y)
+     (read in part, arXiv:2603.01796): the giants' values compared.
+195. Jacobson, R. A. 2022, "The orbits of the main Saturnian satellites,
+     the Saturnian system gravity field, and the orientation of Saturn's
+     pole", *The Astronomical Journal* 164, 199,
+     [doi:10.3847/1538-3881/ac90c9](https://doi.org/10.3847/1538-3881/ac90c9)
+     (not read, as quoted by entry 194).
+196. Barnes, J. W. & O'Brien, D. P. 2002, "Stability of satellites around
+     close-in extrasolar giant planets", *The Astrophysical Journal* 575,
+     1087, [doi:10.1086/341477](https://doi.org/10.1086/341477)
+     (section 3.1 read, arXiv:astro-ph/0205035): a $Q$ independent of the
+     tide's frequency.
+197. Wiki study 99, [The two k2/Q of a giant
+     planet](https://github.com/cyboooooorg/map-generator/wiki/99-host-tidal-dissipation)
+     (#1395): the sources compared and the counts.
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in

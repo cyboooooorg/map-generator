@@ -364,4 +364,7 @@ use timeline::EngineVersion;
 /// placed with the methane condensing along the step: cold bodies with
 /// methane move, a few by several kelvins where their upper air now
 /// settles.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(109);
+/// 110: #1395: an asked moon its archetype puts in a Laplace chain, in
+/// the giant's innermost slot, is pushed by an inner moon that is not in
+/// the system: it sets no lock, and its host keeps the enveloped `k2/Q`.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(110);

@@ -334,7 +334,9 @@ and equilibrium temperature. The disc's draws use the planet's
      O'Brien's bound (eq. 8 above) over the system's age, with
      $f = 0.36$ (their eq. 6, prograde) and the giant's $k_2/Q$ of
      $1.102 \times 10^{-5}$ (Lainey et al. 2009 and 2016, the app's tides
-     of an enveloped planet). The others stay where they were placed, and
+     of an enveloped planet), not the locked value of the resonance heat
+     ([planet interiors](planet-interiors.md#the-heat-inside) says
+     why). The others stay where they were placed, and
      the mass of a removed moon is lost, not shared again among them: a
      declared choice. After 4.6 Gyr a Jupiter at 0.05 AU from the Sun
      keeps moons below about $8 \times 10^{-6}$ Earth masses, far below
