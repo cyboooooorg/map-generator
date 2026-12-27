@@ -375,5 +375,5 @@ use timeline::EngineVersion;
 /// stops (an Earth-like world's CO₂ in its fourth digit).
 /// 113: #1494: an icy body's `k2/Q` is 1.5e-3, set on Europa's shell, no
 /// longer 2.5e-3: every icy tide falls by 40 %, shells thicken and ice
-/// lids age. (112 is #720.)
+/// lids age. (112 was never merged.)
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(113);
