@@ -738,6 +738,67 @@ fn a_closed_basin_keeps_its_discharge() {
     );
 }
 
+/// #1317 (Wiki study 101 § 6): the lowest cell of a bowl too dry for a
+/// lake is a playa: salt, with no liquid and no vegetation.
+#[test]
+fn a_playa_is_dry_bare_salt() {
+    let grid = Grid::new(16);
+    let centre = grid.cell(0, 8, 8);
+    let c = grid.point(centre);
+    let n = grid.cell_count();
+    let theta: Vec<f64> = (0..n)
+        .map(|k| {
+            let p = grid.point(k);
+            let cos: f64 = (0..3).map(|a| p[a] * c[a]).sum();
+            cos.clamp(-1.0, 1.0).acos()
+        })
+        .collect();
+    let sea: Vec<u8> = theta.iter().map(|&t| u8::from(t > 2.5)).collect();
+    let height: Vec<f32> = theta
+        .iter()
+        .map(|&t| if t > 2.5 { -4.0 } else { t.min(4.0 - t) as f32 })
+        .collect();
+    // About 10 mm a year.
+    let run = |young: f64, cones: &[f32]| {
+        layers(
+            &forcing(true, young),
+            &climate(IceEdge::None),
+            &grid,
+            RADIUS,
+            &Steps::from_fn(n, |_, _| 288.0),
+            Some(&Rain::from_fn(n, |_, _| 3e-7)),
+            &height,
+            &sea,
+            cones,
+        )
+        .unwrap()
+    };
+    let l = run(0.0, &vec![0.0; n]);
+    let Values::U8(liquid) = &get(&l, LIQUID).unwrap().values else {
+        panic!("liquid is U8")
+    };
+    let (m, v) = (material(&l), floats(&l, VEGETATION));
+    let salt: Vec<usize> = (0..n)
+        .filter(|&k| m[k] == material_code(Material::Salt))
+        .collect();
+    assert_eq!(salt, [centre]);
+    assert_eq!((liquid[centre], v[centre]), (0, 0.0));
+    let beside = grid.neighbours(centre).next().unwrap();
+    assert!(v[beside] > 0.0, "the soil beside it keeps its plants");
+    // Rock takes its share of the land salt leaves (W4b design, material
+    // 4): a cone on the playa takes no cell from it.
+    let mut cones = vec![0.0; n];
+    cones[centre] = 1.0;
+    let m = material(&run(0.5, &cones));
+    let count = |code: u8| m.iter().filter(|&&x| x == code).count();
+    let left = sea.iter().filter(|&&s| s == 0).count() - 1;
+    assert_eq!(m[centre], material_code(Material::Salt));
+    assert_eq!(
+        count(material_code(Material::Rock)),
+        (0.5 * left as f64).round() as usize
+    );
+}
+
 /// A pit that overflows into a dry basin: the pit's cells send their
 /// water on to the basin below, so they are in its closed catchment.
 #[test]

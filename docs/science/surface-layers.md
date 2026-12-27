@@ -332,8 +332,18 @@ closed after all. Past that, the lake shrinks towards a salt flat as
 evaporation grows.
 
 **Orders of magnitude.** In the western United States, salt pans and
-playas cover about 10 000 km² of an endorheic region of about
-700 000 km², 1.4 % (Safaee & Wang 2020).
+playas cover 10 400 km² of an endorheic region of 699 000 km², 1.5 %
+(measured in study 101 on the map of Safaee & Wang 2020).
+
+**Where a playa stands.** A playa is "dry for over 75% of the time"
+(Briere 2000, quoted by Arche 2008): the floor of a basin too dry for a
+lake, not the shore of one. Crossed with 38 years of satellite water
+maps (Pekel et al. 2016), 73 of the 85 playas of 10 km² or more in that
+region lie more than 5 km from any lake of 10 km² or more. A closed
+lake also bares salt when it shrinks: the Great Salt Lake covered
+2 500 km² in 1963 and 6 200 km² in 1987 (Huybers, Rupper & Roe 2015),
+and most of the salt found on such shores is around that one
+lake (study 101).
 
 ### Sand
 
@@ -529,7 +539,8 @@ found for how much land the early crusts covered.
   thawed days or hours, temperature or age was found that turns
   regolith into soil; ground that never thaws for a day is still
   called soil.
-- **How much of a closed basin is salt.** No global area of playas.
+- **How much of a closed basin is salt.** No global area of playas, and
+  no general factor from a closed lake's mean area to its largest.
 - **Whether other life follows Earth's limits.** Both vegetation limits
   are Earth's plants.
 
@@ -687,8 +698,11 @@ The map stores one material per cell, the dominant one:
   lakes are closed: their cells are salt, the lake's bed, with the
   lake's liquid over them in `surface.liquid` (world engines 22, 23 and
   27, #1298, #1302, #1313; [Where a lake
-  stands](rivers-and-lakes.md#where-a-lake-stands)). Salt lakes and
-  playas are one class. $Q_{in}$ is the runoff of Fu's curve routed to
+  stands](rivers-and-lakes.md#where-a-lake-stands)). A hollow that
+  receives water, but too little for its lake to cover even its lowest
+  cell, has a playa on that cell: salt with no liquid over it, the
+  `salt flat` of the [biomes](biomes.md#in-the-app) (#1317, world
+  engine 34, study 101). $Q_{in}$ is the runoff of Fu's curve routed to
   the lake, the overflow of the basins and hollows above included, by
   the routing of [How does water find its way to the
   sea?](rivers-and-lakes.md) (world engine 21), less the runoff of the
@@ -777,7 +791,18 @@ nothing changes.
 - **Evaporation of a basin.** The map has no evaporation of open water
   per cell, so a basin's E is its potential evaporation, without the
   advection a desert lake gets: hot basins evaporate less than a real
-  lake would, which gives fewer salt cells.
+  lake would, which gives larger lakes and fewer playas.
+- **Playas are single cells, never beside a lake.** A playa is the
+  lowest cell of its hollow, whatever its water: no flat spreads over
+  several cells, a hollow with very little water still marks a whole
+  cell, and about a third of them hold water over more than a quarter of
+  their cell, too wet for Briere's playa (his playa lake). The salt a
+  closed lake bares in its dry years is not drawn: how far a lake moves
+  depends on the shape of its shores, finer than a cell. On the oracle's `earth-like`
+  worlds at 15 km (seeds 1 to 8, world engine 33's lakes) playas cover
+  0.64 % of the closed catchments in the median, and 1.5 to 2.1 % on
+  three dry `super-earth` ones; in the western United States 0.24 to
+  0.46 % of cells of that size are mostly salt (study 101).
 - **Moss counts on one side.** The land cover behind $f_w$ counts moss
   and lichen as vegetation; CAVM's cover is vascular plants. The fit
   keeps only cells too warm for that to matter.
@@ -927,10 +952,15 @@ soil, regolith, rock and salt.
 ## Sources
 
 - [Wiki study 50: surface layers of the map](https://github.com/cyboooooorg/map-generator/wiki/50-surface-layers).
+- [Wiki study 101: where the salt flats stand against the closed
+  lakes](https://github.com/cyboooooorg/map-generator/wiki/101-playas-and-closed-lakes).
 - Amundson, R., et al. (2008). "On the in situ aqueous alteration of
   soils on Mars". *Geochimica et Cosmochimica Acta* 72, 3845.
   [USGS record](https://www.usgs.gov/publications/situ-aqueous-alteration-soils-mars).
   Abstract only.
+- Arche, A. (2008). "Some precisions on the use of the term playa in the
+  geologic literature". *Journal of Iberian Geology* 34(1), 5-9.
+  [Article](https://revistas.ucm.es/index.php/JIGE/article/download/JIGE0808120005A/32753/33914).
 - Aschonitis, V., et al. (2022). *Earth System Science Data* 14, 163.
   [Article](https://essd.copernicus.org/articles/14/163/2022/essd-14-163-2022.html).
 - Bamber, J. L., et al. (2018), as cited on a page of Cambridge Core.
@@ -946,6 +976,9 @@ soil, regolith, rock and salt.
   [doi:10.1126/science.aay5958](https://doi.org/10.1126/science.aay5958).
 - Blanc, A. (1908). *Journal de Physique Théorique et Appliquée* 7,
   825.
+- Briere, P. R. (2000). *Journal of Arid Environments* 45, 1.
+  [doi:10.1006/jare.2000.0633](https://doi.org/10.1006/jare.2000.0633).
+  Quoted by Arche (2008).
 - Buchhorn, M., et al. (2020). Copernicus Global Land Service: Land
   Cover 100m: collection 3: epoch 2019: Globe, V3.0.1.
   [doi:10.5281/zenodo.3939050](https://doi.org/10.5281/zenodo.3939050).
@@ -1031,6 +1064,9 @@ soil, regolith, rock and salt.
 - Ohmura, A., Kasser, P., Funk, M. (1992). "Climate at the equilibrium
   line of glaciers". *Journal of Glaciology* 38(130), 397.
   [PDF](https://www.cambridge.org/core/services/aop-cambridge-core/content/view/8DCF1C24E32A6781CC365853535CD16F/S0022143000002276a.pdf/climate-at-the-equilibrium-line-of-glaciers.pdf).
+- Pekel, J.-F., et al. (2016). *Nature* 540, 418.
+  [doi:10.1038/nature20584](https://doi.org/10.1038/nature20584). Data:
+  Global Surface Water 1984-2021, version 1.4.
 - Poling, B. E., Prausnitz, J. M., O'Connell, J. P. (2001). *The
   Properties of Gases and Liquids*, 5th ed. McGraw-Hill.
 - Richardson, M. I., Wilson, R. J. (2002). *Journal of Geophysical
