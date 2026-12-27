@@ -116,21 +116,26 @@ fn torque(host_radius: Metre, host_k2_over_q: f64, moon: &Orbiter) -> f64 {
 
 /// The equilibrium tidal heat of two moons locked in a resonance round a
 /// host of `host_radius` and `host_k2_over_q` (energy and angular momentum
-/// balance, method of Meyer & Wisdom 2007, Icarus 188, 535). The host's
-/// torque `T` on the inner moon feeds the orbits the energy `n_0 T`; locked
-/// together the pair migrates as one at `n_bar = sum n_i L_i / sum L_i`
-/// (`L = m n a^2`) and its orbits take `n_bar T`; the rest, `T (n_0 -
-/// n_bar)`, is dissipated by the eccentricity the resonance forces.
+/// balance, Meyer & Wisdom 2007, Icarus 188, 535, eq 15: the inner moon's
+/// torque alone; their eq 17 adds the outer moon's and halves Enceladus's
+/// heat). The host's torque `T` on the inner moon feeds the orbits the
+/// energy `n_0 T`; locked together the pair migrates as one at
+/// `n_bar = sum n_i L_i / sum L_i` (`L = m n a^2`) and its orbits take
+/// `n_bar T`; the rest, `T (n_0 - n_bar)`, is dissipated by the
+/// eccentricity the resonance forces.
 ///
 /// Source: the host raises no torque on the outer moon. Nimmo, Neveu &
-/// Howett 2023 (Space Sci. Rev. 219, 57, sect. 3.1) say "theory suggests"
-/// so. Fuller et al. 2016 (sect. 5.4) find about 50 GW for Enceladus when
-/// the outer moon does not migrate.
+/// Howett 2023 (Space Sci. Rev. 219, 57, sect. 3.1) find a torque on both
+/// moons unlikely in theory, but astrometry finds one on Dione (Jacobson
+/// 2022 measures it), and their best guess is a small torque on Dione and
+/// about 50 GW. Fuller et al. 2016 (sect. 5.4) find about 50 GW for
+/// Enceladus when the outer moon does not migrate.
 ///
 /// Departure: the locked k2/Q stays fitted on the inner moon alone
-/// ([`locked_k2_over_q`]). With the host torquing both moons, Nimmo 2023
-/// (Table 1) find 130 to 350 GW, beyond the 54 GW bound of Miles et al.
-/// 2025.
+/// ([`locked_k2_over_q`]), not on the pair's joint migration. With no
+/// torque on Dione and k2/Q fitted on the pair, Nimmo 2023 (Table 1) find
+/// 130 to 350 GW, beyond the 54 GW bound of Miles et al. 2025; with both
+/// torques they find 7 GW.
 pub fn pair_heat(host_radius: Metre, host_k2_over_q: f64, inner: Orbiter, outer: Orbiter) -> Watt {
     let torque = torque(host_radius, host_k2_over_q, &inner);
     let momentum = inner.angular_momentum() + outer.angular_momentum();

@@ -17,8 +17,8 @@ use crate::units::{EarthMass, WattPerSquareMetre};
 /// Earth's mean (from Veeder et al. 2004). 1 W/m², under half of Io's flux
 /// and over ten times Earth's, keeps Io a heat pipe even at the low end
 /// of its range; Lainey et al. 2009 (doi:10.1038/nature08108) is not
-/// reached beyond its abstract record, so its figure is not used. See
-/// `docs/science/planet-atmospheres.md`.
+/// reached beyond its abstract, which gives k2/Q and no heat flow, so its
+/// figure is not used. See `docs/science/planet-atmospheres.md`.
 pub const HEAT_PIPE_ONSET_FLUX: WattPerSquareMetre = WattPerSquareMetre(1.0);
 
 /// Calibration: smallest mass of a planet with plate tectonics, the

@@ -1272,7 +1272,8 @@ Table 1), are $1.08 \times 10^{-3}$ and $1.74 \times 10^{-3}$. Of the icy
 moons only Titan has a measured $\mathrm{Im}(k_2)$, 0.135 ±
 0.035 (Petricca et al. 2025), some 50 times the calibration, and its
 authors read it as a Titan without an ocean; Enceladus's assumed value is
-$9 \times 10^{-5}$ (Meyer & Wisdom 2007).
+$9 \times 10^{-5}$ (Meyer & Wisdom 2007), or 0.02 as Nimmo et al. (2023)
+estimate it.
 
 **Orders of magnitude.** The test of the law takes Io round Jupiter with
 Io's measured $k_2/Q$ = 0.015 ± 0.003 (Lainey et al. 2009), $e$ = 0.004
@@ -1298,24 +1299,29 @@ and the resonance locks each pair of neighbours together: they migrate
 as one, at the mean motion $\bar n = \sum n_i L_i / \sum L_i$ weighted by
 their orbits' angular momenta $L_i = m_i n_i a_i^2$. What the torque
 pumps into the two orbits and the orbits do not keep is dissipated by the
-eccentricity the resonance forces (the method of Meyer & Wisdom 2007,
-`science::tides::pair_heat`). The host raises no torque on the outer
-moon (Nimmo, Neveu & Howett 2023, sect. 3.1: "theory suggests" so;
-Fuller, Luan & Quataert 2016, sect. 5.4, find about 50 GW for Enceladus
-when the outer moon does not migrate), so only the inner moon's torque
-$T_0$ pumps the pair, which keeps $\bar n T_0$:
+eccentricity the resonance forces (Meyer & Wisdom 2007, eq. 15, the
+inner moon's torque alone, `science::tides::pair_heat`; their eq. 17 adds
+the outer moon's torque and halves Enceladus's heat). The host raises no
+torque on the outer moon (Nimmo, Neveu & Howett 2023, sect. 3.1: theory
+makes a torque on both moons unlikely, but astrometry finds one on Dione,
+which Jacobson 2022 measures, and their best guess is a small torque on
+Dione and about 50 GW; Fuller, Luan & Quataert 2016, sect. 5.4, find about
+50 GW for Enceladus when the outer moon does not migrate), so only the
+inner moon's torque $T_0$ pumps the pair, which keeps $\bar n T_0$:
 
 $$
 \dot E = T_0 \, (n_0 - \bar n)
 $$
 
-The locked $k_2/Q$ stays fitted on the inner moon alone. With the host
-torquing both moons, Nimmo et al. (2023, table 1) find 130 to 350 GW,
-beyond the 54 GW bound that Miles et al. (2025) put on Enceladus's
-total loss.
+The locked $k_2/Q$ stays fitted on the inner moon alone, not on the
+pair's joint migration. With no torque on Dione and $k_2/Q$ fitted on the
+pair, Nimmo et al. (2023, table 1) find 130 to 350 GW, beyond the 54 GW
+bound that Miles et al. (2025) put on Enceladus's total loss; with both
+torques, 7 GW.
 
 Each pair's heat goes to its inner moon, as Meyer & Wisdom put all of
-the Enceladus–Dione pair's heat in Enceladus: the inner moon, closer to
+the Enceladus–Dione pair's heat in Enceladus (an assumption of theirs,
+not a result): the inner moon, closer to
 the host, carries the larger forced tide (Io over Europa). The pair, not
 the whole chain, so that a moon's heat depends on its own orbit and its
 outer neighbour's, not on the moons further out or on any drawn
@@ -1345,9 +1351,9 @@ Quataert's eq. 1 and 12, a migration "comparable to the age of the solar
 system"), and $k_2/Q$ is at most $3 \times 10^{-3}$
 (`MAX_HOST_K2_OVER_Q`, a calibration: Saturn's dissipation at Titan's
 frequency from radio tracking, $(3.08 \pm 0.55) \times 10^{-3}$ at 3
-sigma, a $Q$ of 124 with a $k_2$ of 0.382, Lainey et al. 2020, table 1
-and text; no limit set by a giant's structure was found, see the
-calibrations below).
+sigma, a $Q$ of 124 with a $k_2$ of 0.382 $\pm$ 0.017 at 3 sigma,
+Lainey et al. 2020, table 1 and text; no limit set by a giant's
+structure was found, see the calibrations below).
 One value per giant, taken at its innermost regular
 moon, drawn or asked (never a captured one), as the measured ones are
 taken at their inner moons' frequencies (Jupiter's at Io's, Lainey et
@@ -2319,10 +2325,12 @@ measurement; this is what was searched and not found.
   heat inside") lies far above it and Juno's shell on Europa below it
   ("Europa against Juno"): one value cannot fit both (Wiki study 98,
   #1494).
-  The legacy citations (Wahr et al. 2006, Howett et al. 2011) were not
-  reached. Earth, the Moon and Mars at $6 \times 10^{-4}$ to
+  Of the legacy citations, Wahr et al. 2006 was not reached and Howett
+  et al. 2011 (abstract) gives a heat, 15.8 $\pm$ 3.1 GW, not a
+  $k_2/Q$. Earth, the Moon and Mars at $6 \times 10^{-4}$ to
   $1.7 \times 10^{-3}$ (Lainey 2016, Table 1) and Enceladus's assumed
-  $9 \times 10^{-5}$ all lie below it.
+  $9 \times 10^{-5}$ lie below it; Nimmo et al. (2023) estimate
+  Enceladus's at 0.02, above it (#1494).
 - **Icy threshold 5 % water and envelope threshold 0.1 % gas** for the
   tidal kind. A published threshold of the tidal response against
   composition was searched (heat study, section A4): none. They come from
@@ -2340,12 +2348,17 @@ measurement; this is what was searched and not found.
   solar system"), the cap is Saturn's $(3.08 \pm 0.55) \times 10^{-3}$ at
   Titan's frequency from radio tracking (Lainey et al. 2020, table 1),
   rounded, not a limit. Their astrometry gives about $6 \times 10^{-3}$
-  there, far less tightly ($Q = 61^{+240}_{-31}$), and Jacobson (2022) a $Q$
-  about ten times larger than radio tracking's (as quoted by Lainey et al.
-  2025). A bound set by the giant's structure was searched and not found
-  (Wiki study 99). The cap binds 2 of the 84 giants with moons of the
-  censuses. The locking checks and the orders of magnitude are in the
-  section on moons' resonance heat, above.
+  there, far less tightly ($Q = 61^{+240}_{-31}$). Jacobson (2022), who
+  could not replicate the radio result, finds a $Q$ about ten times radio
+  tracking's, 1224 ± 119, a $k_2/Q$ of $(3.13 \pm 0.31) \times 10^{-4}$.
+  Petricca et al. (2025) lower Lainey et al.'s $Q$ to about 75 once
+  Titan's own dissipation is counted (same expansion rate, not an
+  independent measurement), and Magnanini et al. (2026, abstract, sharing
+  authors with Lainey et al. 2020) confirm a low one. A bound set by the
+  giant's structure was searched and not found (Wiki studies 99 and 100).
+  The cap binds 2 of the 84 giants with moons of the censuses. The locking
+  checks and the orders of magnitude are in the section on moons' resonance
+  heat, above.
 - **Twenty steps per layer.** Fitted on a $10^{-4}$ accuracy goal; ten
   steps give $1.03 \times 10^{-4}$ against a 1280-step reference.
 - **Test tolerances against PREM.** 1 % for the core (the study gives no
@@ -2488,6 +2501,9 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
   few small ones (Porco et al. 2006); its size, twice the fractures'
   reach, is a calibration on that one body. The stripes' profile is the
   same on every body, whatever its gravity or shell.
+- **The host pulls the inner moon alone.** The outer moon's torque is left
+  out, against the astrometry, and the lock is not fitted on the pair
+  (about 380 GW for Enceladus if it were, derived, Wiki study 100).
 - **Resonances are drawn, not captured.** Which drawn neighbours are
   locked comes from the disc's draw, with no history of their migration,
   and only 2:1 resonances are looked for (not Mimas–Tethys's 4:2 or
@@ -2804,16 +2820,20 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
     Saturn's $1.59 \times 10^{-4}$ and Mars's $k_2$ and $Q$ match table 1 of
     Lainey 2016; Saturn's $2.3 \times 10^{-4}$, the planetary $Q$ of
     $10^{6.5}$ of Jackson et al. and Kimura's 10 to 50 mW/m² match their
-    abstracts; Howett's 15.8 GW and Wahr's $k_2$ of 0.25 were not checked in
-    the papers themselves. Of the resonance sources (#1371), Fuller, Luan &
+    abstracts; Howett's 15.8 GW matches the abstract of Howett et al. 2011 and
+    Wahr's $k_2$ of 0.25 was not checked in the paper itself. Of the
+    resonance sources (#1371), Fuller, Luan &
     Quataert 2016's migration "comparable to the age of the solar system"
     was read in its eq. 1 and 12 (arXiv:1601.05804), and Lainey et al.
     2012's $(2.3 \pm 0.7) \times 10^{-4}$ matches its arXiv abstract and
     Lainey et al. 2020's values table 1 of its submitted version
-    (arXiv:2006.06854); Meyer & Wisdom 2007 (the pair
-    heat's method) and Lainey et al. 2009's Jupiter at $1.1 \times 10^{-5}$
-    were not checked in the papers themselves, and the resonance sources'
-    DOIs and page ranges were not checked. Rudolph &
+    (arXiv:2006.06854); Meyer & Wisdom 2007 was read in full (eq. 15 and 17: 2.4
+    and 1.1 GW for Saturn's $k_2/Q$ of $1.9 \times 10^{-5}$), Jacobson 2022 and
+    Park et al. 2025 in part, and Lainey et al. 2009's Jupiter at $1.1 \times
+    10^{-5}$ and Io's 0.015, and Magnanini et al. 2026, in their abstracts only
+    (Lainey et al. 2009 gives no heat in watts; the 7.5e13 W of the Io tests is
+    derived from its low k2/Q). The resonance sources' DOIs and page ranges were
+    not checked. Rudolph &
     Manga's limits (2.5 km for Europa, 25 km for Enceladus, under 1 to
     3 MPa of tension) match their abstract; Manga & Wang 2007 is cited for
     its mechanism, its DOI and pages not checked. Of the
@@ -3340,7 +3360,8 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      the Saturnian system gravity field, and the orientation of Saturn's
      pole", *The Astronomical Journal* 164, 199,
      [doi:10.3847/1538-3881/ac90c9](https://doi.org/10.3847/1538-3881/ac90c9)
-     (not read, as quoted by entry 194).
+     (read in part): Saturn's $k_2/Q$ at Titan's frequency
+     $(3.13 \pm 0.31) \times 10^{-4}$, and a torque at Dione's.
 196. Barnes, J. W. & O'Brien, D. P. 2002, "Stability of satellites around
      close-in extrasolar giant planets", *The Astrophysical Journal* 575,
      1087, [doi:10.1086/341477](https://doi.org/10.1086/341477)
@@ -3349,6 +3370,15 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
 197. Wiki study 99, [The two k2/Q of a giant
      planet](https://github.com/cyboooooorg/map-generator/wiki/99-host-tidal-dissipation)
      (#1395): the sources compared and the counts.
+198. Magnanini, A. et al. 2026, *Astronomy & Astrophysics* 708, A369,
+     [doi:10.1051/0004-6361/202557884](https://doi.org/10.1051/0004-6361/202557884)
+     (read, abstract): confirms a low $Q$ for Saturn.
+199. Park, R. S. et al. 2025, *Nature* 638, 69,
+     [doi:10.1038/s41586-024-08442-5](https://doi.org/10.1038/s41586-024-08442-5)
+     (read in part): Io's $k_2/Q$ of $0.0109 \pm 0.0054$ from Juno.
+200. Wiki study 100, [The sources of the resonance
+     heat](https://github.com/cyboooooorg/map-generator/wiki/100-resonance-heat-sources)
+     (#1398): the sources compared.
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in
