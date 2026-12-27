@@ -1609,8 +1609,10 @@ fn a_thawed_water_layer_has_no_shell_and_keeps_its_layers() {
 /// doi:10.1126/science.1219631), and a shell under #534's acceptance
 /// bound of 230 km, looser than every published shell (40 to 170 km,
 /// study 89; legacy's band, 50 to 200 km of ice). One test for both: each
-/// chain settles Titan's column again (#1437).
+/// chain settles Titan's column again (#1437). In tier 3: beside a heavy
+/// run that settle passed tier 1's cap of 10 s (#1461).
 #[test]
+#[ignore = "heavy: settles Titan's column, past tier 1's cap beside a heavy run (#1461)"]
 fn an_asked_titan_has_a_hydrated_core_and_an_ocean() {
     let mut trace = Trace::new();
     let (placement, chained) = asked_moon_chain(&TITAN_LIKE, &mut trace);
