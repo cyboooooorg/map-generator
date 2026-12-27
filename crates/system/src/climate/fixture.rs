@@ -74,6 +74,19 @@ fn reference(body: &ReferenceBody, obliquity: Degree) -> ClimateInputs {
         .expect("the body has a surface")
 }
 
+/// `inputs` of a body lit by one star, its flux replaced by `flux` and
+/// its equilibrium temperature scaled as `flux^¼` (a `Definition:`, the
+/// trial's own scaling).
+pub(crate) fn lit(inputs: &ClimateInputs, flux: f64) -> ClimateInputs {
+    assert_eq!(inputs.sources.len(), 1);
+    let mut lit = inputs.clone();
+    let source = &mut lit.sources[0];
+    let ratio = flux / source.flux.0;
+    source.flux = EarthFlux(flux);
+    source.equilibrium = Kelvin(source.equilibrium.0 * ratio.powf(0.25));
+    lit
+}
+
 /// `inputs` of a body at 1 au moved to `au`: each star's flux falls as
 /// the inverse square of the distance and its equilibrium temperature as
 /// the inverse square root (a `Definition:`, the trial's own scaling).

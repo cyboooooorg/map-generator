@@ -1,8 +1,8 @@
 //! Tier 1: the upper atmosphere's loop on Mars, the cheapest air of the
-//! reference planets.
+//! reference planets, and on a Titan its ground used to escape.
 
 use super::branches::{Bistable, Solved, solve};
-use super::fixture::mars;
+use super::fixture::{lit, mars, titan};
 use super::rce_loop::{LoopEnd, upper_loop, upper_loop_with};
 use super::settle_tests::{MARS_SURFACE, MARS_WINDOW};
 use science::units::{Bar, Fraction};
@@ -61,6 +61,24 @@ fn mars_settles_under_its_upper_air() {
     assert_eq!(looped.solved.state, solved.state);
     let t = looped.solved.settle.temperature.0;
     assert!((t - MARS_SURFACE.0).abs() <= MARS_WINDOW.0, "{t} K");
+}
+
+/// Definition: the least of the lights tried, as multiples of Titan's own,
+/// at which its loop failed while each pass held the ground its last
+/// balance gave (#720).
+const OVERSHOOTING_TITAN_LIGHT: f64 = 1.19;
+
+/// The next pass holds the ground moved by a share of the way to the
+/// balance only: moved all the way, this Titan's ground swings until no
+/// balance is left. `a_warmer_titan_settles_under_its_upper_air` (tier 3)
+/// tries the lights around it.
+#[test]
+fn a_titan_whose_ground_overshoots_settles() {
+    let titan = titan();
+    let inputs = lit(&titan, OVERSHOOTING_TITAN_LIGHT * titan.sources[0].flux.0);
+    let solved = solve(&inputs, WARM_DRAW).unwrap();
+    let looped = upper_loop(&inputs, solved).expect("a finite climate");
+    assert_eq!(looped.end, LoopEnd::Settled, "{looped:?}");
 }
 
 /// Definition: a frozen branch's CO₂, bar: froze with, still frozen,
