@@ -332,17 +332,17 @@ closed after all. Past that, the lake shrinks towards a salt flat as
 evaporation grows.
 
 **Orders of magnitude.** In the western United States, salt pans and
-playas cover about 10 000 km² of an endorheic region of about
-700 000 km², 1.5 % (Safaee & Wang 2020).
+playas cover 10 400 km² of an endorheic region of 699 000 km², 1.5 %
+(measured in study 101 on the map of Safaee & Wang 2020).
 
 **Where a playa stands.** A playa is "dry for over 75% of the time"
 (Briere 2000, quoted by Arche 2008): the floor of a basin too dry for a
 lake, not the shore of one. Crossed with 38 years of satellite water
 maps (Pekel et al. 2016), 73 of the 85 playas of 10 km² or more in that
 region lie more than 5 km from any lake of 10 km² or more. A closed
-lake also bares salt when it shrinks: the Great Salt Lake went from
-6 200 to 2 500 km² between its record years (Huybers, Rupper & Roe
-2015), and most of the salt found on such shores is around that one
+lake also bares salt when it shrinks: the Great Salt Lake covered
+2 500 km² in 1963 and 6 200 km² in 1987 (Huybers, Rupper & Roe 2015),
+and most of the salt found on such shores is around that one
 lake (study 101).
 
 ### Sand
@@ -794,14 +794,15 @@ nothing changes.
   lake would, which gives larger lakes and fewer playas.
 - **Playas are single cells, never beside a lake.** A playa is the
   lowest cell of its hollow, whatever its water: no flat spreads over
-  several cells as the Salar de Uyuni does, and a hollow with very little
-  water still marks a whole cell. The salt a closed lake bares in
+  several cells, a hollow with very little water still marks a whole
+  cell, and about a third of them hold water over more than a quarter of
+  their cell, too wet for Briere's playa (his playa lake). The salt a closed lake bares in
   its dry years is not drawn: how far a lake moves depends on the
   shape of its shores, finer than a cell. On the oracle's `earth-like`
   worlds at 15 km (seeds 1 to 8, world engine 33's lakes) playas cover
-  0.64 % of the closed catchments in the median; in the western United
-  States 0.24 to 0.46 % of cells of that size are mostly salt
-  (study 101).
+  0.64 % of the closed catchments in the median, and 1.5 to 2.1 % on
+  three dry `super-earth` ones; in the western United States 0.24 to
+  0.46 % of cells of that size are mostly salt (study 101).
 - **Moss counts on one side.** The land cover behind $f_w$ counts moss
   and lichen as vegetation; CAVM's cover is vascular plants. The fit
   keeps only cells too warm for that to matter.

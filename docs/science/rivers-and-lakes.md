@@ -194,9 +194,9 @@ from their sources; the rest are definitions.
 
 ## In the app
 
-The rules #408, #1298, #1302, #1313 and #1408 implement, decided on
-2026-12-12, 2026-12-13, 2026-12-18 and 2026-12-26 (track T1, #603;
-world engines 21 to 23, 27 and 33), in `world::relief::sea_mask`,
+The rules #408, #1298, #1302, #1313, #1408 and #1317 implement, decided
+on 2026-12-12, 2026-12-13, 2026-12-18, 2026-12-26 and 2026-12-27 (track
+T1, #603; world engines 21 to 23, 27, 33 and 34), in `world::relief::sea_mask`,
 `world::surface::Drainage`, the hierarchy of `world::surface` and
 `world::surface::layers`:
 
@@ -357,7 +357,8 @@ cell to the sea, each through at least two neighbours.
   its net evaporation (Gauvain et al. 2026's steady state, not their
   time steps). Each lake rounds down by less than one cell, so a row of
   shallow hollows, such as a ring-shaped valley's floor on the grid,
-  keeps ponds smaller than a cell that the map does not show.
+  keeps ponds smaller than a cell; the map shows such a pond as a playa
+  where it is its hollow's only water (#1317).
 - The water runs down to the pits by Freeman's partition, the map's
   routing, where Barnes et al. (2021) and Gauvain et al. (2026) follow
   the single steepest descent: a cell on a divide between two hollows

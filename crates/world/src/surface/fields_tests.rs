@@ -759,18 +759,21 @@ fn a_playa_is_dry_bare_salt() {
         .map(|&t| if t > 2.5 { -4.0 } else { t.min(4.0 - t) as f32 })
         .collect();
     // About 10 mm a year.
-    let l = layers(
-        &forcing(true, 0.0),
-        &climate(IceEdge::None),
-        &grid,
-        RADIUS,
-        &Steps::from_fn(n, |_, _| 288.0),
-        Some(&Rain::from_fn(n, |_, _| 3e-7)),
-        &height,
-        &sea,
-        &vec![0.0; n],
-    )
-    .unwrap();
+    let run = |young: f64, cones: &[f32]| {
+        layers(
+            &forcing(true, young),
+            &climate(IceEdge::None),
+            &grid,
+            RADIUS,
+            &Steps::from_fn(n, |_, _| 288.0),
+            Some(&Rain::from_fn(n, |_, _| 3e-7)),
+            &height,
+            &sea,
+            cones,
+        )
+        .unwrap()
+    };
+    let l = run(0.0, &vec![0.0; n]);
     let Values::U8(liquid) = &get(&l, LIQUID).unwrap().values else {
         panic!("liquid is U8")
     };
@@ -782,6 +785,18 @@ fn a_playa_is_dry_bare_salt() {
     assert_eq!((liquid[centre], v[centre]), (0, 0.0));
     let beside = grid.neighbours(centre).next().unwrap();
     assert!(v[beside] > 0.0, "the soil beside it keeps its plants");
+    // Rock takes its share of the land salt leaves (W4b design, material
+    // 4): a cone on the playa takes no cell from it.
+    let mut cones = vec![0.0; n];
+    cones[centre] = 1.0;
+    let m = material(&run(0.5, &cones));
+    let count = |code: u8| m.iter().filter(|&&x| x == code).count();
+    let left = sea.iter().filter(|&&s| s == 0).count() - 1;
+    assert_eq!(m[centre], material_code(Material::Salt));
+    assert_eq!(
+        count(material_code(Material::Rock)),
+        (0.5 * left as f64).round() as usize
+    );
 }
 
 /// A pit that overflows into a dry basin: the pit's cells send their

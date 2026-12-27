@@ -352,8 +352,8 @@ pub fn layers(
         }
         closed_catchment = vec![false; n];
         // A closed basin holds a lake, and its salt is the lake's floor, or
-        // a playa where its water floods no cell (#1317): neither without liquid water (IAPWS R10-06's triple point,
-        // #1011), nor rivers.
+        // a playa where its water floods no cell (#1317): neither without
+        // liquid water (IAPWS R10-06's triple point, #1011), nor rivers.
         if forcing.can_be_liquid
             && let Some(drainage) = Drainage::new(grid, height, sea)
         {
@@ -392,7 +392,9 @@ pub fn layers(
         }
     }
     let lake: Vec<bool> = lake.unwrap_or_else(|| vec![false; n]);
-    let candidates: Vec<bool> = (0..n).map(|k| sea[k] == 0 && !lake[k] && !ice[k]).collect();
+    let candidates: Vec<bool> = (0..n)
+        .map(|k| sea[k] == 0 && !lake[k] && !ice[k] && !salty[k])
+        .collect();
     let bare = rock(grid, radius, cones, height, &candidates, forcing.young_lava);
     // Calibration: soil where liquid water can weather the ground, read
     // as a season step's mean above 0 °C (SWI > 0), not as warm days;
