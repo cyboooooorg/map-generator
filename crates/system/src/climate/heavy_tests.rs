@@ -2049,12 +2049,13 @@ fn the_upper_air_census() {
 }
 
 /// Definition: Titan's light, as multiples of its own, over which its
-/// loop did not settle before #1496, four of the ten, 1.10 to 1.19, that
-/// cycled in Wiki study 49 § 9's sweep by 0.01.
-const CYCLING_TITAN_LIGHTS: [f64; 4] = [1.10, 1.13, 1.16, 1.19];
+/// loop did not settle: before #1496 from 1.10 to 1.19 (Wiki study 49
+/// § 9), then with its hydrogen from 1.19 to 1.5, the last tried, while
+/// each pass held the ground its last balance gave (#720).
+const CYCLING_TITAN_LIGHTS: [f64; 7] = [1.10, 1.13, 1.16, 1.19, 1.25, 1.35, 1.50];
 
 #[test]
-#[ignore = "heavy: four Titans under more light, their upper air's loop"]
+#[ignore = "heavy: seven Titans under more light, their upper air's loop"]
 fn a_warmer_titan_settles_under_its_upper_air() {
     let titan = titan();
     for light in CYCLING_TITAN_LIGHTS {

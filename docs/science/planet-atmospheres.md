@@ -2916,12 +2916,13 @@ before #443, 3.4 before #441) and `u` saturating at 0.01 bar
 Titan's real greenhouse is mostly collision-induced absorption by N₂,
 CH₄ and H₂, which warms it by 21 K, while its haze cools it by 9 K
 (McKay, Pollack & Courtin 1991, doi:10.1126/science.11538492, abstract
-checked); the column holds the N₂ and CH₄ pairs, and the anti-greenhouse
-(below) the cooling. Missing: N₂–H₂ pairs (H₂ is not a gas of the model,
-issue #720) and a radiative upper troposphere (#750), which the tier-1
-test allows 6.9 K for (`balance_tests.rs`, `TITAN_MISSING_WARMING_K`; its
-floor is 93.65 − 0.25 − 6.9 = 86.50 K, 0.26 K under the column's
-86.756 K since it keeps its parcel's methane above its trap, issue
+checked); the column holds the N₂, CH₄ and H₂ pairs (H₂'s since
+issue #720, `longwave-absorbers.md`, *Titan's hydrogen*), and the anti-greenhouse
+(below) the cooling. Missing: a radiative upper troposphere (#750), which
+the tier-1 test allows 5.7 K for (`balance_tests.rs`,
+`TITAN_MISSING_WARMING_K`; its floor is 93.65 − 0.25 − 5.7 = 87.70 K,
+0.28 K under the column's 87.976 K since its air holds hydrogen; 6.9 K and
+86.50 K, 0.26 K under 86.756 K, since it keeps its parcel's methane above its trap, issue
 #1451; 5.0 K and 88.40 K, 0.25 K under 88.654 K, since it takes the
 starlight its haze's disc intercepts, issue #1402; 5.6 K and 87.80 K, 0.33 K
 under 88.133 K, since issue #744, Wiki study 91, gave each level under the
@@ -2931,8 +2932,7 @@ laid the haze's infrared, the stratosphere's coolers and the nitrile ice in it;
 1.9 K and 91.50 K from issue #741, refitted by the user on 2026-11-27; 1.4 K and
 92.00 K before). The small gaps before issue #744 rested on errors that
 compensated: too little methane low down against a dry adiabat too cold aloft.
-The bound is one-sided only for the N₂–H₂ pairs; the upper troposphere's
-sign is not settled.
+The bound is not one-sided: the upper troposphere's sign is not settled.
 
 **Methane** (issue #443). The legacy's grey `sqrt(p_CH₄ P)` law,
 calibrated on Titan, was stretched 500-fold past it: a planet at an
@@ -4937,7 +4937,7 @@ in the tier-1 test, now
 allowed 1.4 K under the measurement for the N₂–H₂ pairs, methane's lines
 and the haze's infrared the column lacked; 1.9 K since issue #741, 1.5 K
 since issue #750, 5.6 K since issue #744, 5.0 K since issue #1402,
-6.9 K since issue #1451, see above). The record of the
+6.9 K since issue #1451, 5.7 K since issue #720, see above). The record of the
 fit follows.
 
 Target: Titan's surface, 93.65 ± 0.25 K at 1467 hPa (Fulchignoni et
@@ -5398,7 +5398,7 @@ discretisation is a `Calibration:` held by a convergence test.
 | `THERMOSTAT_TOLERANCE` | 1e-3 in ln CO₂ | Calibration | at 1e-4 Earth moves under 0.01 K (`the_thermostat_tolerance_is_converged`) | 1 |
 | `GREENHOUSE_DECADES` | 4 | Definition | the reference maxima lie inside the range (`the_maximum_greenhouse_lies_inside_its_range`) | 1 |
 | `GREENHOUSE_STEPS` | 18 | Calibration | at 30 steps the outer edge moves under 0.001 AU | 3 |
-| `RCE_RELAXATION` | 0.7 | Calibration | study 46 § 3's Titan settled in 4 passes at 0.7, 8 at 1 and 6 at 0.5; seed 7 and the fixture Earth in study 49 § 4 (`the_upper_air_census`) | 3 |
+| `RCE_RELAXATION` | 0.7 | Calibration | study 46 § 3's Titan settled in 4 passes at 0.7, 8 at 1 and 6 at 0.5; seed 7 and the fixture Earth in study 49 § 4 (`the_upper_air_census`); the ground's move since #720 (`a_warmer_titan_settles_under_its_upper_air`) | 3 |
 | `RCE_PASS_CAP` | 30 | Calibration | the slowest of 807 loops that settle takes 23 passes (study 49 § 8); Titan settles under it (`titan_has_its_seas`) | 1 |
 | `RCE_PROFILE_TOLERANCE_K` | 0.05 K, the floor of each level's stop | Calibration | the loop probe's stop (study 46 § 9); study 49 § 6: without it the deep levels bind at 2.7e-3 K | 3 |
 

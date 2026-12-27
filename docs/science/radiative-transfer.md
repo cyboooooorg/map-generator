@@ -506,6 +506,9 @@ bands:
   2018, § 4.1). Since #750 the column holds ethane's and acetylene's
   HITRAN lines (their sets in `opacity.bin`) and the haze's absorption,
   on every air with a haze ("Titan's stratospheric coolers", below).
+- **A hazy air's hydrogen.** Titan's hydrogen, times the haze's strength,
+  absorbs through its collisions with N₂ and methane since #720
+  ([longwave-absorbers.md](longwave-absorbers.md), *Titan's hydrogen*).
 - **Gases that only broaden.** Argon absorbs nothing the column counts,
   and N₂ and O₂ nothing but their pairs, but their collisions widen the
   lines of CO₂ and water. HITRAN's
@@ -775,7 +778,12 @@ the climate's loop that calls it is part 2 of #852.
   `skipped`. Each pass relaxes the new equilibrium toward the last profile
   by 0.7 (`RCE_RELAXATION`, `Calibration:` study 46 § 3: its Titan settled
   in 4 passes at 0.7, 8 at 1 and 6 at 0.5; no source sets a relaxation), then
-  solves the balance again under it. The loop ends `settled` (the stop
+  solves the balance again under it. The next pass holds the ground moved
+  by the same 0.7 of the way to that balance (#720). Held at the balance
+  itself, a Titan with its hydrogen under 1.19 times its light moved by
+  5.2 K on the first pass, 2.7 K past where it settles; its tropopause then
+  stayed in the low troposphere, and the ground swung by 7 K until no
+  balance was left. No light tried from there to 1.5 settled. The loop ends `settled` (the stop
   above), `capped` after 30 passes (`RCE_PASS_CAP`, `Calibration:` study
   49 § 8: the slowest loop that settles takes 23; "Calibrations of the
   equilibrium" below) or `failed` (the equilibrium finds none, the balance under
@@ -1322,7 +1330,11 @@ port takes.
     methane's jump at the switch (above) this made every Titan under 1.10
     to 1.19 times its light cycle. Both corrected, all of them settle, and
     the reference Titan still in 6 passes, at 89.21 K (study 49
-    § 9). Searched and not found: a source for a relaxation of an outer
+    § 9). The same 0.7 weighs the ground's move since #720, taken over and
+    not fitted (the user's decision of 2026-12-27). With Titan's hydrogen,
+    over eleven lights from 1 to 1.5 times its own, 0.7 settles every loop
+    in 7 to 14 passes, 0.5 in 8 to 13, and 1 none of the six from 1.19 up.
+    The reference Titan settles in 9 passes. Searched and not found: a source for a relaxation of an outer
     RCE loop (study 49 § 4, "The literature"; the lagged-radiation
     stability of Pauluis & Emanuel 2004 is for time integration and was
     not applied).
@@ -2390,7 +2402,8 @@ troposphere would hold it.
   +1.6 and −3.7 K from the albedo fixed point's 90.61 K, and the loop,
   which no longer stops on such moves (#1431), settled in 9 passes at
   89.14 K. Since the column keeps its parcel's methane above its trap
-  (#1451), it settles in 6 passes at 89.21 K. Tomasko et al. 2008c found the
+  (#1451), it settled in 6 passes at 89.21 K, and with its hydrogen (#720)
+  it settles in 9 at 90.44 K. Tomasko et al. 2008c found the
   day-averaged heating above the cooling by up to 0.5 K per Titan day near 5.5
   mbar at the Huygens site, carried away by the circulation, which the
   column does not hold.
@@ -2909,14 +2922,13 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   methane: saturation*), kept because it agrees with the curve the
   adiabat condenses on (the 5 % tolerance at 111.7 K accepted by the
   user on 2026-12-19).
-- **Titan's greenhouse lacks its N₂–H₂ pairs.** Since study 36 (issue #703)
+- **Titan's greenhouse is short of the measured one.** Since study 36 (issue #703)
   methane's infrared is HITRAN's N₂–CH₄ and CH₄–CH₄ pairs, with N₂–N₂, which
   settled the sourced Titan (1.467 bar, 5.65 % of methane at the surface,
   Niemann et al. 2010) at 92.30 K against the measured 93.65 ± 0.25 K
   (Fulchignoni et al. 2005), without a fitted constant; since N₂ condenses in
-  its column (issue #741, below) it settles at 91.81 K. The column misses N₂–H₂
-  pairs (Titan's H₂ is not a gas of the model, issue #720). Until issue #744
-  it also held too little methane low down: it applied the cold trap's mixing
+  its column (issue #741, below) it settles at 91.81 K. Until issue #744
+  it held too little methane low down: it applied the cold trap's mixing
   ratio (2.03 %) at every level, so its lower troposphere held 36 % of the
   sourced surface CH₄ (derived). Since #744 each level holds its parcel's
   methane, the ground's 5.65 % up to its saturation (*The temperature of
@@ -2927,13 +2939,14 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   it takes the starlight the haze's disc intercepts (#1402, *The light a
   hazy disc intercepts*). Since #1451 it keeps above its trap the methane
   its parcel has there, 0.85 % where the 0.1 bar rule gave 2.03 %, and
-  settles at 86.756 K; the settled climate, under its upper air's
-  equilibrium, moves by 0.07 K only. The tier-1 test allows
+  settled at 86.756 K; the settled climate, under its upper air's
+  equilibrium, moved by 0.07 K only. Since #720 its air holds hydrogen,
+  whose pairs warm the column to 87.976 K. The tier-1 test allows
   the column `TITAN_MISSING_WARMING_K` under the measurement (a
-  calibration on the measured gap): 6.9 K, its floor 86.50 K, refitted by
-  its rule. The gap holds two missing pieces: the N₂–H₂ pairs (#720) and
+  calibration on the measured gap): 5.7 K, its floor 87.70 K, refitted by
+  its rule. The missing piece known is
   a radiative upper troposphere (#750), whose sign is not settled (the
-  bound was 5.0 K and its floor 88.40 K before #1451, 5.6 K and 87.80 K
+  bound was 6.9 K and its floor 86.50 K before #720, 5.0 K and its floor 88.40 K before #1451, 5.6 K and 87.80 K
   before #1402; the column settled
   at 92.259 K before #744, the bound 1.4 K and its floor 92.00 K;
   1.5 K and 91.90 K before the stratosphere's ethane and acetylene took their
@@ -3342,6 +3355,15 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   mis-phased step shifts the column above by a jump that does not
   shrink with the sweep's step, while the rise does, so the change of
   the rise depends on the sweep's step as well.
+
+  *Calibration of 12 % for Titan's mixed air* (`TITAN_N2_ONSET_RISE_CHANGE`,
+  the user's decision of 2026-12-27).
+  `titans_mixed_air_rises_across_its_nitrogen_onset_aloft` has a bound of
+  its own since Titan's air holds hydrogen (#720): where N₂'s onset crosses
+  a level, at 82.3 K, a rise changes by 11.7 % over the next, against 7.3 %
+  without the hydrogen, whose pairs flatten the rise there by a quarter
+  while the step of the onset stays the same. Every step still rises. No
+  source gives a tolerance, as above.
 - **CO₂'s phase step** (#703 PR 1). CO₂'s pseudo-adiabat had the same
   fault at its own triple point, 216.592 K (Span & Wagner 1996): its
   latent heat, the slope of its curve, jumps there from vaporisation to
@@ -3553,11 +3575,11 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
     move over a step of the ground's methane (#1451), a tenth of the
     4.9 % step it had and twenty times the 0.022 % measured without it.
     Searched and not found: a tolerance on a column model's smoothness.
-  - *`TITAN_MISSING_WARMING_K`, 6.9 K*: how far under Titan's measured
-    93.65 ± 0.25 K the column may settle, the measured gap (86.756 K,
-    6.894 K under it; 5.0 K before #1451, 5.6 K before #1402) rounded up to the
+  - *`TITAN_MISSING_WARMING_K`, 5.7 K*: how far under Titan's measured
+    93.65 ± 0.25 K the column may settle, the measured gap (87.976 K,
+    5.674 K under it; 6.9 K before #720, 5.0 K before #1451, 5.6 K before #1402) rounded up to the
     next 0.1 K, refitted by that rule when one of its causes is fixed (*Titan's
-    greenhouse lacks its N₂–H₂ pairs*, above). Searched and not found: a
+    greenhouse is short of the measured one*, above). Searched and not found: a
     split of Titan's greenhouse that gives each missing term in kelvin
     (study 36).
 - **Condensing only below the critical point** (#796). CO₂ and N₂ have

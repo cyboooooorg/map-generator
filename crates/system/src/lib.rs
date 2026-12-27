@@ -373,4 +373,9 @@ use timeline::EngineVersion;
 /// Titan-like bodies whose loop cycled now settle, warmer, and any body
 /// whose tropopause changes level between passes moves within the loop's
 /// stops (an Earth-like world's CO₂ in its fourth digit).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(111);
+/// 112: #720: a hazy air holds Titan's hydrogen times its haze's
+/// strength, whose pairs with N₂ and methane warm it (the reference Titan
+/// by 1.2 K), and each pass of the upper air's loop holds the ground
+/// moved by 0.7 of the way to the last balance, not all of it: any body
+/// the loop settles moves within its stops.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(112);
