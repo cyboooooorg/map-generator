@@ -21,7 +21,7 @@ carries (Davy & Lague 2009; Hergarten 2020b).
 The map runs that law on its own rivers (#635), for 2.5 million
 years: the time real rivers take to readjust to a change of their
 relief (Whipple 2001), not the much longer time they take to wear a
-range flat. Over that time an Earth-like world loses some 30 m of its
+range flat. Over that time an Earth-like world loses some 34 m of its
 land on average.
 Pits are cut open or filled, so the map holds fewer lakes, but its land
 stays much higher than Earth's: rivers alone, over a sourced time, do
@@ -369,22 +369,22 @@ relief and the surface (drainage, lakes, layers) on it
   (García-Castellanos 2006). Without erodibility nothing is breached.
 
 What it does, on the oracle's seeds 1 to 16 at 15 km
-(`the_erosion_census`, tier 3, world engine 33), medians, shares of the
+(`the_erosion_census`, tier 3, world engine 36), medians, shares of the
 land:
 
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
-| Relief alone | 32.9 % | 21.7 % | 7.5 % | 8.5 % | 44.8 % |
-| Eroded | 33.9 % | 20.6 % | 6.7 % | 4.1 % | 41.9 % |
+| Relief alone | 32.9 % | 21.7 % | 7.5 % | 8.6 % | 45.1 % |
+| Eroded | 34.2 % | 20.5 % | 6.6 % | 4.1 % | 41.2 % |
 | Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | about 20 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
 study 84 on a 0.25° grid), its lakes HydroLAKES (Messager et al. 2016)
 and its closed basins Wang et al. (2018). The land of an `earth-like`
-loses 27 m on average (median; 13 to 54 m: the drop of its mean height
+loses 34 m on average (median; 19 to 53 m: the drop of its mean height
 above the sea, the sea level placed back included). The pass runs on 10
 of the 16 `super-earth` seeds, where the land's mean height moves from
-34 m down to 627 m up, 107 m up in the median: the breach fills their
+40 m down to 626 m up, 105 m up in the median: the breach fills their
 deep basins with more rock than it cuts (below, #1468), and their rivers
 end mostly in closed basins, whose floors the pass does not erode.
 `mars-like`, `venus-like`, `mercury-like` and `lava-world` have

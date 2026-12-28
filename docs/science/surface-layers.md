@@ -951,7 +951,9 @@ With their composition pinned (#985, system engine 28; core 0.21
 since #1008, engine 29), the twelve seeds have regolith on 76 to 100 % of
 their land and soil on 1.8 % at most (seed 9; engine 28: 74 to 100 %,
 2.1 %); before #985, seeds 2 and 6 kept soil on about 31 % and 60 %
-(study 50 § 3.4). Legacy has no soil there either: DustPlain and
+(study 50 § 3.4). With its measured day (#1533, system engine 117) an
+asked Mars has regolith on 96 to 100 % of its land, ice on the rest and
+no soil. Legacy has no soil there either: DustPlain and
 RockyWaste on 62 to 91 % of the land, Mountain on the rest. The tier-3
 census `the_mars_like_material_census` prints each seed's shares of ice,
 soil, regolith, rock and salt.

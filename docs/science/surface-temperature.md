@@ -388,9 +388,10 @@ gives (4300 − 20) / 65 535 = 0.065 K a step (0.045 K over 20 to
   inputs, not its air today): a 1-bar boiling
   point bounds no column the engine makes.
 
-**The bottom: 20 K** stays #450's definition, not studied here. No
-reference planet comes near it: the coldest step on the tier-2 check
-grid is 154.3 K (MGS 20230 b).
+**The bottom: 20 K** stays #450's definition, not studied here. The
+Earth-like reference planet stays far from it: its coldest step on the
+tier-2 check grid is 236.5 K (MGS 20230 b; 154.3 K before it had Earth's
+day, #1533).
 
 ### Calibrations
 
@@ -460,7 +461,7 @@ grid is 154.3 K (MGS 20230 b).
   engine's), and the tier-3 census (`climate_census.rs`, 15 km worlds of
   the reference planets, in the pull request of #797) measures the
   largest factor per band. On the one reference planet with a sea (the
-  earth-like body of seed 7, 29.7 % land) it is 2.0 to 3.9 over the
+  earth-like body of seed 7, 29.2 % land) it is 1.9 to 3.4 over the
   bands, the largest in band 2 (near the south pole); the other
   reference planets are dry and every factor is 1.
 - **Linear in $x$.** The map is piecewise linear between band centres,

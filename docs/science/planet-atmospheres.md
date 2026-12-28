@@ -1031,8 +1031,8 @@ source gives a tolerance for an archetype. Each target's outcome,
 in the state from its goal (`planet.archetype.goal.*`) and the present
 value, and a scaled factor is derived from its goal instead of an input.
 Earth's CO₂ cannot be reached: the carbonate thermostat sets the present
-CO₂ whatever the inventory, 1.4 to 64 times Earth's weight today (420
-ppm) on seeds 1 to 16 (#1168), so its target moves no factor and is
+CO₂ whatever the inventory, 0.18 to 17 times Earth's weight today (420
+ppm) on seeds 1 to 16 (#1168; system engine 117), so its target moves no factor and is
 recorded unreachable. On seeds 1 to 16 the search gives Mars 6.35 to
 6.39 mbar (4.1 to 29 before) and Venus 91.7 to 92.8 bar (28 to 188
 drawn); Earth's N₂, 0.7458 bar, already lay within 1 %. Titan's pressure
