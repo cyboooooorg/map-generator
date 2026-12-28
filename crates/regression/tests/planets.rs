@@ -762,12 +762,15 @@ const FLUX_RATIO_TOLERANCE: f64 = 1e-12;
 /// A planet at another date (#1526, `system::planet_at`), on the
 /// earth-like reference. At the present, every planet is its present
 /// keyframe, value for value (`regression::canonical`: without node
-/// ids). At an earlier date, halfway from the ZAMS
+/// ids): a regression net on the code's own output. At an earlier date, halfway from the ZAMS
 /// (`science::stellar::life`) to the present, the closest planet has that
 /// age and receives the present's flux times the ratio of the star's
 /// luminosities at the two dates (`science::stellar::main_sequence`): on
-/// a kept orbit the flux is proportional to the luminosity. The star and
-/// a moon (#1527) are refused.
+/// a kept orbit the flux is proportional to the luminosity. At that date
+/// the rotation of every planet that keeps an envelope (its chain stops
+/// at the envelope: no climate) is braked up to that date, not to the
+/// present: it cites one star age. The star, a moon (#1527) and a planet
+/// the draw did not place are refused.
 fn a_planet_at_a_date() {
     let r = &references()[EARTH_LIKE_REFERENCE];
     let present = *r.drawn.age.value();
@@ -804,8 +807,47 @@ fn a_planet_at_a_date() {
         (got / expected - 1.0).abs() < FLUX_RATIO_TOLERANCE,
         "a_planet_at_a_date: {body} flux ratio {got} vs luminosity ratio {expected}"
     );
-    let refused = r.drawn.moons.first().map(|moon| moon.designation);
-    for body in std::iter::once(r.drawn.designation).chain(refused) {
+    let ages_cited = |graph: &CauseGraph, id: NodeId| {
+        let (mut pending, mut seen, mut ages) = (vec![id], BTreeSet::new(), 0);
+        while let Some(id) = pending.pop() {
+            if !seen.insert(id) {
+                continue;
+            }
+            let node = graph.node(id).unwrap();
+            ages += usize::from(node.code.as_str() == "system.star.age");
+            if let Origin::Derived { from } = &node.origin {
+                pending.extend(from);
+            }
+        }
+        ages
+    };
+    let mut enveloped = 0;
+    for (placement, (present_state, _)) in r.drawn.placements.iter().zip(r.planets()) {
+        if present_state.surface.is_some() {
+            continue;
+        }
+        let body = placement.designation;
+        let keyframe = planet_at(&r.drawn, &r.trace, body, date).unwrap_or_else(|error| {
+            panic!("a_planet_at_a_date: {body} at {} Gyr: {error}", date.0)
+        });
+        let BodyState::Planet(state) = keyframe.state() else {
+            panic!("a_planet_at_a_date: {body} is not a planet");
+        };
+        let ages = ages_cited(keyframe.causes(), state.spin.rotation_period.node());
+        assert_eq!(
+            ages, 1,
+            "a_planet_at_a_date: {body} spin cites {ages} star ages"
+        );
+        enveloped += 1;
+    }
+    assert!(enveloped > 0, "a_planet_at_a_date: no enveloped planet");
+    let system = r.drawn.designation.system;
+    let unplaced = u32::try_from(r.drawn.placements.len()).unwrap();
+    for body in [
+        r.drawn.designation,
+        Designation::moon(system, 0, 1).unwrap(),
+        Designation::planet(system, unplaced).unwrap(),
+    ] {
         assert!(
             matches!(
                 planet_at(&r.drawn, &r.trace, body, present),

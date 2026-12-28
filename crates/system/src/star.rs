@@ -633,6 +633,8 @@ mod tests {
         let mut trace = Trace::new();
         let present = asked(1.0, 4.5673, &mut trace);
         let young = at(&present.state, Gyr(1.0), &mut trace).unwrap();
+        // The tables themselves are checked against their sources in
+        // `science::stellar`: here, that `at` reads them at its date.
         let tables = main_sequence(SolarMass(1.0), Dex(0.0), Gyr(1.0)).unwrap();
         assert_eq!(*young.state.luminosity.value(), tables.luminosity);
         assert_eq!(*young.state.radius.value(), tables.radius);
@@ -647,6 +649,8 @@ mod tests {
         let dwarf = asked(0.5, 5.0, &mut trace);
         let late = at(&dwarf.state, Gyr(15.0), &mut trace).unwrap();
         assert_eq!(late.age.value().0, 15.0);
+        let tables = main_sequence(SolarMass(0.5), Dex(0.0), Gyr(15.0)).unwrap();
+        assert_eq!(*late.state.luminosity.value(), tables.luminosity);
     }
 
     #[test]

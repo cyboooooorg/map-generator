@@ -39,8 +39,13 @@ chain carried by every placement, the draw's class node citing the
 chain's, one obliquity node per planet with a surface) and
 the planets' class, liquid, biosphere and temperature pinned, the
 living planets' stage, the boil-off leaving references 6 and 8's
-stripped planets bare, and the settled CO2 the bare air's plus its
-`planet.climate.air.co2-change` step (#1265).
+stripped planets bare, the settled CO2 the bare air's plus its
+`planet.climate.air.co2-change` step (#1265), and a planet at another
+date (`a_planet_at_a_date`, #1526, on reference 7): `system::planet_at`
+at the present gives every planet's present keyframe value for value; at
+an earlier date the closest planet's flux follows the star's luminosity
+(`science::stellar`) and a planet with an envelope has its spin braked
+up to that date; the star, a moon and an unplaced planet are refused.
 
 The digests live in `data/engine-digests.csv`, each line with its engine
 version (#1177): `system`, one digest per reference system over its drawn

@@ -240,7 +240,7 @@ that carries a `ContractError` or a `science` error shows that error's own code.
 | `system.body-request-not-drawn` | | A single-body request given to the system draw |
 | `system.too-many-planets` | `count` | More planets asked than a system holds |
 | `system.chain-adopted-twice` | | A kept chain adopted into the trace twice |
-| `system.chain-never-adopted` | | A kept chain reached the model unadopted |
+| `system.chain-never-adopted` | | A kept chain reached the model unadopted, or `planet_at` on a placement whose classifier kept no chain |
 | `system.not-a-planet` | `body` | A body asked at a date (`planet_at`) is not a planet of the draw: the star, a moon (#1527) or no body of the system |
 | `system.interior.no-heavy-mass-range` | `mass` (M⊕) | A giant with no heavy-element mass its tables and fit share |
 | `system.interior.no-envelope` | | A giant whose radius is not above its core's |

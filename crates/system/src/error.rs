@@ -53,7 +53,8 @@ pub enum SystemError {
     /// A chain kept by the draw was adopted into the trace a second time.
     ChainAdoptedTwice,
     /// A chain kept by the draw reached the model without being adopted
-    /// into the trace, or its adoption was refused.
+    /// into the trace, or its adoption was refused; or a planet asked at
+    /// a date ([`crate::planet_at`]) whose placement carries no chain.
     ChainNeverAdopted,
     /// A body asked at a date ([`crate::planet_at`]) that is not a planet
     /// of the system: the star, a moon (#1527) or no body of the draw.
