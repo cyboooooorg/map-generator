@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-28T13:02:18+01:00\n"
+"POT-Creation-Date: 2026-12-28T21:00:25+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -72,6 +72,10 @@ msgid "Why do some stars have spots, and how fast do they turn?"
 msgstr ""
 "Pourquoi certaines étoiles ont-elles des taches, et à quelle vitesse "
 "tournent-elles ?"
+
+#: SUMMARY.md keyframes.md
+msgid "At which dates of a star's life is a planet computed?"
+msgstr "À quelles dates de la vie d’une étoile calcule-t-on une planète ?"
 
 #: SUMMARY.md index.md
 msgid "Planet view: the body and its moons"
@@ -304,6 +308,12 @@ msgid ""
 msgstr ""
 "[Pourquoi certaines étoiles ont-elles des taches, et à quelle vitesse "
 "tournent-elles ?](star-activity.md)"
+
+#: index.md
+msgid "[At which dates of a star's life is a planet computed?](keyframes.md)"
+msgstr ""
+"[À quelles dates de la vie d’une étoile calcule-t-on une planète ?]"
+"(keyframes.md)"
 
 #: index.md how-many-moons.md
 msgid ""
@@ -892,9 +902,9 @@ msgstr ""
 #: index.md star-types.md stellar-spectra.md star-structure.md
 #: habitable-zone.md asteroid-belts.md lagrange-points.md
 #: giant-planet-placement.md planet-spacing.md eccentric-orbits.md
-#: system-architectures.md star-activity.md tidal-locking.md ring-moons.md
-#: ring-extent.md how-many-moons.md moon-shapes.md gas-giant-bands.md
-#: planet-interiors.md atmospheres.md planet-atmospheres.md
+#: system-architectures.md star-activity.md keyframes.md tidal-locking.md
+#: ring-moons.md ring-extent.md how-many-moons.md moon-shapes.md
+#: gas-giant-bands.md planet-interiors.md atmospheres.md planet-atmospheres.md
 #: axial-tilt-climate.md energy-balance-climate.md surface-temperature.md
 #: precipitation.md rain-shadows.md climate-classes.md surface-layers.md
 #: rivers-and-lakes.md erosion.md biomes.md impact-craters.md
@@ -982,7 +992,7 @@ msgstr ""
 #: star-types.md stellar-spectra.md star-structure.md habitable-zone.md
 #: asteroid-belts.md lagrange-points.md giant-planet-placement.md
 #: planet-spacing.md eccentric-orbits.md system-architectures.md
-#: star-activity.md tidal-locking.md ring-moons.md ring-extent.md
+#: star-activity.md keyframes.md tidal-locking.md ring-moons.md ring-extent.md
 #: how-many-moons.md moon-shapes.md gas-giant-bands.md planet-interiors.md
 #: atmospheres.md axial-tilt-climate.md energy-balance-climate.md
 #: surface-temperature.md precipitation.md rain-shadows.md climate-classes.md
@@ -1018,7 +1028,7 @@ msgstr ""
 #: star-types.md stellar-spectra.md star-structure.md habitable-zone.md
 #: asteroid-belts.md lagrange-points.md giant-planet-placement.md
 #: planet-spacing.md eccentric-orbits.md system-architectures.md
-#: star-activity.md tidal-locking.md ring-moons.md ring-extent.md
+#: star-activity.md keyframes.md tidal-locking.md ring-moons.md ring-extent.md
 #: how-many-moons.md moon-shapes.md gas-giant-bands.md planet-interiors.md
 #: atmospheres.md axial-tilt-climate.md energy-balance-climate.md
 #: surface-temperature.md precipitation.md rain-shadows.md climate-classes.md
@@ -1623,7 +1633,7 @@ msgstr "0 %"
 msgid "4"
 msgstr "4"
 
-#: star-types.md
+#: star-types.md keyframes.md
 msgid "1 %"
 msgstr "1 %"
 
@@ -1674,13 +1684,14 @@ msgstr ""
 
 #: star-types.md stellar-spectra.md habitable-zone.md asteroid-belts.md
 #: lagrange-points.md giant-planet-placement.md planet-spacing.md
-#: eccentric-orbits.md star-activity.md tidal-locking.md ring-moons.md
-#: ring-extent.md how-many-moons.md moon-shapes.md gas-giant-bands.md
-#: atmospheres.md axial-tilt-climate.md energy-balance-climate.md
-#: surface-temperature.md precipitation.md rain-shadows.md climate-classes.md
-#: surface-layers.md biomes.md impact-craters.md plate-tectonics.md
-#: mountains-and-gravity.md volcanoes.md plant-colours.md radiative-transfer.md
-#: ozone.md longwave-absorbers.md nitrogen-phases.md life-gases.md
+#: eccentric-orbits.md star-activity.md keyframes.md tidal-locking.md
+#: ring-moons.md ring-extent.md how-many-moons.md moon-shapes.md
+#: gas-giant-bands.md atmospheres.md axial-tilt-climate.md
+#: energy-balance-climate.md surface-temperature.md precipitation.md
+#: rain-shadows.md climate-classes.md surface-layers.md biomes.md
+#: impact-craters.md plate-tectonics.md mountains-and-gravity.md volcanoes.md
+#: plant-colours.md radiative-transfer.md ozone.md longwave-absorbers.md
+#: nitrogen-phases.md life-gases.md
 msgid "What we do not know"
 msgstr "Ce que l’on ne sait pas {#what-we-do-not-know}"
 
@@ -1705,7 +1716,7 @@ msgstr ""
 
 #: star-types.md stellar-spectra.md habitable-zone.md asteroid-belts.md
 #: lagrange-points.md giant-planet-placement.md planet-spacing.md
-#: eccentric-orbits.md system-architectures.md star-activity.md
+#: eccentric-orbits.md system-architectures.md star-activity.md keyframes.md
 #: tidal-locking.md ring-moons.md ring-extent.md how-many-moons.md
 #: moon-shapes.md gas-giant-bands.md planet-interiors.md atmospheres.md
 #: axial-tilt-climate.md energy-balance-climate.md surface-temperature.md
@@ -1734,11 +1745,11 @@ msgstr ""
 
 #: star-types.md stellar-spectra.md habitable-zone.md asteroid-belts.md
 #: lagrange-points.md giant-planet-placement.md planet-spacing.md
-#: eccentric-orbits.md star-activity.md tidal-locking.md ring-moons.md
-#: ring-extent.md how-many-moons.md moon-shapes.md gas-giant-bands.md
-#: planet-interiors.md atmospheres.md axial-tilt-climate.md rain-shadows.md
-#: impact-craters.md plate-tectonics.md mountains-and-gravity.md volcanoes.md
-#: plant-colours.md radiative-transfer.md
+#: eccentric-orbits.md star-activity.md keyframes.md tidal-locking.md
+#: ring-moons.md ring-extent.md how-many-moons.md moon-shapes.md
+#: gas-giant-bands.md planet-interiors.md atmospheres.md axial-tilt-climate.md
+#: rain-shadows.md impact-craters.md plate-tectonics.md
+#: mountains-and-gravity.md volcanoes.md plant-colours.md radiative-transfer.md
 msgid "What you see"
 msgstr "Ce que l’on voit {#what-you-see}"
 
@@ -1777,7 +1788,7 @@ msgstr ""
 
 #: star-types.md stellar-spectra.md habitable-zone.md asteroid-belts.md
 #: lagrange-points.md giant-planet-placement.md planet-spacing.md
-#: eccentric-orbits.md system-architectures.md star-activity.md
+#: eccentric-orbits.md system-architectures.md star-activity.md keyframes.md
 #: tidal-locking.md ring-moons.md ring-extent.md how-many-moons.md
 #: moon-shapes.md gas-giant-bands.md planet-interiors.md atmospheres.md
 #: axial-tilt-climate.md rain-shadows.md impact-craters.md plate-tectonics.md
@@ -2223,7 +2234,7 @@ msgstr ""
 
 #: star-types.md stellar-spectra.md habitable-zone.md asteroid-belts.md
 #: lagrange-points.md giant-planet-placement.md planet-spacing.md
-#: eccentric-orbits.md system-architectures.md star-activity.md
+#: eccentric-orbits.md system-architectures.md star-activity.md keyframes.md
 #: tidal-locking.md ring-moons.md ring-extent.md how-many-moons.md
 #: moon-shapes.md gas-giant-bands.md planet-interiors.md atmospheres.md
 #: axial-tilt-climate.md energy-balance-climate.md surface-temperature.md
@@ -2453,7 +2464,7 @@ msgstr ""
 #: star-types.md stellar-spectra.md star-structure.md habitable-zone.md
 #: asteroid-belts.md lagrange-points.md giant-planet-placement.md
 #: planet-spacing.md eccentric-orbits.md system-architectures.md
-#: star-activity.md tidal-locking.md ring-moons.md ring-extent.md
+#: star-activity.md keyframes.md tidal-locking.md ring-moons.md ring-extent.md
 #: how-many-moons.md moon-shapes.md gas-giant-bands.md planet-interiors.md
 #: atmospheres.md axial-tilt-climate.md energy-balance-climate.md
 #: surface-temperature.md precipitation.md rain-shadows.md climate-classes.md
@@ -2581,7 +2592,7 @@ msgstr ""
 "la lumière, la moyenne par bande de $(550\\,\\text{nm}/\\lambda)^4$. Sur les "
 "bandes de l’application (étude 35) :"
 
-#: stellar-spectra.md habitable-zone.md plant-colours.md
+#: stellar-spectra.md habitable-zone.md keyframes.md plant-colours.md
 msgid "Star"
 msgstr "Étoile"
 
@@ -9194,7 +9205,7 @@ msgstr "2,55"
 msgid "Venus–Earth"
 msgstr "Vénus–Terre"
 
-#: planet-spacing.md
+#: planet-spacing.md keyframes.md
 msgid "26"
 msgstr "26"
 
@@ -14623,6 +14634,786 @@ msgstr ""
 #: star-activity.md
 msgid "Issue #343: the living star, of which this model is part 1."
 msgstr "Ticket #343 : l’étoile vivante, dont ce modèle est la partie 1."
+
+#: keyframes.md
+msgid ""
+"Seen from: nowhere in the app yet. The engine can compute a planet at a date "
+"other than the present (`system::planet_at`, issue #1526); the dates at "
+"which it will be asked and kept are the star's marked dates, described here. "
+"The study behind this page is [Wiki study 105](https://github.com/"
+"cyboooooorg/map-generator/wiki/105-keyframe-thresholds). [In the app](#in-"
+"the-app) says what the code does with it."
+msgstr ""
+"Vu depuis : nulle part dans l’application pour l’instant. Le moteur peut "
+"calculer une planète à une date autre que le présent (`system::planet_at`, "
+"ticket #1526) ; les dates auxquelles elle sera demandée et conservée sont "
+"les dates marquées de l’étoile, décrites ici. L’étude derrière cette page "
+"est l’[étude 105 du Wiki](https://github.com/cyboooooorg/map-generator/wiki/"
+"105-keyframe-thresholds). [Dans l’application](#in-the-app) dit ce que le "
+"code en fait."
+
+#: keyframes.md
+msgid ""
+"A star brightens slowly over its main sequence, and its X-ray and extreme-"
+"ultraviolet light fades quickly in its youth. A planet's climate follows the "
+"first, the loss of its air follows the second. Computing the planet at every "
+"date would be wasteful, and at evenly spaced dates it would be too coarse "
+"where the star moves fast and too fine where it does not."
+msgstr ""
+"Une étoile brille de plus en plus au fil de sa séquence principale, et sa "
+"lumière X et ultraviolette extrême faiblit vite dans sa jeunesse. Le climat "
+"d’une planète suit la première, la perte de son air suit la seconde. "
+"Calculer la planète à chaque date serait du gaspillage, et à des dates "
+"également espacées ce serait trop grossier là où l’étoile bouge vite et trop "
+"fin là où elle ne bouge pas."
+
+#: keyframes.md
+msgid ""
+"So the dates are placed by the star's light: a date is marked each time the "
+"star's total light has moved by 0.5 %, or its high-energy light by 10 %, "
+"since the last marked date. Between two marked dates a reader draws a "
+"straight line. The 0.5 % is the largest step for which that straight line "
+"stays within a tenth of a kelvin of the computed surface temperature on the "
+"reference systems."
+msgstr ""
+"Les dates sont donc placées d’après la lumière de l’étoile : une date est "
+"marquée chaque fois que la lumière totale de l’étoile a varié de 0,5 %, ou "
+"sa lumière de haute énergie de 10 %, depuis la dernière date marquée. Entre "
+"deux dates marquées, un lecteur trace une droite. Le 0,5 % est le plus grand "
+"pas pour lequel cette droite reste à un dixième de kelvin de la température "
+"de surface calculée sur les systèmes de référence."
+
+#: keyframes.md
+msgid "How fast a star's total light moves"
+msgstr ""
+"Avec quelle rapidité varie la lumière totale d’une étoile {#how-fast-a-stars-"
+"total-light-moves}"
+
+#: keyframes.md
+msgid ""
+"A star on its main sequence turns hydrogen into helium in its core. The "
+"core's mean molecular weight rises, the core contracts and heats, and the "
+"star brightens. For the Sun, Gough's law gives the luminosity $L$ at an age "
+"$t$ from the present luminosity $L_\\odot$ and the present age $t_\\odot$ "
+"(Gough 1981, as written by Feulner 2012, eq. 1):"
+msgstr ""
+"Une étoile de la séquence principale transforme l’hydrogène en hélium dans "
+"son cœur. La masse moléculaire moyenne du cœur augmente, le cœur se "
+"contracte et s’échauffe, et l’étoile brille davantage. Pour le Soleil, la "
+"loi de Gough donne la luminosité $L$ à un âge $t$ à partir de la luminosité "
+"actuelle $L_\\odot$ et de l’âge actuel $t_\\odot$ (Gough 1981, tel qu’écrit "
+"par Feulner 2012, éq. 1) :"
+
+#: keyframes.md
+msgid ""
+"$$\n"
+"\\frac{L(t)}{L_\\odot} = \\frac{1}{1 + \\frac{2}{5}\\left(1 - \\frac{t}"
+"{t_\\odot}\\right)}\n"
+"$$"
+msgstr ""
+"$$\n"
+"\\frac{L(t)}{L_\\odot} = \\frac{1}{1 + \\frac{2}{5}\\left(1 - \\frac{t}"
+"{t_\\odot}\\right)}\n"
+"$$"
+
+#: keyframes.md
+msgid ""
+"**In words:** the younger the Sun, the fainter, by two fifths of the share "
+"of its life still ahead of it."
+msgstr ""
+"**En mots :** plus le Soleil est jeune, plus il est faible, des deux "
+"cinquièmes de la part de sa vie qui lui reste à vivre."
+
+#: keyframes.md
+msgid ""
+"**Orders of magnitude:** with $t_\\odot$ = 4.57 Gyr the newborn Sun shone at "
+"1/1.4 = 71 % of today, \"about 30% lower\" (Feulner 2012, section 2.1). The "
+"law agrees \"very well\" with solar models \"except for the first ∼0.2 Gyr\" "
+"(Feulner 2012). Its present slope is (2/5)/4.57 = 8.8 % per billion years "
+"(derived), or \"0.009 % per million years\" (Kopp 2016). A factor 1.4 is 17 "
+"steps of 2 %, 34 of 1 % and about 67 of 0.5 % (derived, $\\ln 1.4 / \\ln(1 + "
+"f)$)."
+msgstr ""
+"**Ordres de grandeur :** avec $t_\\odot$ = 4,57 Ga, le Soleil naissant "
+"brillait à 1/1,4 = 71 % de sa valeur actuelle, « about 30% lower » (Feulner "
+"2012, section 2.1). La loi s’accorde « very well » avec les modèles solaires "
+"« except for the first ∼0.2 Gyr » (Feulner 2012). Sa pente actuelle est "
+"(2/5)/4,57 = 8,8 % par milliard d’années (calculé), soit « 0.009 % per "
+"million years » (Kopp 2016). Un facteur 1,4 vaut 17 pas de 2 %, 34 de 1 % et "
+"environ 67 de 0,5 % (calculé, $\\ln 1.4 / \\ln(1 + f)$)."
+
+#: keyframes.md
+msgid ""
+"The Sun also flickers. Over its 11-year cycle its total light moves by "
+"\"~0.1 %\" (Kopp 2016), and at the present slope \"it will take ten-million "
+"years for the background solar-brightness to increase by the 0.1 % typical "
+"of a solar-cycle variation\" (Kopp 2016). A step much under 0.1 % would "
+"follow a drift smaller than a cycle no evolution model carries."
+msgstr ""
+"Le Soleil scintille aussi. Sur son cycle de 11 ans, sa lumière totale varie "
+"de « ~0.1 % » (Kopp 2016), et à la pente actuelle « it will take ten-million "
+"years for the background solar-brightness to increase by the 0.1 % typical "
+"of a solar-cycle variation » (Kopp 2016). Un pas très inférieur à 0,1 % "
+"suivrait une dérive plus petite qu’un cycle, qu’aucun modèle d’évolution ne "
+"porte."
+
+#: keyframes.md
+msgid "How fast its high-energy light moves"
+msgstr ""
+"Avec quelle rapidité varie sa lumière de haute énergie {#how-fast-its-high-"
+"energy-light-moves}"
+
+#: keyframes.md
+msgid ""
+"A young star turns fast, and its corona shines in X-rays and extreme "
+"ultraviolet (XUV) at a saturated level, a fixed share of its total light. As "
+"the star's wind brakes it, the XUV light falls as a power of the age. For a "
+"star of one solar mass, saturation ends at about 6, 20 or 300 Myr for a "
+"slow, a median or a fast rotator, and the X-ray luminosity then falls as "
+"$t^{-1.12}$, $t^{-1.42}$ or $t^{-2.50}$ (Tu et al. 2015, section 4)."
+msgstr ""
+"Une jeune étoile tourne vite, et sa couronne brille en rayons X et en "
+"ultraviolet extrême (XUV) à un niveau saturé, une part fixe de sa lumière "
+"totale. Quand le vent de l’étoile la freine, la lumière XUV décroît comme "
+"une puissance de l’âge. Pour une étoile d’une masse solaire, la saturation "
+"prend fin vers 6, 20 ou 300 Ma pour un rotateur lent, médian ou rapide, et "
+"la luminosité X décroît ensuite en $t^{-1.12}$, $t^{-1.42}$ ou $t^{-2.50}$ "
+"(Tu et al. 2015, section 4)."
+
+#: keyframes.md
+msgid ""
+"**Orders of magnitude:** on the median track the X-ray light halves each "
+"time the age grows by a factor $2^{1/1.42}$ = 1.63 (derived): 11 halvings "
+"between 20 Myr and the Sun's age. Stars of one age scatter round such a law "
+"by 0.34 to 0.50 dex on the saturated level, a factor 2 to 3 (Jackson, Davis "
+"& Wheatley 2012, Table 2), and the Sun's own cycle moves its coronal "
+"emissions by \"a factor of 5 or more\" (Woods et al. 2005)."
+msgstr ""
+"**Ordres de grandeur :** sur la trajectoire médiane, la lumière X est "
+"divisée par deux chaque fois que l’âge est multiplié par $2^{1/1.42}$ = 1,63 "
+"(calculé) : 11 divisions par deux entre 20 Ma et l’âge du Soleil. Des "
+"étoiles de même âge se dispersent autour d’une telle loi de 0,34 à 0,50 dex "
+"sur le niveau saturé, soit un facteur 2 à 3 (Jackson, Davis & Wheatley 2012, "
+"Table 2), et le cycle du Soleil fait varier ses émissions coronales d’« a "
+"factor of 5 or more » (Woods et al. 2005)."
+
+#: keyframes.md
+msgid "How others sample it"
+msgstr "Comment les autres l’échantillonnent {#how-others-sample-it}"
+
+#: keyframes.md
+msgid ""
+"The planet-evolution code VPLanet steps with a \"dynamical timestepping\": "
+"its step is a share $\\eta$ of the shortest time in which any variable, "
+"\"e.g., the star's luminosity\", would change by its own value, where \"η is "
+"a number less than 1 that is tuned to provide the desired accuracy\" (Barnes "
+"et al. 2020, section 2). This is a relative threshold like the one used "
+"here, but the paper gives no value of $\\eta$."
+msgstr ""
+"Le code d’évolution planétaire VPLanet avance avec un « dynamical "
+"timestepping » : son pas est une part $\\eta$ du temps le plus court en "
+"lequel une variable quelconque, « e.g., the star’s luminosity », changerait "
+"de sa propre valeur, où « η is a number less than 1 that is tuned to provide "
+"the desired accuracy » (Barnes et al. 2020, section 2). C’est un seuil "
+"relatif comme celui employé ici, mais l’article ne donne aucune valeur de $"
+"\\eta$."
+
+#: keyframes.md
+msgid ""
+"No published threshold was found for sampling a star's evolution to a given "
+"accuracy on a planet's climate (searched in Barnes et al. 2020, Tu et al. "
+"2015, Feulner 2012 and the models listed in study 105). The two values below "
+"are calibrated."
+msgstr ""
+"Aucun seuil publié n’a été trouvé pour échantillonner l’évolution d’une "
+"étoile à une précision donnée sur le climat d’une planète (recherché dans "
+"Barnes et al. 2020, Tu et al. 2015, Feulner 2012 et les modèles listés dans "
+"l’étude 105). Les deux valeurs ci-dessous sont calibrées."
+
+#: keyframes.md
+msgid ""
+"Nothing yet: no command lists the marked dates, and no file keeps a planet "
+"at one of them. Both come with the next step of #1526."
+msgstr ""
+"Rien pour l’instant : aucune commande ne liste les dates marquées, et aucun "
+"fichier ne garde une planète à l’une d’elles. Les deux viennent avec la "
+"prochaine étape de #1526."
+
+#: keyframes.md
+msgid ""
+"`system::marked_dates` walks the star's main sequence, from its zero-age "
+"main sequence to its end (or to the end of the tables, 20 Gyr). It marks the "
+"first date, then each first date at which either light has moved past its "
+"threshold since the last marked date, then the last date. With $L$ the "
+"bolometric luminosity (`science::stellar::main_sequence`), $X$ the XUV "
+"luminosity (`science::xuv`, zero while the star has no corona) and $t_k$ the "
+"last marked date, the next one is the first $t$ with:"
+msgstr ""
+"`system::marked_dates` parcourt la séquence principale de l’étoile, de sa "
+"séquence principale d’âge zéro à sa fin (ou à la fin des tables, 20 Ga). "
+"Elle marque la première date, puis chaque première date à laquelle l’une ou "
+"l’autre lumière a franchi son seuil depuis la dernière date marquée, puis la "
+"dernière date. Avec $L$ la luminosité bolométrique "
+"(`science::stellar::main_sequence`), $X$ la luminosité XUV (`science::xuv`, "
+"nulle tant que l’étoile n’a pas de couronne) et $t_k$ la dernière date "
+"marquée, la suivante est le premier $t$ tel que :"
+
+#: keyframes.md
+msgid ""
+"$$\n"
+"|L(t) - L(t_k)| > 0.005\\,L(t_k) \\quad\\text{or}\\quad |X(t) - X(t_k)| > "
+"0.1\\,X(t_k)\n"
+"$$"
+msgstr ""
+"$$\n"
+"|L(t) - L(t_k)| > 0.005\\,L(t_k) \\quad\\text{or}\\quad |X(t) - X(t_k)| > "
+"0.1\\,X(t_k)\n"
+"$$"
+
+#: keyframes.md
+msgid ""
+"**In words:** a date is marked as soon as the total light has moved by half "
+"a percent, or the high-energy light by a tenth, whichever comes first. A "
+"corona that appears is a move from zero, so it always marks its date."
+msgstr ""
+"**En mots :** une date est marquée dès que la lumière totale a varié d’un "
+"demi pour cent, ou la lumière de haute énergie d’un dixième, selon ce qui "
+"arrive en premier. Une couronne qui apparaît est un écart par rapport à "
+"zéro, elle marque donc toujours sa date."
+
+#: keyframes.md
+msgid ""
+"A planet on a kept orbit receives both lights in proportion, so the "
+"thresholds are those of the flux it receives. The walk looks at 1024 evenly "
+"spread ages, then places each mark between two of them by bisection:"
+msgstr ""
+"Une planète sur une orbite conservée reçoit les deux lumières en proportion, "
+"les seuils sont donc ceux du flux qu’elle reçoit. Le parcours examine 1024 "
+"âges régulièrement répartis, puis place chaque marque entre deux d’entre eux "
+"par bissection :"
+
+#: keyframes.md
+msgid "// crates/system/src/marks.rs\n"
+msgstr "// crates/system/src/marks.rs\n"
+
+#: keyframes.md
+msgid ""
+"The code is in [`crates/system/src/marks.rs`](https://github.com/cyboooooorg/"
+"map-generator/blob/main/crates/system/src/marks.rs)."
+msgstr ""
+"Le code est dans [`crates/system/src/marks.rs`](https://github.com/"
+"cyboooooorg/map-generator/blob/main/crates/system/src/marks.rs)."
+
+#: keyframes.md
+msgid ""
+"**Orders of magnitude:** the marked dates of the reference systems' stars, "
+"over their whole main sequence:"
+msgstr ""
+"**Ordres de grandeur :** les dates marquées des étoiles des systèmes de "
+"référence, sur toute leur séquence principale :"
+
+#: keyframes.md
+msgid "Bolometric 0.5 % alone"
+msgstr "Bolométrique 0,5 % seul"
+
+#: keyframes.md
+msgid "XUV 10 % alone"
+msgstr "XUV 10 % seul"
+
+#: keyframes.md life-gases.md
+msgid "Both"
+msgstr "Les deux"
+
+#: keyframes.md
+msgid "0.30 M☉"
+msgstr "0,30 M☉"
+
+#: keyframes.md planet-atmospheres.md biomes.md
+#: images/impact-craters-transition.svg
+#: images/mountains-and-gravity-heights.svg
+msgid "20"
+msgstr "20"
+
+#: keyframes.md surface-layers.md
+msgid "35"
+msgstr "35"
+
+#: keyframes.md
+msgid "0.69 M☉"
+msgstr "0,69 M☉"
+
+#: keyframes.md
+msgid "85"
+msgstr "85"
+
+#: keyframes.md precipitation.md
+msgid "59"
+msgstr "59"
+
+#: keyframes.md
+msgid "108"
+msgstr "108"
+
+#: keyframes.md
+msgid "1.00 M☉"
+msgstr "1,00 M☉"
+
+#: keyframes.md
+msgid "178"
+msgstr "178"
+
+#: keyframes.md
+msgid "55"
+msgstr "55"
+
+#: keyframes.md
+msgid "188"
+msgstr "188"
+
+#: keyframes.md
+msgid "1.24 M☉"
+msgstr "1,24 M☉"
+
+#: keyframes.md
+msgid "189"
+msgstr "189"
+
+#: keyframes.md
+msgid "49"
+msgstr "49"
+
+#: keyframes.md
+msgid "192"
+msgstr "192"
+
+#: keyframes.md
+msgid "1.59 M☉"
+msgstr "1.59 M☉"
+
+#: keyframes.md
+msgid "149"
+msgstr "149"
+
+#: keyframes.md planet-atmospheres.md biomes.md
+msgid "9"
+msgstr "9"
+
+#: keyframes.md images/axial-tilt-climate-insolation.svg
+msgid "150"
+msgstr "150"
+
+#: keyframes.md
+msgid "2.00 M☉"
+msgstr "2,00 M☉"
+
+#: keyframes.md planet-interiors.md planet-atmospheres.md biomes.md
+#: images/impact-craters-transition.svg
+#: images/mountains-and-gravity-heights.svg images/ring-extent-giants.svg
+msgid "5"
+msgstr "5"
+
+#: keyframes.md
+msgid "151"
+msgstr "151"
+
+#: keyframes.md
+msgid "4.88 M☉"
+msgstr "4.88 M☉"
+
+#: keyframes.md planet-interiors.md planet-atmospheres.md biomes.md
+#: images/impact-craters-transition.svg
+#: images/mountains-and-gravity-heights.svg images/ring-extent-giants.svg
+msgid "2"
+msgstr "2"
+
+#: keyframes.md
+msgid ""
+"A star too hot for a corona has no XUV dates; a red dwarf, which barely "
+"brightens in 20 Gyr, is marked mostly by its fading XUV light."
+msgstr ""
+"Une étoile trop chaude pour avoir une couronne n’a pas de dates XUV ; une "
+"naine rouge, qui s’éclaircit à peine en 20 Ga, est marquée surtout par sa "
+"lumière XUV qui faiblit."
+
+#: keyframes.md
+msgid "Calibration of `FLUX_THRESHOLD` (#1526)"
+msgstr ""
+"Calibration de `FLUX_THRESHOLD` (#1526) {#calibration-of-flux_threshold-1526}"
+
+#: keyframes.md
+msgid ""
+"No source gives the step. It is calibrated against the tolerance the climate "
+"itself is solved to: `ALBEDO_TOLERANCE_K`, 0.1 K (`crates/system/src/climate/"
+"mod.rs`). A reader that draws a straight line by date between two marked "
+"dates should not be further than that from the planet computed at the date."
+msgstr ""
+"Aucune source ne donne ce pas. Il est calibré sur la tolérance à laquelle le "
+"climat lui-même est résolu : `ALBEDO_TOLERANCE_K`, 0,1 K (`crates/system/src/"
+"climate/mod.rs`). Un lecteur qui trace une droite selon la date entre deux "
+"dates marquées ne doit pas s’écarter de plus que cela de la planète calculée "
+"à cette date."
+
+#: keyframes.md
+msgid ""
+"The measure is a tier-3 report, `the_keyframe_thresholds_report` ([`crates/"
+"regression/tests/keyframe_thresholds.rs`](https://github.com/cyboooooorg/map-"
+"generator/blob/main/crates/regression/tests/keyframe_thresholds.rs)). For "
+"each of the eight reference systems and each candidate threshold, it takes "
+"three intervals between marked dates (the one holding the present, and those "
+"a third and two thirds of the way through the marks), computes every planet "
+"at both ends and at the middle, and reads the surface temperature at the "
+"middle against the mean of the two ends."
+msgstr ""
+"La mesure est un rapport de niveau 3, `the_keyframe_thresholds_report` "
+"([`crates/regression/tests/keyframe_thresholds.rs`](https://github.com/"
+"cyboooooorg/map-generator/blob/main/crates/regression/tests/"
+"keyframe_thresholds.rs)). Pour chacun des huit systèmes de référence et "
+"chaque seuil candidat, elle prend trois intervalles entre dates marquées "
+"(celui qui contient le présent, et ceux situés au tiers et aux deux tiers "
+"des marques), calcule chaque planète aux deux extrémités et au milieu, et "
+"lit la température de surface au milieu par rapport à la moyenne des deux "
+"extrémités."
+
+#: keyframes.md
+msgid "Bolometric step"
+msgstr "Pas bolométrique"
+
+#: keyframes.md
+msgid "Measures"
+msgstr "Mesures"
+
+#: keyframes.md
+msgid "Median error"
+msgstr "Erreur médiane"
+
+#: keyframes.md
+msgid "Within 0.1 K"
+msgstr "Dans 0,1 K"
+
+#: keyframes.md
+msgid "Greatest error"
+msgstr "Plus grande erreur"
+
+#: keyframes.md
+msgid "0.5 %"
+msgstr "0,5 %"
+
+#: keyframes.md
+msgid "27"
+msgstr "27"
+
+#: keyframes.md
+msgid "0.000 K"
+msgstr "0,000 K"
+
+#: keyframes.md
+msgid "0.035 K"
+msgstr "0,035 K"
+
+#: keyframes.md
+msgid "0.002 K"
+msgstr "0,002 K"
+
+#: keyframes.md
+msgid "25"
+msgstr "25"
+
+#: keyframes.md
+msgid "0.22 K"
+msgstr "0,22 K"
+
+#: keyframes.md
+msgid "2 % (the design's first value)"
+msgstr "2 % (la première valeur de la conception)"
+
+#: keyframes.md
+msgid "0.015 K"
+msgstr "0,015 K"
+
+#: keyframes.md
+msgid "23"
+msgstr "23"
+
+#: keyframes.md
+msgid "0.79 K"
+msgstr "0,79 K"
+
+#: keyframes.md
+msgid "5 %"
+msgstr "5 %"
+
+#: keyframes.md biomes.md
+msgid "11"
+msgstr "11"
+
+#: keyframes.md
+msgid "759 K"
+msgstr "759 K"
+
+#: keyframes.md
+msgid "10 %"
+msgstr "10 %"
+
+#: keyframes.md
+msgid "2.5 K"
+msgstr "2,5 K"
+
+#: keyframes.md
+msgid "954 K"
+msgstr "954 K"
+
+#: keyframes.md
+msgid ""
+"0.5 % is the largest candidate that holds the tolerance on every measure. "
+"With both thresholds together, as the engine uses them, the 27 measures stay "
+"within 0.058 K (median 0.001 K), the XUV light within 0.25 % and the mass "
+"lost between two dates within 0.11 %."
+msgstr ""
+"0,5 % est le plus grand candidat qui tient la tolérance sur toutes les "
+"mesures. Avec les deux seuils ensemble, comme les emploie le moteur, les 27 "
+"mesures restent à moins de 0,058 K (médiane 0,001 K), la lumière XUV à moins "
+"de 0,25 % et la masse perdue entre deux dates à moins de 0,11 %."
+
+#: keyframes.md
+msgid "What the measure does not cover:"
+msgstr "Ce que la mesure ne couvre pas :"
+
+#: keyframes.md
+msgid ""
+"Only 27 measures carry a temperature: the planets with a surface, most of "
+"them hot rocks of reference systems 6 and 8 (stars of 2.0 and 1.59 M☉). The "
+"one temperate planet, reference 7's asked Earth, reads 288.00 K at both ends "
+"of two of its three intervals, so it says little."
+msgstr ""
+"Seules 27 mesures portent une température : les planètes avec une surface, "
+"surtout des roches chaudes des systèmes de référence 6 et 8 (étoiles de 2,0 "
+"et 1,59 M☉). La seule planète tempérée, la Terre demandée de la référence 7, "
+"lit 288,00 K aux deux extrémités de deux de ses trois intervalles, ce qui en "
+"dit peu."
+
+#: keyframes.md
+msgid ""
+"At 1 % and 2 % the worst errors are not the star's. Both are round reference "
+"8's star near 2.2 Gyr: one planet is 0.79 K off on a rise of 1.8 K, its "
+"neighbour cools by 11 K while the light rises by 2 %. The planets themselves "
+"changed between the two dates (the cause was not looked for). A reader that "
+"interpolates along the star's light instead of the date does no better there "
+"(0.92 K at 1 %, 3.0 K at 2 %). Such changes are a planet's own thresholds "
+"(surface temperature, pressure), which belong to the events and the long-"
+"term climate (tracks T5 and T7)."
+msgstr ""
+"À 1 % et 2 %, les pires erreurs ne viennent pas de l’étoile. Les deux sont "
+"autour de l’étoile de la référence 8, vers 2,2 Ga : une planète s’écarte de "
+"0,79 K sur une hausse de 1,8 K, sa voisine refroidit de 11 K pendant que la "
+"lumière monte de 2 %. Ce sont les planètes elles-mêmes qui ont changé entre "
+"les deux dates (la cause n’a pas été cherchée). Un lecteur qui interpole le "
+"long de la lumière de l’étoile plutôt que de la date ne fait pas mieux (0,92 "
+"K à 1 %, 3,0 K à 2 %). De tels changements relèvent des seuils propres à la "
+"planète (température de surface, pression), qui appartiennent aux événements "
+"et au climat de long terme (pistes T5 et T7)."
+
+#: keyframes.md
+msgid ""
+"The 759 K and 954 K errors are a planet changing state inside one interval."
+msgstr ""
+"Les erreurs de 759 K et 954 K sont une planète qui change d’état à "
+"l’intérieur d’un intervalle."
+
+#: keyframes.md
+msgid ""
+"So the choice between 0.5 % and 1 % rests on those few cases, and on which "
+"three intervals the report reads out of the 150 or so a star has: a star's "
+"light alone, on a planet that does not change, would pass at 1 %. The kept "
+"pair, whose intervals are shorter, reads 0.058 K where 0.5 % alone reads "
+"0.035 K, for the same reason. 0.5 % is the cautious side; it doubles the "
+"dates, which are only computed when asked."
+msgstr ""
+"Le choix entre 0,5 % et 1 % repose donc sur ces quelques cas, et sur les "
+"trois intervalles que le rapport lit parmi les 150 environ d’une étoile : la "
+"lumière d’une étoile seule, sur une planète qui ne change pas, passerait à 1 "
+"%. La paire retenue, dont les intervalles sont plus courts, lit 0,058 K là "
+"où 0,5 % seul lit 0,035 K, pour la même raison. 0,5 % est le côté prudent ; "
+"il double le nombre de dates, qui ne sont calculées qu’à la demande."
+
+#: keyframes.md
+msgid "Calibration of `XUV_THRESHOLD` (#1526)"
+msgstr ""
+"Calibration de `XUV_THRESHOLD` (#1526) {#calibration-of-xuv_threshold-1526}"
+
+#: keyframes.md
+msgid ""
+"No source gives this step either, and the surface temperature does not weigh "
+"on it: marked by the XUV light alone, the dates leave errors of up to "
+"hundreds of kelvins at any step. The design's first value, 10 %, is kept, on "
+"two grounds. The XUV light read on a straight line between two dates 10 % "
+"apart is 0.25 % off at the median (1.9 % at a step of 25 %, 11 % at 50 %), "
+"far under the factor 2 to 3 by which stars scatter round the law itself "
+"(Jackson, Davis & Wheatley 2012). And it costs little: 59 dates at most on "
+"the reference stars. The error reaches a half only on the two intervals "
+"where a 2 M☉ star gains its corona."
+msgstr ""
+"Aucune source ne donne non plus ce pas, et la température de surface n’y "
+"pèse pas : marquées par la seule lumière XUV, les dates laissent des erreurs "
+"allant jusqu’à des centaines de kelvins, quel que soit le pas. La première "
+"valeur de la conception, 10 %, est conservée, pour deux raisons. La lumière "
+"XUV lue sur une droite entre deux dates distantes de 10 % s’écarte de 0,25 % "
+"à la médiane (1,9 % à un pas de 25 %, 11 % à 50 %), bien en dessous du "
+"facteur 2 à 3 dont les étoiles se dispersent autour de la loi elle-même "
+"(Jackson, Davis & Wheatley 2012). Et cela coûte peu : 59 dates au plus sur "
+"les étoiles de référence. L’erreur n’atteint la moitié que sur les deux "
+"intervalles où une étoile de 2 M☉ gagne sa couronne."
+
+#: keyframes.md
+msgid ""
+"Without the XUV threshold the bolometric dates alone leave the XUV light up "
+"to 22 % off."
+msgstr ""
+"Sans le seuil XUV, les dates bolométriques seules laissent la lumière XUV "
+"s’écarter jusqu’à 22 %."
+
+#: keyframes.md
+msgid ""
+"**The main sequence only.** The dates stop at the end of the main sequence "
+"or of the tables; the pre-main sequence and the giant phases have none."
+msgstr ""
+"**La séquence principale seulement.** Les dates s’arrêtent à la fin de la "
+"séquence principale ou des tables ; la pré-séquence principale et les phases "
+"de géante n’en ont pas."
+
+#: keyframes.md
+msgid ""
+"**A scan before the bisection.** A light that crosses its threshold and "
+"comes back within one 1024th of the main sequence is not seen. A light that "
+"only rises or only falls across such an interval is placed exactly."
+msgstr ""
+"**Un balayage avant la bissection.** Une lumière qui franchit son seuil et "
+"revient en moins d’un 1024e de la séquence principale n’est pas vue. Une "
+"lumière qui ne fait que monter ou que descendre sur un tel intervalle est "
+"placée exactement."
+
+#: keyframes.md
+msgid ""
+"**No mass threshold.** A planet losing its envelope is not followed by a "
+"threshold of its own. Between two bolometric dates the reference planets "
+"lose at most 0.11 % of their mass (0.23 % at a step of 1 %). The loss that "
+"asks for care is round a star without a corona, which has no XUV dates: "
+"there a planet lost 10 % of its mass in 0.11 Gyr (#1536)."
+msgstr ""
+"**Pas de seuil sur la masse.** Une planète qui perd son enveloppe n’est pas "
+"suivie par un seuil qui lui soit propre. Entre deux dates bolométriques, les "
+"planètes de référence perdent au plus 0,11 % de leur masse (0,23 % à un pas "
+"de 1 %). La perte qui demande de l’attention se produit autour d’une étoile "
+"sans couronne, qui n’a pas de dates XUV : là, une planète a perdu 10 % de sa "
+"masse en 0,11 Ga (#1536)."
+
+#: keyframes.md
+msgid ""
+"**No threshold on the orbit or the surface.** The design's thresholds on the "
+"semi-major axis, the eccentricity, the obliquity, the surface temperature "
+"and the pressure wait for the tracks that make them move (T5, T7)."
+msgstr ""
+"**Pas de seuil sur l’orbite ni sur la surface.** Les seuils de la conception "
+"sur le demi-grand axe, l’excentricité, l’obliquité, la température de "
+"surface et la pression attendent les pistes qui les font bouger (T5, T7)."
+
+#: keyframes.md
+msgid ""
+"**No cycle.** The star's light is its evolution's: neither the 11-year cycle "
+"nor flares are modelled."
+msgstr ""
+"**Pas de cycle.** La lumière de l’étoile est celle de son évolution : ni le "
+"cycle de 11 ans ni les éruptions ne sont modélisés."
+
+#: keyframes.md
+msgid ""
+"Feulner, G. 2012, \"The faint young Sun problem\", _Rev. Geophys._ 50, "
+"RG2006, doi:10.1029/2011RG000375: section 2.1 and eq. 1, which is Gough "
+"1981's law (read through Feulner, not in Gough's paper)."
+msgstr ""
+"Feulner, G. 2012, \"The faint young Sun problem\", _Rev. Geophys._ 50, "
+"RG2006, doi:10.1029/2011RG000375 : section 2.1 et éq. 1, qui est la loi de "
+"Gough 1981 (lue à travers Feulner, absente de l’article de Gough)."
+
+#: keyframes.md
+msgid ""
+"Kopp, G. 2016, \"Magnitudes and timescales of total solar irradiance "
+"variability\", _J. Space Weather Space Clim._ 6, A30, doi:10.1051/swsc/"
+"2016025: sections 1 and 2.1.2."
+msgstr ""
+"Kopp, G. 2016, \"Magnitudes and timescales of total solar irradiance "
+"variability\", _J. Space Weather Space Clim._ 6, A30, doi:10.1051/swsc/"
+"2016025 : sections 1 et 2.1.2."
+
+#: keyframes.md
+msgid ""
+"Tu, L., Johnstone, C. P., Güdel, M. & Lammer, H. 2015, \"The extreme "
+"ultraviolet and X-ray Sun in Time: High-energy evolutionary tracks of a "
+"solar-like star\", _A&A_ 577, L3 (arXiv 1504.04546): section 4."
+msgstr ""
+"Tu, L., Johnstone, C. P., Güdel, M. & Lammer, H. 2015, \"The extreme "
+"ultraviolet and X-ray Sun in Time: High-energy evolutionary tracks of a "
+"solar-like star\", _A&A_ 577, L3 (arXiv 1504.04546) : section 4."
+
+#: keyframes.md
+msgid ""
+"Jackson, A. P., Davis, T. A. & Wheatley, P. J. 2012, \"The coronal X-ray–age "
+"relation and its implications for the evaporation of exoplanets\", _MNRAS_ "
+"422, 2024, doi:10.1111/j.1365-2966.2012.20657.x: Table 2."
+msgstr ""
+"Jackson, A. P., Davis, T. A. & Wheatley, P. J. 2012, \"The coronal X-ray–age "
+"relation and its implications for the evaporation of exoplanets\", _MNRAS_ "
+"422, 2024, doi:10.1111/j.1365-2966.2012.20657.x : Table 2."
+
+#: keyframes.md
+msgid ""
+"Woods, T. N. et al. 2005, \"Solar EUV Experiment (SEE): Mission overview and "
+"first results\", _J. Geophys. Res._ 110, A01312, doi:10.1029/2004JA010765: "
+"paragraph 5."
+msgstr ""
+"Woods, T. N. et al. 2005, \"Solar EUV Experiment (SEE): Mission overview and "
+"first results\", _J. Geophys. Res._ 110, A01312, doi:10.1029/2004JA010765 : "
+"paragraphe 5."
+
+#: keyframes.md
+msgid ""
+"Barnes, R. et al. 2020, \"VPLanet: The Virtual Planet Simulator\", _PASP_ "
+"132, 024502 (arXiv 1905.06367): section 2."
+msgstr ""
+"Barnes, R. et al. 2020, \"VPLanet: The Virtual Planet Simulator\", _PASP_ "
+"132, 024502 (arXiv 1905.06367) : section 2."
+
+#: keyframes.md
+msgid ""
+"[Wiki study 105](https://github.com/cyboooooorg/map-generator/wiki/105-"
+"keyframe-thresholds), the literature read and the calibration's measures."
+msgstr ""
+"[Étude 105 du Wiki](https://github.com/cyboooooorg/map-generator/wiki/105-"
+"keyframe-thresholds), la littérature lue et les mesures de la calibration."
+
+#: keyframes.md
+msgid ""
+"[What is inside a star?](star-structure.md), the tracks the bolometric light "
+"comes from."
+msgstr ""
+"[Qu’y a-t-il à l’intérieur d’une étoile ?](star-structure.md), les "
+"trajectoires dont vient la lumière bolométrique."
+
+#: keyframes.md
+msgid ""
+"[Why do some stars have spots, and how fast do they turn?](star-"
+"activity.md), the corona and its fading."
+msgstr ""
+"[Pourquoi certaines étoiles ont-elles des taches, et à quelle vitesse "
+"tournent-elles ?](star-activity.md), la couronne et son affaiblissement."
+
+#: keyframes.md
+msgid ""
+"[How does a planet's air set its outgoing heat and its albedo?](radiative-"
+"transfer.md), the climate whose tolerance the step is calibrated against."
+msgstr ""
+"[Comment l’air d’une planète fixe-t-il la chaleur qu’elle émet et son "
+"albédo ?](radiative-transfer.md), le climat dont la tolérance sert à "
+"calibrer le pas."
 
 #: tidal-locking.md
 msgid ""
@@ -23340,12 +24131,6 @@ msgstr "$8.1 \\times 10^{-6}$"
 msgid "$2.5 \\times 10^{-2}$"
 msgstr "$2.5 \\times 10^{-2}$"
 
-#: planet-interiors.md planet-atmospheres.md biomes.md
-#: images/impact-craters-transition.svg
-#: images/mountains-and-gravity-heights.svg images/ring-extent-giants.svg
-msgid "2"
-msgstr "2"
-
 #: planet-interiors.md
 msgid "$6.1 \\times 10^{-5}$"
 msgstr "$6.1 \\times 10^{-5}$"
@@ -23362,12 +24147,6 @@ msgstr "$2.0 \\times 10^{-4}$"
 #: planet-interiors.md
 msgid "0.33"
 msgstr "0,33"
-
-#: planet-interiors.md planet-atmospheres.md biomes.md
-#: images/impact-craters-transition.svg
-#: images/mountains-and-gravity-heights.svg images/ring-extent-giants.svg
-msgid "5"
-msgstr "5"
 
 #: planet-interiors.md
 msgid "$8.7 \\times 10^{-4}$"
@@ -35318,11 +36097,6 @@ msgstr "8,5"
 #: planet-atmospheres.md biomes.md
 msgid "13"
 msgstr "13"
-
-#: planet-atmospheres.md biomes.md images/impact-craters-transition.svg
-#: images/mountains-and-gravity-heights.svg
-msgid "20"
-msgstr "20"
 
 #: planet-atmospheres.md
 msgid "1.18 %"
@@ -49942,10 +50716,6 @@ msgstr ""
 "moyenne de surface sous le point de fusion de l’eau (#1015) ; le couvercle "
 "de glace du terrain lit le même test (`classify::ice_crust`)"
 
-#: planet-atmospheres.md biomes.md
-msgid "9"
-msgstr "9"
-
 #: planet-atmospheres.md
 msgid "`volcanic-world`"
 msgstr "`volcanic-world`"
@@ -58674,10 +59444,6 @@ msgid "1516"
 msgstr "1516"
 
 #: precipitation.md
-msgid "59"
-msgstr "59"
-
-#: precipitation.md
 msgid ""
 "For scale, Naar et al. (2026, p. 16) find that \"the 10 milimeters of ice "
 "are sublimated after 162 sols\" of a Martian summer, and Dundas & Byrne "
@@ -67182,10 +67948,6 @@ msgid "27.5"
 msgstr "27,5"
 
 #: surface-layers.md
-msgid "35"
-msgstr "35"
-
-#: surface-layers.md
 msgid "$f_c$"
 msgstr "$f_c$"
 
@@ -71854,10 +72616,6 @@ msgstr "désert"
 #: biomes.md
 msgid "soil, class BWh or BWk"
 msgstr "sol meuble, classe BWh ou BWk"
-
-#: biomes.md
-msgid "11"
-msgstr "11"
 
 #: biomes.md
 msgid "bare ground"
@@ -102753,10 +103511,6 @@ msgid "+0.51 to +0.68 K"
 msgstr "+0,51 à +0,68 K"
 
 #: life-gases.md
-msgid "Both"
-msgstr "Les deux"
-
-#: life-gases.md
 msgid "a little under −1.96 to −2.78 (their overlap)"
 msgstr "un peu moins que −1,96 à −2,78 (leur recouvrement)"
 
@@ -103122,10 +103876,6 @@ msgstr ""
 #: images/axial-tilt-climate-insolation.svg
 msgid "50"
 msgstr "50"
-
-#: images/axial-tilt-climate-insolation.svg
-msgid "150"
-msgstr "150"
 
 #: images/axial-tilt-climate-insolation.svg
 msgid "250"
@@ -105484,9 +106234,6 @@ msgstr ""
 
 #~ msgid "42.2 %"
 #~ msgstr "42,2 %"
-
-#~ msgid "20.5 %"
-#~ msgstr "20,5 %"
 
 #~ msgid "3.8 %"
 #~ msgstr "3,8 %"
@@ -108568,9 +109315,6 @@ msgstr ""
 
 #~ msgid "268.3 K"
 #~ msgstr "268,3 K"
-
-#~ msgid "2.00 km"
-#~ msgstr "2,00 km"
 
 #~ msgid "0.173"
 #~ msgstr "0,173"
