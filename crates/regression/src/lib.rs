@@ -310,7 +310,8 @@ pub fn present_digest(reference: &Reference) -> u64 {
 }
 
 /// `value` without its `node` keys, each real as [`real`] writes it.
-fn canonical(value: &Value) -> Value {
+#[must_use]
+pub fn canonical(value: &Value) -> Value {
     match value {
         Value::Object(map) => Value::Object(
             map.iter()

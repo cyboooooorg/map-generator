@@ -32,6 +32,8 @@ use timeline::{Designation, Orbit, PlanetClass, Seed, Spin, StellarSources, Trac
 use crate::ArchetypeId;
 use crate::SystemError;
 use crate::planet::{KeptChain, Received};
+use crate::sources::{Light, sources};
+use crate::star::Star;
 
 /// A candidate body, before designations.
 #[derive(Clone, Debug, PartialEq)]
@@ -75,6 +77,36 @@ impl Trial {
     /// hot-giant test read it.
     pub fn star_orbit(&self) -> &Orbit {
         self.heliocentric.as_ref().unwrap_or(&self.orbit)
+    }
+
+    /// This planet's trial at the date of `star` (`star::at`, #1526): the
+    /// light of that date on the same orbit and the star's age; the seed,
+    /// the mass, the orbit, the ice line and the archetype are the
+    /// draw's. Not for a moon, whose trial reads its planet (#1527).
+    ///
+    /// # Errors
+    ///
+    /// Those of the sources and of the trace.
+    pub(crate) fn at(
+        &self,
+        star: &Star,
+        light: &Light,
+        trace: &mut Trace,
+    ) -> Result<Trial, SystemError> {
+        let sources = sources(
+            star,
+            light,
+            &self.orbit.semi_major_axis,
+            &self.orbit.eccentricity,
+            trace,
+        )?;
+        let received = Received::of(&sources, trace)?;
+        Ok(Trial {
+            sources,
+            received,
+            age: star.age,
+            ..self.clone()
+        })
     }
 }
 

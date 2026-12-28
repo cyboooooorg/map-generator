@@ -3,7 +3,7 @@
 use science::stellar::{MAX_MASS, MAX_METALLICITY, MIN_MASS, MIN_METALLICITY, StellarError};
 use science::units::{Dex, Gyr, SolarMass};
 use std::fmt;
-use timeline::ContractError;
+use timeline::{ContractError, Designation};
 
 use crate::ArchetypeId;
 use crate::planet::InteriorError;
@@ -53,8 +53,12 @@ pub enum SystemError {
     /// A chain kept by the draw was adopted into the trace a second time.
     ChainAdoptedTwice,
     /// A chain kept by the draw reached the model without being adopted
-    /// into the trace, or its adoption was refused.
+    /// into the trace, or its adoption was refused; or a planet asked at
+    /// a date ([`crate::planet_at`]) whose placement carries no chain.
     ChainNeverAdopted,
+    /// A body asked at a date ([`crate::planet_at`]) that is not a planet
+    /// of the system: the star, a moon (#1527) or no body of the draw.
+    NotAPlanet { body: Designation },
     /// A planet without an envelope placed by a classifier that kept no
     /// planet chain: only the chain has the structure its tides brake.
     SpinWithoutChain,
@@ -109,6 +113,7 @@ impl fmt::Display for SystemError {
             Self::Planet(error) => write!(f, "{error}"),
             Self::ChainAdoptedTwice => write!(f, "system.chain-adopted-twice"),
             Self::ChainNeverAdopted => write!(f, "system.chain-never-adopted"),
+            Self::NotAPlanet { body } => write!(f, "system.not-a-planet: body={body}"),
             Self::SpinWithoutChain => write!(f, "system.spin-without-chain"),
         }
     }
@@ -204,6 +209,11 @@ mod tests {
             SystemError::ChainNeverAdopted
                 => SystemError::ChainNeverAdopted
                 => "system.chain-never-adopted",
+            SystemError::NotAPlanet { .. }
+                => SystemError::NotAPlanet {
+                    body: Designation::planet(timeline::SystemNumber::MIN, 1).unwrap(),
+                }
+                => "system.not-a-planet: body=MGS 10000 c",
             SystemError::SpinWithoutChain
                 => SystemError::SpinWithoutChain
                 => "system.spin-without-chain",
