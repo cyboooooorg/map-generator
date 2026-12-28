@@ -58,8 +58,20 @@ fn an_overflowing_bowl_is_drained_by_its_outlet_alone() {
     assert!(after.floors().is_empty(), "the bowl is gone");
     // The bowl's pit stands above the sea: every cell changed is cut to it.
     let pit = start[drainage.floors()[0][0]];
+    // Only the cells of the outlet path change.
+    let from = links(&around, &single(&start), &sea);
+    let (path, _) = outlet(
+        &from,
+        &drainage,
+        &[true],
+        &sea,
+        &start,
+        0,
+        drainage.floors()[0][0],
+    );
     for (k, (&now, &was)) in height.iter().zip(&start).enumerate() {
-        assert!(now == was || (now == pit && was > pit), "cell {k}");
+        let cut = path.contains(&k) && was > pit;
+        assert_eq!(now, if cut { pit } else { was }, "cell {k}");
     }
 }
 
@@ -162,15 +174,15 @@ fn a_breach_runs_through_an_open_depression_downstream() {
 }
 
 #[test]
-fn a_breach_never_cuts_under_the_sea_floor_it_reaches() {
-    // A corridor along row 8 of face 0, walled at 9 km: a sea cell whose
-    // floor (300 m) stands above a pit (i 2 to 4, at 0 m) behind a 1 km rim.
-    // The rim is cut to the sea floor, and the pit under it is left for the
-    // sediment: raising it would make rock (#1468).
+fn a_breach_never_cuts_under_the_sea_s_surface() {
+    // A corridor along row 8 of face 0, walled at 9 km: a sea 1 km deep, and
+    // a pit (i 2 to 4) at -500 m behind a 1 km rim. The rim is cut to the
+    // sea's surface, 0 m, the river's base level; the pit under it is left
+    // for the sediment: raising it would make rock (#1468).
     let grid = Grid::new(16);
     let mut start = vec![9000.0; grid.cell_count()];
     let mut sea = vec![0; grid.cell_count()];
-    for (i, h) in (0..).zip([300.0, 1000.0, 0.0, 0.0, 0.0]) {
+    for (i, h) in (0..).zip([-1000.0, 1000.0, -500.0, -500.0, -500.0]) {
         start[grid.cell(0, i, 8)] = h;
     }
     sea[grid.cell(0, 0, 8)] = 1;
@@ -186,7 +198,9 @@ fn a_breach_never_cuts_under_the_sea_floor_it_reaches() {
         &mut height,
         &sea
     ));
-    for (i, h) in (0..).zip([300.0, 300.0, 0.0, 0.0, 0.0]) {
+    for (i, h) in (0..).zip([-1000.0, 0.0, -500.0, -500.0, -500.0]) {
         assert_eq!(height[grid.cell(0, i, 8)], h, "cell {i} of the corridor");
     }
+    let after = Drainage::with(&around, &single(&height), &sea).unwrap();
+    assert_eq!(after.floors().len(), 1, "the pit stays a depression");
 }

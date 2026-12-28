@@ -203,7 +203,7 @@ impl<'g> Routing<'g> {
 
 /// The base level a receiver offers: the sea's surface (0 m) on the sea,
 /// its height on land.
-fn base(height: &[f64], sea: &[u8], j: usize) -> f64 {
+pub(super) fn base(height: &[f64], sea: &[u8], j: usize) -> f64 {
     if sea[j] != 0 { 0.0 } else { height[j] }
 }
 

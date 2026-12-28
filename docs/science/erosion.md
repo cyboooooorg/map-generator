@@ -21,7 +21,7 @@ carries (Davy & Lague 2009; Hergarten 2020b).
 The map runs that law on its own rivers (#635), for 2.5 million
 years: the time real rivers take to readjust to a change of their
 relief (Whipple 2001), not the much longer time they take to wear a
-range flat. Over that time an Earth-like world loses some 30 m of its
+range flat. Over that time an Earth-like world loses some 55 m of its
 land on average.
 Pits are cut open or filled, so the map holds fewer lakes, but its land
 stays much higher than Earth's: rivers alone, over a sourced time, do
@@ -147,9 +147,9 @@ occur if the bottom of the lake is below the base level"
 
 On a map, filling a depression to its spill "mimics the inundation";
 breaching its outlet down to its pit cuts a long, deep channel (Lindsay
-2016, p. 849). Soille (2004a) removes each pit by a hybrid of the two, at
-the least total change of height. Neither says where the rock of a fill
-comes from.
+2016, p. 849). Soille (2004a, abstract) removes each pit by a hybrid of
+the two, at the least total change of height. Both correct a height map,
+where a fill needs no rock; a real fill is the catchment's sediment.
 
 **Orders of magnitude.** Averaged onto the map's grid, ETOPO 2022's
 land lies 12.1 % inside the filled depressions at 15 km, 46 m deep on
@@ -369,8 +369,8 @@ relief and the surface (drainage, lakes, layers) on it
   through the other open depressions on its way, down to the first cell
   lower than the pit, to the sea or to the floor of a closed depression.
   Every cell of the path above the pit is lowered to the pit's height, or
-  to that of the sea floor or closed floor the path ends on when that
-  base level is higher: a closed depression downstream keeps its floor
+  to its base level when that is higher: the sea's surface, or the closed
+  floor the path ends on. So a closed depression downstream keeps its floor
   and its rim, and a pit under its base level stays a hollow, which the
   steps' sediment fills. The water a cut outlet lets through may make
   another depression overflow, so the breach repeats until nothing
@@ -385,19 +385,18 @@ land:
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
 | Relief alone | 32.9 % | 21.7 % | 7.5 % | 8.5 % | 44.8 % |
-| Eroded | 34.3 % | 20.3 % | 6.6 % | 4.3 % | 41.9 % |
+| Eroded | 34.6 % | 20.2 % | 6.6 % | 4.4 % | 42.1 % |
 | Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | about 20 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
 study 84 on a 0.25° grid), its lakes HydroLAKES (Messager et al. 2016)
 and its closed basins Wang et al. (2018). The land of an `earth-like`
-loses 47 m on average (median; 27 to 74 m: the drop of its mean height
+loses 55 m on average (median; 36 to 84 m: the drop of its mean height
 above the sea, the sea level placed back included). The pass runs on 10
 of the 16 `super-earth` seeds, where the land's mean height drops by
-16 m in the median, and by up to 42 m: their rivers end mostly in closed
-basins, whose floors the pass does not erode. It rises on one, seed 7, by
-72 m, because the sea level placed back is lower there; the pass itself
-adds no rock.
+16 m in the median, 10 to 46 m: their rivers end mostly in closed
+basins, whose floors the pass does not erode. On all 26 worlds the breach
+and each step remove rock on the whole; none adds any.
 `mars-like`, `venus-like`, `mercury-like` and `lava-world` have
 no sea or no liquid water at the surface, and `ocean-world` no land: the
 pass does not run on them.
@@ -418,7 +417,7 @@ pass does not run on them.
   ([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)).
   The closed depressions' floors cover about ETOPO's share of the land
   but are about 13 times deeper at 60 km (546 m against 41 m, study 104,
-  § 4): patches of ocean floor enclosed by land, and the continents'
+  §§ 4 and 5): patches of ocean floor enclosed by land, and the continents'
   noise, make them (#1433).
 - **The breach.** The outlets of the open depressions are cut at once,
   before the steps, all the way to the pit or the base level: this
@@ -426,7 +425,7 @@ pass does not run on them.
   steps model. A real outlet wears down over millions of years while
   sediment fills its lake (García-Castellanos 2006), and nothing bounds
   the cut by the river's power or the rock's strength: the deepest on
-  study 104's `earth-like` worlds is 10.8 km at 15 km. The rock cut is
+  the census's `earth-like` worlds is 9.9 km at 15 km. The rock cut is
   removed, not laid down downstream.
 - **The deposition's cap.** A cell keeps at most the sediment that
   reaches it. FastScape has no such cap; without it the deposition
@@ -452,16 +451,17 @@ pass does not run on them.
   95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins)).
   The connected sea's area jumps when a sill drowns, so some shares are
   reached by no level: the sea then takes the nearest area it can.
-  Measured at 15 km (world engine 33, oracle seeds 1 to 16): an
-  `earth-like` sea is within 0.07 points of its share; 14 of the 15
-  `super-earth` seas are within about a point (seed 9: 15.4 % for a
-  share of 14.4 %), and seed 1 covers 52.5 % of the sphere for a share
-  of 42.4 %. The floors of the basins apart may lie under the sea
-  level, on 3 % of a `super-earth` (median; at most 18 %).
+  Measured at 15 km (world engine 35, oracle seeds 1 to 16, the worlds
+  that erode): an `earth-like` sea is within 0.01 points of its share; 7
+  of the 10 `super-earth` seas are within a point, seeds 9 and 12 fall
+  2.3 and 2.4 points short (12.1 % for 14.4 %, 17.7 % for 20.1 %), and
+  seed 1 covers 52.5 % of the sphere for a share of 42.4 %. The land of
+  the basins apart may lie under the sea level, on 9 % of a
+  `super-earth`'s sphere (median; at most 23 %).
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
-  grow (37 % to 69 % of the land on seed 7, world engine 35) while the
+  grow (37 % to 73 % of the land on seed 7, world engine 35) while the
   lakes shrink.
 - **The grid.** $K$ carries no correction for 15 to 60 km cells, which
   flatten slopes; none was found. Large rivers' profiles are the part

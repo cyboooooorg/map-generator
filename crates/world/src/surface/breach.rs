@@ -11,6 +11,7 @@ use std::collections::BinaryHeap;
 
 use super::Drainage;
 use super::drainage::{Around, total_order};
+use super::erosion::base;
 
 /// Each cell's back-link: the neighbour the priority-flood from the sea
 /// reached it from, `u32::MAX` on the sea and where not reached. Followed
@@ -45,8 +46,8 @@ fn links(around: &Around, height: &[f32], sea: &[u8]) -> Vec<u32> {
 /// Depression `d`'s outlet path from its pit `pit`, down the back-links
 /// `from`, up to the first cell off the floor lower than the pit, and the
 /// level it is cut to: the pit's height, or that of the cell the path ends
-/// on when higher. That cell is its base level, which the breach never
-/// lowers: the sea floor, or the floor of a depression that holds its lake.
+/// on when higher, its base level ([`base`]): the sea's surface, or the
+/// floor of a depression that holds its lake.
 /// The path runs through the depressions that overflow: they end too.
 fn outlet(
     from: &[u32],
@@ -63,7 +64,7 @@ fn outlet(
         k = from[k] as usize;
         let floor = drainage.depression(k);
         if sea[k] != 0 || floor.is_some_and(|e| !overflowing[e]) {
-            return (path, height[pit].max(height[k]));
+            return (path, height[pit].max(base(height, sea, k)));
         }
         path.push(k);
         if floor != Some(d) && height[k] < height[pit] {

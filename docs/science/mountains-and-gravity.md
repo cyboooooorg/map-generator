@@ -592,9 +592,9 @@ target first.
   § 3). The erosion cuts the outlets of the ones whose lakes overflow
   ([how depressions end](erosion.md#how-depressions-end), #1420, #1468).
   The hollows left on an `earth-like` are about 13 times deeper than
-  Earth's at 60 km: 546 m against 41 m, about 60 % of their volume on ocean
-  floor enclosed by the continents, the rest about 250 m deep on the
-  noise (study
+  Earth's at 60 km: 546 m against 41 m. Before #1468 (522 m), about
+  60 % of their volume lay on ocean floor enclosed by the continents, the
+  rest about 250 m deep on the noise (study
   [104](https://github.com/cyboooooorg/map-generator/wiki/104-rock-of-the-breach-and-closed-basins),
   §§ 4 and 5, #1433).
 - **Mars.** The southern highlands are one hemispheric province; the
@@ -830,7 +830,10 @@ without it is 24-29 % at 350 km).
     Moon whose ratio the basins keep.
 31. Wiki study [92](https://github.com/cyboooooorg/map-generator/wiki/92-breaching-the-reliefs-open-depressions),
     "Breaching the relief's open depressions" (#1420): ETOPO 2022's
-    closed depressions on the map's grid, and the relief's.
+    closed depressions on the map's grid, and the relief's. Study
+    [104](https://github.com/cyboooooorg/map-generator/wiki/104-rock-of-the-breach-and-closed-basins),
+    "The rock of the breach, and the depth of the closed basins" (#1468,
+    #1433): the hollows left after the erosion, by the crust under them.
 32. Campbell, I. H. & Taylor, S. R. 1983, "No water, no granites - no
     oceans, no continents", *Geophysical Research Letters* 10,
     1061–1064,
