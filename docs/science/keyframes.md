@@ -170,7 +170,7 @@ temperature at the middle against the mean of the two ends.
 | 1 % | 27 | 0.002 K | 25 | 0.22 K |
 | 2 % (the design's first value) | 27 | 0.015 K | 23 | 0.79 K |
 | 5 % | 26 | 0.22 K | 11 | 759 K |
-| 10 % | 23 | 2.5 K | 1 | 954 K |
+| 10 % | 23 | 2.5 K | 2 | 954 K |
 
 0.5 % is the largest candidate that holds the tolerance on every
 measure. With both thresholds together, as the engine uses them, the
@@ -184,9 +184,10 @@ What the measure does not cover:
   1.59 M☉). The one temperate planet, reference 7's asked Earth, reads
   288.00 K at both ends of two of its three intervals, so it says
   little.
-- At 1 % and 2 % the worst errors are not the star's: on the worst
-  planet the temperature falls by 11 K while the light rises by 2 %, so
-  the planet itself changed between the two dates (the cause was not
+- At 1 % and 2 % the worst errors are not the star's. Both are round
+  reference 8's star near 2.2 Gyr: one planet is 0.79 K off on a rise of
+  1.8 K, its neighbour cools by 11 K while the light rises by 2 %. The
+  planets themselves changed between the two dates (the cause was not
   looked for). A reader that
   interpolates along the star's light instead of the date does no better
   there (0.92 K at 1 %, 3.0 K at 2 %). Such changes are a planet's own
@@ -194,6 +195,13 @@ What the measure does not cover:
   and the long-term climate (tracks T5 and T7).
 - The 759 K and 954 K errors are a planet changing state inside one
   interval.
+- So the choice between 0.5 % and 1 % rests on those few cases, and on
+  which three intervals the report reads out of the 150 or so a star
+  has: a star's light alone, on a planet that does not change, would
+  pass at 1 %. The kept pair, whose intervals are shorter, reads 0.058 K
+  where 0.5 % alone reads 0.035 K, for the same reason. 0.5 % is the
+  cautious side; it doubles the dates, which are only computed when
+  asked.
 
 #### Calibration of `XUV_THRESHOLD` (#1526)
 
