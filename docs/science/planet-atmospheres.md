@@ -2204,20 +2204,19 @@ K (38.17 K). Earth, Venus and Mars do not move.
 
 The asked Titan (`titan-like`, drawn in its system, seeds 1 to 8) pinned
 its N₂ and NH₃ factors at 1 when #1372 aimed its methane at the stock
-seen on Titan, 0.0567 bar (*Titan's
-methane stock* above): pinned
-alone, the stock went from 0 to 1.30 bar and seeds 3 and 4 collapsed to
-frost (0.17 bar, 64.9 K). With #1372 the photolysed stock became 0.05675
-bar on every seed, from 5.8 to 12.2 bar of methane outgassed, and the
-eight kept 1.26 to 1.79 bar of air at 86.3 to 92.1 K with 0.0175 to
-0.0406 bar of methane in the air, the rest condensed (seeds 3 and 4:
-88.9 and 89.0 K, 1.26 and 1.27 bar). Since #1441 it also aims its
-pressure at 1.467 bar by scaling NH₃: the eight keep 1.466 to 1.468 bar
-at 87.2 to 92.1 K with 0.0202 to 0.0409 bar of methane in the air. The
-drawn icy moons take their N₂ from ammonia, whose share goes from 0.120
-to 0.224 (about ×1.86): Callisto-like 0.025 to 0.735 bar on main, 0.047
-to 1.370 bar here; Ganymede-like 0.105 to 3.575 bar, 0.193 to 6.669 bar;
-the Triton-like and Europa-like moons do not move.
+seen on Titan, 0.0567 bar (*Titan's methane stock* above): pinned alone,
+the stock went from 0 to 1.30 bar and seeds 3 and 4 collapsed to frost
+(0.17 bar, 64.9 K). With #1372 the photolysed stock became 0.05675 bar
+on every seed, from 5.8 to 12.2 bar of methane outgassed, and the eight
+kept 1.26 to 1.79 bar of air at 86.3 to 92.1 K with 0.0175 to 0.0406 bar
+of methane in the air, the rest condensed (seeds 3 and 4: 88.9 and 89.0
+K, 1.26 and 1.27 bar). Since #1441 it also aims its pressure at 1.467
+bar by scaling NH₃: the eight keep 1.466 to 1.468 bar at 87.2 to 92.1 K
+with 0.0202 to 0.0409 bar of methane in the air. The drawn icy moons
+take their N₂ from ammonia, whose share goes from 0.120 to 0.224 (about
+×1.86): Callisto-like 0.025 to 0.735 bar on main, 0.047 to 1.370 bar
+here; Ganymede-like 0.105 to 3.575 bar, 0.193 to 6.669 bar; the
+Triton-like and Europa-like moons do not move.
 
 **Effect on the reference bodies** (#679; the bare air before the
 climate, before and after). Titan: N₂ 2.876 to 1.422 bar, CH₄ unchanged
