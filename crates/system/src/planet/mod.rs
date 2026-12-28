@@ -430,6 +430,42 @@ pub fn model(placement: &Placement, trace: &mut Trace) -> Result<PlanetState, Sy
     model_with_moon(placement, trace).map(|(state, _)| state)
 }
 
+/// The state of `placement` with its trial set at another date (`dated`,
+/// `Trial::at`, #1526): the chain the draw kept gives the birth
+/// inventories, and the chain runs once at that date
+/// (`chain::chain_at`), on the placement's obliquity as [`model`] without
+/// a carried chain.
+///
+/// # Errors
+///
+/// As [`model`]; `SystemError::ChainNeverAdopted` when the placement
+/// carries no adopted chain.
+pub(crate) fn model_at(
+    placement: &Placement,
+    dated: Trial,
+    trace: &mut Trace,
+) -> Result<PlanetState, SystemError> {
+    let present = placement
+        .chain
+        .as_ref()
+        .ok_or(SystemError::ChainNeverAdopted)?
+        .adopted()?;
+    let chained = chain::chain_at(
+        &dated,
+        present,
+        Spun::Obliquity(&placement.spin.obliquity),
+        trace,
+    )?;
+    let dated = Placement {
+        trial: dated,
+        chain: None,
+        ..placement.clone()
+    };
+    let state = state_of(&dated, chained, trace)?;
+    state.validate()?;
+    Ok(state)
+}
+
 /// [`model`], and the impact moon the planet keeps, which braked its spin
 /// (#1297): the engine places it as a moon of the planet.
 ///

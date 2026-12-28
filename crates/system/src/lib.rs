@@ -30,7 +30,7 @@ pub use archetype::{
     ArchetypeId, composition as archetype_composition, placement as archetype_placement,
 };
 pub use draw::{Drawn, draw_with};
-pub use engine::{Generated, generate, generate_with};
+pub use engine::{Generated, generate, generate_with, planet_at};
 pub use error::SystemError;
 pub use families::Family;
 pub use inputs::{BodyRequest, INPUTS_SCHEMA, Inputs, Request, SystemRequest};
