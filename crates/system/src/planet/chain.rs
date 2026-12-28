@@ -107,13 +107,12 @@ const SEARCH_RUNS: usize = 3;
 /// searches backwards for its birth inventories: each run records the
 /// targets, draws, chains and reads the present air; a target missed by
 /// more than [`SEARCH_TOLERANCE`] scales the factors it moves
-/// ([`next_scale`]: by target over present, then a log-log secant), a
-/// scale on NH3 at most [`AMMONIA_FACTOR_MAX`], and the chain runs again
-/// from the trace it started on,
-/// at most [`SEARCH_RUNS`] times. The last run is kept, with one
-/// `planet.archetype.target.*` outcome per target, from its goal and the
-/// present value, published in the state: a target missed is recorded as
-/// unreachable, never silent.
+/// ([`next_scale`]: by target over present, then a log-log secant), a scale
+/// on NH3 at most [`AMMONIA_FACTOR_MAX`], and the chain runs again from the
+/// trace it started on, at most [`SEARCH_RUNS`] times. The last run is
+/// kept, with one `planet.archetype.target.*` outcome per target, from its
+/// goal and the present value, published in the state: a target missed is
+/// recorded as unreachable, never silent.
 ///
 /// # Errors
 ///

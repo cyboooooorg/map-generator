@@ -645,15 +645,9 @@ fn an_asked_titan_round_a_dim_star_stops_at_the_ammonia_cap() {
     let BodyState::Planet(state) = timeline.keyframes[0].state() else {
         panic!("no planet state");
     };
-    let air = state.surface.as_ref().and_then(|s| s.atmosphere.as_ref());
     let mut scatter = Vec::new();
     let json = serde_json::to_value(timeline).unwrap();
     leaf_numbers(&json, "planet.volatiles.scatter.nh3", &mut scatter);
-    println!(
-        "class {:?}, pressure {:?}, NH3 scatter {scatter:?}",
-        state.class.value(),
-        air.map(|a| a.surface_pressure.value())
-    );
     let targets: Vec<_> = state.targets.iter().map(|t| *t.value()).collect();
     assert_eq!(
         targets,

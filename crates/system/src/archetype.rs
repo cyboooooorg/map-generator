@@ -115,9 +115,9 @@ pub struct ArchetypePlacement {
 /// What an archetype imposes on its planet's composition: the half of an
 /// archetype that the planet chain reads. `None` leaves the value drawn.
 /// A value set is recorded as a `Provenance::Input` leaf in place of the
-/// draw (whose sub-seed is still derived, so the other draws do not
-/// move), except a CO2 or N2 factor the backward search scaled, derived
-/// from its goal; `envelope_floor` only narrows the envelope draw, which stays a
+/// draw (whose sub-seed is still derived, so the other draws do not move),
+/// except a CO2, N2 or NH3 factor the backward search scaled, derived from
+/// its goal; `envelope_floor` only narrows the envelope draw, which stays a
 /// `Provenance::Drawn` leaf.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ArchetypeComposition {
@@ -950,12 +950,13 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
         // photolysis, and draws its flux in a band. So its CH4 aims at the
         // methane seen on Titan (`TITAN_METHANE_SEEN`), the factor 1 being
         // the inventory it replaces. Its CO2 stays drawn.
-        // Its surface pressure is aimed at Titan's (`TITAN_SURFACE_PRESSURE`,
-        // #1441, Wiki study 103) by moving its NH3, not its N2: its nitrogen
-        // is the ammonia its interior decomposes, its rock's N2 0.0045 bar,
-        // and 10 % of the N2 factor moves the pressure 0.03 %. The search
-        // lands seeds 1-16 on factors 0.825 to 1.157, 0.62 to 0.87 mole % of
-        // NH3 in the ice, inside the typical abundances of about 0.5 to 1 %
+        // Its surface pressure is aimed at Titan's
+        // (`TITAN_SURFACE_PRESSURE`, #1441, Wiki study 103) by moving its
+        // NH3, not its N2: its nitrogen is the ammonia its interior
+        // decomposes, its rock's N2 0.0045 bar, and 10 % of the N2 factor
+        // moves the pressure 0.03 %. The search lands seeds 1-16 on factors
+        // 0.825 to 1.157, 0.62 to 0.87 mole % of NH3 relative to the water
+        // of the ice, inside the typical abundances of about 0.5 to 1 %
         // that `science::volatiles::ICE_NH3` cites (Biver et al. 2022). The
         // search stops at the top of them (`AMMONIA_FACTOR_MAX`).
         "titan-like",

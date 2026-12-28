@@ -476,9 +476,11 @@ Their near-black brown is a calibration with those maps as its target.
   ([planet-atmospheres.md](planet-atmospheres.md)). The pins do not fix
   the result: what escape takes at the cosmic shoreline (4 to 32 % on
   seeds 1 to 8) still changes with its star's metallicity and the drawn
-  flux of its giant. On those seeds it keeps 1.466 to 1.468 bar of air
-  at 87.2 to 92.1 K, against Titan's 1.47 bar (Huygens HASI, Fulchignoni
-  et al. 2005). Other seeds or other hosts may leave that range.
+  flux of its giant. The search on the ammonia makes up for that escape:
+  on those seeds it keeps 1.466 to 1.468 bar of air, against Titan's
+  1.47 bar (Huygens HASI, Fulchignoni et al. 2005), while its
+  temperature still varies, from 87.2 to 92.1 K. Other seeds or other
+  hosts may leave that range.
 - **The greenhouse is a number per type.** It does not come from the
   pressure or the gases: a world asked for at 92 bar with a `terran`
   preset gets Venus's heat transport but no greenhouse beyond the carbon

@@ -1038,22 +1038,23 @@ recorded unreachable. On seeds 1 to 16 the search gives Mars 6.35 to
 drawn); Earth's N₂, 0.7458 bar, already lay within 1 %. Titan's pressure
 moves NH₃, not N₂: its nitrogen is the ammonia its interior decomposes,
 its rock's N₂ 0.0045 bar, so 10 % on the N₂ factor moves the pressure by
-0.03 %. On seeds 1 to 16 the asked Titan goes from 1.268 to 1.778 bar to
-1.466 to 1.468 bar in two runs, with NH₃ factors of 0.825 to 1.157, 0.62
-to 0.87 mole % of NH₃ in its ice, inside the typical abundances of about
-0.5 to 1 % (Biver et al. 2022). Departure: the NH₃ is solved, not
-predicted, and the search costs one more chain run. The search takes at
-most 1.33 times the NH₃ rule (`AMMONIA_FACTOR_MAX`), the top of those
-typical abundances over the 0.75 % the rule takes: a calibration, not a
-measured maximum, the same section of Biver et al. 2022 (§4.3.2) giving
-comets from less than 0.1 to 5 %. Without it, a system asked round a dim
-star, whose ultraviolet strips the air, got factors no inventory has:
-1.04 to 3.9 at 0.8 M☉, 54 to 119 at 0.5 M☉ on seeds 1 to 4. With it,
-round a star of about 0.8 M☉ or less some or all asked Titans keep less
-air and the pressure is `unreachable` (at 0.8 M☉, seeds 2 to 4 of 1 to
-4, at 0.51 to 1.42 bar). One target is not a factor: the asked Titan's
-methane stock (`planet.archetype.goal.methane`), solved backwards in the
-air (*Titan's methane stock* below), with its own outcome
+0.03 %. On seeds 1 to 16 the asked Titan had 1.268 to 1.778 bar and now
+has 1.466 to 1.468 bar, in two runs, with NH₃ factors of 0.825 to 1.157,
+0.62 to 0.87 mole % of NH₃ relative to the water of its ice, inside the
+typical abundances of about 0.5 to 1 % (Biver et al. 2022). Departure:
+the NH₃ is solved, not predicted, and the search costs one more chain
+run. The search takes at most 1.33 times the NH₃ rule
+(`AMMONIA_FACTOR_MAX`), the top of those typical abundances over the
+0.75 % the rule takes: a calibration, not a measured maximum, the same
+section of Biver et al. 2022 (§4.3.2) giving comets from less than 0.1
+to 5 %. Without it, a system asked round a dim star, whose ultraviolet
+strips the air, got factors no inventory has: 1.04 to 3.9 at 0.8 M☉, 54
+to 119 at 0.5 M☉ on seeds 1 to 4. With it, round a star of about 0.8 M☉
+or less some or all asked Titans keep less air and the pressure is
+`unreachable` (at 0.8 M☉, seeds 2 to 4 of 1 to 4, at 0.51 to 1.42 bar).
+One target is not a factor: the asked Titan's methane stock
+(`planet.archetype.goal.methane`), solved backwards in the air (*Titan's
+methane stock* below), with its own outcome
 `planet.archetype.target.methane`.
 
 The rewrite's ice is the **surface water** (`planet.water.surface`, see
@@ -1657,9 +1658,10 @@ star's flux and mass, the metallicity and the age, and
 within 1 % of the goal. A body with no CH₄ to scale or no share kept
 keeps the rule's. On the eight seeds the stock is 0.05675 bar on every
 one, with 5.8 to 12.2 bar of methane outgassed (9.83 bar by the rule),
-and all eight are hydrocarbon worlds; seeds 3 and 4 settle at 88.9 K and
-89.0 K (1.26 and 1.27 bar) instead of collapsing, the other six keep
-their climate. Departure: the inventory is solved, not predicted, to
+and all eight are hydrocarbon worlds; seeds 3 and 4 settled at 88.9 K
+and 89.0 K (1.26 and 1.27 bar) instead of collapsing, and the other six
+kept their climate (since #1441, seeds 3 and 4 settle at 92.1 and 92.0
+K, at 1.468 bar). Departure: the inventory is solved, not predicted, to
 Titan's stock whatever the host, up to the whole methane of the birth
 inventory, about five times the rule's outgassing under a stagnant lid
 (whose share is 0.2). Round a dim star, whose ultraviolet strips the
@@ -2200,17 +2202,18 @@ Callisto: N₂ 0.030 to 0.055 bar. The Triton-like body takes the sourced
 Titan's composition; its climate, set by the N₂ frost, settles at 38.27
 K (38.17 K). Earth, Venus and Mars do not move.
 
-The asked Titan (`titan-like`, drawn in its system, seeds 1 to 8) pins
-its N₂ and NH₃ factors at 1 and aims its methane at the stock seen on
-Titan, 0.0567 bar (#1372, *Titan's methane stock* above): pinned alone,
-the stock went from 0 to 1.30 bar and seeds 3 and 4 collapsed to frost
-(0.17 bar, 64.9 K). Now the photolysed stock is 0.05675 bar on every
-seed, from 5.8 to 12.2 bar of methane outgassed, and the eight keep 1.26
-to 1.79 bar of air at 86.3 to 92.1 K with 0.0175 to 0.0406 bar of
-methane in the air, the rest condensed (seeds 3 and 4: 88.9 and 89.0 K,
-1.26 and 1.27 bar); the pressure was then left to #1441, which aims it
-at 1.467 bar by scaling NH₃: the eight now keep 1.466 to 1.468 bar at
-87.2 to 92.1 K with 0.0202 to 0.0409 bar of methane in the air. The
+The asked Titan (`titan-like`, drawn in its system, seeds 1 to 8) pinned
+its N₂ and NH₃ factors at 1 when #1372 aimed its methane at the stock
+seen on Titan, 0.0567 bar (*Titan's
+methane stock* above): pinned
+alone, the stock went from 0 to 1.30 bar and seeds 3 and 4 collapsed to
+frost (0.17 bar, 64.9 K). With #1372 the photolysed stock became 0.05675
+bar on every seed, from 5.8 to 12.2 bar of methane outgassed, and the
+eight kept 1.26 to 1.79 bar of air at 86.3 to 92.1 K with 0.0175 to
+0.0406 bar of methane in the air, the rest condensed (seeds 3 and 4:
+88.9 and 89.0 K, 1.26 and 1.27 bar). Since #1441 it also aims its
+pressure at 1.467 bar by scaling NH₃: the eight keep 1.466 to 1.468 bar
+at 87.2 to 92.1 K with 0.0202 to 0.0409 bar of methane in the air. The
 drawn icy moons take their N₂ from ammonia, whose share goes from 0.120
 to 0.224 (about ×1.86): Callisto-like 0.025 to 0.735 bar on main, 0.047
 to 1.370 bar here; Ganymede-like 0.105 to 3.575 bar, 0.193 to 6.669 bar;
