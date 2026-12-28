@@ -30,8 +30,8 @@
 //! `ocean-world` and `super-earth`
 //! set no envelope and their migration
 //! flag (#695): the first is a water world, the second stays dry.
-//! `earth-like`, `mars-like` and `venus-like` set the factors their
-//! volatile rules start from and the present air they aim at (#1079,
+//! `earth-like`, `mars-like`, `venus-like` and `titan-like` set the factors
+//! their volatile rules start from and the present air they aim at (#1079,
 //! Wiki study 74); `earth-like` and `ocean-world` keep their temperate
 //! state, as legacy's archetypes did (#695). Legacy's `life` pin of
 //! `earth-like.toml` is not ported (the user's choice: forcing life
@@ -58,8 +58,8 @@ use std::collections::BTreeMap;
 use science::constants::{
     EARTH_CO2_WEIGHT, EARTH_CORE_MASS_FRACTION, EARTH_N2_WEIGHT, G2V_MASS, K0V_MASS, K2V_MASS,
     MARS_CORE_MASS_FRACTION, MARS_SURFACE_PRESSURE, MERCURY_CORE_MASS_FRACTION, SOLAR_AGE,
-    TITAN_CORE_DENSITY, TITAN_MASS, TITAN_METHANE_SEEN, TITAN_WATER_FRACTION,
-    VENUS_CORE_MASS_FRACTION, VENUS_SURFACE_PRESSURE,
+    TITAN_CORE_DENSITY, TITAN_MASS, TITAN_METHANE_SEEN, TITAN_SURFACE_PRESSURE,
+    TITAN_WATER_FRACTION, VENUS_CORE_MASS_FRACTION, VENUS_SURFACE_PRESSURE,
 };
 use science::habitable::{EARTH_BULK_WATER_FRACTION, MARS_BULK_WATER_FRACTION};
 use science::units::{Bar, Day, Degree, EarthFlux, EarthMass, Gyr, SolarMass};
@@ -115,9 +115,9 @@ pub struct ArchetypePlacement {
 /// What an archetype imposes on its planet's composition: the half of an
 /// archetype that the planet chain reads. `None` leaves the value drawn.
 /// A value set is recorded as a `Provenance::Input` leaf in place of the
-/// draw (whose sub-seed is still derived, so the other draws do not
-/// move), except a CO2 or N2 factor the backward search scaled, derived
-/// from its goal; `envelope_floor` only narrows the envelope draw, which stays a
+/// draw (whose sub-seed is still derived, so the other draws do not move),
+/// except a CO2, N2 or NH3 factor the backward search scaled, derived from
+/// its goal; `envelope_floor` only narrows the envelope draw, which stays a
 /// `Provenance::Drawn` leaf.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ArchetypeComposition {
@@ -667,7 +667,7 @@ pub struct AirTarget {
     pub quantity: AirQuantity,
     /// Its value today on the body the archetype resembles.
     pub value: Bar,
-    /// The volatile factors the search scales together, CO2 or N2 (each
+    /// The volatile factors the search scales together, CO2, N2 or NH3 (each
     /// one the archetype sets); empty when no birth inventory reaches the
     /// target, whose outcome is then only recorded.
     pub moves: &'static [Gas],
@@ -950,6 +950,15 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
         // photolysis, and draws its flux in a band. So its CH4 aims at the
         // methane seen on Titan (`TITAN_METHANE_SEEN`), the factor 1 being
         // the inventory it replaces. Its CO2 stays drawn.
+        // Its surface pressure is aimed at Titan's
+        // (`TITAN_SURFACE_PRESSURE`, #1441, Wiki study 103) by moving its
+        // NH3, not its N2: its nitrogen is the ammonia its interior
+        // decomposes, its rock's N2 0.0045 bar, and 10 % of the N2 factor
+        // moves the pressure 0.03 %. The search lands seeds 1-16 on factors
+        // 0.825 to 1.157, 0.62 to 0.87 mole % of NH3 relative to the water
+        // of the ice, inside the typical abundances of about 0.5 to 1 %
+        // that `science::volatiles::ICE_NH3` cites (Biver et al. 2022). The
+        // search stops at the top of them (`AMMONIA_FACTOR_MAX`).
         "titan-like",
         ArchetypeComposition {
             radiogenic_abundance: Some(0.0),
@@ -960,6 +969,11 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
             nh3: Some(1.0),
             ch4: Some(1.0),
             methane_stock: Some(TITAN_METHANE_SEEN),
+            targets: &[AirTarget {
+                quantity: AirQuantity::Pressure,
+                value: TITAN_SURFACE_PRESSURE,
+                moves: &[Gas::Nh3],
+            }],
             ..FREE
         },
     ),
@@ -1223,6 +1237,15 @@ mod tests {
             (titan.n2, titan.nh3, titan.ch4),
             (Some(1.0), Some(1.0), Some(1.0))
         );
+        // #1441: it aims its surface pressure at Titan's through its NH3.
+        assert_eq!(
+            titan.targets,
+            [AirTarget {
+                quantity: AirQuantity::Pressure,
+                value: TITAN_SURFACE_PRESSURE,
+                moves: &[Gas::Nh3],
+            }]
+        );
         // #1372: it alone aims at a methane stock, Titan's.
         for (name, c) in &COMPOSITIONS {
             let stock = (*name == "titan-like").then_some(TITAN_METHANE_SEEN);
@@ -1235,6 +1258,7 @@ mod tests {
                     let set = match gas {
                         Gas::Co2 => c.co2,
                         Gas::N2 => c.n2,
+                        Gas::Nh3 => c.nh3,
                         _ => None,
                     };
                     assert!(set.is_some(), "{name} moves {gas:?}");
