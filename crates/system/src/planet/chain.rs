@@ -85,6 +85,10 @@ pub(super) struct Chained {
     /// ([`impact::braked_by_moon`]); `None` for a moon, a giant or a
     /// planet without one.
     pub impact_moon: Option<ImpactMoon>,
+    /// What the backward search of [`chain`] left on the draw's factors,
+    /// the birth inventories [`chain_at`] draws again at another date;
+    /// the default without a search.
+    pub shift: Shift,
 }
 
 /// Calibration: the backward search's tolerance, 1 % of each target
@@ -183,11 +187,43 @@ pub(super) fn chain(
                 let code = Code::of(target_code(t.quantity));
                 chained.targets.push(trace.record(code, outcome, &from)?);
             }
+            chained.shift = shift;
             return Ok(chained);
         }
         *trace = start.clone().expect("a search starts from its trace");
     }
     unreachable!("the last run returns")
+}
+
+/// The chain of `trial`, the trial of the chain `present` set at another
+/// date (`Trial::at`, #1526): the composition drawn again from the trial
+/// seed with the birth inventories the present's search found
+/// (`Chained::shift`), then [`chain_with`] once, with the same snowball
+/// and life draws. Nothing is searched: the targets define the archetype
+/// at its present, and their outcomes are the present's.
+///
+/// # Errors
+///
+/// As [`chain`].
+pub(super) fn chain_at(
+    trial: &Trial,
+    present: &Chained,
+    spun: Spun<'_>,
+    trace: &mut Trace,
+) -> Result<Chained, SystemError> {
+    let snowball = snowball_draw(trial);
+    let life = uniform_draw(trial.seed.derive(LABELS.life));
+    let drawn = draw_shifted(trial.seed, trial, trace, &present.shift)?;
+    let mut chained = chain_with(trial, &drawn, spun, snowball, life, trace)?;
+    let searched = trial
+        .archetype
+        .as_ref()
+        .and_then(archetype::composition)
+        .map_or(0, |a| a.targets.len());
+    let kept = present.targets.len().saturating_sub(searched);
+    chained.targets.extend_from_slice(&present.targets[kept..]);
+    chained.shift = present.shift;
+    Ok(chained)
 }
 
 /// Whether `present` lies within [`SEARCH_TOLERANCE`] of `goal`.
@@ -296,6 +332,7 @@ pub(super) fn grounded(
                 spin: None,
                 targets: Vec::new(),
                 impact_moon: None,
+                shift: Shift::default(),
             }))
         }
         Ground::Formed(f) => Grounded::Formed(f),
@@ -388,6 +425,7 @@ pub(super) fn chain_with(
         spin: Some(spin),
         targets,
         impact_moon,
+        shift: Shift::default(),
     })
 }
 

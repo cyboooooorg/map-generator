@@ -158,6 +158,8 @@ pub(crate) mod testing {
     };
 }
 
+use crate::archetype;
+use crate::draw::placed_spin;
 use crate::impact::ImpactMoon;
 use crate::{Classified, Classify, Placement, SystemError, Trial, TrialOutcome};
 #[cfg(test)]
@@ -428,6 +430,60 @@ pub fn class_of(trial: &Trial, trace: &Trace) -> Result<TrialOutcome, SystemErro
 /// never adopted.
 pub fn model(placement: &Placement, trace: &mut Trace) -> Result<PlanetState, SystemError> {
     model_with_moon(placement, trace).map(|(state, _)| state)
+}
+
+/// The state of `placement` with its trial set at another date (`dated`,
+/// `Trial::at`, #1526): the chain the draw kept gives the birth
+/// inventories, and the chain runs once at that date
+/// (`chain::chain_at`), on the placement's obliquity as [`model`] without
+/// a carried chain.
+///
+/// # Errors
+///
+/// As [`model`]; `SystemError::ChainNeverAdopted` when the placement
+/// carries no adopted chain (a classifier that keeps none): the birth
+/// inventories are the kept chain's.
+pub(crate) fn model_at(
+    placement: &Placement,
+    dated: Trial,
+    trace: &mut Trace,
+) -> Result<PlanetState, SystemError> {
+    let present = placement
+        .chain
+        .as_ref()
+        .ok_or(SystemError::ChainNeverAdopted)?
+        .adopted()?;
+    let chained = chain::chain_at(
+        &dated,
+        present,
+        Spun::Obliquity(&placement.spin.obliquity),
+        trace,
+    )?;
+    // The spin as the draw places it (`draw_with`): the chain's for a
+    // planet with a surface, drawn again and braked by the tides up to
+    // that date for one that keeps its envelope then.
+    let kept = KeptChain {
+        chained: Arc::new(chained),
+        adoption: Adoption::Adopted,
+    };
+    let outcome = outcome_of(&kept.chained);
+    let spin = placed_spin(
+        outcome.class,
+        &dated,
+        outcome.radius,
+        dated.archetype.as_ref().and_then(archetype::placement),
+        Some(&kept),
+        trace,
+    )?;
+    let dated = Placement {
+        trial: dated,
+        spin,
+        chain: None,
+        ..placement.clone()
+    };
+    let state = state_of(&dated, Arc::unwrap_or_clone(kept.chained), trace)?;
+    state.validate()?;
+    Ok(state)
 }
 
 /// [`model`], and the impact moon the planet keeps, which braked its spin

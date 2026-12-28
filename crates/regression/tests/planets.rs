@@ -12,8 +12,8 @@ use std::collections::BTreeSet;
 use std::f64::consts::TAU;
 
 use regression::{
-    LoggedRead, Reference, digest, present_digest, reference_requests, reference_world, references,
-    world_digest,
+    LoggedRead, Reference, canonical, digest, present_digest, reference_requests, reference_world,
+    references, world_digest,
 };
 use science::constants::{DAY, ZERO_CELSIUS};
 use science::energy_balance::diffusion::EARTH_ANGULAR_VELOCITY;
@@ -21,6 +21,7 @@ use science::energy_balance::moisture::latent_heat;
 use science::escape::MIN_ENVELOPE;
 use science::heat::ENVELOPED_K2_OVER_Q;
 use science::orbit::{Pair, mutual_hill_spacing};
+use science::stellar::{life, main_sequence};
 use science::surface::ICE_LINE_TEMPERATURE;
 use science::surface::Material;
 use science::surface_age::{EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE};
@@ -32,8 +33,8 @@ use science::water::TRIPLE_POINT_PRESSURE;
 use serde_json::{Value, json};
 use system::planet::{ALBEDO_TOLERANCE_K, Chain, STAGNANT_AGE_SHARE, is_giant, model};
 use system::{
-    ArchetypeId, Drawn, ENGINE_VERSION, Placement, Request, archetype_composition,
-    archetype_placement, draw_with, generate_with,
+    ArchetypeId, Drawn, ENGINE_VERSION, Placement, Request, SystemError, archetype_composition,
+    archetype_placement, draw_with, generate_with, planet_at,
 };
 use timeline::fixtures::earth_like_fixture;
 use timeline::{
@@ -144,6 +145,7 @@ fn the_reference_planets() {
     the_settled_co2_is_the_bare_co2_plus_its_change();
     the_earth_like_water_cycle();
     two_export_widths_agree();
+    a_planet_at_a_date();
     // Last: any change of output moves it, so the contracts above fail
     // first when one breaks.
     golden_digests();
@@ -751,6 +753,109 @@ fn pinning_the_drawn_host_keeps_every_draw() {
         digest(&references()[0].drawn),
         "pinning the drawn host"
     );
+}
+
+/// Definition: the relative tolerance of a flux ratio against the ratio
+/// of two luminosities, 1e-12: the roundings of the products between.
+const FLUX_RATIO_TOLERANCE: f64 = 1e-12;
+
+/// A planet at another date (#1526, `system::planet_at`), on the
+/// earth-like reference. At the present, every planet is its present
+/// keyframe, value for value (`regression::canonical`: without node
+/// ids): a regression net on the code's own output. At an earlier date, halfway from the ZAMS
+/// (`science::stellar::life`) to the present, the closest planet has that
+/// age and receives the present's flux times the ratio of the star's
+/// luminosities at the two dates (`science::stellar::main_sequence`): on
+/// a kept orbit the flux is proportional to the luminosity. At that date
+/// the rotation of every planet that keeps an envelope (its chain stops
+/// at the envelope: no climate) is braked up to that date, not to the
+/// present: it cites one star age. The star, a moon (#1527) and a planet
+/// the draw did not place are refused.
+fn a_planet_at_a_date() {
+    let r = &references()[EARTH_LIKE_REFERENCE];
+    let present = *r.drawn.age.value();
+    let json =
+        |state: &BodyState| canonical(&serde_json::to_value(state).expect("a state serialises"));
+    for (placement, timeline) in r.drawn.placements.iter().zip(&r.timelines[1..]) {
+        let body = placement.designation;
+        let again = planet_at(&r.drawn, &r.trace, body, present)
+            .unwrap_or_else(|error| panic!("a_planet_at_a_date: {body} at the present: {error}"));
+        let (_, shared) = timeline.present_keyframe().expect("a present keyframe");
+        let difference = first_difference(&json(again.state()), &json(shared.state()));
+        assert!(
+            difference.is_none(),
+            "a_planet_at_a_date: {body} at the present: {difference:?}"
+        );
+    }
+    let star = &r.drawn.star;
+    let (mass, metallicity) = (*star.mass.value(), *star.metallicity.value());
+    let zams = life(mass, metallicity).unwrap().zams;
+    let date = Gyr((zams.0 + present.0) / 2.0);
+    let luminosity = main_sequence(mass, metallicity, date).unwrap().luminosity;
+    let closest = &r.drawn.placements[0];
+    let body = closest.designation;
+    let then = planet_at(&r.drawn, &r.trace, body, date)
+        .unwrap_or_else(|error| panic!("a_planet_at_a_date: {body} at {} Gyr: {error}", date.0));
+    let BodyState::Planet(then) = then.state() else {
+        panic!("a_planet_at_a_date: {body} is not a planet");
+    };
+    assert_eq!(then.age.value().0, date.0, "a_planet_at_a_date: {body}");
+    let flux = |sources: &timeline::StellarSources| sources.primary().flux.value().0;
+    let got = flux(&then.sources) / flux(&closest.trial.sources);
+    let expected = luminosity.0 / star.luminosity.value().0;
+    assert!(
+        (got / expected - 1.0).abs() < FLUX_RATIO_TOLERANCE,
+        "a_planet_at_a_date: {body} flux ratio {got} vs luminosity ratio {expected}"
+    );
+    let ages_cited = |graph: &CauseGraph, id: NodeId| {
+        let (mut pending, mut seen, mut ages) = (vec![id], BTreeSet::new(), 0);
+        while let Some(id) = pending.pop() {
+            if !seen.insert(id) {
+                continue;
+            }
+            let node = graph.node(id).unwrap();
+            ages += usize::from(node.code.as_str() == "system.star.age");
+            if let Origin::Derived { from } = &node.origin {
+                pending.extend(from);
+            }
+        }
+        ages
+    };
+    let mut enveloped = 0;
+    for (placement, (present_state, _)) in r.drawn.placements.iter().zip(r.planets()) {
+        if present_state.surface.is_some() {
+            continue;
+        }
+        let body = placement.designation;
+        let keyframe = planet_at(&r.drawn, &r.trace, body, date).unwrap_or_else(|error| {
+            panic!("a_planet_at_a_date: {body} at {} Gyr: {error}", date.0)
+        });
+        let BodyState::Planet(state) = keyframe.state() else {
+            panic!("a_planet_at_a_date: {body} is not a planet");
+        };
+        let ages = ages_cited(keyframe.causes(), state.spin.rotation_period.node());
+        assert_eq!(
+            ages, 1,
+            "a_planet_at_a_date: {body} spin cites {ages} star ages"
+        );
+        enveloped += 1;
+    }
+    assert!(enveloped > 0, "a_planet_at_a_date: no enveloped planet");
+    let system = r.drawn.designation.system;
+    let unplaced = u32::try_from(r.drawn.placements.len()).unwrap();
+    for body in [
+        r.drawn.designation,
+        Designation::moon(system, 0, 1).unwrap(),
+        Designation::planet(system, unplaced).unwrap(),
+    ] {
+        assert!(
+            matches!(
+                planet_at(&r.drawn, &r.trace, body, present),
+                Err(SystemError::NotAPlanet { .. })
+            ),
+            "a_planet_at_a_date: {body} is not refused"
+        );
+    }
 }
 
 /// Definition: the longest value, in characters of compact JSON, that a

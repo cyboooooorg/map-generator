@@ -10,10 +10,13 @@
 
 use std::collections::BTreeMap;
 
-use timeline::{BodyState, Keyframe, Timeline, Trace};
+use science::units::Gyr;
+use timeline::{BodyState, Designation, Keyframe, Timeline, Trace};
 
 use crate::moons;
-use crate::planet::{Chain, model, model_with_moon};
+use crate::planet::{Chain, model, model_at, model_with_moon};
+use crate::sources::light;
+use crate::star;
 use crate::{Classify, Drawn, ENGINE_VERSION, Inputs, Request, SystemError, draw_with};
 
 /// What one generation produced.
@@ -113,6 +116,38 @@ pub fn generate_with(inputs: &Inputs, classify: impl Classify) -> Result<Generat
         trace,
         timelines,
     })
+}
+
+/// The keyframe of the planet `body` of the draw `drawn` at `date` instead
+/// of the present (#1526), `trace` being the system's ([`Generated`]'s
+/// two fields): the star at that date (`star::at`), the planet's trial
+/// under its light (`Trial::at`) and the planet chain run once on it
+/// (`planet::model_at`), on a copy of the trace. Nothing is
+/// carried from another date, so a keyframe does not depend on which
+/// others were asked before it.
+///
+/// # Errors
+///
+/// `SystemError::NotAPlanet` when `body` is not a planet of the draw (the
+/// star, a moon: #1527), `SystemError::Stellar` for a date outside the
+/// star's main sequence, and the planet model's.
+pub fn planet_at(
+    drawn: &Drawn,
+    trace: &Trace,
+    body: Designation,
+    date: Gyr,
+) -> Result<Keyframe, SystemError> {
+    let placement = drawn
+        .placements
+        .iter()
+        .find(|placement| placement.designation == body)
+        .ok_or(SystemError::NotAPlanet { body })?;
+    let mut trace = trace.clone();
+    let star = star::at(&drawn.star, date, &mut trace)?;
+    let light = light(&star)?;
+    let dated = placement.trial.at(&star, &light, &mut trace)?;
+    let state = model_at(placement, dated, &mut trace)?;
+    Ok(Keyframe::new(date, BodyState::Planet(state), &trace)?)
 }
 
 #[cfg(test)]

@@ -203,7 +203,7 @@ pub(crate) const LABELS: Labels = Labels {
 /// added to the `log10` of each asked volatile factor (CO2, N2, S, CH4,
 /// NH3), and the target whose miss set it, recorded as the cause of the
 /// shifted scatter in place of its input leaf.
-#[derive(Clone, Copy, Debug, Default)]
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub(crate) struct Shift {
     pub dex: [f64; 5],
     pub cause: [Option<NodeId>; 5],

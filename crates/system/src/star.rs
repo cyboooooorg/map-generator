@@ -123,6 +123,41 @@ pub(crate) fn star(
         metallicity_provenance,
     )?;
     let age = trace.leaf(Code::of(codes::AGE), age_value, age_provenance)?;
+    dated(mass, metallicity, age, trace).map_err(|error| match error {
+        SystemError::Stellar(error) => present_error(error, age_value),
+        other => other,
+    })
+}
+
+/// The star of `state` at `date` instead of its present (#1526): the same
+/// mass and metallicity nodes, the date a new input leaf, and what follows
+/// from the three recorded again by the path of [`star`]. The date runs
+/// from the ZAMS to the end of the main sequence or of the tables, past
+/// the 13.8 Gyr that bound a drawn present.
+///
+/// # Errors
+///
+/// `SystemError::Stellar` (`BeforeZams`, `AfterTams`) for a date outside
+/// the main sequence, `NotANumber`, and the trace's.
+pub(crate) fn at(state: &StarState, date: Gyr, trace: &mut Trace) -> Result<Star, SystemError> {
+    if date.0.is_nan() {
+        return Err(SystemError::NotANumber { input: "date" });
+    }
+    let age = trace.leaf(Code::of(codes::AGE), date, Provenance::Input)?;
+    dated(state.mass, state.metallicity, age, trace)
+}
+
+/// The star of `mass` and `metallicity` at `age`: the end of its life and
+/// the values of the tables at that date, each a node of `trace`.
+fn dated(
+    mass: Traced<SolarMass>,
+    metallicity: Traced<Dex>,
+    age: Traced<Gyr>,
+    trace: &mut Trace,
+) -> Result<Star, SystemError> {
+    let (mass_value, metallicity_value, age_value) =
+        (*mass.value(), *metallicity.value(), *age.value());
+    let life = life(mass_value, metallicity_value)?;
     let causes = [mass.node(), metallicity.node(), age.node()];
     let lifetime_end = trace.record(
         Code::of(codes::LIFETIME_END),
@@ -131,10 +166,8 @@ pub(crate) fn star(
         },
         &causes[..2],
     )?;
-    let values = main_sequence(mass_value, metallicity_value, age_value)
-        .map_err(|error| present_error(error, age_value))?;
-    let stellar = profile(mass_value, metallicity_value, age_value)
-        .map_err(|error| present_error(error, age_value))?;
+    let values = main_sequence(mass_value, metallicity_value, age_value)?;
+    let stellar = profile(mass_value, metallicity_value, age_value)?;
     let radius = trace.record(Code::of(codes::RADIUS), values.radius, &causes)?;
     let luminosity = trace.record(Code::of(codes::LUMINOSITY), values.luminosity, &causes)?;
     let effective_temperature = trace.record(
@@ -558,5 +591,85 @@ mod tests {
         };
         assert!(from.contains(&star.state.mass.node()));
         assert_eq!(node.code.as_str(), "system.star.interior");
+    }
+
+    /// A star of `mass` solar masses and solar metallicity whose present
+    /// is `present` Gyr.
+    fn asked(mass: f64, present: f64, trace: &mut Trace) -> Star {
+        star(
+            Some(SolarMass(mass)),
+            CLASSES,
+            Some(Dex(0.0)),
+            Some(Gyr(present)),
+            Seed::new(1),
+            trace,
+        )
+        .unwrap()
+    }
+
+    #[test]
+    fn a_star_at_its_present_is_the_star() {
+        let mut trace = Trace::new();
+        let present = asked(1.0, 4.5673, &mut trace);
+        let again = at(&present.state, Gyr(4.5673), &mut trace).unwrap();
+        // The same nodes for what the date does not move.
+        assert_eq!(again.state.mass, present.state.mass);
+        assert_eq!(again.state.metallicity, present.state.metallicity);
+        assert_eq!(again.age.value(), present.age.value());
+        assert_eq!(again.lifetime_end.value(), present.lifetime_end.value());
+        assert_eq!(again.state.radius.value(), present.state.radius.value());
+        assert_eq!(
+            again.state.luminosity.value(),
+            present.state.luminosity.value()
+        );
+        assert_eq!(
+            again.state.effective_temperature.value(),
+            present.state.effective_temperature.value()
+        );
+    }
+
+    #[test]
+    fn a_star_at_a_date_reads_the_tables_at_that_date() {
+        let mut trace = Trace::new();
+        let present = asked(1.0, 4.5673, &mut trace);
+        let young = at(&present.state, Gyr(1.0), &mut trace).unwrap();
+        // The tables themselves are checked against their sources in
+        // `science::stellar`: here, that `at` reads them at its date.
+        let tables = main_sequence(SolarMass(1.0), Dex(0.0), Gyr(1.0)).unwrap();
+        assert_eq!(*young.state.luminosity.value(), tables.luminosity);
+        assert_eq!(*young.state.radius.value(), tables.radius);
+        assert_eq!(
+            *young.state.effective_temperature.value(),
+            tables.effective_temperature
+        );
+        assert!(young.state.luminosity.value().0 < present.state.luminosity.value().0);
+        assert_eq!(provenance(&trace, young.age.node()), Provenance::Input);
+        // A date past the 13.8 Gyr that bound a drawn present: a red
+        // dwarf's tables run to 20 Gyr.
+        let dwarf = asked(0.5, 5.0, &mut trace);
+        let late = at(&dwarf.state, Gyr(15.0), &mut trace).unwrap();
+        assert_eq!(late.age.value().0, 15.0);
+        let tables = main_sequence(SolarMass(0.5), Dex(0.0), Gyr(15.0)).unwrap();
+        assert_eq!(*late.state.luminosity.value(), tables.luminosity);
+    }
+
+    #[test]
+    fn a_date_outside_the_main_sequence_is_refused() {
+        let mut trace = Trace::new();
+        let present = asked(1.0, 4.5673, &mut trace);
+        assert!(matches!(
+            at(&present.state, Gyr(0.001), &mut trace),
+            Err(SystemError::Stellar(StellarError::BeforeZams { .. }))
+        ));
+        // The Sun leaves the main sequence before 12 Gyr (its TAMS is
+        // between 9 and 11 Gyr: `science::stellar`'s tests).
+        assert!(matches!(
+            at(&present.state, Gyr(12.0), &mut trace),
+            Err(SystemError::Stellar(StellarError::AfterTams { .. }))
+        ));
+        assert!(matches!(
+            at(&present.state, Gyr(f64::NAN), &mut trace),
+            Err(SystemError::NotANumber { input: "date" })
+        ));
     }
 }
