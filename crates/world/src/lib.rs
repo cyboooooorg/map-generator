@@ -93,8 +93,10 @@ use timeline::WorldEngine;
 /// the relief of a dry world (#773, #846); 33 takes the net evaporation
 /// of an overflowing depression's lake off the water it passes on, in
 /// the discharge and in the erosion (#1408); 34 lays dry salt, a playa, on
-/// the lowest cell of a closed hollow whose water floods no cell (#1317).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(34);
+/// the lowest cell of a closed hollow whose water floods no cell (#1317);
+/// 36 refits the erodibility table on the reference world of system
+/// engine 117, which has Earth's day (#1533; 35 is #1468's).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(36);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

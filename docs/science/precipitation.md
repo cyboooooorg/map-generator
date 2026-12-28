@@ -906,18 +906,20 @@ tropics, where the census does not ask for it.
 
 With the windward rise from the local base and the shadow reset at the
 sea ("How a shadow fades downwind") the census gives, for the first
-Earth-like planet (MGS 20230 b, the only reference with a water cycle;
-with the shadow over the sea, 0.802, 0.805, 0.963 and 0.841):
+Earth-like planet (MGS 20230 b, the only reference with a water cycle),
+at system engine 117 and world engine 36:
 
 | Ratio | Planet | Reference |
 | --- | --- | --- |
-| Equal latitude, global | 0.757 | Earth 0.783 |
-| Equal latitude, 40° S–40° N | 0.758 | Earth 0.916 |
-| Raw, global | 0.917 | Adler 0.779 |
-| Raw, 40° S–40° N | 0.799 | Adler 0.937 |
+| Equal latitude, global | 0.589 | Earth 0.783 |
+| Equal latitude, 40° S–40° N | 0.584 | Earth 0.916 |
+| Raw, global | 0.665 | Adler 0.779 |
+| Raw, 40° S–40° N | 0.626 | Adler 0.937 |
 
-Both asserted ratios are under 1. The raw global ratio is also under
-1, but not by a margin any source asks for. For scale, a strip of land
+The land is drier against its sea than the Earth's. It was so before the
+planet had Earth's day (#1533): 0.616, 0.616, 0.765 and 0.663.
+
+Both asserted ratios are under 1; the raw ones are too. For scale, a strip of land
 with one coast keeps a mean decay weight of 0.68 at 500 km, 0.29 at
 2000 km and 0.12 at 5000 km, and a 315 km strip would match Adler's
 global 0.78. Earth's continents are wider, so the decay alone would make

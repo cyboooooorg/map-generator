@@ -385,7 +385,13 @@ pub(super) fn chain_with(
         #[cfg(test)]
         Spun::Placed(spin) => (spin.clone(), None),
         Spun::Obliquity(obliquity) => {
-            let rotation_period = spin::rocky_period(trial.seed, &trial.mass, radius, trace)?;
+            let rotation_period = spin::rocky_period(
+                trial.archetype.as_ref().and_then(archetype::placement),
+                trial.seed,
+                &trial.mass,
+                radius,
+                trace,
+            )?;
             let primordial = RockySpin {
                 rotation_period,
                 obliquity: *obliquity,

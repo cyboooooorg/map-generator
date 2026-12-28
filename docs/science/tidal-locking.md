@@ -287,6 +287,18 @@ start. Its $k_2/Q$ is the one its tidal heat uses
 inertia is its own structure's for a rocky or icy planet, Jupiter's
 0.254 for every planet wrapped in hydrogen and helium.
 
+**The asked day.** An asked `earth-like` or `mars-like` takes its body's
+measured rotation period against the stars, as it takes its obliquity:
+23.9345 h for the Earth and 24.6229 h for Mars (NASA fact sheets, source 27
+below). It is the day the planet has now, so neither its moon nor its star
+brakes it again. The star's tides still decide whether it can have that
+day: the engine brakes a planet born at break-up, the fastest birth
+there is, over the age. If it still turns at least as fast as the asked
+day, a slower birth left that day, and the day stands. If not, the
+star's tides win: an `earth-like` asked round a 0.2 $M_\odot$ star is
+synchronous. An asked Earth with its own day also has a heat transport
+near the Earth's, which goes as the period squared (#1533).
+
 **The end state** ([system/src/spin.rs](https://github.com/cyboooooorg/map-generator/blob/main/crates/system/src/spin.rs)):
 
 - a fluid (enveloped) planet never turns slower than
@@ -364,6 +376,10 @@ convention, as the Moon's prime meridian is its mean sub-Earth point
   spin further: a despun planet takes its end state at once.
 - **One moment of inertia for every enveloped planet,** Jupiter's 0.254
   (Saturn's is 0.210).
+- **An asked day at every date.** An asked Earth or Mars keeps its
+  measured day at another date or with another present; the real Earth's
+  was shorter in the past (#1534). The other Solar System archetypes still
+  draw their spin (#1535).
 - **The star, and one impact moon.** Only a rocky planet's impact moon
   brakes its planet, before the star's tides and not together with them
   (#1297); a giant's moons do not, and a planet's orbit is not
@@ -499,6 +515,11 @@ convention, as the Moon's prime meridian is its mean sub-Earth point
 26. NASA Space Science Data Coordinated Archive, [Jupiter fact
     sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html):
     Jupiter's moment of inertia, 0.254.
+27. NASA Space Science Data Coordinated Archive, [Earth fact
+    sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html)
+    and [Mars fact
+    sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html):
+    sidereal rotation periods, 23.9345 h and 24.6229 h.
 
 ## See also
 

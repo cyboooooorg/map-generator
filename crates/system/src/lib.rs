@@ -398,4 +398,9 @@ use timeline::EngineVersion;
 /// has no such loop (#1374), and a runaway is judged on the skin's column
 /// (#1326). Bodies the loop gave up on settle, and 13 of the 16 asked
 /// Titans of seeds 1-16 stand 1.0 to 1.4 K warmer.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(116);
+/// 117: #1533: an asked earth-like or mars-like takes its body's measured
+/// day, 23.9345 or 24.6229 h (1.5 to 8.5 h before, on most seeds), unless
+/// its star locks it, and keeps only an impact moon that can have left that
+/// day: its climate moves, and with it its water, air and moons. No drawn
+/// planet moves.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(117);
