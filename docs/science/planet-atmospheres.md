@@ -1039,8 +1039,8 @@ drawn); Earth's N₂, 0.7458 bar, already lay within 1 %. Titan's pressure
 moves NH₃, not N₂: its nitrogen is the ammonia its interior decomposes,
 its rock's N₂ 0.0045 bar, so 10 % on the N₂ factor moves the pressure by
 0.03 %. On seeds 1 to 16 the asked Titan had 1.268 to 1.778 bar and now
-has 1.466 to 1.468 bar, in two runs, with NH₃ factors of 0.825 to 1.157,
-0.62 to 0.87 mole % of NH₃ relative to the water of its ice, inside the
+has 1.464 to 1.470 bar, in two runs, with NH₃ factors of 0.825 to 1.152,
+0.62 to 0.86 mole % of NH₃ relative to the water of its ice, inside the
 typical abundances of about 0.5 to 1 % (Biver et al. 2022). Departure:
 the NH₃ is solved, not predicted, and the search costs one more chain
 run. The search takes at most 1.33 times the NH₃ rule
@@ -1677,8 +1677,9 @@ form only where the air cannot hold it: at the model's settled
 temperature, the air holds 0.0518 bar of methane at 94 K and all of
 the 0.0569 bar from about 96 K. Since methane condenses in the column's
 adiabat (#744) and its haze's disc takes more light (#1402) the reference
-Titan settles at 90.44 K and 1.448 bar, the climate of the RCE upper
+Titan settles at 90.46 K and 1.448 bar, the climate of the RCE upper
 loop, which runs until it settles (#1431; 1.467 bar measured by Huygens;
+90.44 K before the equilibrium set the surface, Wiki study 83;
 89.21 K and 1.443 bar before its air held hydrogen, #720;
 89.14 K and 1.442 bar before the column kept its parcel's methane above
 its trap, #1451;
@@ -2197,7 +2198,8 @@ adiabat, about −5.6 K in all, 2.8 K of it from the loop now balancing). Since 
 haze's disc takes more light (#1402) the albedo fixed point gives 90.61 K
 and 1.449 bar, and the loop, run until it settles (#1431), 89.14 K and
 1.442 bar, then 89.21 K and 1.443 bar since #1451, and 90.44 K and
-1.448 bar since its air holds hydrogen (#720).
+1.448 bar since its air holds hydrogen (#720); 90.46 K since the
+equilibrium sets the surface (Wiki study 83).
 Callisto: N₂ 0.030 to 0.055 bar. The Triton-like body takes the sourced
 Titan's composition; its climate, set by the N₂ frost, settles at 38.27
 K (38.17 K). Earth, Venus and Mars do not move.
@@ -2211,8 +2213,10 @@ on every seed, from 5.8 to 12.2 bar of methane outgassed, and the eight
 kept 1.26 to 1.79 bar of air at 86.3 to 92.1 K with 0.0175 to 0.0406 bar
 of methane in the air, the rest condensed (seeds 3 and 4: 88.9 and 89.0
 K, 1.26 and 1.27 bar). Since #1441 it also aims its pressure at 1.467
-bar by scaling NH₃: the eight keep 1.466 to 1.468 bar at 87.2 to 92.1 K
-with 0.0202 to 0.0409 bar of methane in the air. The drawn icy moons
+bar by scaling NH₃: the eight kept 1.466 to 1.468 bar at 87.2 to 92.1 K
+with 0.0202 to 0.0409 bar of methane in the air; since the equilibrium
+sets the surface (Wiki study 83), 1.465 to 1.470 bar at 87.2 to 93.6 K
+with 0.0203 to 0.0490 bar. The drawn icy moons
 take their N₂ from ammonia, whose share goes from 0.120 to 0.224 (about
 ×1.86): Callisto-like 0.025 to 0.735 bar on main, 0.047 to 1.370 bar
 here; Ganymede-like 0.105 to 3.575 bar, 0.193 to 6.669 bar; the
@@ -3070,8 +3074,8 @@ than the polar seas.
 
 The asked Titan (`titan-like`), which pins its N₂ factor at 1 and aims
 at Titan's methane stock and surface pressure (see
-[atmospheres.md](atmospheres.md)), comes out at 87.2 to 92.1 K and 1.466
-to 1.468 bar on seeds 1 to 8, drawn in its system, against Titan's 93.7
+[atmospheres.md](atmospheres.md)), comes out at 87.2 to 93.6 K and 1.465
+to 1.470 bar on seeds 1 to 8, drawn in its system, against Titan's 93.7
 K and 1.47 bar. Legacy's, at Saturn's orbit with `n2 = 0.82` (seeds 1 to
 40 of `archetype_census`), came out at 92.4 to 94.5 K (mean 93.69 K,
 median 93.75 K), 1.31 to 1.61 bar (median 1.48 bar) and 5.5 to 5.9 %
@@ -3198,7 +3202,12 @@ so that a surface at `THERMOSTAT_K`, 288 K (a calibration on Earth), the
 vapour taken at that temperature, sends out what it absorbs (solved in
 `ln CO₂`; the rewrite weighs each CO₂ on its own absorbed light, see
 "The absorbed light of the thermostat and the wet balance (issue #681)"
-below). It can build the CO₂ up past what the air held before the
+below). That balance is the skin column's; the upper atmosphere's loop
+then finds, within each of its passes, the CO₂ at which the
+radiative-convective equilibrium's surface is at 288 K, its first step
+from this thermostat retargeted on the equilibrium's offset ("Where the
+loop runs and how it ends" in [radiative transfer](radiative-transfer.md)).
+It can build the CO₂ up past what the air held before the
 climate (what escape and the cold trap left of it), since weathering
 slows and the volcanoes keep giving: up to the planet's carbon inventory
 (all it outgassed, `CarbonCycle::inventory_bar`), at most its maximum
@@ -4170,7 +4179,7 @@ their measured air (see "Test air and Solar System bounds" below):
 | Earth | 288 K, water, regulated, thermostat CO₂ 0.012919 bar by weight, a partial pressure of 8.316e-3 bar, Bond albedo 0.3103 (no O₂, so no ozone); on the measured air, with its 300 DU of ozone in the light and in the infrared (#704), Bond albedo 0.2921 and 289.18 K at 280 ppm (engine 12, #851, the tier-3 `earth_has_its_climate`; engine 8, #828: 0.013223 bar, 8.513e-3 bar, 0.3108, 0.2919 and 289.21 K; engine 7: 0.013241 bar, 8.524e-3 bar, 0.3108, 0.2919 and 289.20 K; earlier: 0.010605 bar, 6.819e-3 bar, 0.3066, 0.2907 and 289.38 K; before #749, which keeps the air in weights: 6.910e-3 bar read as a partial pressure, 0.3064, 0.2906 and 289.39 K; before #704 and the clouds' infrared emissivity of #705: 4.071e-3 bar, 0.3071, 0.2914 and 288.18 K; before the N₂ and O₂ pairs of #703: 4.206e-3 bar and 288.02 K; on `main` after #655, before #705: 2.058e-3 bar, 0.2961 and 287.27 K under the reference Earth's albedo) | 288 ± 6 K, water, regulated; 286-290 K at 280 ppm, and the thermostat's CO₂ between the CO₂ that gives 286 K and 290 K | 288 K, 280 ppm before industry |
 | Venus | 544.621 K, none (engine 12, #851, unchanged from engine 8, #828: CO₂'s heat capacity at the column's temperature flattens its adiabat; 579.282 K on engine 7) | Bond albedo 0.76 ± 0.05 and no liquid (tier 1); the model's own 544.621 K, its tier-3 output (printed by the tier-3 `venus_prints_its_temperature`, release, #594) is a tier-3 number, not a tier-2 pin | 737 K |
 | Mars | 214.17 K, Bond albedo 0.2481, no liquid, on the imposed 6.36 mbar air (engine 29, #1008, its 0.21 core; engine 12: 214.15 K, 0.2482, #851, the same as engine 8, #828, `mars_sits_at_its_measured_temperature`; engine 7: 214.11 K, 0.2482; earlier 214.06 K, T_eq 209.90 K, 0.2487) | 214 ± 5 K, none | about 214 K |
-| Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 90.44 K and 1.448 bar on the chain's own air (engine 114, #720, its hydrogen, the RCE loop's climate, `titan_has_its_seas`; 89.21 K and 1.443 bar on engine 109, #1451; 89.14 K and 1.442 bar on engine 107, #1431, the loop run until it settles; 90.61 K and 1.449 bar on engine 106, #1402, the light its haze's disc takes, the albedo fixed point's climate; 87.34 K and 1.436 bar on engine 95, #744, methane's moist adiabat, the RCE loop's climate, the albedo fixed point's being 90.14 K and 1.4465 bar; 92.97 K and 1.461 bar on engine 94, #534, after the haze of #1413; 92.42 K and 1.4644 bar on engine 12, #851, the same as engine 8, #828; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
+| Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 90.46 K and 1.448 bar on the chain's own air (engine 116, Wiki study 83, the RCE loop's climate, `titan_has_its_seas`; 90.44 K on engine 114, #720, its hydrogen; 89.21 K and 1.443 bar on engine 109, #1451; 89.14 K and 1.442 bar on engine 107, #1431, the loop run until it settles; 90.61 K and 1.449 bar on engine 106, #1402, the light its haze's disc takes, the albedo fixed point's climate; 87.34 K and 1.436 bar on engine 95, #744, methane's moist adiabat, the RCE loop's climate, the albedo fixed point's being 90.14 K and 1.4465 bar; 92.97 K and 1.461 bar on engine 94, #534, after the haze of #1413; 92.42 K and 1.4644 bar on engine 12, #851, the same as engine 8, #828; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
 | Mercury | its equilibrium temperature, dry, temperate | within 1 K of it | airless |
 
 The reference Titan settled at 104.8 K because of its upstream nitrogen
@@ -4353,23 +4362,16 @@ on the 52 bar air with Titan's methane at 1 AU, from 436.853 to
 Tier-1 tests: `the_thermostat_holds_a_methane_earth_at_its_target`,
 `a_wet_methane_balance_is_its_own_airs`.
 
-Limitation: under the skin, `balance::surface_root` still returns its
-lower bound (the grey body or the boiling point of the air's vapour)
-without saying so when the column already sends out more there; a
-regulated surface off `THERMOSTAT_K` would go unnoticed (issue #706).
-Under an upper profile it refuses the grey body instead
-(`balance::Unbalanced`), and so does the wet scan when it would return
-its grey body: a stratosphere warmer than the surface can send out more
-than the surface absorbs there, so the grey body is a balance only when
-the excess falls below zero within the solver's tolerance under it
-(0.01 K; 0.001 K inside a collapse, `COLLAPSE_BALANCE_TOLERANCE`), as it
-does for a column too thin to radiate (an excess of 0 up to rounding);
-otherwise the pass is not converged, and a collapse keeps the verdict of
-the CO₂ it returns (issue #850, Wiki study 82; tier-1 tests
-`a_column_hotter_aloft_than_its_ground_has_no_balance_at_the_bound`,
-`a_column_too_thin_to_radiate_balances_at_its_grey_body_under_an_upper_profile`,
-`a_pass_under_a_hotter_stratosphere_than_its_ground_is_not_converged`).
-The boiling point, a floor of the vapour's phase, is kept.
+Limitation: `balance::surface_root` still returns its lower bound (the
+grey body or the boiling point of the air's vapour) without saying so
+when the column already sends out more there; a regulated surface off
+`THERMOSTAT_K` would go unnoticed (issue #706). The balance only reads
+the column held at its skin, which radiates no more than its surface:
+under an upper atmosphere's profile the surface is the
+radiative-convective equilibrium's since Wiki study 83, not a balance's
+(the grey body under a hot stratosphere, #850 and Wiki study 82, no
+longer arises; see "Where the loop runs and how it ends" in
+[radiative transfer](radiative-transfer.md)).
 
 #### Condensation at the surface
 
@@ -4448,16 +4450,18 @@ left at the equilibrium temperature (only under CO₂'s triple point), and
 the collapse read an infinite saturation above the critical point: 94
 loops of study 83's census started from an air whose CO₂ was 1.04 to
 1.4e10 times over its saturation at the surface, and under study 83's
-upper loop (its PR 2b, not merged) one super-Earth kept 385 bar at
+upper loop, as first tried, one super-Earth kept 385 bar at
 305.76 K, cooling through the critical point at once (study 85, § 2);
 the same planet's thermostat asked 67.4 bar of CO₂ at 288 K where its
 surface keeps 52.7 bar, so the cap moved where its oscillating climate
 stops, from 177.9 K under 0.22 bar to 235.1 K under 12.3 bar (all
 weights, `Weights`; measured on study 83's census, a probe of the
-collapse). Each pass's climate is checked where it is produced
+collapse). The climate the solver settles is checked where it is produced
 (`checked_climate_of`, a regulated one at 288 K): an air that still holds
-more, its collapse not capped and its balance found, fails
-`system.climate.out-of-range` with `co2-saturation`.
+more, its collapse not capped, fails
+`system.climate.out-of-range` with `co2-saturation`. The upper air's loop
+collapses its CO₂ in each pass, and a pass whose collapse does not hold
+ends the loop `failed-collapse`.
 
 The column's pseudo-adiabat is not changed: its non-condensing part,
 `p − e_s(T)`, is Kasting 1988's (App. A) and the CLIMA code's (study 85), which
@@ -5424,8 +5428,7 @@ discretisation is a `Calibration:` held by a convergence test.
 | `THERMOSTAT_TOLERANCE` | 1e-3 in ln CO₂ | Calibration | at 1e-4 Earth moves under 0.01 K (`the_thermostat_tolerance_is_converged`) | 1 |
 | `GREENHOUSE_DECADES` | 4 | Definition | the reference maxima lie inside the range (`the_maximum_greenhouse_lies_inside_its_range`) | 1 |
 | `GREENHOUSE_STEPS` | 18 | Calibration | at 30 steps the outer edge moves under 0.001 AU | 3 |
-| `RCE_RELAXATION` | 0.7 | Calibration | study 46 § 3's Titan settled in 4 passes at 0.7, 8 at 1 and 6 at 0.5; seed 7 and the fixture Earth in study 49 § 4 (`the_upper_air_census`); the ground's move since #720 (`a_warmer_titan_settles_under_its_upper_air`) | 3 |
-| `RCE_PASS_CAP` | 30 | Calibration | the slowest of 873 loops that settle takes 27 passes (#720; 23 of 807 in study 49 § 8); Titan settles under it (`titan_has_its_seas`) | 1 |
+| `RCE_PASS_CAP` | 30 | Calibration | the slowest of 722 loops that settle takes 23 passes (Wiki study 83; 23 of 807 in study 49 § 8); Titan settles under it (`titan_has_its_seas`) | 1 |
 | `RCE_PROFILE_TOLERANCE_K` | 0.05 K, the floor of each level's stop | Calibration | the loop probe's stop (study 46 § 9); study 49 § 6: without it the deep levels bind at 2.7e-3 K | 3 |
 
 The study's criterion for `THERMOSTAT_TOLERANCE` also asked that Earth's

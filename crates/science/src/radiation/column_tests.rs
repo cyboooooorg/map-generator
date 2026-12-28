@@ -565,9 +565,7 @@ fn the_first_bins_surely_send_out_their_share_of_the_column() {
     let cache = &mut ColumnCache::default();
     let mut surely = |least: f64, (gases, skin, gravity), profile| {
         let least = WattPerSquareMetre(least);
-        surely_sends_out(
-            least, gases, none, surface, skin, gravity, profile, None, cache,
-        )
+        surely_sends_out(least, gases, none, surface, skin, gravity, profile, cache)
     };
     let saturated = Profile::SATURATED;
     for case in [
@@ -1888,15 +1886,16 @@ const CERES_SETTLE_PASSES: usize = 8;
 /// held at CERES's skin ([`skin_profile`]), each pass lights the profile
 /// as the climate does ([`upper_shortwave`]: the table's Sun at Earth's
 /// mean flux, the climate's ground, the cover law's clouds, no deck) and
-/// solves the equilibrium from it ([`solve_rce`]), until a pass after the
-/// first takes no step: the profile is then the equilibrium of its own
-/// light and its own water. With the surface held, that fixed point does
-/// not depend on the relaxation the system loop takes on its way.
+/// solves the equilibrium at the held surface from it (the held solve of
+/// the free surface's search, `rce_free::solve_held`), until a pass after
+/// the first takes no step: the profile is then the equilibrium of its own
+/// light and its own water.
 fn ceres_settled_profile(air: &PartialPressures) -> UpperProfile {
     use crate::constants::SOLAR_EFFECTIVE_TEMPERATURE;
     use crate::radiation::albedo::{Underneath, tests::earth_cover_ground, upper_shortwave};
     use crate::radiation::clouds::cloud_cover;
-    use crate::radiation::rce::{Heating, solve_rce};
+    use crate::radiation::rce::{Heating, MAX_ITERATIONS};
+    use crate::radiation::rce_free::solve_held;
     use crate::radiation::starlight::SOLAR_METALLICITY;
     use crate::radiation::test_points::EARTH_INCOMING_W_M2;
     use crate::units::{Dex, Fraction};
@@ -1928,7 +1927,7 @@ fn ceres_settled_profile(air: &PartialPressures) -> UpperProfile {
                 .collect(),
         };
         let start = (pass > 1).then_some(&current);
-        let (next, steps, _) = solve_rce(
+        let (solved, next) = solve_held(
             air,
             EARTH_OZONE_COLUMN,
             surface,
@@ -1936,10 +1935,12 @@ fn ceres_settled_profile(air: &PartialPressures) -> UpperProfile {
             EARTH,
             &heating,
             start,
+            Profile::CLIMATE,
+            MAX_ITERATIONS,
         )
         .expect("Earth's equilibrium");
         current = next;
-        if pass > 1 && steps == 0 {
+        if pass > 1 && solved.iterations == 0 {
             return current;
         }
     }

@@ -115,17 +115,17 @@ fn the_cold_point_is_the_first_minimum_above_the_tropopause() {
 
 /// Definition: two radiative columns on the same σ grid over grounds of
 /// 1 and 2 bar (every level warmer than the 100 K adiabat): the σ grid.
-const RELAX_SIGMA: [f64; 3] = [1.0, 0.5, 0.1];
+const MOVES_SIGMA: [f64; 3] = [1.0, 0.5, 0.1];
 
 /// Definition: the new column's temperatures, K.
-const RELAX_NEW_K: [f64; 3] = [300.0, 250.0, 210.0];
+const MOVES_NEW_K: [f64; 3] = [300.0, 250.0, 210.0];
 
 /// Definition: the previous column's temperatures, K.
-const RELAX_OLD_K: [f64; 3] = [290.0, 240.0, 230.0];
+const MOVES_OLD_K: [f64; 3] = [290.0, 240.0, 230.0];
 
 fn radiative(ground_bar: f64, temperature: &[f64]) -> UpperProfile {
     UpperProfile::new(
-        RELAX_SIGMA.iter().map(|s| s * ground_bar).collect(),
+        MOVES_SIGMA.iter().map(|s| s * ground_bar).collect(),
         temperature.to_vec(),
         vec![100.0; 3],
     )
@@ -133,26 +133,9 @@ fn radiative(ground_bar: f64, temperature: &[f64]) -> UpperProfile {
 }
 
 #[test]
-fn relaxing_by_one_keeps_the_new_profile() {
-    let new = radiative(2.0, &RELAX_NEW_K);
-    let old = radiative(1.0, &RELAX_OLD_K);
-    assert_eq!(new.relaxed(&old, 1.0), new);
-}
-
-#[test]
-fn relaxing_by_zero_keeps_the_old_temperatures() {
-    let new = radiative(2.0, &RELAX_NEW_K);
-    let old = radiative(1.0, &RELAX_OLD_K);
-    let relaxed = new.relaxed(&old, 0.0);
-    for (s, t) in RELAX_SIGMA.iter().zip(RELAX_OLD_K) {
-        assert_eq!(relaxed.at(s * 2.0), t);
-    }
-}
-
-#[test]
 fn the_moves_are_read_at_the_same_sigma() {
-    let new = radiative(2.0, &RELAX_NEW_K);
-    let old = radiative(1.0, &RELAX_OLD_K);
+    let new = radiative(2.0, &MOVES_NEW_K);
+    let old = radiative(1.0, &MOVES_OLD_K);
     // |300 − 290|, |250 − 240|, |210 − 230| at σ = 1, 0.5, 0.1, over
     // grounds 1 bar apart.
     assert_eq!(new.moves(&old), vec![10.0, 10.0, 20.0]);
@@ -210,17 +193,6 @@ fn a_level_that_changes_side_of_the_tropopause_moves() {
     expected[level] = moved;
     assert_eq!(low.moves(&high), expected);
     assert_eq!(high.moves(&low), expected);
-    // Relaxed halfway toward the other column, the level takes half of
-    // that move: above the tropopause as a temperature, under it as an
-    // excess over the adiabat.
-    let relaxed = low.relaxed(&high, 0.5);
-    assert_eq!(
-        relaxed.tropopause(),
-        (Bar(MOVED_TROPOPAUSE_BAR), Kelvin(adiabat + 0.5 * moved))
-    );
-    let relaxed = high.relaxed(&low, 0.5);
-    assert_eq!(relaxed.tropopause(), high.tropopause());
-    assert_eq!(relaxed.excess_at(MOVED_TROPOPAUSE_BAR), 0.5 * moved);
 }
 
 /// Definition: the `σ` halfway in `ln p` between the last level under the
@@ -243,9 +215,8 @@ fn a_crossed_level_is_read_between_the_previous_levels() {
     let sigma = [1.0, HALFWAY_SIGMA, 0.1];
     let new = column(2.0, sigma, [300.0, 240.0, 200.0], [300.0, 200.0, 150.0]);
     assert_eq!(new.tropopause().0, Bar(2.0 * HALFWAY_SIGMA));
-    // Over another ground, halfway between the previous 250 and 200 K.
-    let read = new.relaxed(&previous, 0.0).tropopause().1.0;
-    assert!((read - 225.0).abs() < 1e-9, "{read} K");
+    // Over another ground, halfway between the previous 250 and 200 K:
+    // 240 against 225 K.
     let moved = new.moves(&previous)[1];
     assert!((moved - 15.0).abs() < 1e-9, "{moved} K");
 }

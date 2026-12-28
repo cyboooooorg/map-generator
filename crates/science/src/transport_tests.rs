@@ -224,3 +224,25 @@ fn vapour_diffusivity_matches_its_sources() {
         DIFFUSIVITY_TOLERANCE,
     );
 }
+
+/// Definition: a unit gravity, m/s², so that a weight in Pa is a column
+/// in kg/m².
+const UNIT_GRAVITY: MetrePerSecondSquared = MetrePerSecondSquared(1.0);
+
+#[test]
+fn a_ground_under_less_than_one_collision_lies_above_the_exobase() {
+    // Gronoff et al. (2020, § 2.1.1.1): the exobase lies under a column of
+    // 1 / Q molecules. Q = π (3.798 Å)² for N₂ (Svehla 1962, Table I), so
+    // 2.207e18 molecules per square metre.
+    let column = |molecules: f64| Weights {
+        n2: molecules / AVOGADRO * N2_MOLAR_MASS / PASCALS_PER_BAR,
+        ..Weights::default()
+    };
+    assert!(collisionless(&column(2.2e18), UNIT_GRAVITY));
+    assert!(!collisionless(&column(2.21e18), UNIT_GRAVITY));
+    // Twice the gravity holds the same weight with half the molecules.
+    let twice = MetrePerSecondSquared(2.0);
+    assert!(collisionless(&column(4.4e18), twice));
+    assert!(!collisionless(&column(4.42e18), twice));
+    assert!(collisionless(&Weights::default(), UNIT_GRAVITY));
+}

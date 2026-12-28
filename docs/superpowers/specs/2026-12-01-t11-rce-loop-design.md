@@ -7,6 +7,11 @@ Wiki study 46
 here (the comments "From #851" on #852). Decided with the user on
 2026-12-01.
 
+Superseded in part on 2026-12-28 by Wiki study
+[83](https://github.com/cyboooooorg/map-generator/wiki/83-rce-sets-surface-temperature),
+§ 18: the RCE sets the surface temperature itself, so the pass has no
+relaxation and no balance re-solved under its profile.
+
 ## Intent
 
 The climate column holds its stratosphere at the skin temperature from

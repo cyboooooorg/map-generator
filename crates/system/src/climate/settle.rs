@@ -372,7 +372,7 @@ pub(super) fn equilibrium(starlight: WattPerSquareMetre) -> Kelvin {
 
 /// What condenses of `body`: its inventory air, with the CO₂ its frozen
 /// branch holds when it has one ([`ClimateBody::co2`]).
-fn inventory(body: &ClimateBody) -> Weights {
+pub(super) fn inventory(body: &ClimateBody) -> Weights {
     let air = body.inputs.air;
     body.co2.map_or(air, |co2| Weights { co2: co2.0, ..air })
 }
@@ -431,9 +431,11 @@ fn climate_and_kept(
 ) -> ((Weights, Kelvin, bool), Option<f64>) {
     let path = body.path();
     body.profile = body.grid(path);
-    body.unbalanced = false;
     match path {
-        Path::Thermostat => (thermostat(body, starlight, air, emissivity), None),
+        Path::Thermostat => (
+            thermostat(body, starlight, air, emissivity, THERMOSTAT_K),
+            None,
+        ),
         Path::Collapse { .. } => {
             let c = collapsed_climate(body, starlight, air, emissivity);
             ((c.air, c.temperature, false), None)
@@ -453,10 +455,8 @@ fn climate_and_kept(
 
 /// The balance of `body`'s column with `air` under `starlight` and
 /// what its haze intercepts ([`ClimateBody::intercepted`]), its
-/// surface radiating with `emissivity`, on the grid `profile` and under
-/// its upper profile ([`surface_temperature`]). Where the upper profile
-/// makes the grey body no balance ([`science::balance::Unbalanced`]), the
-/// grey body, with [`ClimateBody::unbalanced`] set (#850).
+/// surface radiating with `emissivity`, on the grid `profile`
+/// ([`surface_temperature`]).
 pub(super) fn column_balance(
     body: &mut ClimateBody,
     starlight: WattPerSquareMetre,
@@ -476,13 +476,8 @@ pub(super) fn column_balance(
         body.numerics.solver,
         i.ceiling(),
         profile,
-        body.upper.as_ref(),
         &mut body.columns,
     )
-    .unwrap_or_else(|u| {
-        body.unbalanced = true;
-        u.lowest
-    })
 }
 
 /// The climate of `body` under its derived Bond `albedo`, before the
@@ -565,7 +560,7 @@ pub(crate) fn under_light(
             temperature: pass.1,
             regulated: pass.2,
             starlight,
-            converged: !body.collapse_capped && !body.unbalanced,
+            converged: !body.collapse_capped,
             iterations: 0,
         });
     }
@@ -629,7 +624,7 @@ pub(crate) fn under_light(
         temperature: pass.1,
         regulated: pass.2,
         starlight,
-        converged: converged && !body.collapse_capped && !body.unbalanced,
+        converged: converged && !body.collapse_capped,
         iterations,
     })
 }
@@ -639,8 +634,8 @@ pub(crate) fn under_light(
 /// holding more CO₂ than its surface keeps past the numerics'
 /// `collapse_tolerance` ([`kept_co2`]; von Paris et al. 2013's rule, Wiki
 /// study 85), judged at [`THERMOSTAT_K`] where the thermostat regulates
-/// it, unless its collapse ran out of steps (`collapse_capped`) or its
-/// balance found none (`unbalanced`), both reported as not converged: the
+/// it, unless its collapse ran out of steps (`collapse_capped`), reported
+/// as not converged: the
 /// one check of each pass's climate where
 /// it is produced (#1247). The probes of a bracket's search inside a pass
 /// are not checked: the temperature it settles on is
@@ -669,7 +664,7 @@ fn checked_climate_of(
 /// thermostat regulates it: a regulated climate's air is the
 /// thermostat's at `THERMOSTAT_K`, its balance within the solver's
 /// tolerance of it. Not checked where the collapse ran out of steps
-/// (`collapse_capped`) or the balance found none (`unbalanced`).
+/// (`collapse_capped`).
 ///
 /// # Errors
 ///
@@ -681,7 +676,7 @@ pub(super) fn co2_kept_by(
     climate: &(Weights, Kelvin, bool),
     kept: Option<f64>,
 ) -> Result<(), InteriorError> {
-    if body.collapse_capped || body.unbalanced {
+    if body.collapse_capped {
         return Ok(());
     }
     let at = if climate.2 { THERMOSTAT_K } else { climate.1 };

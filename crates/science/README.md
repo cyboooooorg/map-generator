@@ -200,14 +200,14 @@ star's spectrum, from `data/stellar-spectra.tsv`, `data/balmer-share.tsv`),
 ozone under its star, and its cross-sections from `data/ozone.tsv`, in every
 layer of the shortwave column since #851), `rayleigh`, `veils`, `haze`, `limb`
 (a hazy disc's light), `methane::stratospheric_share`. #852 ([page](../../docs/science/radiative-transfer.md),
-"The upper atmosphere's equilibrium"): `radiation::rce::solve_rce` turns a `Heating`
-into a `radiation::upper::UpperProfile`, the steps it took and the temperature it
-resolves at each level (or an `RceFailure`) from `column::skin_profile`; `rce_free::solve_rce_free`
-frees the surface (`FreeEquilibrium`, `RceFailure::NoSurfaceRoot`); `UpperProfile::relaxed`
-pulls a profile toward the previous one at the same σ = p / p_s, and `UpperProfile::moves`
-says how far each level moved; `albedo::upper_shortwave` gives the heating at every
-level (`UpperLight`); `outgoing_longwave` and `surface_temperature` take an
-`upper: Option<&UpperProfile>`, `None` the skin.
+"The upper atmosphere's equilibrium"): `rce_free::solve_rce_free` turns a
+`Heating` and the light absorbed into the surface and the
+`upper::UpperProfile` of its equilibrium (`FreeEquilibrium`; or an
+`RceFailure`) on a grid (`Profile::on`, #1310); `UpperProfile::moves` says how
+far each level moved at the same σ = p / p_s; `albedo::upper_shortwave` gives
+the heating at every level (`UpperLight`); `outgoing_longwave` takes an
+`upper: Option<&UpperProfile>`, `None` the skin; `balance::surface_temperature`
+balances the column held at its skin.
 `radiation::gases::PartialPressures` holds the eight gases of a column (N₂,
 CO₂, H₂O, CH₄, NH₃, SO₂, O₂, Ar) as partial pressures, shares of the moles
 times the pressure; argon absorbs nothing, weighs, scatters, has a monatomic

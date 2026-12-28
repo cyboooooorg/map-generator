@@ -461,21 +461,9 @@ fn a_new_profile_clears_the_slopes_found() {
     // Isothermal at 260 K, its adiabat the same: every level is its
     // tropopause or above.
     let upper = UpperProfile::new(vec![p, 1e-2, 1e-4], vec![260.0; 3], vec![260.0; 3]);
-    body.set_upper(Some(upper.expect("a falling profile")));
+    body.set_upper(upper.expect("a falling profile"));
     let after = body.longwave_slope(EARTH_SURFACE, &air).0;
     assert_ne!(before.to_bits(), after.to_bits());
-}
-
-#[test]
-fn a_new_profile_clears_the_maximum_greenhouse_found() {
-    // The maximum greenhouse is searched on the climate's column, which
-    // reads the upper profile: one found under another profile is stale.
-    let inputs = earth_inputs();
-    let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
-    // Definition: any CO₂ found before, bar.
-    body.greenhouse = Some(Bar(1.0));
-    body.set_upper(None);
-    assert_eq!(body.greenhouse, None);
 }
 
 #[test]
