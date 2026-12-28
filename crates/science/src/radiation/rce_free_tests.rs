@@ -712,27 +712,26 @@ fn the_surface_found_does_not_depend_on_the_path() {
 /// al. 2013): the ground's budget jumps there across zero, by 14 to
 /// 15.5 W/m² on 20 to 160 levels a decade (Wiki study 83 § 14, the Earth
 /// without O₂), 17.5 W/m² here at 20 levels (−1.7 to +15.8 W/m²), and the
-/// search finds no root. Following the surface, the search
-/// crosses that dew point and balances.
+/// search closes on that step, which it reports as unbalanced. Following
+/// the surface, the search crosses that dew point and balances.
 #[test]
 fn a_search_whose_water_follows_the_surface_crosses_its_dew_point() {
     let held = earth_upper_air(WARM_GUESS_K);
     let tolerance = (TOLERANCE_SHARE * earths_absorbed().0).max(TOLERANCE_FLOOR_W_M2);
-    let failure = earths_free_surface(WARM_GUESS_K, Some(held), None).err();
-    assert!(
-        matches!(
-            failure,
-            Some(RceFailure::NoSurfaceRoot { residual_w_m2, .. }) if residual_w_m2.abs() >= tolerance
-        ),
-        "{failure:?}"
-    );
+    let step = earths_free_surface(WARM_GUESS_K, Some(held), None).expect("a closed bracket");
+    assert!(!step.equilibrium.balanced);
+    assert!(step.settled.ground_w_m2.abs() >= tolerance);
     let root = earths_free_surface(WARM_GUESS_K, None, None).expect("Earth's surface balances");
     let surface = root.equilibrium.surface.0;
     println!(
-        "Earth from {WARM_GUESS_K} K, its water held: {failure:?}; following: {surface:.4} K, \
-         ground's block {:+.4} W/m² after {} evaluations",
-        root.settled.ground_w_m2, root.equilibrium.evaluations,
+        "Earth from {WARM_GUESS_K} K, its water held: a step of {:+.4} W/m² at {:.4} K; \
+         following: {surface:.4} K, ground's block {:+.4} W/m² after {} evaluations",
+        step.settled.ground_w_m2,
+        step.equilibrium.surface.0,
+        root.settled.ground_w_m2,
+        root.equilibrium.evaluations,
     );
+    assert!(root.equilibrium.balanced);
     assert!(root.settled.ground_w_m2.abs() < tolerance);
     // Under the held water's dew point: that water would saturate it.
     assert!(

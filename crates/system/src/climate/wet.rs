@@ -13,7 +13,6 @@ use science::balance::{
 use science::constants::STEFAN_BOLTZMANN;
 use science::radiation::column::{Profile, co2_kept, outgoing_longwave, surely_sends_out};
 use science::radiation::gases::{CO2_MOLAR_MASS, Weights};
-use science::radiation::upper::UpperProfile;
 use science::surface::surface_vapour;
 use science::units::{Bar, Fraction, Kelvin, WattPerSquareMetre};
 use science::water::CRITICAL_POINT_TEMPERATURE;
@@ -38,8 +37,8 @@ pub(super) fn with_vapour(air: &Weights, t: f64, water: Bar) -> Weights {
 /// is that air's, as [`surface_temperature`](science::balance::surface_temperature) reads it (#681; legacy took
 /// it once, on `air`). A cooling planet stops at the first such
 /// temperature above the grey body of the dry air, which absorbs least
-/// (the vapour never lowers the light absorbed). Without an upper profile
-/// no colder surface balances: its column is nowhere warmer than the
+/// (the vapour never lowers the light absorbed). No
+/// colder surface balances: its column is nowhere warmer than the
 /// warmer of the surface and the skin, and the skin is never above the
 /// grey body. Above the grey body nothing orders the balances: a warmer
 /// surface can send out less, and wet air more than dry (#1443).
@@ -65,7 +64,7 @@ pub(crate) fn wet_balance(
     // stratosphere takes a share of the light (#681).
     let dry = Weights { h2o: 0.0, ..*air }.partial_pressures();
     let starlight = body.intercepted(starlight, air);
-    let least = absorbed(starlight, &dry, heat, body.upper.as_ref()).0;
+    let least = absorbed(starlight, &dry, heat).0;
     let skin = skin(starlight);
     let e = emissivity.get().clamp(LEAST_EMISSIVITY, 1.0);
     let bare = (least / (e * STEFAN_BOLTZMANN)).powf(0.25);
@@ -75,13 +74,12 @@ pub(crate) fn wet_balance(
     let ozone = body.inputs.longwave_ozone();
     let seed = body.last_balance.map(|t| t.0);
     let climate = body.profile;
-    let upper = body.upper.as_ref();
     let columns = &mut body.columns;
     // Most cold bodies send out what they absorb at the probe in its first
     // bins alone (#1437); the whole column answers for the others.
     let probe_surely_holds = numerics.probe.is_some_and(|p| {
         let gases = with_vapour(air, p.0, water).partial_pressures();
-        let least = WattPerSquareMetre(absorbed(starlight, &gases, heat, upper).0 / e);
+        let least = WattPerSquareMetre(absorbed(starlight, &gases, heat).0 / e);
         surely_sends_out(
             least,
             &gases,
@@ -90,7 +88,6 @@ pub(crate) fn wet_balance(
             skin,
             gravity,
             Profile::SATURATED,
-            upper,
             columns,
         )
     });
@@ -103,10 +100,10 @@ pub(crate) fn wet_balance(
             skin,
             gravity,
             profile,
-            upper,
+            None,
             columns,
         )
-        .0 - absorbed(starlight, &gases, heat, upper).0
+        .0 - absorbed(starlight, &gases, heat).0
     };
     let probe_holds = probe_surely_holds
         || numerics
@@ -122,14 +119,6 @@ pub(crate) fn wet_balance(
         )?;
     }
     let t = first_balance(|t| excess_of(t, climate), least, bare, &numerics, seed)?;
-    // Only the bound's own return lands on `bare` (every step and seed is
-    // above it). Under an upper profile the column can send out more than
-    // its surface, so the grey body is a balance only when the excess
-    // falls below zero within the solver's tolerance under it (#850).
-    let unbalanced = upper.is_some()
-        && t == bare
-        && excess_of(bare - numerics.solver.tolerance.0, climate) >= 0.0;
-    body.unbalanced |= unbalanced;
     body.last_balance = Some(Kelvin(t));
     Some((with_vapour(air, t, water), Kelvin(t)))
 }
@@ -272,10 +261,12 @@ pub(crate) fn wet_climate(
 
 /// Whether a body that keeps water out of a runaway boils it (legacy
 /// `climate::boils`): under the light its `bond_albedo` lets in plus its
-/// internal heat, with `air` (the air its climate left), its surface's
-/// `emissivity` and the upper profile its climate settled under
-/// (`upper`, [`ClimateBody::set_upper`]; `None`: the column's own), no
-/// wet balance exists ([`wet_balance`] is `None`).
+/// internal heat, with `air` (the air its climate left) and its
+/// surface's `emissivity`, no wet balance exists on the skin's column
+/// ([`wet_balance`] is `None`). The verdict reads the column held at its
+/// skin, never an upper atmosphere's profile, whatever the climate
+/// settled under (Wiki study 83, decision 7; #1326): the moist limit is
+/// the saturated troposphere's.
 ///
 /// Source: Kasting 1988 (Icarus 74, 472, doi:10.1016/0019-1035(88)90116-9,
 /// section 3a, a moist atmosphere that cannot radiate what it absorbs
@@ -308,13 +299,11 @@ pub(crate) fn boils(
     air: &Weights,
     bond_albedo: Fraction,
     emissivity: Fraction,
-    upper: Option<&UpperProfile>,
 ) -> bool {
     let mut body = ClimateBody::new(inputs, Numerics::DEFAULT);
     if !body.wet() {
         return false;
     }
-    body.set_upper(upper.cloned());
     let light = body.starlight(bond_albedo);
     wet_balance(&mut body, light, air, emissivity).is_none()
 }
@@ -695,20 +684,17 @@ pub(crate) fn collapsed_climate(
             .min(numerics.collapse_balance_tolerance.0),
     );
     let within = body.numerics.solver.tolerance;
-    let (_, (kept_air, t, unbalanced), iterations, held) = collapse_search(
+    let (_, (kept_air, t), iterations, held) = collapse_search(
         air.co2,
         |co2| {
             let next = Weights { co2, ..*air };
-            // Each CO₂ tried keeps its own verdict: the search returns one
-            // of them, not always the last (#850).
-            body.unbalanced = false;
             let (kept_air, t) = inventory_climate(body, starlight, &next, emissivity);
             let kept = kept_co2(body, &kept_air, t);
             let warmer = kept_co2(body, &kept_air, Kelvin(t.0 + within.0));
             Kept {
                 kept,
                 noise: (warmer - kept).abs(),
-                state: (kept_air, t, body.unbalanced),
+                state: (kept_air, t),
             }
         },
         numerics.collapse_tolerance,
@@ -716,7 +702,6 @@ pub(crate) fn collapsed_climate(
         numerics.collapse_step,
     );
     body.numerics = numerics;
-    body.unbalanced = unbalanced;
     if !held {
         body.collapse_capped = true;
     }

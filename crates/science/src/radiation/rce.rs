@@ -1,30 +1,30 @@
-//! The upper atmosphere's radiative-convective equilibrium (issue #852,
-//! Wiki study 46 § 2): the temperatures at which every level of the
-//! climate's column gains from the infrared what the star heats it by,
-//! never colder than the column's adiabat.
+//! The pieces of the upper atmosphere's radiative-convective equilibrium
+//! (issue #852, Wiki study 46 § 2) that the equilibrium setting its own
+//! surface temperature ([`super::rce_free`]) iterates with: its column's
+//! start ([`Equilibrium::start`]), each level's gain ([`gains`]), the
+//! Anderson mixing of its steps ([`mix`]), what it resolves
+//! ([`resolved`]), the star's heating ([`Heating`]), its settings and its
+//! failures.
 //!
 //! An accelerated Λ-iteration: each step moves every level by its gain
 //! (the infrared's flux convergence over the half-layers around it plus
 //! its heating) over the diagonal of the Λ operator
 //! ([`LevelFluxes::lambda`]), at most [`STEP_CAP_K`], the last
 //! [`ANDERSON_DEPTH`] steps mixed as the probe of Wiki study 46 § 2 mixes
-//! them (the method is Anderson's mixing, after Anderson 1965, not read). The convection is Manabe & Wetherald's (1967) adjustment at a
-//! fixed surface temperature: `T = max(T_radiative, adiabat)`, the
-//! adiabat the column's own continued without the skin. The infrared is
-//! the climate's cloudy column's ([`Profile::CLIMATE`], its cloud screen
-//! both ways, Wiki study 46 § 9), swept once a step ([`Sweep`]). Newton
-//! schemes cost a sweep per level and lost to it (study 46 § 2).
-//!
-//! The result is an [`UpperProfile`] built from every level's
-//! temperature and adiabat (rule C, study 46 § 9). Ported from the
+//! them (the method is Anderson's mixing, after Anderson 1965, not read).
+//! The infrared is the climate's cloudy column's ([`Profile::CLIMATE`],
+//! its cloud screen both ways, Wiki study 46 § 9), swept once a step
+//! ([`Sweep`]). Newton schemes cost a sweep per level and lost to it
+//! (study 46 § 2). Until Wiki study 83 this module solved alone, by
+//! Manabe & Wetherald's (1967) adjustment at a held surface temperature,
+//! `T = max(T_radiative, adiabat)`; the ground's block of
+//! [`super::rce_free`] replaces it. Ported from the
 //! study's probe (`column_rce.rs`, never committed: `run_anderson`,
 //! `gains`, `solve_dense`, `solve`), with the heating as an argument.
 
-use super::column::{
-    LevelFluxes, Profile, Sweep, SweepWork, column_sweep, column_temperatures, skin_profile,
-};
+use super::column::{LevelFluxes, Profile, Sweep, column_sweep, column_temperatures, skin_profile};
 use super::gases::PartialPressures;
-use super::upper::{RADIATIVE_MARGIN_K, UpperProfile};
+use super::upper::UpperProfile;
 use crate::units::{DobsonUnit, Kelvin, MetrePerSecondSquared};
 
 #[cfg(test)]
@@ -157,73 +157,6 @@ pub enum RceFailure {
     },
 }
 
-/// The radiative-convective equilibrium of an air heated by its star, on
-/// the climate's cloudy column: [`solve_rce_with`] on
-/// [`Profile::CLIMATE`], at most [`MAX_ITERATIONS`] steps.
-///
-/// The column of `gases` with the ozone column `ozone` over a surface at
-/// `surface`, on a body of surface gravity `gravity`, starts as the
-/// climate's column under `previous` ([`super::column::outgoing_longwave`]
-/// with its upper profile), or without one under the profile of the
-/// column held at the skin `skin` ([`skin_profile`]); it is heated by
-/// `heating`, laid onto its layers by pressure. `Err(NoAir)` without air,
-/// `Err(NotConverged)` when the steps run out. Returns the profile, the
-/// steps taken, and the temperature, K, the solve resolves at each of the
-/// profile's levels from the ground up ([`resolved`], from the solve's
-/// tolerance and its last Λ diagonal).
-///
-/// The column radiates the stratospheric water of its start, study 46
-/// § 5's `min(saturation, max(humidity law, r_min))` from the start's cold
-/// point, the same the balance radiates under that profile: only the
-/// temperatures move during the solve, so the water lags one outer pass
-/// of the loop and agrees with the profile once the loop settles.
-pub fn solve_rce(
-    gases: &PartialPressures,
-    ozone: DobsonUnit,
-    surface: Kelvin,
-    skin: Kelvin,
-    gravity: MetrePerSecondSquared,
-    heating: &Heating,
-    previous: Option<&UpperProfile>,
-) -> Result<(UpperProfile, usize, Vec<f64>), RceFailure> {
-    solve_rce_with(
-        gases,
-        ozone,
-        surface,
-        skin,
-        gravity,
-        heating,
-        previous,
-        Profile::CLIMATE,
-        MAX_ITERATIONS,
-    )
-}
-
-/// [`solve_rce`] on the column `profile` builds, with at most
-/// `max_iterations` steps, with the steps it took and what it resolves.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the inputs of one column, its heating, its start and the solve's cap"
-)]
-pub(crate) fn solve_rce_with(
-    gases: &PartialPressures,
-    ozone: DobsonUnit,
-    surface: Kelvin,
-    skin: Kelvin,
-    gravity: MetrePerSecondSquared,
-    heating: &Heating,
-    previous: Option<&UpperProfile>,
-    profile: Profile,
-    max_iterations: usize,
-) -> Result<(UpperProfile, usize, Vec<f64>), RceFailure> {
-    let mut equilibrium = Equilibrium::start(
-        gases, ozone, surface, skin, gravity, heating, previous, profile,
-    )?;
-    let iterations = equilibrium.run(max_iterations)?;
-    let profile = equilibrium.profile().ok_or(RceFailure::LevelsNotFalling)?;
-    Ok((profile, iterations, equilibrium.resolved_k))
-}
-
 /// An equilibrium being solved: the column's sweep at its current
 /// temperatures, its levels' pressures and adiabat, and each level's
 /// heating.
@@ -238,13 +171,11 @@ pub(super) struct Equilibrium {
     /// The star's heating of each level, W/m²: half of each layer around
     /// it, the top level all the air above it; none at the ground.
     pub(super) heat_w_m2: Vec<f64>,
-    /// What the solve resolves at each level, K ([`resolved`]): empty
-    /// until it converges.
-    resolved_k: Vec<f64>,
 }
 
 impl Equilibrium {
-    /// The start of [`solve_rce_with`]: the column under `previous`, or
+    /// The start of a held solve ([`super::rce_free`]): the column under
+    /// `previous`, or
     /// under the skin's profile ([`skin_profile`]) without one (the column
     /// held at the skin where it never reaches it), never under the
     /// adiabat. The column's water is its start's for the whole solve. `Err(NoAir)`
@@ -283,7 +214,6 @@ impl Equilibrium {
             temperature_k,
             adiabat_k,
             heat_w_m2,
-            resolved_k: Vec::new(),
         };
         for i in 1..equilibrium.pressure_bar.len() {
             let t = equilibrium.temperature_k[i].max(equilibrium.adiabat_k[i]);
@@ -304,116 +234,9 @@ impl Equilibrium {
     #[cfg(test)]
     fn fluxes(&self) -> LevelFluxes {
         let mut fluxes = LevelFluxes::default();
-        self.sweep.fluxes(&mut SweepWork::new(), &mut fluxes);
+        self.sweep
+            .fluxes(&mut super::column::SweepWork::new(), &mut fluxes);
         fluxes
-    }
-
-    /// The accelerated Λ-iteration with Anderson mixing (the probe's
-    /// `run_anderson`), until no level gains more than the tolerance,
-    /// [`TOLERANCE_SHARE`] of the outgoing flux at the start and at least
-    /// [`TOLERANCE_FLOOR_W_M2`], fixed for the solve as the probe fixes it
-    /// (a level on the adiabat counts only a gain that would warm it), or
-    /// `max_iterations` steps: the steps it took.
-    fn run(&mut self, max_iterations: usize) -> Result<usize, RceFailure> {
-        let n = self.pressure_bar.len() - 1;
-        let mut work = SweepWork::new();
-        let mut fluxes = LevelFluxes::default();
-        let mut gain = Vec::with_capacity(n + 1);
-        // The last temperatures and their steps, the oldest first.
-        let mut xs: Vec<Vec<f64>> = Vec::new();
-        let mut rs: Vec<Vec<f64>> = Vec::new();
-        let mut last = f64::INFINITY;
-        let mut tolerance = f64::NAN;
-        for iteration in 0..=max_iterations {
-            self.sweep.fluxes(&mut work, &mut fluxes);
-            if iteration == 0 {
-                tolerance = (TOLERANCE_SHARE * fluxes.outgoing).max(TOLERANCE_FLOOR_W_M2);
-            }
-            self.gains(&fluxes, &mut gain);
-            let residual = self.residual(&gain);
-            if residual < tolerance {
-                self.resolved_k = resolved(tolerance, &fluxes.lambda);
-                return Ok(iteration);
-            }
-            if iteration == max_iterations {
-                return Err(RceFailure::NotConverged {
-                    iterations: iteration,
-                    residual_w_m2: residual,
-                });
-            }
-            if residual > RESTART_GROWTH * last {
-                xs.clear();
-                rs.clear();
-            }
-            last = residual;
-            let x = self.temperature_k.clone();
-            let active: Vec<bool> = (0..=n).map(|i| self.active(i, gain[i])).collect();
-            let step: Vec<f64> = (0..=n)
-                .map(|i| {
-                    if active[i] {
-                        (gain[i] / fluxes.lambda[i].max(LAMBDA_FLOOR_W_M2_K))
-                            .clamp(-STEP_CAP_K, STEP_CAP_K)
-                    } else {
-                        0.0
-                    }
-                })
-                .collect();
-            xs.push(x.clone());
-            rs.push(step.clone());
-            if xs.len() > ANDERSON_DEPTH + 1 {
-                xs.remove(0);
-                rs.remove(0);
-            }
-            let target = mix(&xs, &rs);
-            for i in 1..=n {
-                if !active[i] && target[i] == x[i] {
-                    continue;
-                }
-                let t = target[i]
-                    .clamp(x[i] - STEP_CAP_K, x[i] + STEP_CAP_K)
-                    .max(self.adiabat_k[i]);
-                self.set_temperature(i, t);
-            }
-        }
-        unreachable!("the last iteration returns")
-    }
-
-    /// Each level's gain, W/m² ([`gains`] of its heating).
-    fn gains(&self, fluxes: &LevelFluxes, gain: &mut Vec<f64>) {
-        gains(fluxes, &self.heat_w_m2, gain);
-    }
-
-    /// Whether level `i` takes a step: above the ground, radiative, or on
-    /// the adiabat with a gain that would warm it off it.
-    fn active(&self, i: usize, gain: f64) -> bool {
-        i > 0 && (self.temperature_k[i] > self.adiabat_k[i] + RADIATIVE_MARGIN_K || gain > 0.0)
-    }
-
-    /// The largest gain, W/m², of a radiative level, or of a level on the
-    /// adiabat that the infrared would warm.
-    fn residual(&self, gain: &[f64]) -> f64 {
-        // A gain that is not a number is never balanced (`f64::max` would drop it).
-        if gain.iter().any(|g| g.is_nan()) {
-            return f64::INFINITY;
-        }
-        (1..gain.len()).fold(0.0, |r: f64, i| {
-            if self.temperature_k[i] > self.adiabat_k[i] + RADIATIVE_MARGIN_K {
-                r.max(gain[i].abs())
-            } else if gain[i] > 0.0 {
-                r.max(gain[i])
-            } else {
-                r
-            }
-        })
-    }
-
-    /// The profile of the current temperatures against the adiabat.
-    fn profile(&self) -> Option<UpperProfile> {
-        UpperProfile::new(
-            self.pressure_bar.clone(),
-            self.temperature_k.clone(),
-            self.adiabat_k.clone(),
-        )
     }
 }
 

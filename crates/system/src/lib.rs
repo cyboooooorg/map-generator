@@ -391,9 +391,16 @@ use timeline::EngineVersion;
 /// times the NH3 rule, a calibration, so that round a dim star the pressure
 /// is `unreachable` rather than met by an impossible inventory. No other
 /// body moves.
+/// 116: #852 (Wiki study 83): the radiative-convective equilibrium finds
+/// the surface temperature under the upper air itself, its gases
+/// following the surface it tries, with no balance under the last pass's
+/// profile and no relaxation; an air whose ground lies above its exobase
+/// has no such loop (#1374), and a runaway is judged on the skin's column
+/// (#1326). Bodies the loop gave up on settle, and 13 of the 16 asked
+/// Titans of seeds 1-16 stand 1.0 to 1.4 K warmer.
 /// 117: #1533: an asked earth-like or mars-like takes its body's measured
 /// day, 23.9345 or 24.6229 h (1.5 to 8.5 h before, on most seeds), unless
 /// its star locks it, and keeps only an impact moon that can have left that
 /// day: its climate moves, and with it its water, air and moons. No drawn
-/// planet moves. (116 is study 83's PR 2b.)
+/// planet moves.
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(117);

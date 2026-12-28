@@ -1418,9 +1418,10 @@ impl Profile {
         top_bar: f64::INFINITY,
     };
 
-    /// This profile on `levels_per_decade` levels per decade.
-    #[cfg(test)]
-    pub(crate) const fn on(self, levels_per_decade: f64) -> Profile {
+    /// This profile on `levels_per_decade` levels per decade: the grid
+    /// against which a report measures what the climate's resolves
+    /// (#1310).
+    pub const fn on(self, levels_per_decade: f64) -> Profile {
         Profile {
             levels_per_decade,
             ..self
@@ -1541,7 +1542,6 @@ pub fn surely_sends_out(
     skin: Kelvin,
     gravity: MetrePerSecondSquared,
     profile: Profile,
-    upper: Option<&UpperProfile>,
     cache: &mut ColumnCache,
 ) -> bool {
     let mut black = [0.0; BANDS];
@@ -1558,7 +1558,7 @@ pub fn surely_sends_out(
         skin.0,
         gravity.0,
         profile,
-        upper,
+        None,
         |column| {
             if column.cloud.is_some() {
                 return false;
@@ -1895,7 +1895,7 @@ pub(crate) fn continued_adiabat(
 /// (under the `upper` profile, its temperatures and its water, or held at
 /// the skin without one), with the ozone column `ozone` laid out in it,
 /// and its levels' pressures, bar, and temperatures, K: the start of the
-/// radiative-convective equilibrium ([`super::rce::solve_rce`]). `None`
+/// radiative-convective equilibrium ([`super::rce::Equilibrium::start`]). `None`
 /// without air.
 pub(crate) fn column_sweep(
     gases: &PartialPressures,

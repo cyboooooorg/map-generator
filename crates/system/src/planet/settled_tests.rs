@@ -836,6 +836,7 @@ fn earth_has_its_climate() {
         starlight,
         &on_measured_air.air,
         *c.emissivity.value(),
+        crate::climate::carbon::THERMOSTAT_K,
     );
     assert!(regulated, "{held:?}");
     // Its CO₂'s partial pressure, as the bounds are.
