@@ -137,12 +137,19 @@ basin stayed closed for about 15 Myr, then opened by "lake capture by
 escarpment erosion and lake level rise associated with sediment
 accumulation" (García-Castellanos et al. 2003, abstract).
 
-Filling a depression to its spill "mimics the inundation"; breaching
-its outlet down to its pit cuts a long, deep channel (Lindsay 2016,
-p. 849). Soille (2004a) removes each pit by a hybrid of the two, at the
-least cost, the cost being "the sum of the absolute values of the
-elevation differences". No source gives how a real basin splits
-between filling and cutting.
+Which of the two ends a lake depends on its height over its base level,
+the level its outlet river falls to. "Lakes slightly above the base
+level undergo very little incision in the outlet [...] and extinguish
+very slowly, mostly by sediment overfilling. High-altitude lakes, in
+contrast, disappear soon after opening", and "lake extinction will not
+occur if the bottom of the lake is below the base level"
+(García-Castellanos 2006).
+
+On a map, filling a depression to its spill "mimics the inundation";
+breaching its outlet down to its pit cuts a long, deep channel (Lindsay
+2016, p. 849). Soille (2004a) removes each pit by a hybrid of the two, at
+the least total change of height. Neither says where the rock of a fill
+comes from.
 
 **Orders of magnitude.** Averaged onto the map's grid, ETOPO 2022's
 land lies 12.1 % inside the filled depressions at 15 km, 46 m deep on
@@ -285,10 +292,10 @@ the distance to the fixed point, so the rule stops a little earlier
 than its tolerance says; the errors above include it.
 
 **Breach passes.** The breach of the open depressions (In the app)
-repeats until no height changes, at most 8 times. On the erosion census
+repeats until no height changes, at most 16 times. On the erosion census
 (oracle seeds 1 to 16, `earth-like` and `super-earth` at 15 km, the 26
-worlds that erode) the last pass that changed a height was the 3rd to
-the 6th; 8 leaves a margin. It is a numerical budget: no source gives
+worlds that erode, world engine 35) allowed 64 passes, the last pass that
+changed a height was the 4th to the 8th; 16 leaves a margin. It is a numerical budget: no source gives
 one, and the passes end on their own.
 
 The duration, $G$ and the exponents are not calibrated: they come from
@@ -301,7 +308,8 @@ deposition under-relaxed since engine 25 (#1380), its overflowing
 lakes filled by their sediment since engine 28 (#1415), its
 overflowing depressions breached before its steps since engine 29
 (#1420), its overflowing lakes' net evaporation taken off their water
-since engine 33 (#1408). It runs on a
+since engine 33 (#1408), its breach cutting outlets only since engine 35
+(#1468). It runs on a
 world with a zonal climate, a sea, land and a water cycle, where water
 can be liquid at the surface (`can_be_liquid`) and the surface liquid
 (`surface::Forcing::liquid`) is water: the erosion by other liquids
@@ -349,42 +357,45 @@ relief and the surface (drainage, lakes, layers) on it
   within the step and passes all the rest on, as FastScape's lakes do,
   whatever its lake evaporates; a closed lake has no outlet, and the
   rest is lost (a departure, below);
-- **open depressions**: before the steps, each depression whose lake
-  overflows ends ([study
-  92](https://github.com/cyboooooorg/map-generator/wiki/92-breaching-the-reliefs-open-depressions),
-  #1420): along the path a priority-flood from the sea reached its pit
-  by (Soille, Vogt & Colombo 2003, via Lindsay 2016), the map picks the
-  level, between the pit and the spill, that fills and cuts the least
-  volume (Soille 2004a's sum of height changes, each weighted by its
-  cell's area, the cells differing in area), raises the floor under it
-  and cuts the path above it. The path ends at the sea or on another
-  depression's floor, and no level goes under the cell it ends on: a
-  closed depression downstream keeps its floor and its rim, and an open
-  one ends by its own breach. The water a breached floor passes on may
-  make another depression overflow, so the breach repeats, at most
-  8 times (3 to 6 were enough on the
-  oracle's seeds at 15 km, world engine 31); a closed depression keeps its floor
-  (García-Castellanos 2006). Without erodibility nothing is breached.
+- **open depressions**: before the steps, the outlet of each depression
+  whose lake overflows is cut, and nothing is filled (studies
+  [92](https://github.com/cyboooooorg/map-generator/wiki/92-breaching-the-reliefs-open-depressions)
+  and
+  [104](https://github.com/cyboooooorg/map-generator/wiki/104-rock-of-the-breach-and-closed-basins),
+  #1420, #1468). The cut follows the path a priority-flood from the sea
+  reached the pit by (Soille, Vogt & Colombo 2003, via Lindsay 2016),
+  through the other open depressions on its way, down to the first cell
+  lower than the pit, to the sea or to the floor of a closed depression.
+  Every cell of the path above the pit is lowered to the pit's height, or
+  to that of the sea floor or closed floor the path ends on when that
+  base level is higher: a closed depression downstream keeps its floor
+  and its rim, and a pit under its base level stays a hollow, which the
+  steps' sediment fills. The water a cut outlet lets through may make
+  another depression overflow, so the breach repeats until nothing
+  changes ([calibration](#calibrations)); a depression that holds its
+  lake keeps its rim (García-Castellanos 2006). Without erodibility
+  nothing is cut.
 
 What it does, on the oracle's seeds 1 to 16 at 15 km
-(`the_erosion_census`, tier 3, world engine 33), medians, shares of the
+(`the_erosion_census`, tier 3, world engine 35), medians, shares of the
 land:
 
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
 | Relief alone | 32.9 % | 21.7 % | 7.5 % | 8.5 % | 44.8 % |
-| Eroded | 33.9 % | 20.6 % | 6.7 % | 4.1 % | 41.9 % |
+| Eroded | 34.3 % | 20.3 % | 6.6 % | 4.3 % | 41.9 % |
 | Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | about 20 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
 study 84 on a 0.25° grid), its lakes HydroLAKES (Messager et al. 2016)
 and its closed basins Wang et al. (2018). The land of an `earth-like`
-loses 27 m on average (median; 13 to 54 m: the drop of its mean height
+loses 47 m on average (median; 27 to 74 m: the drop of its mean height
 above the sea, the sea level placed back included). The pass runs on 10
-of the 16 `super-earth` seeds, where the land's mean height moves from
-34 m down to 627 m up, 107 m up in the median: the breach fills their
-deep basins with more rock than it cuts (below, #1468), and their rivers
-end mostly in closed basins, whose floors the pass does not erode.
+of the 16 `super-earth` seeds, where the land's mean height drops by
+16 m in the median, and by up to 42 m: their rivers end mostly in closed
+basins, whose floors the pass does not erode. It rises on one, seed 7, by
+72 m, because the sea level placed back is lower there; the pass itself
+adds no rock.
 `mars-like`, `venus-like`, `mercury-like` and `lava-world` have
 no sea or no liquid water at the surface, and `ocean-world` no land: the
 pass does not run on them.
@@ -404,16 +415,16 @@ pass does not run on them.
   Earth; their water balance, not the erosion, decides the rest
   ([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)).
   The closed depressions' floors cover about ETOPO's share of the land
-  but are about 6 times deeper: the continents' relief makes them (study 92, § 3),
-  #1433.
-- **The breach.** The open depressions end at once, before the steps,
-  at the least total change (Soille 2004a): a rule of DEM processing,
-  standing for the sediment fill and outlet erosion of a basin's history,
-  not a process the steps model. No source gives the split between the
-  two. The change is counted over the whole floor under the level, where
-  Soille floods from the pit: a nested pit that a rim above the level
-  cuts off from the path is raised with the rest, still a pit, and a
-  later pass ends it.
+  but are about 13 times deeper at 60 km (522 m against 41 m, study 104,
+  § 5): patches of ocean floor enclosed by land, and the continents'
+  noise, make them (#1433).
+- **The breach.** The outlets of the open depressions are cut at once,
+  before the steps, all the way to the pit or the base level: this stands
+  for the outlet erosion of a basin's history, not a process the steps
+  model. A real outlet wears down over millions of years while sediment
+  fills its lake (García-Castellanos 2006), and nothing bounds the cut by
+  the river's power or the rock's strength: the deepest on
+  study 104's `earth-like` worlds is 10.8 km at 15 km. The rock cut is removed, not laid down downstream.
 - **The deposition's cap.** A cell keeps at most the sediment that
   reaches it. FastScape has no such cap; without it the deposition
   $G\,Q_s\,\bar p/Q$ grows without bound where the runoff, so $Q$,
@@ -428,7 +439,8 @@ pass does not run on them.
   closed lake fills up.
 - **Ice.** A cell under perennial ice receives deposition but is not
   eroded: the stream-power law is for rivers, and glacial erosion
-  (Egholm et al. 2009) is not modelled (#1340).
+  (Egholm et al. 2009) is not modelled (#1340). The breach does not look
+  at the ice: an outlet that crosses it is cut like any other.
 - **The sea level after the pass.** The pass keeps the ocean share,
   which the system's climate reads, not the sea's volume. The level is
   the one at which the connected sea alone covers that share: the basins
@@ -443,15 +455,10 @@ pass does not run on them.
   share of 14.4 %), and seed 1 covers 52.5 % of the sphere for a share
   of 42.4 %. The floors of the basins apart may lie under the sea
   level, on 3 % of a `super-earth` (median; at most 18 %).
-- **The breach makes rock.** Where it fills a depression more than it
-  cuts the outlet, the difference comes from nowhere. On `super-earth`
-  worlds, whose overflowing basins are large and kilometres deep, that
-  raises the ground by up to 605 m averaged over the sphere (seed 11 at
-  15 km), so their land can end the pass higher than it began (#1468).
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
-  grow (37 % to 70 % of the land on seed 7, world engine 33) while the
+  grow (37 % to 69 % of the land on seed 7, world engine 35) while the
   lakes shrink.
 - **The grid.** $K$ carries no correction for 15 to 60 km cells, which
   flatten slopes; none was found. Large rivers' profiles are the part
@@ -488,6 +495,9 @@ pass does not run on them.
 - Study [95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins)
   of the Wiki, "The sea level, the detached basins and the liquids other than
   water": the sea level placed back after the pass (#773).
+- Study [104](https://github.com/cyboooooorg/map-generator/wiki/104-rock-of-the-breach-and-closed-basins)
+  of the Wiki, "The rock of the breach, and the depth of the closed
+  basins": the breach that only cuts (#1468).
 - Armitage, J. J. (2019). *Earth Surface Dynamics* 7, 67-75.
   [doi:10.5194/esurf-7-67-2019](https://doi.org/10.5194/esurf-7-67-2019).
 - Baldwin, J. A., Whipple, K. X., Tucker, G. E. (2003). *Journal of
@@ -523,7 +533,7 @@ pass does not run on them.
 - García-Castellanos, D. (2006). Long-term evolution of tectonic
   lakes: climatic controls on the development of internally drained
   basins. In *Tectonics, Climate, and Landscape Evolution*, GSA Special
-  Paper 398, 283-294. Abstract read.
+  Paper 398, 283-294.
   [doi:10.1130/2006.2398(17)](https://doi.org/10.1130/2006.2398(17)).
 - García-Castellanos, D., Vergés, J., Gaspar-Escribano, J., Cloetingh,
   S. (2003). Interplay between tectonics, climate, and fluvial

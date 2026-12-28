@@ -93,8 +93,11 @@ use timeline::WorldEngine;
 /// the relief of a dry world (#773, #846); 33 takes the net evaporation
 /// of an overflowing depression's lake off the water it passes on, in
 /// the discharge and in the erosion (#1408); 34 lays dry salt, a playa, on
-/// the lowest cell of a closed hollow whose water floods no cell (#1317).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(34);
+/// the lowest cell of a closed hollow whose water floods no cell (#1317);
+/// 35 only cuts the outlets of the overflowing depressions before the
+/// erosion's steps, down to the pit or the base level, and raises no floor
+/// (#1468).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(35);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

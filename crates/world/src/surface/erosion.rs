@@ -28,9 +28,10 @@ pub(crate) const STEPS: usize = 10;
 /// depressions before the erosion (a numerical budget, not a physical
 /// value): each pass ends those the water balance finds open. On the
 /// erosion census (oracle seeds 1 to 16, `earth-like` and `super-earth`
-/// at 15 km, 26 eroded worlds, again at world engine 31) the breach
-/// changed nothing after 3 to 6 passes; 8 leaves a margin. See `docs/science/erosion.md#calibrations`.
-const BREACH_PASSES: usize = 8;
+/// at 15 km, 26 eroded worlds, world engine 35, allowed 64 passes) the
+/// breach changed nothing after 4 to 8 passes; 16 leaves a margin. See
+/// `docs/science/erosion.md#calibrations`.
+const BREACH_PASSES: usize = 16;
 
 // The implicit step below is FastScape's linear form, exact for `n = 1`.
 const _: () = assert!(SLOPE_EXPONENT == 1.0);
@@ -301,10 +302,10 @@ pub(crate) fn erode(
         return None;
     }
     let around = Around::new(grid);
-    // The open lakes of the relief end before the erosion's duration:
-    // each pass ends the depressions that overflow, and the water it sets
-    // running may make another overflow (Wiki study 92). Sediment fills
-    // them and the outlet wears down: neither without erodibility.
+    // The outlets of the relief's open lakes wear down before the
+    // erosion's duration: each pass cuts those of the depressions that
+    // overflow, and the water it sets running may make another overflow
+    // (Wiki studies 92 and 104). No outlet wears down without erodibility.
     let passes = if erodibility > 0.0 { BREACH_PASSES } else { 0 };
     for _ in 0..passes {
         let single: Vec<f32> = h.iter().map(|&x| x as f32).collect();
@@ -317,15 +318,7 @@ pub(crate) fn erode(
             &water.pet_mm,
         );
         let overflowing: Vec<bool> = held.iter().map(Option::is_none).collect();
-        if !breach(
-            &around,
-            &drainage,
-            &overflowing,
-            &area,
-            &single,
-            &mut h,
-            sea,
-        ) {
+        if !breach(&around, &drainage, &overflowing, &single, &mut h, sea) {
             break;
         }
     }

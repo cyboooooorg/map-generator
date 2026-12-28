@@ -97,8 +97,8 @@ elevations themselves are left unaltered" (p. 3).
 Filling is not the only way to drain a pit. Breaching cuts its outlet
 down instead, and hybrids do both (Lindsay 2016; Soille 2004a, at the
 least total change of height). The drainage only fills: the heights it
-reads already went through the erosion, which breaches the depressions
-whose lakes overflow ([how depressions
+reads already went through the erosion, which cuts the outlets of the
+depressions whose lakes overflow ([how depressions
 end](erosion.md#how-depressions-end), #1420).
 
 ### Runoff
@@ -395,9 +395,9 @@ cell to the sea, each through at least two neighbours.
   ([how rivers wear the land down](erosion.md#in-the-app), #635), but
   over 2.5 million years only: the pass breaches some pits and fills
   others with its sediment, overflowing lakes included (#1415). An
-  `earth-like` keeps lakes on about 4.1 % of its land at 15 km since the
-  pass breaches the relief's open depressions (#1420; 8.5 % before the
-  pass, both at world engine 33; 5.6 % before the breach, 7.5 % when the
+  `earth-like` keeps lakes on about 4.3 % of its land at 15 km since the
+  pass breaches the relief's open depressions (#1420, #1468; 8.5 % before
+  the pass, both at world engine 35; 5.6 % before the breach, 7.5 % when the
   overflowing lakes lost their sediment; the census's medians at world
   engines 28 and 27).
   HydroLAKES' 1.8 % of the land is a yardstick for the oracle's report,
