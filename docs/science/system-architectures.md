@@ -147,7 +147,8 @@ test). The star's tides then brake the birth spin (#604, see [Why does a
 world always show the same face to its host?](tidal-locking.md)); a rocky
 planet with a giant-impact moon starts instead from a post-impact spin
 the moon brakes first (#1297, see [How many moons can a planet
-keep?](how-many-moons.md)). Cassini states are not modelled.
+keep?](how-many-moons.md)). An asked `earth-like` or `mars-like` takes
+its body's measured day instead (#1533). Cassini states are not modelled.
 
 ## In the app
 

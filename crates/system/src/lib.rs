@@ -389,4 +389,9 @@ use timeline::EngineVersion;
 /// times the NH3 rule, a calibration, so that round a dim star the pressure
 /// is `unreachable` rather than met by an impossible inventory. No other
 /// body moves.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(115);
+/// 117: #1533: an asked earth-like or mars-like takes its body's measured
+/// day, 23.9345 or 24.6229 h (1.5 to 8.5 h before, on most seeds), unless
+/// its star locks it, and keeps only an impact moon that can have left that
+/// day: its climate moves, and with it its water, air and moons. No drawn
+/// planet moves. (116 is study 83's PR 2b.)
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(117);

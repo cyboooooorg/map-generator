@@ -150,6 +150,12 @@ pub const VENUS_CORE_MASS_FRACTION: f64 = 0.30;
 /// Definition: the day of 86 400 SI seconds (IAU and SI).
 pub const DAY: Second = Second(86_400.0);
 
+/// Source: Mars's rotation period against the stars, 24.6229 h (NASA Mars
+/// Fact Sheet, nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html,
+/// "Sidereal rotation period", read 2026-12-28). Earth's is
+/// [`crate::energy_balance::diffusion::EARTH_SIDEREAL_DAY`].
+pub const MARS_SIDEREAL_DAY: Second = Second(24.6229 * 3600.0);
+
 /// Definition: days in a Julian year (IAU).
 pub const JULIAN_YEAR_DAYS: f64 = 365.25;
 

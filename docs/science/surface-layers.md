@@ -918,11 +918,11 @@ that excess comes from comparing them with the wrong planet:
   out of a vapour load of 1 to 2 × 10¹⁵ g (Richardson & Wilson 2002,
   pp. 7-11 and 7-2): about 10 µm over the globe (derived).
 - **Their snow is their own evaporation.** In every band P/E is 1.00
-  within 2 %. The meridional transport is almost nil because the
-  planets keep a primordial spin of 1.4 to 7 h (#953). The same lack of
-  transport leaves the coldest band of the thick, mild seeds (5 and 6)
+  within 2 %. The meridional transport was almost nil because the
+  planets kept a primordial spin of 1.4 to 7 h (#953). The same lack of
+  transport left the coldest band of the thick, mild seeds (5 and 6)
   and of seed 1 with a quarter of the law or less; seed 6, the wettest,
-  gets a hundredth.
+  got a hundredth.
 - **Against Earth's cold end, they are not too snowy.** The
   accumulation of the Antarctic interior follows the ice saturation
   pressure at the top of the inversion, $T_f = 0.67\,T_s + 88.9$ K
@@ -932,6 +932,13 @@ that excess comes from comparing them with the wrong planet:
   (`science::water::sublimation_pressure`), on the twelve seeds of the
   #979 oracle the engine's snowfall is 0.09 to 1.4 times the law in the
   band containing 47.5°, and 0.01 to 6.7 times in the coldest band.
+
+These numbers date from the study. Since then an asked Mars aims at Mars's
+pressure (#1079) and has its measured day (#1533): on the same twelve
+seeds, at system engine 117, it has 0.006 bar and 215 K, snows 12 to
+21 mm a year at 47.5° (1.03 to 1.86 times the law) and 0.9 to 9.7 mm a
+year in its coldest band, at 186 K (0.50 to 5.8 times the law): no seed
+is starved any more.
 
 The tier-3 census `the_mars_like_snowfall_census` prints that ratio for
 each seed, without asserting it: the law is Earth's, for air fed by an
