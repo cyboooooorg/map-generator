@@ -27,6 +27,8 @@ wants to understand it, and link back to those studies.
   like?](system-architectures.md)
 - [Why do some stars have spots, and how fast do they
   turn?](star-activity.md)
+- [At which dates of a star's life is a planet
+  computed?](keyframes.md)
 
 ### Planet view: the body and its moons
 
