@@ -467,16 +467,19 @@ Their near-black brown is a calibration with those maps as its target.
   the whole methane the moon formed with falls short, and the target is
   recorded as unreachable.
 - **Titan's nitrogen is an archetype's calibration.** Its primordial
-  nitrogen is not measured, so `titan-like` pins the factors on the
-  nitrogen and ammonia rules at 1 (the rules themselves) instead of the
-  log-normal draws; the share of the ammonia its interior turns into
-  nitrogen is what is fitted, on Titan's nitrogen
+  nitrogen is not measured, so `titan-like` pins the factor on the
+  nitrogen rule at 1 (the rule itself) and starts the ammonia's there,
+  instead of the log-normal draws; it then solves the ammonia for
+  Titan's surface pressure (#1441), a value solved, not predicted, at
+  the cost of one more chain run. The share of the ammonia its interior
+  turns into nitrogen is what is fitted, on Titan's nitrogen
   ([planet-atmospheres.md](planet-atmospheres.md)). The pins do not fix
   the result: what escape takes at the cosmic shoreline (4 to 32 % on
   seeds 1 to 8) still changes with its star's metallicity and the drawn
-  flux of its giant. On those seeds it keeps 1.26 to 1.79 bar of air at
-  86.3 to 92.1 K, against Titan's 1.47 bar (Huygens HASI, Fulchignoni et
-  al. 2005): the pressure is not a target (#1441). Other seeds or other
+  flux of its giant. The search on the ammonia makes up for that escape:
+  on those seeds it keeps 1.466 to 1.468 bar of air, against Titan's
+  1.47 bar (Huygens HASI, Fulchignoni et al. 2005), while its
+  temperature still varies, from 87.2 to 92.1 K. Other seeds or other
   hosts may leave that range.
 - **The greenhouse is a number per type.** It does not come from the
   pressure or the gases: a world asked for at 92 bar with a `terran`

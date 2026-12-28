@@ -103,6 +103,13 @@ pub const ICE_CH4: f64 = 7e-3;
 /// 0.67 ± 0.20 (Rubin et al. 2019).
 pub const ICE_NH3: f64 = 7e-3;
 
+/// Calibration: the most factor on [`ICE_NH3`] an asked Titan's search may
+/// take (#1441): the top of the "typical abundances ~0.5-1 %" of the moles
+/// of water (Biver et al. 2022, arXiv:2207.04800, §4.3.2, read) over the
+/// 0.75 % `ICE_NH3` takes. Not a measured maximum: the same section gives
+/// comets from < 0.1 to 5 %. The user's choice.
+pub const AMMONIA_FACTOR_MAX: f64 = 1.0 / 0.75;
+
 /// Calibration: spread of each volatile around its rule, log-normal. Of
 /// the order of the uncertainty of Earth's own budgets (C and N
 /// -0.44/+0.23 dex around Wang et al. 2018's concordance, the two

@@ -204,8 +204,11 @@ no quiet window (#1454). Measured on an Apple M1 Pro, 2026-12-23, on
 - Two heavy runs side by side took 4 h 02 and 4 h 06 (2026-12-24,
   6b797d27, the second without the escape census), against 103 to
   128 min for one alone. `test:heavy` therefore holds a lock
-  (`heavy-run.lock` beside the run log, `lockf`) and a second run waits
-  for the first to end (#1455).
+  (`heavy-run.lock` in `${XDG_CACHE_HOME:-~/.cache}/map-generator`,
+  `lockf`) and a second run waits for the first to end (#1455), from
+  any clone or worktree on the machine: beside the run log, two clones
+  each took their own lock and ran side by side for more than 3 h 15
+  (2026-12-28, #1538).
 - One run of 70c8d50c, beside the other sessions' work, took 103 min against
   74 idle, and every archetype's CPU time came out 14 to 27 % above the
   reference of the same commit, one past the margin of 25 %. So the

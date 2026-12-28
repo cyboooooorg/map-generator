@@ -475,11 +475,12 @@ Choices of the design:
   density. No law was found from a hydrocarbon inventory to an area, and
   nothing was fitted. At 15 km, the `titan-like` moons of seeds 1 to 16
   get a sea over 0.49 to 1.10 % of the surface, 0.74 % at the median
-  (system engine 114);
-  Titan's three seas cover 0.83 % (derived from Hayes 2016). The
-  agreement is partly a compensation: the model holds 3 to 6 times the
-  least volume measured there, on a relief with deeper pits
-  (study [95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins), § 6 and 7 bis).
+  (system engine 114, before #1441 moved these moons' air); Titan's
+  three seas cover 0.83 % (derived from Hayes 2016). The agreement is
+  partly a compensation: the model holds 3 to 6 times the least volume
+  measured there, on a relief with deeper pits (study
+  [95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins),
+  § 6 and 7 bis).
 - **Lava and frozen oceans make no sea:** the inventory of lava is
   published as 0, and a frozen water ocean has no liquid (#1483).
 - **The amplitude is per crust, measured per surface.** Earth's land

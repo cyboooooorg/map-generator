@@ -695,11 +695,12 @@ files, each with its source in
   keep a sharp line, dry inside and icy beyond, with no moon of a few per
   cent of water between the two (#1482).
 - **Titan's air is pinned by its methane stock.** Legacy's `titan-like`
-  set Titan's methane and nitrogen factors. The rewrite pins the nitrogen
-  and ammonia factors and aims the methane at the stock seen on Titan,
+  set Titan's methane and nitrogen factors. The rewrite pins the
+  nitrogen factor and aims the methane at the stock seen on Titan,
   solving the outgassed inventory backwards through the photolysis
-  (#1372); its pressure is not a target (#692, #1095, #1441). The moon's age
-  is its host's, not an archetype's.
+  (#1372), and aims the surface pressure at Titan's 1.467 bar by solving
+  the ammonia (#1441), which is therefore not predicted, at the cost of
+  one more chain run. The moon's age is its host's, not an archetype's.
 - **Outer irregular moons are not drawn.** Nereid ($a$ = 222.7 Neptune
   radii, $e$ = 0.751, JPL), whose origin is debated (a captured moon or a
   regular one scattered by Triton), has no counterpart, nor do the giants'

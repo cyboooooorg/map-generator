@@ -24,7 +24,7 @@ use crate::spin;
 use crate::star::star;
 use crate::{Formation, Placement, SystemError, Trial, TrialOutcome};
 use science::classes::basin_capacity_oceans;
-use science::constants::MARS_SURFACE_PRESSURE;
+use science::constants::{MARS_SURFACE_PRESSURE, TITAN_SURFACE_PRESSURE};
 use science::habitable::OCEAN_MASS;
 use science::heat::TidalKind;
 use science::surface::ocean_fraction;
@@ -943,17 +943,18 @@ fn an_asked_mars_like_lands_on_mars_pressure() {
 fn the_search_step_solves_a_power_of_the_scale() {
     // Constructed responses (definitions): a linear air lands after one
     // proportional step, a power of the scale after one secant step; an
-    // air that does not grow with the factors gives no scale.
-    let goal = 2.0;
-    let k = super::chain::next_scale(&[(1.0, 8.0)], goal).unwrap();
+    // air that does not grow with the factors gives no scale. A step past
+    // the most scale stops there, and one already there gives no scale.
+    use super::chain::next_scale;
+    let (goal, free) = (2.0, f64::INFINITY);
+    let k = next_scale(&[(1.0, 8.0)], goal, free).unwrap();
     assert!((k - 0.25).abs() < 1e-12, "{k}");
     let p = |k: f64| 8.0 * k.powf(0.5);
-    let k = super::chain::next_scale(&[(1.0, p(1.0)), (0.25, p(0.25))], goal).unwrap();
+    let k = next_scale(&[(1.0, p(1.0)), (0.25, p(0.25))], goal, free).unwrap();
     assert!((p(k) - goal).abs() < 1e-12, "{k}");
-    assert_eq!(
-        super::chain::next_scale(&[(1.0, 8.0), (0.25, 8.0)], goal),
-        None
-    );
+    assert_eq!(next_scale(&[(1.0, 8.0), (0.25, 8.0)], goal, free), None);
+    assert_eq!(next_scale(&[(1.0, 0.5)], goal, 1.5), Some(1.5));
+    assert_eq!(next_scale(&[(1.0, 0.5), (1.5, 0.75)], goal, 1.5), None);
 }
 
 /// Definition: the semi-major axis of a one-day orbit round the trial's
@@ -1623,11 +1624,29 @@ fn an_asked_titan_has_a_hydrated_core_and_an_ocean() {
     let radius = interior.structure.radius.0;
     assert!((moment / 0.3414 - 1.0).abs() < 0.02, "C/MR² {moment}");
     assert!((radius / 2574.7e3 - 1.0).abs() < 0.02, "radius {radius} m");
+    // #1441: its NH3 is solved for its pressure, so derived from the goal.
+    let [_, outcome] = chained.targets.as_slice() else {
+        panic!("its methane's, then its pressure's: {:?}", chained.targets);
+    };
+    let Origin::Derived { from } = trace.node(outcome.node()).unwrap().origin.clone() else {
+        panic!("an outcome is derived");
+    };
+    let nh3 = chained.living.settled.bare.drawn.volatiles.nh3;
+    assert_eq!(
+        trace.node(nh3.node()).unwrap().origin,
+        Origin::Derived {
+            from: vec![from[0]]
+        }
+    );
     let state = state_of(&placement, chained, &mut trace).unwrap();
     state.validate().unwrap();
-    // Its one target, its methane stock, is published as reached (#1372).
+    // Its methane stock (#1372) and its surface pressure (#1441) are
+    // published as reached.
     let targets: Vec<_> = state.targets.iter().map(|t| *t.value()).collect();
-    assert_eq!(targets, [TargetOutcome::Reached]);
+    assert_eq!(targets, [TargetOutcome::Reached, TargetOutcome::Reached]);
+    let air = state.surface.as_ref().and_then(|s| s.atmosphere.as_ref());
+    let ratio = air.expect("an air").surface_pressure.value().0 / TITAN_SURFACE_PRESSURE.0;
+    assert!((ratio - 1.0).abs() <= 0.01, "{ratio}");
     let layers = &state.interior.layers;
     assert!(
         layers
