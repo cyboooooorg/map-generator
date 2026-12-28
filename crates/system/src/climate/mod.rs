@@ -24,8 +24,9 @@
 //!   a snowball, its chance ([`snowball`]) and the state the
 //!   snowball draw finds the body in;
 //! - [`rce_loop`]: the upper atmosphere's radiative-convective
-//!   equilibrium over the settled climate, and the balance solved again
-//!   under it, until both settle;
+//!   equilibrium, which sets the surface temperature from the settled
+//!   climate on, the climate's feedbacks following it pass by pass, until
+//!   both settle;
 //! - [`record`]: the settled climate in the cause trace, node by node,
 //!   with the cause codes of [`codes`].
 //!
@@ -272,29 +273,14 @@ pub(crate) const GREENHOUSE_STEPS: usize = 18;
 /// constants"; `the_maximum_greenhouse_lies_inside_its_range`).
 pub(crate) const GREENHOUSE_DECADES: f64 = 4.0;
 
-/// Calibration: the weight of each new radiative-convective equilibrium
-/// in the upper atmosphere's loop, 0.7, the profile moving
-/// `T ← T + 0.7 (T_RCE − T)` at each pass ([`rce_loop`]), and of each new
-/// balance in the ground the next pass holds. Study
-/// [46](https://github.com/cyboooooorg/map-generator/wiki/46-column-upper-atmosphere)
-/// § 3 fitted it on the loop probe: that Titan settled in 4 passes at
-/// 0.7, against 8 at 1 and 6 at 0.5; study 49 § 4 measured it again on
-/// seed 7 and the fixture Earth. Not fitted again on today's Titan, which
-/// takes longer (#1471). For the ground it was taken over, not fitted
-/// (the user's decision of 2026-12-27): over Titan's light times 1 to
-/// 1.5, 0.7 and 0.5 settle every loop, 1 none from 1.19 up (#720). No source sets a relaxation. What was searched:
-/// `docs/science/radiative-transfer.md`, "Calibrations of the
-/// equilibrium".
-pub(crate) const RCE_RELAXATION: f64 = 0.7;
-
 /// Calibration: the most passes of the upper atmosphere's loop, 30
 /// ([`rce_loop`]), past which it ends capped and the climate keeps its
 /// state before the loop. Study
 /// [49](https://github.com/cyboooooorg/map-generator/wiki/49-rce-loop-convergence)
 /// § 8 (the user's choice of 2026-12-24): of the 807 loops that settle
 /// over 14 archetypes and seeds 1 to 16, the slowest takes 23 passes.
-/// Since the ground is damped too (#720), of the 873 that settle over 16
-/// archetypes and the same seeds, the slowest takes 27.
+/// Since the equilibrium sets the surface (study 83), of the 722 that
+/// settle over 16 archetypes and the same seeds, the slowest takes 23.
 /// What was searched:
 /// `docs/science/radiative-transfer.md`, "Calibrations of the
 /// equilibrium".
@@ -304,8 +290,8 @@ pub(crate) const RCE_PASS_CAP: usize = 30;
 /// a level between two successive passes of the upper atmosphere's loop
 /// for it to settle ([`rce_loop`]): each level may move by what the
 /// pass's equilibrium resolves there
-/// (`science::radiation::rce::solve_rce`), or by this floor where the
-/// equilibrium resolves finer (Wiki study 49 § 6, the user's option "2f"
+/// (`science::radiation::rce_free::FreeEquilibrium::resolved_k`), or by
+/// this floor where the equilibrium resolves finer (Wiki study 49 § 6, the user's option "2f"
 /// of 2026-12-03). The value is the design's "Stops"
 /// (`docs/superpowers/specs/2026-12-01-t11-rce-loop-design.md`), the loop
 /// probe's rule, study

@@ -37,8 +37,7 @@
 //! off when one of its levels sat on the floor, which then fed it (study
 //! 82's defect; the user's decisions of 2026-12-14, study 83 § 13); with
 //! the block reaching the highest level on the adiabat, no level above it
-//! can, so [`FreeEquilibrium::detached`] is always false and the detector
-//! is gone (study 83 § 17). A boundary placed between two levels (#1365)
+//! can, and the detector is gone (study 83 § 17). A boundary placed between two levels (#1365)
 //! would bring one back. Study 83's decision 3 (a radiative ground under
 //! a cut-off region ends the climate's loop) is superseded with it.
 //!
@@ -85,9 +84,9 @@
 //! level's step before the fit (capped first, the top level of Earth's
 //! mesospheric block asked −23 K, kept −15 K, and the block, losing the
 //! energy the fit pools, stalled at −0.0366 W/m²); a search whose bracket
-//! closes without balancing the ground's block fails
-//! ([`RceFailure::NoSurfaceRoot`]) where the probe returned its last
-//! evaluation; `N` is the ground's block's budget, not `absorbed − OLR`;
+//! closes without balancing the ground's block returns its last
+//! evaluation, as the probe did, but says so
+//! ([`FreeEquilibrium::balanced`]); `N` is the ground's block's budget, not `absorbed − OLR`;
 //! only the ground's block is pooled; that block reaches the highest
 //! level at or under `A` (konrad's `contop`, the user's decision of
 //! 2026-12-15), where the probe floored the levels over it on `A`;
@@ -428,12 +427,18 @@ fn pav(tv: &[f64], weight: &[f64], ground: f64) -> (Vec<usize>, Vec<f64>) {
 #[derive(Clone, Debug, PartialEq)]
 pub struct FreeEquilibrium {
     /// The surface temperature at which the ground's block balances
-    /// (Manabe & Strickler 1964, eq. 4).
+    /// (Manabe & Strickler 1964, eq. 4), or, not [`Self::balanced`], the
+    /// step of its budget.
     pub surface: Kelvin,
+    /// Whether the ground's block balances there: false when the search
+    /// closed its bracket on a step of the budget, between two layouts of
+    /// the convective block (#1510). The profile is then one of the two:
+    /// a search started from it may balance.
+    pub balanced: bool,
     /// What the search resolves of it, K: its tolerance on the ground's
     /// block's budget `N` over `|dN/dT_s|` at the root, the slope of its
     /// last secant (a grey body's `4 absorbed / T_s` when the first guess
-    /// balances).
+    /// balances); [`SURFACE_BRACKET_K`] on a step.
     /// Wiki study 83, decision 5.
     pub surface_resolved_k: f64,
     /// The profile of the equilibrium at that surface.
@@ -448,15 +453,6 @@ pub struct FreeEquilibrium {
     /// adiabat counts too, the block reaching that level
     /// ([`floored_top`], Wiki study 83 § 17).
     pub ground_convective: bool,
-    /// Whether a convective region is cut off from the ground's block
-    /// (Manabe & Strickler 1964, § 2b and eq. 5a; Wiki study 83 §§ 2 and
-    /// 13): always false, the block reaching the highest level on the
-    /// adiabat ([`floored_top`], study 83 § 17), so that such a region
-    /// joins it, its stable layer with it. Kept for the climate's loop,
-    /// which reads it; study 83's decision 3 (a radiative ground under a
-    /// cut-off region ends the loop) is superseded. A boundary placed
-    /// between two levels (#1365) would bring a detector back.
-    pub detached: bool,
 }
 
 /// [`FreeEquilibrium`] with the last held solve, which the tests read
@@ -468,9 +464,9 @@ pub(crate) struct Root {
 }
 
 /// The radiative-convective equilibrium of an air heated by its star that
-/// sets its own surface temperature, on the climate's cloudy column:
-/// [`solve_rce_free_with`] on [`Profile::CLIMATE`], each held solve at
-/// most [`MAX_ITERATIONS`] steps.
+/// sets its own surface temperature, on the column `profile` builds
+/// ([`Profile::CLIMATE`] in the climate's loop): [`solve_rce_free_with`],
+/// each held solve at most [`MAX_ITERATIONS`] steps.
 ///
 /// The column of `gases`, the gases over a ground at the surface
 /// temperature it is given (its water, at least, follows the surface: the
@@ -483,13 +479,13 @@ pub(crate) struct Root {
 /// [`LEAST_EMISSIVITY`] to 1, as the skin balance holds it) that sends up
 /// `ε B + (1 − ε) F↓` (Wiki study 86): the search starts at
 /// `first_guess`, each of its columns under `previous` or, without one, under the skin `skin`'s profile at the surface it
-/// tries, as [`super::rce::solve_rce`] starts. `Err(NoAir)` without air,
+/// tries, as [`Equilibrium::start`] starts. `Err(NoAir)` without air,
 /// `Err(NotConverged)` when a held solve runs out of steps,
-/// `Err(NoSurfaceRoot)` when the search does not balance the ground's
-/// block.
+/// `Err(NoSurfaceRoot)` when the search runs out of evaluations before
+/// the ground's block balances or its bracket closes.
 ///
 /// Each held solve radiates `gases` at the surface it tries, its levels'
-/// water set from its start as [`super::rce::solve_rce`] sets it, so
+/// water set from its start as [`Equilibrium::start`] sets it, so
 /// that a search from the skin's profile lands warm until a pass restarts
 /// it from its own profile (the module's "Two lags, kept"). Only the
 /// infrared column follows the surface: `absorbed` and `heating` are the
@@ -508,6 +504,7 @@ pub fn solve_rce_free(
     gravity: MetrePerSecondSquared,
     heating: &Heating,
     previous: Option<&UpperProfile>,
+    profile: Profile,
 ) -> Result<FreeEquilibrium, RceFailure> {
     solve_rce_free_with(
         gases,
@@ -519,7 +516,7 @@ pub fn solve_rce_free(
         gravity,
         heating,
         previous,
-        Profile::CLIMATE,
+        profile,
         MAX_ITERATIONS,
     )
     .map(|root| root.equilibrium)
@@ -551,8 +548,9 @@ pub(crate) fn solve_rce_free_with(
         previous,
         max_iterations,
         |surface_k, start| {
-            let mut e = Equilibrium::start(
+            held_column(
                 &gases(Kelvin(surface_k)),
+                emissivity,
                 ozone,
                 Kelvin(surface_k),
                 skin,
@@ -560,19 +558,43 @@ pub(crate) fn solve_rce_free_with(
                 heating,
                 start,
                 profile,
-            )?;
-            e.sweep.set_emissivity(emissivity);
-            Ok(Held {
-                radiator: e.sweep,
-                work: SweepWork::new(),
-                surface_k,
-                pressure_bar: e.pressure_bar,
-                temperature_k: e.temperature_k,
-                adiabat_k: e.adiabat_k,
-                heat_w_m2: e.heat_w_m2,
-            })
+            )
         },
     )
+}
+
+/// The column the held solve iterates on at `surface`
+/// ([`Equilibrium::start`]): the climate's sweep of `gases` built as
+/// `profile` says, under `start` or the skin's profile, heated by
+/// `heating`.
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the inputs of one column, its heating, its start and its grid"
+)]
+fn held_column(
+    gases: &PartialPressures,
+    emissivity: f64,
+    ozone: DobsonUnit,
+    surface: Kelvin,
+    skin: Kelvin,
+    gravity: MetrePerSecondSquared,
+    heating: &Heating,
+    start: Option<&UpperProfile>,
+    profile: Profile,
+) -> Result<Held<Sweep>, RceFailure> {
+    let mut e = Equilibrium::start(
+        gases, ozone, surface, skin, gravity, heating, start, profile,
+    )?;
+    e.sweep.set_emissivity(emissivity);
+    Ok(Held {
+        radiator: e.sweep,
+        work: SweepWork::new(),
+        surface_k: surface.0,
+        pressure_bar: e.pressure_bar,
+        temperature_k: e.temperature_k,
+        adiabat_k: e.adiabat_k,
+        heat_w_m2: e.heat_w_m2,
+    })
 }
 
 /// One held equilibrium of the search: its surface, the ground's block's
@@ -615,10 +637,10 @@ fn evaluate<R: Radiator>(
 /// profile, a held solve stops in a few steps on a budget that depends on
 /// the path (Wiki study 83 § 14). It stops when `|N|` falls under the
 /// tolerance, [`TOLERANCE_SHARE`] of `absorbed` and at least
-/// [`TOLERANCE_FLOOR_W_M2`]; `Err(NoSurfaceRoot)` after
-/// [`SURFACE_EVALUATIONS`], or when the bracket closes under
+/// [`TOLERANCE_FLOOR_W_M2`], or when the bracket closes under
 /// [`SURFACE_BRACKET_K`] with `|N|` still over it (a step in `N`, no
-/// root).
+/// root), unbalanced; `Err(NoSurfaceRoot)` after
+/// [`SURFACE_EVALUATIONS`].
 ///
 /// The first step is `N / (4 absorbed / T_s)` (a grey body's
 /// `dOLR/dT_s` where it sends out what it absorbs), at most
@@ -668,8 +690,11 @@ fn free<R: Radiator>(
     // Illinois rule as `balance::regula_falsi` applies it.
     let mut kept = false;
     while b.residual_w_m2.abs() >= tolerance {
-        if evaluations == SURFACE_EVALUATIONS || (b.surface_k - a.0).abs() < SURFACE_BRACKET_K {
+        if evaluations == SURFACE_EVALUATIONS {
             return Err(no_root(evaluations, &b));
+        }
+        if (b.surface_k - a.0).abs() < SURFACE_BRACKET_K {
+            break;
         }
         let t = (a.0 * b.residual_w_m2 - b.surface_k * a.1) / (b.residual_w_m2 - a.1);
         let c = eval(t)?;
@@ -687,16 +712,53 @@ fn free<R: Radiator>(
         }
         b = c;
     }
+    let balanced = b.residual_w_m2.abs() < tolerance;
     Ok(Root {
         equilibrium: FreeEquilibrium {
             surface: Kelvin(b.surface_k),
-            surface_resolved_k: tolerance / slope.abs(),
+            balanced,
+            surface_resolved_k: if balanced {
+                tolerance / slope.abs()
+            } else {
+                SURFACE_BRACKET_K
+            },
             profile: b.profile,
             resolved_k: b.settled.resolved_k.clone(),
             evaluations,
             ground_convective: b.settled.ground_top > 0,
-            detached: false,
         },
         settled: b.settled,
     })
+}
+
+/// The equilibrium at the held surface temperature `surface` (scheme S1
+/// at a held `T_s`, the solve each evaluation of [`solve_rce_free`]
+/// runs) of the column `profile` builds, under `previous` or the skin's
+/// profile, at most `max_iterations` steps: the solve and its profile.
+/// For the tests of the equilibrium's physics at a given surface.
+#[cfg(test)]
+#[expect(
+    clippy::too_many_arguments,
+    reason = "the inputs of one column, its heating, its start, its grid and the solve's cap"
+)]
+pub(crate) fn solve_held(
+    gases: &PartialPressures,
+    ozone: DobsonUnit,
+    surface: Kelvin,
+    skin: Kelvin,
+    gravity: MetrePerSecondSquared,
+    heating: &Heating,
+    previous: Option<&UpperProfile>,
+    profile: Profile,
+    max_iterations: usize,
+) -> Result<(Settled, UpperProfile), RceFailure> {
+    let mut held = held_column(
+        gases, 1.0, ozone, surface, skin, gravity, heating, previous, profile,
+    )?;
+    // The planet's budget only sets the ground's block's, which no test
+    // of a held surface reads.
+    let settled = held.settle(0.0, max_iterations)?;
+    let upper = UpperProfile::new(held.pressure_bar, held.temperature_k, held.adiabat_k)
+        .ok_or(RceFailure::LevelsNotFalling)?;
+    Ok((settled, upper))
 }

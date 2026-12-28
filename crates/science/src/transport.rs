@@ -20,12 +20,12 @@
 //! without the vapour, renormalised): the vapour is what diffuses, not a
 //! part of the medium. An air with no dry gas has none.
 
-use crate::constants::STANDARD_ATMOSPHERE;
+use crate::constants::{AVOGADRO, PASCALS_PER_BAR, STANDARD_ATMOSPHERE};
 use crate::radiation::gases::{
     AR_MOLAR_MASS, CH4_MOLAR_MASS, CO2_MOLAR_MASS, H2O_MOLAR_MASS, N2_MOLAR_MASS, NH3_MOLAR_MASS,
-    O2_MOLAR_MASS, PartialPressures, SO2_MOLAR_MASS,
+    O2_MOLAR_MASS, PartialPressures, SO2_MOLAR_MASS, Weights,
 };
-use crate::units::{Kelvin, Pascal};
+use crate::units::{Kelvin, MetrePerSecondSquared, Pascal};
 
 /// A gas of an air, with its transport parameters.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -303,6 +303,43 @@ pub fn vapour_diffusivity(air: &PartialPressures, t: Kelvin, p: Pascal) -> Optio
         .map(|(&gas, x)| x / binary_diffusivity(gas, t, p))
         .sum();
     Some(1.0 / inverse)
+}
+
+/// Definition: square metres in a square angstrom.
+const SQUARE_ANGSTROM: f64 = 1e-20;
+
+/// Whether the ground under `air` (its gases' weights) at `gravity` lies
+/// above the exobase: a molecule leaving it upward meets less than one
+/// other on average, `Σ N_i Q_i < 1`, with `N_i = w_i N_A / (M_i g)` the
+/// molecules of each gas over a unit of ground and `Q = π σ²` the
+/// collision cross-section of its Svehla (1962) diameter. The exobase is
+/// where the mean free path equals the scale height, so where the column
+/// above holds `1 / Q` molecules (Gronoff et al. 2020, §§ 2.1.1.1 and 3.3.3). Such an
+/// air is a surface-bounded exosphere, as the Moon's and Mercury's: it has
+/// no convection and no profile (#1374). An air of no gas is one too.
+///
+/// Page: `docs/science/atmospheres.md`.
+pub fn collisionless(air: &Weights, gravity: MetrePerSecondSquared) -> bool {
+    let weights = [
+        (Gas::N2, air.n2),
+        (Gas::Co2, air.co2),
+        (Gas::Ch4, air.ch4),
+        (Gas::Nh3, air.nh3),
+        (Gas::So2, air.so2),
+        (Gas::O2, air.o2),
+        (Gas::Ar, air.ar),
+        (Gas::H2o, air.h2o),
+    ];
+    let met: f64 = weights
+        .iter()
+        .map(|&(gas, weight)| {
+            let sigma = gas.lennard_jones().sigma;
+            let molecules =
+                weight.max(0.0) * PASCALS_PER_BAR * AVOGADRO / (gas.molar_mass() * gravity.0);
+            molecules * std::f64::consts::PI * sigma * sigma * SQUARE_ANGSTROM
+        })
+        .sum();
+    met < 1.0
 }
 
 #[cfg(test)]

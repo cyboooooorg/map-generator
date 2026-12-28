@@ -6,7 +6,7 @@
 
 use super::body::ZonalInputs;
 use super::codes;
-use super::rce_loop::{LoopEnd, Looped};
+use super::rce_loop::{LoopEnd, LoopFailure, Looped};
 use super::{ClimateInputs, Rotation};
 use crate::planet::Bare;
 use crate::planet::InteriorError;
@@ -598,7 +598,8 @@ impl NodeValueOf for UpperPasses {
     }
 }
 
-/// How the upper atmosphere's loop ended, as a code.
+/// How the upper atmosphere's loop ended, as a code; a failed loop by
+/// why it failed.
 struct UpperEnd(LoopEnd);
 
 impl NodeValueOf for UpperEnd {
@@ -607,7 +608,9 @@ impl NodeValueOf for UpperEnd {
             LoopEnd::Skipped => "skipped",
             LoopEnd::Settled => "settled",
             LoopEnd::Capped => "capped",
-            LoopEnd::Failed(_) => "failed",
+            LoopEnd::Failed(LoopFailure::Collapse) => "failed-collapse",
+            LoopEnd::Failed(LoopFailure::Light) => "failed-light",
+            LoopEnd::Failed(LoopFailure::Rce(_)) => "failed-rce",
         }))
     }
 }

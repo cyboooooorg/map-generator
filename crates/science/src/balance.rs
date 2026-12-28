@@ -25,7 +25,6 @@ use crate::life::{CIPM_AR_SHARE, CIPM_CO2_SHARE, CIPM_N2_SHARE, CIPM_O2_SHARE};
 use crate::radiation::column::{ColumnCache, Profile, outgoing_longwave, skin_temperature};
 use crate::radiation::gases::PartialPressures;
 use crate::radiation::methane::stratospheric_share;
-use crate::radiation::upper::UpperProfile;
 use crate::surface::surface_vapour;
 use crate::units::{
     Bar, DobsonUnit, Fraction, Kelvin, MetrePerSecondSquared, Pascal, WattPerSquareMetre,
@@ -218,28 +217,22 @@ pub fn skin(starlight: WattPerSquareMetre) -> Kelvin {
 
 /// What the column of a body under `gases` must send out, W/m², from
 /// `starlight` (after its albedo) and `heat` of internal heat. Under the
-/// skin (`upper` `None`), the light less the share the stratosphere's
+/// skin, the light less the share the stratosphere's
 /// methane and haze take and radiate to space ([`stratospheric_share`]
 /// under the [`skin`] of the light, the anti-greenhouse of McKay, Pollack
 /// & Courtin 1991, doi:10.1126/science.11538492), plus the heat: the
-/// skin's stratosphere knows nothing of that light. Under an `upper`
-/// profile, all the light plus the heat: the equilibrium that made the
-/// profile took the light each layer absorbs, the stratosphere's methane
-/// and haze included ([`crate::radiation::albedo::UpperLight`]), and
-/// sends it out in the column's own outgoing radiation, so the share
-/// taken off as well would count it twice (issue #1331, Wiki study 87).
-/// A negative light or heat reads as none.
+/// skin's stratosphere knows nothing of that light. The
+/// radiative-convective equilibrium
+/// ([`crate::radiation::rce_free::solve_rce_free`]) takes no such share
+/// off: it lays that light on its layers itself (issue #1331, Wiki study
+/// 87). A negative light or heat reads as none.
 pub fn absorbed(
     starlight: WattPerSquareMetre,
     gases: &PartialPressures,
     heat: WattPerSquareMetre,
-    upper: Option<&UpperProfile>,
 ) -> WattPerSquareMetre {
     let light = starlight.0.max(0.0);
-    let share = match upper {
-        Some(_) => 0.0,
-        None => stratospheric_share(gases, skin(starlight)).get(),
-    };
+    let share = stratospheric_share(gases, skin(starlight)).get();
     WattPerSquareMetre(light * (1.0 - share) + heat.0.max(0.0))
 }
 
@@ -254,8 +247,8 @@ pub fn absorbed(
 /// [`Profile::CO2_PLATEAU`] for a body whose CO₂ condenses in it),
 /// times the emissivity, balances what the
 /// surface [`absorbed`]; the column's stratosphere sits at the [`skin`]
-/// of the light. Under the skin the column radiates no more than its
-/// surface, so the grey body `(absorbed / ε σ)^¼` is a lower bound, and so is the
+/// of the light. The column radiates no more than its surface, so the
+/// grey body `(absorbed / ε σ)^¼` is a lower bound, and so is the
 /// temperature at which the vapour of `gases` boils (a runaway's steam is
 /// all in its air: its surface cannot be colder). Without air the surface
 /// sits at that lower bound: the light and the heat alone. The root is
@@ -263,18 +256,10 @@ pub fn absorbed(
 /// `solver.tolerance`, at most `ceiling` ([`second_law_ceiling`] of the
 /// body's stars): a column that still radiates less than the surface
 /// absorbs there leaves the surface at the ceiling, the balance unmet
-/// (study 41). A lower bound over the ceiling is kept. Under an `upper`
-/// profile the column takes the upper atmosphere's temperatures instead
-/// of the skin's ([`outgoing_longwave`], issue #852); with `None`, the
-/// skin's.
-///
-/// # Errors
-///
-/// [`Unbalanced`] under an `upper` profile whose column, at the grey
-/// body and one `solver.tolerance` under it, already sends out more than
-/// the surface absorbs, when the vapour's boiling point is not above the
-/// grey body: the column can radiate more than its surface, so the grey
-/// body is no balance (issue #850).
+/// (study 41). A lower bound over the ceiling is kept. The surface
+/// under an upper atmosphere's profile is the radiative-convective
+/// equilibrium's ([`crate::radiation::rce_free::solve_rce_free`], Wiki
+/// study 83), not this balance's.
 #[expect(
     clippy::too_many_arguments,
     reason = "the inputs of one balance, and the caller's cache"
@@ -289,26 +274,14 @@ pub fn surface_temperature(
     solver: Solver,
     ceiling: Kelvin,
     profile: Profile,
-    upper: Option<&UpperProfile>,
     cache: &mut ColumnCache,
-) -> Result<Kelvin, Unbalanced> {
-    surface_root(
-        starlight, gases, ozone, heat, emissivity, gravity, solver, ceiling, profile, upper, cache,
+) -> Kelvin {
+    Kelvin(
+        surface_root(
+            starlight, gases, ozone, heat, emissivity, gravity, solver, ceiling, profile, cache,
+        )
+        .x,
     )
-    .map(|root| Kelvin(root.x))
-}
-
-/// The balance that [`surface_temperature`] cannot find under an upper
-/// profile: at the grey body, the lowest surface of the search, the
-/// column already sends out more than the surface absorbs, and still
-/// does one solver tolerance under it, so the grey body is no balance
-/// and the search, which starts there, finds none (issue #850, Wiki
-/// study 82). Under the skin the column sends out no more than its
-/// surface, and the grey body is the balance.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub struct Unbalanced {
-    /// The grey body, K.
-    pub lowest: Kelvin,
 }
 
 /// [`surface_temperature`] with the steps of its root search (none when
@@ -327,31 +300,21 @@ pub(crate) fn surface_root(
     solver: Solver,
     ceiling: Kelvin,
     profile: Profile,
-    upper: Option<&UpperProfile>,
     cache: &mut ColumnCache,
-) -> Result<Root, Unbalanced> {
-    let absorbed = absorbed(starlight, gases, heat, upper).0;
+) -> Root {
+    let absorbed = absorbed(starlight, gases, heat).0;
     let e = emissivity.get().clamp(LEAST_EMISSIVITY, 1.0);
     let bare = (absorbed / (e * STEFAN_BOLTZMANN)).powf(0.25);
     if gases.total() <= 0.0 || bare <= 0.0 {
-        return Ok(Root {
+        return Root {
             x: bare,
             iterations: 0,
-        });
+        };
     }
     let skin = skin(starlight);
     let mut excess = |t: f64| {
-        e * outgoing_longwave(
-            gases,
-            ozone,
-            Kelvin(t),
-            skin,
-            gravity,
-            profile,
-            upper,
-            cache,
-        )
-        .0 - absorbed
+        e * outgoing_longwave(gases, ozone, Kelvin(t), skin, gravity, profile, None, cache).0
+            - absorbed
     };
     let vapour = Pascal::from(Bar(gases.h2o));
     let condenses = if vapour.0 > TRIPLE_POINT_PRESSURE.0 {
@@ -365,35 +328,20 @@ pub(crate) fn surface_root(
         f: excess(lowest),
     };
     if start.f >= 0.0 {
-        // Under an upper profile the column can send out more than its
-        // surface: the grey body is a balance only when the excess falls
-        // below zero within the tolerance under it (#850). The boiling
-        // point is a floor of the vapour's phase, kept.
-        if upper.is_some() && condenses <= bare && excess(bare - solver.tolerance.0) >= 0.0 {
-            return Err(Unbalanced {
-                lowest: Kelvin(bare),
-            });
-        }
-        return Ok(Root {
+        return Root {
             x: lowest,
             iterations: 0,
-        });
+        };
     }
     let top = Kelvin(ceiling.0.max(lowest));
     let (low, high) = bracket_up(&mut excess, absorbed, start, top);
     if high.f < 0.0 {
-        return Ok(Root {
+        return Root {
             x: high.x,
             iterations: 0,
-        });
+        };
     }
-    Ok(regula_falsi(
-        excess,
-        low,
-        high,
-        solver.tolerance.0,
-        solver.iterations,
-    ))
+    regula_falsi(excess, low, high, solver.tolerance.0, solver.iterations)
 }
 
 /// Calibration: the surfaces, K, over which the moist plateau averages

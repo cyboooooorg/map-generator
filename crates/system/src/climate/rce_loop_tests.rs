@@ -1,10 +1,13 @@
 //! Tier 1: the upper atmosphere's loop on Mars, the cheapest air of the
 //! reference planets, and on a Titan its ground used to escape.
 
+use super::TOLERANCE;
 use super::branches::{Bistable, Solved, solve};
-use super::fixture::{lit, mars, titan};
+use super::carbon::THERMOSTAT_K;
+use super::fixture::{earth, lit, mars, titan};
 use super::rce_loop::{LoopEnd, upper_loop, upper_loop_with};
 use super::settle_tests::{MARS_SURFACE, MARS_WINDOW};
+use science::radiation::gases::Weights;
 use science::units::{Bar, Fraction};
 use timeline::ClimateState;
 
@@ -16,12 +19,11 @@ const WARM_DRAW: f64 = 1.0;
 fn a_capped_loop_keeps_the_climate_it_started_from() {
     let inputs = mars();
     let solved = solve(&inputs, WARM_DRAW).unwrap();
-    // One pass moves the profile from the skin column by far more than
-    // the equilibrium resolves, and the second still relaxes it: neither
-    // can settle, so the loop runs to its cap after moving the climate.
-    let looped = upper_loop_with(&inputs, solved, 2).expect("a finite climate");
+    // The first pass moves the profile from the skin column by far more
+    // than the equilibrium resolves, so it cannot settle.
+    let looped = upper_loop_with(&inputs, solved, 1).expect("a finite climate");
     assert_eq!(looped.end, LoopEnd::Capped, "{looped:?}");
-    assert_eq!(looped.passes, 2);
+    assert_eq!(looped.passes, 1);
     assert_eq!(looped.solved, solved);
     assert_eq!(looped.upper, None);
 }
@@ -64,21 +66,79 @@ fn mars_settles_under_its_upper_air() {
 }
 
 /// Definition: the least of the lights tried, as multiples of Titan's own,
-/// at which its loop failed while each pass held the ground its last
-/// balance gave (#720).
-const OVERSHOOTING_TITAN_LIGHT: f64 = 1.19;
+/// at which its loop failed while a balance under the last pass's profile
+/// set its ground (#720).
+const WARMER_TITAN_LIGHT: f64 = 1.19;
 
-/// The next pass holds the ground moved by a share of the way to the
-/// balance only: moved all the way, this Titan's ground swings until no
-/// balance is left. `a_warmer_titan_settles_under_its_upper_air` (tier 3)
-/// tries the lights around it.
+/// Tier 1's one loop on a Titan;
+/// `a_warmer_titan_settles_under_its_upper_air` (tier 3) tries the lights
+/// around it.
 #[test]
-fn a_titan_whose_ground_overshoots_settles() {
+fn a_titan_its_ground_used_to_escape_settles() {
     let titan = titan();
-    let inputs = lit(&titan, OVERSHOOTING_TITAN_LIGHT * titan.sources[0].flux.0);
+    let inputs = lit(&titan, WARMER_TITAN_LIGHT * titan.sources[0].flux.0);
     let solved = solve(&inputs, WARM_DRAW).unwrap();
     let looped = upper_loop(&inputs, solved).expect("a finite climate");
     assert_eq!(looped.end, LoopEnd::Settled, "{looped:?}");
+}
+
+/// Definition: a light, a tenth of Earth's, that leaves a planet without
+/// CO₂ far under the thermostat's target.
+const DIM_FLUX: f64 = 0.1;
+
+/// A planet with plates and water whose air holds no CO₂ (its ice stores
+/// it) has none to regulate: too cold for the thermostat, it settles.
+#[test]
+fn a_cold_thermostat_without_co2_settles() {
+    let mut inputs = lit(&earth(), DIM_FLUX);
+    inputs.carbon = Bar(0.0);
+    inputs.air.co2 = 0.0;
+    let solved = solve(&inputs, WARM_DRAW).unwrap();
+    assert!(!solved.settle.regulated);
+    let looped = upper_loop(&inputs, solved).expect("a finite climate");
+    assert_eq!(looped.end, LoopEnd::Settled, "{looped:?}");
+    assert!(looped.solved.settle.temperature < THERMOSTAT_K);
+}
+
+/// Earth's thermostat holds its equilibrium's surface at its target,
+/// whichever way the climate it starts from says its thermostat went: a
+/// start past a bound of its CO₂ (none left, or some handed over to its
+/// collapse) regulates again once the surface crosses the target.
+#[test]
+#[ignore = "heavy: Earth's loop from each bound of its thermostat"]
+fn earths_thermostat_regulates_from_either_bound() {
+    let inputs = earth();
+    let regulated = solve(&inputs, WARM_DRAW).unwrap();
+    assert!(regulated.settle.regulated);
+    for co2 in [0.0, regulated.settle.air.co2] {
+        let mut past = regulated;
+        past.settle.regulated = false;
+        past.settle.air.co2 = co2;
+        let looped = upper_loop(&inputs, past).expect("a finite climate");
+        assert_eq!(looped.end, LoopEnd::Settled, "{looped:?}");
+        let settle = &looped.solved.settle;
+        assert!(settle.regulated && settle.air.co2 > 0.0, "{settle:?}");
+        let off = (settle.temperature.0 - THERMOSTAT_K.0).abs();
+        assert!(off < TOLERANCE.0, "{off} K");
+    }
+}
+
+/// Definition: a weight, bar, a hundredth or less of the collisions of an
+/// air at its exobase (`science::transport::collisionless`).
+const EXOSPHERE_BAR: f64 = 1e-14;
+
+#[test]
+fn a_ground_above_its_exobase_has_no_loop() {
+    let inputs = mars();
+    let mut solved = solve(&inputs, WARM_DRAW).unwrap();
+    solved.settle.air = Weights {
+        co2: EXOSPHERE_BAR,
+        ..Weights::default()
+    };
+    let looped = upper_loop(&inputs, solved).expect("a finite climate");
+    assert_eq!((looped.end, looped.passes), (LoopEnd::Skipped, 0));
+    assert_eq!(looped.solved, solved);
+    assert_eq!(looped.upper, None);
 }
 
 /// Definition: a frozen branch's CO₂, bar: froze with, still frozen,

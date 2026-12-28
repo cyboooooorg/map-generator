@@ -391,4 +391,11 @@ use timeline::EngineVersion;
 /// times the NH3 rule, a calibration, so that round a dim star the pressure
 /// is `unreachable` rather than met by an impossible inventory. No other
 /// body moves.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(115);
+/// 116: #852 (Wiki study 83): the radiative-convective equilibrium finds
+/// the surface temperature under the upper air itself, its gases
+/// following the surface it tries, with no balance under the last pass's
+/// profile and no relaxation; an air whose ground lies above its exobase
+/// has no such loop (#1374), and a runaway is judged on the skin's column
+/// (#1326). Bodies the loop gave up on settle, and 13 of the 16 asked
+/// Titans of seeds 1-16 stand 1.0 to 1.4 K warmer.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(116);
