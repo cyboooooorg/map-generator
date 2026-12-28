@@ -294,9 +294,10 @@ than its tolerance says; the errors above include it.
 **Breach passes.** The breach of the open depressions (In the app)
 repeats until no height changes, at most 16 times. On the erosion census
 (oracle seeds 1 to 16, `earth-like` and `super-earth` at 15 km, the 26
-worlds that erode, world engine 35) allowed 64 passes, the last pass that
-changed a height was the 4th to the 8th; 16 leaves a margin. It is a numerical budget: no source gives
-one, and the passes end on their own.
+worlds that erode, world engine 35) allowed 64 passes, the last pass
+that changed a height was the 4th to the 8th; 16 leaves a margin. It is
+a numerical budget: no source gives one, and the passes end on their
+own.
 
 The duration, $G$ and the exponents are not calibrated: they come from
 their sources (above).
@@ -358,11 +359,12 @@ relief and the surface (drainage, lakes, layers) on it
   whatever its lake evaporates; a closed lake has no outlet, and the
   rest is lost (a departure, below);
 - **open depressions**: before the steps, the outlet of each depression
-  whose lake overflows is cut, and nothing is filled (studies
+  whose lake overflows is cut, and nothing is filled (#1420, #1468;
+  studies
   [92](https://github.com/cyboooooorg/map-generator/wiki/92-breaching-the-reliefs-open-depressions)
   and
-  [104](https://github.com/cyboooooorg/map-generator/wiki/104-rock-of-the-breach-and-closed-basins),
-  #1420, #1468). The cut follows the path a priority-flood from the sea
+  [104](https://github.com/cyboooooorg/map-generator/wiki/104-rock-of-the-breach-and-closed-basins)).
+  The cut follows the path a priority-flood from the sea
   reached the pit by (Soille, Vogt & Colombo 2003, via Lindsay 2016),
   through the other open depressions on its way, down to the first cell
   lower than the pit, to the sea or to the floor of a closed depression.
@@ -415,16 +417,17 @@ pass does not run on them.
   Earth; their water balance, not the erosion, decides the rest
   ([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)).
   The closed depressions' floors cover about ETOPO's share of the land
-  but are about 13 times deeper at 60 km (522 m against 41 m, study 104,
-  § 5): patches of ocean floor enclosed by land, and the continents'
+  but are about 13 times deeper at 60 km (546 m against 41 m, study 104,
+  § 4): patches of ocean floor enclosed by land, and the continents'
   noise, make them (#1433).
 - **The breach.** The outlets of the open depressions are cut at once,
-  before the steps, all the way to the pit or the base level: this stands
-  for the outlet erosion of a basin's history, not a process the steps
-  model. A real outlet wears down over millions of years while sediment
-  fills its lake (García-Castellanos 2006), and nothing bounds the cut by
-  the river's power or the rock's strength: the deepest on
-  study 104's `earth-like` worlds is 10.8 km at 15 km. The rock cut is removed, not laid down downstream.
+  before the steps, all the way to the pit or the base level: this
+  stands for the outlet erosion of a basin's history, not a process the
+  steps model. A real outlet wears down over millions of years while
+  sediment fills its lake (García-Castellanos 2006), and nothing bounds
+  the cut by the river's power or the rock's strength: the deepest on
+  study 104's `earth-like` worlds is 10.8 km at 15 km. The rock cut is
+  removed, not laid down downstream.
 - **The deposition's cap.** A cell keeps at most the sediment that
   reaches it. FastScape has no such cap; without it the deposition
   $G\,Q_s\,\bar p/Q$ grows without bound where the runoff, so $Q$,

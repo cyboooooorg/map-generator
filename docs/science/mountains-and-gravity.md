@@ -475,11 +475,12 @@ Choices of the design:
   density. No law was found from a hydrocarbon inventory to an area, and
   nothing was fitted. At 15 km, the `titan-like` moons of seeds 1 to 16
   get a sea over 0.49 to 1.10 % of the surface, 0.74 % at the median
-  (system engine 114);
-  Titan's three seas cover 0.83 % (derived from Hayes 2016). The
-  agreement is partly a compensation: the model holds 3 to 6 times the
-  least volume measured there, on a relief with deeper pits
-  (study [95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins), § 6 and 7 bis).
+  (system engine 114, before #1441 moved these moons' air); Titan's
+  three seas cover 0.83 % (derived from Hayes 2016). The agreement is
+  partly a compensation: the model holds 3 to 6 times the least volume
+  measured there, on a relief with deeper pits (study
+  [95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins),
+  § 6 and 7 bis).
 - **Lava and frozen oceans make no sea:** the inventory of lava is
   published as 0, and a frozen water ocean has no liquid (#1483).
 - **The amplitude is per crust, measured per surface.** Earth's land
@@ -591,11 +592,11 @@ target first.
   § 3). The erosion cuts the outlets of the ones whose lakes overflow
   ([how depressions end](erosion.md#how-depressions-end), #1420, #1468).
   The hollows left on an `earth-like` are about 13 times deeper than
-  Earth's at 60 km: 522 m against 41 m, 60 % of their volume on ocean
+  Earth's at 60 km: 546 m against 41 m, about 60 % of their volume on ocean
   floor enclosed by the continents, the rest about 250 m deep on the
   noise (study
   [104](https://github.com/cyboooooorg/map-generator/wiki/104-rock-of-the-breach-and-closed-basins),
-  § 5, #1433).
+  §§ 4 and 5, #1433).
 - **Mars.** The southern highlands are one hemispheric province; the
   area quantile of a noise places the thick crust in several (#844). Its
   share and H are asserted in tier 3 (below). A dry world has no step
