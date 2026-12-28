@@ -15,11 +15,11 @@ use science::units::SolarMass;
 use science::volatiles::AMMONIA_FACTOR_MAX;
 use system::planet::Chain;
 use system::{
-    ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest, TIDAL_EPISODE_AGE_SHARE,
+    ArchetypeId, Generated, INPUTS_SCHEMA, Inputs, Request, SystemRequest, TIDAL_EPISODE_AGE_SHARE,
     generate_with,
 };
 use timeline::{
-    BodyPath, BodyState, Code, Gas, PlanetClass, Renewal, Seed, SpinState, TargetOutcome,
+    BodyPath, BodyState, Code, Gas, PlanetClass, Renewal, Seed, SpinState, TargetOutcome, Timeline,
 };
 
 /// Definition: the free seeds of the census, 1 to 32.
@@ -406,6 +406,18 @@ fn asked(seed: u64, ids: &[&'static str]) -> Inputs {
     }
 }
 
+/// The timeline of the moon placed for the archetype `id`: moon timelines
+/// follow the planets', in `drawn.moons`' order.
+fn asked_moon<'a>(generated: &'a Generated, id: &str) -> Option<&'a Timeline> {
+    let k = generated.drawn.moons.iter().position(|m| {
+        m.trial
+            .archetype
+            .as_ref()
+            .is_some_and(|a| a.0.as_str() == id)
+    })?;
+    Some(&generated.timelines[1 + generated.drawn.placements.len() + k])
+}
+
 /// Every number under the `value` of the nodes coded `code`, in `json`.
 fn leaf_numbers(json: &serde_json::Value, code: &str, out: &mut Vec<f64>) {
     match json {
@@ -460,18 +472,10 @@ fn check_asked(seed: u64, ids: &[&'static str]) -> Vec<String> {
     let mut hosts = Vec::new();
     for id in ids {
         let (_, host, [mass, axis, ecc]) = MOON_ARCHETYPES.iter().find(|m| m.0 == *id).unwrap();
-        // The moon placed for this archetype: moon timelines follow the
-        // planets', in `drawn.moons`' order.
-        let Some(k) = generated.drawn.moons.iter().position(|m| {
-            m.trial
-                .archetype
-                .as_ref()
-                .is_some_and(|a| a.0.as_str() == *id)
-        }) else {
+        let Some(timeline) = asked_moon(&generated, id) else {
             failures.push(format!("seed {seed} {id}: no moon placed for it"));
             continue;
         };
-        let timeline = &generated.timelines[1 + generated.drawn.placements.len() + k];
         let (BodyPath::Moon { planet, .. }, BodyState::Planet(state)) =
             (timeline.body.body, timeline.keyframes[0].state())
         else {
@@ -575,18 +579,7 @@ fn an_asked_titan_keeps_its_methane_in_its_system() {
     let mut failures = Vec::new();
     for seed in MOON_SEEDS {
         let generated = generate_with(&asked(seed, &["titan-like"]), Chain).unwrap();
-        let k = generated
-            .drawn
-            .moons
-            .iter()
-            .position(|m| {
-                m.trial
-                    .archetype
-                    .as_ref()
-                    .is_some_and(|a| a.0.as_str() == "titan-like")
-            })
-            .unwrap();
-        let timeline = &generated.timelines[1 + generated.drawn.placements.len() + k];
+        let timeline = asked_moon(&generated, "titan-like").unwrap();
         let BodyState::Planet(state) = timeline.keyframes[0].state() else {
             panic!("seed {seed}: no planet state");
         };
@@ -630,18 +623,7 @@ fn an_asked_titan_round_a_dim_star_stops_at_the_ammonia_cap() {
     };
     request.host_mass = Some(SolarMass(0.5));
     let generated = generate_with(&inputs, Chain).unwrap();
-    let k = generated
-        .drawn
-        .moons
-        .iter()
-        .position(|m| {
-            m.trial
-                .archetype
-                .as_ref()
-                .is_some_and(|a| a.0.as_str() == "titan-like")
-        })
-        .unwrap();
-    let timeline = &generated.timelines[1 + generated.drawn.placements.len() + k];
+    let timeline = asked_moon(&generated, "titan-like").unwrap();
     let BodyState::Planet(state) = timeline.keyframes[0].state() else {
         panic!("no planet state");
     };
@@ -659,18 +641,7 @@ fn an_asked_titan_round_a_dim_star_stops_at_the_ammonia_cap() {
 /// The terrain units of the asked moon `id` at `seed`, with its age in Gyr.
 fn moon_terrain(seed: u64, id: &'static str) -> (Vec<(Renewal, f64, f64)>, f64) {
     let generated = generate_with(&asked(seed, &[id]), Chain).unwrap();
-    let k = generated
-        .drawn
-        .moons
-        .iter()
-        .position(|m| {
-            m.trial
-                .archetype
-                .as_ref()
-                .is_some_and(|a| a.0.as_str() == id)
-        })
-        .unwrap();
-    let timeline = &generated.timelines[1 + generated.drawn.placements.len() + k];
+    let timeline = asked_moon(&generated, id).unwrap();
     let BodyState::Planet(state) = timeline.keyframes[0].state() else {
         panic!("seed {seed} {id}: no planet state");
     };
@@ -690,18 +661,7 @@ fn check_asked_ocean(id: &'static str) {
     let mut failures = Vec::new();
     for seed in MOON_SEEDS {
         let generated = generate_with(&asked(seed, &[id]), Chain).unwrap();
-        let k = generated
-            .drawn
-            .moons
-            .iter()
-            .position(|m| {
-                m.trial
-                    .archetype
-                    .as_ref()
-                    .is_some_and(|a| a.0.as_str() == id)
-            })
-            .unwrap();
-        let timeline = &generated.timelines[1 + generated.drawn.placements.len() + k];
+        let timeline = asked_moon(&generated, id).unwrap();
         let BodyState::Planet(state) = timeline.keyframes[0].state() else {
             panic!("seed {seed}: no planet state");
         };
