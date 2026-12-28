@@ -67,11 +67,25 @@ fn saddle(ta: &[f64], tb: &[f64]) -> usize {
         .unwrap()
 }
 
+/// The only floor of `drainage`, no water on it yet, on dry ground: a
+/// small spill fills no hollow. Its inputs are leaked, so that it can be
+/// returned: a few arrays per test.
+fn empty_floor<'a>(grid: &'a Grid, drainage: &'a Drainage, height: &'a [f32]) -> Floor<'a> {
+    assert_eq!(drainage.floors().len(), 1, "one depression");
+    let n = grid.cell_count();
+    let cells = Box::leak(Box::new(Cells {
+        runoff: vec![[0.0]; n].leak(),
+        precipitation_mm: vec![0.0; n].leak(),
+        pet_mm: vec![1000.0; n].leak(),
+    }));
+    Floor::new(grid, drainage, height, cells, 0, vec![u32::MAX; n].leak())
+}
+
 /// The steady balance of a floor's lakes against the water reaching it
 /// (Gauvain et al. 2026, Eq. 11, per cell): what is left of the inflow
 /// once every lake's net evaporation is paid, and the largest share one
 /// cell of lake can take of it.
-fn left_over(
+pub(in crate::surface) fn left_over(
     grid: &Grid,
     floor: &[usize],
     through: &[f64],
@@ -94,16 +108,7 @@ fn a_floor_with_two_hollows_has_two_leaves_under_one_parent() {
     let (grid, a, b, ta, tb) = setup();
     let (height, sea) = twins(&ta, &tb);
     let drainage = Drainage::new(&grid, &height, &sea).unwrap();
-    assert_eq!(drainage.floors().len(), 1, "one depression");
-    let runoff = vec![[0.0]; grid.cell_count()];
-    let rain = vec![0.0_f32; grid.cell_count()];
-    let cells = Cells {
-        runoff: &runoff,
-        precipitation_mm: &rain,
-        pet_mm: &rain,
-    };
-    let mut place = vec![u32::MAX; grid.cell_count()];
-    let floor = Floor::new(&grid, &drainage, &height, &cells, 0, &mut place);
+    let floor = empty_floor(&grid, &drainage, &height);
     let leaves: Vec<usize> = (0..floor.nodes.len())
         .filter(|&x| floor.nodes[x].children.is_empty())
         .collect();
@@ -271,17 +276,8 @@ fn a_full_hollow_spills_into_a_pair_not_yet_merged() {
     let (grid, a, b, ta, tb) = setup();
     let (height, sea, c) = triplet(&grid, &ta, &tb);
     let drainage = Drainage::new(&grid, &height, &sea).unwrap();
-    assert_eq!(drainage.floors().len(), 1, "one depression");
     let n = grid.cell_count();
-    let runoff = vec![[0.0]; n];
-    let rain = vec![0.0_f32; n];
-    let cells = Cells {
-        runoff: &runoff,
-        precipitation_mm: &rain,
-        pet_mm: &rain,
-    };
-    let mut place = vec![u32::MAX; n];
-    let floor = Floor::new(&grid, &drainage, &height, &cells, 0, &mut place);
+    let floor = empty_floor(&grid, &drainage, &height);
     let top = floor.nodes.len() - 1;
     let pair = floor.nodes[top]
         .children
@@ -365,18 +361,7 @@ fn a_spill_runs_down_one_steepest_path_in_each_child() {
     let (grid, a, b, ta, _) = setup();
     let (height, sea) = fork(&grid, a, b, &ta);
     let drainage = Drainage::new(&grid, &height, &sea).unwrap();
-    let n = grid.cell_count();
-    let runoff = vec![[0.0]; n];
-    let rain = vec![0.0_f32; n];
-    // Definition: dry ground, so a small spill fills no hollow.
-    let pet = vec![1000.0_f32; n];
-    let cells = Cells {
-        runoff: &runoff,
-        precipitation_mm: &rain,
-        pet_mm: &pet,
-    };
-    let mut place = vec![u32::MAX; n];
-    let mut floor = Floor::new(&grid, &drainage, &height, &cells, 0, &mut place);
+    let mut floor = empty_floor(&grid, &drainage, &height);
     let top = floor.nodes.len() - 1;
     let pair = floor.nodes[top]
         .children
