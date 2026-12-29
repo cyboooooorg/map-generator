@@ -101,11 +101,11 @@ use timeline::WorldEngine;
 /// after the erosion in the basin it was in (#1468); 39 names a world by
 /// the date of its state instead of its keyframe's index, in the world
 /// file's header too, so that a world exists at a date other than the
-/// present (#314): the fields are unchanged; 40 leaves the hollows of the
+/// present (#314): the fields are unchanged; 41 leaves the hollows of the
 /// land a quarter of their depth, before the erosion, on a plate world
 /// whose sea can cover its thin crust, and refits the erodibility table on the reference world's new relief
 /// (#1433).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(40);
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(41);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

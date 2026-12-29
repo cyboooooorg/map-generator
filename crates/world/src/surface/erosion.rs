@@ -70,7 +70,7 @@ const UNDER_RELAXATION: f64 = 0.5;
 /// by `crates/regression/tests/erosion_census.rs`. Slopes are gentler on
 /// coarser cells, and no correction of `K` for 15 to 60 km cells was
 /// found (study 84 § 4; the user's decision, 2026-12-14, #635). Refitted
-/// on the reference world with shallower hollows (world engine 40, #1433). See
+/// on the reference world with shallower hollows (world engine 41, #1433). See
 /// `docs/science/erosion.md#calibrations`.
 const ERODIBILITY: [(f64, f64); 3] = [(15e3, 1.032e-3), (60e3, 7.771e-4), (240e3, 6.143e-4)];
 
