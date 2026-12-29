@@ -533,43 +533,40 @@ fn an_asked_mercury_turns_three_times_in_two_orbits() {
     }
 }
 
+/// The spin the draw places on an asked `archetype` of `mass` and `radius`
+/// at `au` from the Sun, and its trace.
+fn placed_giant(archetype: &'static str, mass: f64, radius: f64, au: f64) -> (Spin, Trace) {
+    let mut trace = Trace::new();
+    let (mut trial, _) = reference_trial(&mut trace, &EARTH);
+    let id = ArchetypeId(Code::of(archetype));
+    let placed = archetype::placement(&id);
+    trial.archetype = Some(id);
+    trial.mass = trace
+        .leaf(Code::of("test.mass"), EarthMass(mass), Provenance::Input)
+        .unwrap();
+    trial.orbit.semi_major_axis = trace
+        .leaf(Code::of("test.a"), AstronomicalUnit(au), Provenance::Input)
+        .unwrap();
+    let class = timeline::PlanetClass::GasGiant;
+    let radius = EarthRadius(radius);
+    let spin = crate::draw::placed_spin(class, &trial, radius, placed, None, &mut trace).unwrap();
+    (spin, trace)
+}
+
 #[test]
 fn an_asked_giant_has_its_day_unless_the_star_despins_it() {
-    // Definition: Jupiter's distance, and 0.02 au, where the Sun despins a
-    // giant born at break-up (test choices).
-    for (au, held) in [(5.2, true), (0.02, false)] {
-        let mut trace = Trace::new();
-        let (mut trial, _) = reference_trial(&mut trace, &EARTH);
-        let id = ArchetypeId(Code::of("jupiter-like"));
-        let placed = archetype::placement(&id).unwrap();
-        trial.archetype = Some(id);
-        trial.mass = trace
-            .leaf(Code::of("test.mass"), EarthMass(317.8), Provenance::Input)
-            .unwrap();
-        trial.orbit.semi_major_axis = trace
-            .leaf(Code::of("test.a"), AstronomicalUnit(au), Provenance::Input)
-            .unwrap();
-        let radius = EarthRadius(11.2);
-        let primordial = spin::spin(
-            timeline::PlanetClass::GasGiant,
-            &trial.mass,
-            radius,
-            Some(placed),
-            trial.seed,
-            &mut trace,
-        )
-        .unwrap();
-        let body = spin::Braked {
-            mass: &trial.mass,
-            radius,
-            moment_of_inertia: None,
-            kind: TidalKind::Enveloped,
-            from: Vec::new(),
-        };
-        let (_, asked) = spin::asked_day(primordial, &body, &trial, &mut trace).unwrap();
-        assert_eq!(asked.is_some(), held, "{au} au");
-        if let Some(spin) = asked {
-            assert!((spin.rotation_period.value().0 * 24.0 - 9.925).abs() < 1e-9);
-        }
+    // Definition: test choices. Saturn's mass and distance, at its radius
+    // and at a young one of 1.2 Jupiter radii, whose fluid break-up is
+    // slower than its day: no tide takes the day from it.
+    for radius in [9.4, 13.4] {
+        let (spin, trace) = placed_giant("saturn-like", 95.0, radius, 9.5);
+        assert!((spin.rotation_period.value().0 * 24.0 - 10.5606).abs() < 1e-4);
+        let node = trace.node(spin.rotation_period.node()).unwrap();
+        assert!(matches!(node.origin, Origin::Leaf(Provenance::Input)));
     }
+    // At 0.02 au the Sun despins a Jupiter however fast it was born.
+    let (spin, trace) = placed_giant("jupiter-like", 317.8, 11.2, 0.02);
+    assert!(spin.rotation_period.value().0 * 24.0 > 9.925);
+    let node = trace.node(spin.rotation_period.node()).unwrap();
+    assert_eq!(node.code.as_str(), "system.tide.rotation-period");
 }

@@ -9,7 +9,7 @@
 //!
 //! - `placement` is read by the system draw and filled by mapgen3: the
 //!   host, the insolation or period band, the mass draw, the
-//!   eccentricity, the tilt and the age. `ocean-world` and `super-earth`
+//!   eccentricity, the tilt, the rotation and the age. `ocean-world` and `super-earth`
 //!   cut their insolation band at the drawn host's runaway limit
 //!   ([`Band::BelowRunaway`], #1066): legacy chose the ocean world's band
 //!   inside the Sun's limit, 1.107 F⊕, but the rewrite draws the host's

@@ -307,18 +307,18 @@ the same way (#1535):
 | `mercury-like` | 3:2 | 0.03° | 27 |
 | `venus-like` | 5832.6 h | 177.36° | 27 |
 | `jupiter-like` | 9.925 h | 3.1° | 27 |
-| `saturn-like` | 10.561 h | 26.7° | 28 |
+| `saturn-like` | 10.561 h | 26.7° | 27 (tilt), 28 |
 | `uranus-like` | 17.248 h | 97.77° | 27 (tilt), 29 |
 | `neptune-like` | 16.11 h | 28.3° | 27 |
 
 A tilt above 90° is a spin against the orbit: Venus and Uranus turn
 backwards. For Saturn the rotation is its interior's, read in the waves its
 oscillations raise in the rings, "significantly faster" than the radio
-periods (10.656 h in the fact sheet). A giant follows the Earth's rule, its
-fastest birth being the break-up of a fluid body (below). A Mercury is asked
-for its resonance and not for its 58.65 days, because its orbit is drawn in a
-band: it is held in 3:2 whatever its seed, with no capture draw. Without
-this, 3 of the first 8 seeds were in 3:2, 2 in 2:1 and 3 turned freely.
+periods (10.656 h in the fact sheet). A giant follows the Earth's rule. A
+Mercury is asked for its resonance and not for its 58.65 days, because its
+orbit is drawn in a band: it is held in 3:2 whatever its seed, with no
+capture draw. Without this, 3 of the first 8 seeds were in 3:2, 2 in 2:1 and
+3 turned freely.
 
 **The end state** ([system/src/spin.rs](https://github.com/cyboooooorg/map-generator/blob/main/crates/system/src/spin.rs)):
 
@@ -399,7 +399,9 @@ convention, as the Moon's prime meridian is its mean sub-Earth point
   (Saturn's is 0.210).
 - **An asked spin at every date.** An asked planet of the Solar System keeps
   its measured spin at another date or with another present; the real
-  Earth's day was shorter in the past (#1534).
+  Earth's day was shorter in the past (#1534). A young `saturn-like`, still
+  swollen, can so turn a little faster than the 0.544 of break-up that
+  bounds a drawn giant.
 - **An asked Venus's spin is given, not explained.** Atmospheric tides hold
   the real one, and the app has none (#1305): its own tides would leave a
   planet so slow locked. Its heat transport goes as the period squared, far
@@ -549,6 +551,7 @@ convention, as the Moon's prime meridian is its mean sub-Earth point
     [Mercury](https://nssdc.gsfc.nasa.gov/planetary/factsheet/mercuryfact.html),
     [Venus](https://nssdc.gsfc.nasa.gov/planetary/factsheet/venusfact.html),
     [Jupiter](https://nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html),
+    [Saturn](https://nssdc.gsfc.nasa.gov/planetary/factsheet/saturnfact.html),
     [Uranus](https://nssdc.gsfc.nasa.gov/planetary/factsheet/uranusfact.html)
     and
     [Neptune](https://nssdc.gsfc.nasa.gov/planetary/factsheet/neptunefact.html):

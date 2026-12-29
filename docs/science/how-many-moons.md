@@ -501,7 +501,9 @@ With the Moon's $q$ the Earth is born with a day of 5.3 h. The other
 drawn moons are left out, so about an eighth of asked Earths and a
 twelfth of asked Mars have an impact moon, instead of half; the others
 may draw debris moons. An asked `venus-like` turns too slowly for any impact
-moon to have migrated out: it has none (#1535).
+moon to have migrated out: it has none (#1535). It can still draw the tiny
+debris moons, which the app does not migrate: inside the synchronous orbit of
+so slow a planet, its tides would have brought most of them down.
 
 ### How it computes a rocky planet's debris and captured moons
 

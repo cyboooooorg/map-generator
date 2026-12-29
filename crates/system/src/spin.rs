@@ -313,9 +313,10 @@ fn asked_rotation(trial: &Trial) -> Option<AskedRotation> {
 
 /// An archetype's asked day ([`AskedRotation::Day`], `primordial`'s period
 /// then) is the day the planet has now, so no tide brakes it again (#1533).
-/// It holds, `Free`, when a planet born at break-up (for an enveloped one,
-/// [`ROCHE_BREAK_UP_FRACTION`] of it) still turns at least that fast under
-/// the star's tides: a slower birth then left it. Returns the spin to brake,
+/// It holds, `Free`, when a planet born at break-up, `sqrt(GM / R^3)`, still
+/// turns at least that fast under the star's tides: a slower birth then left
+/// it. A giant takes no lower limit for being fluid: a young, swollen one
+/// would lose the day it is asked with no tide at work. Returns the spin to brake,
 /// from break-up when a day is asked and `primordial` otherwise, and the
 /// asked spin when it holds.
 ///
@@ -334,13 +335,9 @@ pub(crate) fn asked_day(
     let day = primordial.rotation_period;
     let mass = Kilogram::from(*body.mass.value());
     let critical = (GRAVITATIONAL_CONSTANT * mass.0 / Metre::from(body.radius).0.powi(3)).sqrt();
-    let share = match body.kind {
-        TidalKind::Enveloped => ROCHE_BREAK_UP_FRACTION,
-        _ => 1.0,
-    };
     let mut from = vec![body.mass.node()];
     from.extend(&body.from);
-    let fastest = Day(TAU / (share * critical) / DAY.0);
+    let fastest = Day(TAU / critical / DAY.0);
     let born = RockySpin {
         rotation_period: trace.record(Code::of(codes::BREAK_UP_PERIOD), fastest, &from)?,
         ..primordial
@@ -818,17 +815,17 @@ mod tests {
 
     #[test]
     fn an_archetype_day_is_an_input_and_keeps_the_obliquity() {
-        // Source: 23.9345 h and 24.6229 h (NASA Earth and Mars Fact Sheets).
-        // and issue #1535's: NASA's Venus, Jupiter and Neptune, Mankovich et
-        // al. 2019's Saturn and Lamy et al. 2025's Uranus.
-        for (id, class, hours) in [
-            ("earth-like", PlanetClass::Rocky, 23.9345),
-            ("mars-like", PlanetClass::Rocky, 24.6229),
-            ("venus-like", PlanetClass::RunawayGreenhouse, 5832.6),
-            ("jupiter-like", PlanetClass::GasGiant, 9.925),
-            ("saturn-like", PlanetClass::GasGiant, 10.5606),
-            ("uranus-like", PlanetClass::IceGiant, 17.2479),
-            ("neptune-like", PlanetClass::IceGiant, 16.11),
+        // Source: the NASA fact sheets' periods and obliquities to the orbit,
+        // but Saturn's period (Mankovich et al. 2019) and Uranus's (Lamy et
+        // al. 2025); the obliquities rounded as the archetypes hold them.
+        for (id, class, hours, tilt) in [
+            ("earth-like", PlanetClass::Rocky, 23.9345, 23.44),
+            ("mars-like", PlanetClass::Rocky, 24.6229, 25.19),
+            ("venus-like", PlanetClass::RunawayGreenhouse, 5832.6, 177.36),
+            ("jupiter-like", PlanetClass::GasGiant, 9.925, 3.1),
+            ("saturn-like", PlanetClass::GasGiant, 10.5606, 26.7),
+            ("uranus-like", PlanetClass::IceGiant, 17.2479, 97.77),
+            ("neptune-like", PlanetClass::IceGiant, 16.11, 28.3),
         ] {
             let archetype = placement(&ArchetypeId(Code::of(id))).unwrap();
             let mut trace = Trace::new();
@@ -844,7 +841,7 @@ mod tests {
             .unwrap();
             let day = spin.rotation_period;
             assert!((day.value().0 * 24.0 - hours).abs() < 1e-4, "{id}: {day:?}");
-            assert_eq!(*spin.obliquity.value(), archetype.obliquity.unwrap());
+            assert_eq!(*spin.obliquity.value(), Degree(tilt));
             let node = trace.node(day.node()).unwrap();
             assert!(matches!(node.origin, Origin::Leaf(Provenance::Input)));
         }
