@@ -9,6 +9,7 @@ pub mod craters;
 #[cfg(not(any(test, feature = "testing")))]
 mod craters;
 mod geysers;
+mod hollows;
 mod noise;
 mod passes;
 mod plates;
@@ -226,6 +227,11 @@ pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, 
         Some(_) => connected_sea(grid, &height, None),
         None => sea_mask(grid, &height, forcing.ocean_share),
     };
+    // A water sea only: the calibration is Earth's. The hollows are apart
+    // from the sea, which keeps its cells and its level.
+    if forcing.liquid_depth.is_none() && sea.contains(&1) {
+        hollows::shallow(grid, &mut height, &sea);
+    }
     let sea = Field {
         values: Values::U8(sea),
         categorical: true,
