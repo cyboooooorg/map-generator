@@ -1,8 +1,8 @@
 //! The binary layout of a cached world, little-endian:
 //!
 //! ```text
-//! b"MGWORLD3"  u32 engine  u32 world engine
-//! u16 len + designation text  u32 keyframe
+//! b"MGWORLD4"  u32 engine  u32 world engine
+//! u16 len + designation text  u64 date (the bits of its f64, Gyr)
 //! u32 grid n   u32 field count
 //! per field, in code order:
 //!   u16 len + code text, u8 type (0 F32, 1 U16, 2 U8),
@@ -22,6 +22,7 @@
 
 use std::fmt;
 
+use science::units::Gyr;
 use timeline::{Code, Designation, EngineVersion, WorldEngine};
 use world::{Field, FieldId, Grid, MAX_N, Note, Storage, Values, World, WorldError};
 
@@ -50,7 +51,7 @@ pub fn render_notes(notes: &[Note]) -> Vec<String> {
 /// The file magic. Change it (`MGWORLD4`, ...) whenever the layout above
 /// changes: an old file then reads as another file (a cache miss), never
 /// as a damaged one.
-const MAGIC: &[u8; 8] = b"MGWORLD3";
+const MAGIC: &[u8; 8] = b"MGWORLD4";
 
 /// Why a world file could not be decoded.
 #[derive(Debug)]
@@ -103,7 +104,7 @@ pub fn encode(world: &World, notes: &[String]) -> Vec<u8> {
     out.extend_from_slice(&world.engine().0.to_le_bytes());
     out.extend_from_slice(&world.world_engine().0.to_le_bytes());
     put_text(&mut out, &world.body().to_string());
-    out.extend_from_slice(&world.keyframe().to_le_bytes());
+    out.extend_from_slice(&world.date().0.to_bits().to_le_bytes());
     out.extend_from_slice(&world.grid().n().to_le_bytes());
     let count = u32::try_from(world.fields().count()).expect("field count");
     out.extend_from_slice(&count.to_le_bytes());
@@ -186,6 +187,10 @@ impl<'a> Reader<'a> {
         Ok(u32::from_le_bytes(self.array()?))
     }
 
+    fn u64(&mut self) -> Result<u64, CodecError> {
+        Ok(u64::from_le_bytes(self.array()?))
+    }
+
     fn f32(&mut self) -> Result<f32, CodecError> {
         Ok(f32::from_le_bytes(self.array()?))
     }
@@ -230,7 +235,10 @@ pub fn decode(bytes: &[u8]) -> Result<(World, Vec<String>), CodecError> {
     let engine = EngineVersion(r.u32()?);
     let world_engine = WorldEngine(r.u32()?);
     let body: Designation = r.text()?.parse().map_err(|_| invalid("designation"))?;
-    let keyframe = r.u32()?;
+    let date = Gyr(f64::from_bits(r.u64()?));
+    if !date.0.is_finite() {
+        return Err(invalid("date"));
+    }
     let n = r.u32()?;
     if n == 0 || n > MAX_N {
         return Err(invalid("grid-size"));
@@ -277,7 +285,7 @@ pub fn decode(bytes: &[u8]) -> Result<(World, Vec<String>), CodecError> {
         return Err(CodecError::Truncated);
     }
     let grid = Grid::new(n);
-    let mut world = World::new(grid, body, keyframe, engine, world_engine);
+    let mut world = World::new(grid, body, date, engine, world_engine);
     for header in headers {
         let values = match (header.kind, header.storage) {
             (0, Storage::U16 { min, max }) => {

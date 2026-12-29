@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-29T12:40:19+01:00\n"
+"POT-Creation-Date: 2026-12-29T15:22:36+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -14866,6 +14866,16 @@ msgstr ""
 
 #: keyframes.md
 msgid ""
+"`map-generator world --body <body> --date <Gyr>` maps a planet at such a "
+"date: the planet computed at that date, laid on the same relief draw (its "
+"continents do not move yet)."
+msgstr ""
+"`map-generator world --body <body> --date <Gyr>` cartographie une planète à "
+"une telle date : la planète calculée à cette date, posée sur le même tirage "
+"du relief (ses continents ne bougent pas encore)."
+
+#: keyframes.md
+msgid ""
 "`system::marked_dates` walks the star's main sequence, from its zero-age "
 "main sequence to its end (or to the end of the tables, 20 Gyr). It marks the "
 "first date, then each first date at which one of the quantities it watches "
@@ -15476,6 +15486,21 @@ msgstr ""
 "événements propres d’une planète entre ou sur des dates marquées ne sont pas "
 "suivis (#1549). Une Terre ou un Mars demandé garde sa durée du jour mesurée "
 "à toutes les dates (#1534)."
+
+#: keyframes.md
+msgid ""
+"**A world at a date knows no history.** `world --date` builds the map from "
+"the planet's state at that date alone, as if that state had always held: the "
+"erosion is run whole under that date's climate, the regimes the planet went "
+"through before are not read, and the plates do not drift, so the continents "
+"sit where they are at the present (#314)."
+msgstr ""
+"**Un monde à une date ne connaît pas d’histoire.** `world --date` construit "
+"la carte à partir du seul état de la planète à cette date, comme si cet état "
+"avait toujours régné : l’érosion est rejouée en entier sous le climat de "
+"cette date, les régimes que la planète a traversés auparavant ne sont pas "
+"lus, et les plaques ne dérivent pas, si bien que les continents restent là "
+"où ils sont au présent (#314)."
 
 #: keyframes.md
 msgid ""

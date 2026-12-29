@@ -48,7 +48,7 @@ migration notice); a repository refuses an unknown inputs schema
 - `KeyframeCache`: one body's keyframe at a date by `KeyframeKey`
   (system, body, the date's bits `Gyr.0.to_bits()`, system engine
   version): an exact key, no rounding.
-- `WorldCache`: a world by `WorldKey` (system, body, keyframe index, grid
+- `WorldCache`: a world by `WorldKey` (system, body, the bits of the date of its state, grid
   `n` after the cap, system engine version, world engine version). It
   has an associated `World` type because this crate cannot name
   `world::World`; the adapter fixes it.

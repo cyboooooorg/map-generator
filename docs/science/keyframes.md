@@ -107,6 +107,10 @@ at any date of the star's main sequence (the star as `A`, a planet as
 body's keyframe at a date, the star's too, is kept (one file per date)
 and a second call does not draw again.
 
+`map-generator world --body <body> --date <Gyr>` maps a planet at such a
+date: the planet computed at that date, laid on the same relief draw
+(its continents do not move yet).
+
 ### How it computes them
 
 `system::marked_dates` walks the star's main sequence, from its zero-age
@@ -312,6 +316,12 @@ What the measures do not cover:
   planet's own events between or on marked dates are not followed
   (#1549). An asked Earth or Mars keeps its measured day at every date
   (#1534).
+- **A world at a date knows no history.** `world --date` builds the map
+  from the planet's state at that date alone, as if that state had
+  always held: the erosion is run whole under that date's climate, the
+  regimes the planet went through before are not read, and the plates
+  do not drift, so the continents sit where they are at the present
+  (#314).
 - **The corona's date.** The star's state holds neither its XUV nor a
   corona flag. A planet at a date reads them from the star's history up
   to that date (`science::xuv::history`), and has the corona's light

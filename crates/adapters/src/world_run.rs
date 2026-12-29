@@ -1,6 +1,7 @@
 //! The world use case: stored inputs to a cached world and its export.
 //!
-//! [`run`] (exported as `run_world`) resolves the system, takes its timelines from the cache or
+//! [`run_at`] (exported as `run_world_at`; [`run`], `run_world`, is the
+//! present's) resolves the system, takes its timelines from the cache or
 //! from an injected producer (so it is tested without running the system
 //! engine), builds the world with [`world::build`] or reads it from the
 //! cache, stores what the caller asked to store, exports the world file
@@ -11,12 +12,12 @@ use std::fmt;
 use std::path::{Component, Path, PathBuf};
 
 use catalogue::{
-    CacheKey, Engines, StoredSystem, SystemId, SystemRepository, TimelineCache, WorldCache,
-    WorldKey,
+    CacheKey, Engines, KeyframeCache, KeyframeKey, StoredSystem, SystemId, SystemRepository,
+    TimelineCache, WorldCache, WorldKey,
 };
-use science::units::Metre;
+use science::units::{Gyr, Metre};
 use system::{ENGINE_VERSION, Inputs, SystemError};
-use timeline::{BodyState, Designation, SystemNumber, Timeline};
+use timeline::{BodyState, Designation, Keyframe, SystemNumber, Timeline};
 use world::{BuildError, FieldId, Grid};
 
 use crate::{
@@ -245,20 +246,11 @@ pub fn refuse_in_cache(store: &FsStore, out: &Path) -> Result<(), WorldRefusal> 
     Ok(())
 }
 
-/// Builds (or loads) the world of `request.body` at its present, then
-/// exports it, then evicts the caches: an eviction that fails is reported
-/// in [`WorldRun::eviction_error`] and does not fail the run, whose world
-/// is already exported. Nothing is written to `request.out` before the world
-/// exists. `timelines` is called only on a timeline cache miss.
+/// [`run_at`] at the body's present.
 ///
 /// # Errors
 ///
-/// A [`WorldRefusal`], before the producer runs: a body text that is not
-/// a designation's body part, a width that is odd, zero or above
-/// [`MAX_WIDTH`], or an `out` under the store's `cache/`. After it, the
-/// same type for a body that is missing, is a star or has no keyframe at
-/// its present. Otherwise a store, producer, build, codec or export
-/// failure.
+/// Those of [`run_at`].
 pub fn run<E>(
     store: &FsStore,
     inputs: &Inputs,
@@ -267,6 +259,43 @@ pub fn run<E>(
 ) -> Result<WorldRun, WorldRunError>
 where
     SystemError: From<E>,
+{
+    let never = |_: &Inputs, _: Designation, _: Gyr| -> Result<Keyframe, E> {
+        unreachable!("no date is asked")
+    };
+    run_at(store, inputs, request, None, timelines, never)
+}
+
+/// Builds (or loads) the world of `request.body` at `date` (its present
+/// when `None`, #314), then
+/// exports it, then evicts the caches: an eviction that fails is reported
+/// in [`WorldRun::eviction_error`] and does not fail the run, whose world
+/// is already exported. Nothing is written to `request.out` before the world
+/// exists. `timelines` is called only on a timeline cache miss; `at`
+/// (the body's keyframe at a date, `system::planet_at`) only for a date
+/// other than the present whose keyframe is not cached, and its keyframe
+/// is cached when `request.store`. The world at a date is built from that
+/// keyframe alone, with the body's seed: the same relief draw under the
+/// state of that date.
+///
+/// # Errors
+///
+/// A [`WorldRefusal`], before the producer runs: a body text that is not
+/// a designation's body part, a width that is odd, zero or above
+/// [`MAX_WIDTH`], or an `out` under the store's `cache/`. After it, the
+/// same type for a body that is missing, is a star or has no keyframe at
+/// its present. Otherwise a store, producer (`at`'s too: a moon, a date
+/// outside the star's life), build, codec or export failure.
+pub fn run_at<E, F>(
+    store: &FsStore,
+    inputs: &Inputs,
+    request: &WorldRequest,
+    date: Option<Gyr>,
+    timelines: impl FnOnce(&Inputs) -> Result<Vec<Timeline>, E>,
+    at: impl FnOnce(&Inputs, Designation, Gyr) -> Result<Keyframe, F>,
+) -> Result<WorldRun, WorldRunError>
+where
+    SystemError: From<E> + From<F>,
 {
     // Any valid system number: the body part is checked before the engine
     // runs, the real number is known only once the timelines exist.
@@ -314,17 +343,44 @@ where
         .iter()
         .find(|timeline| timeline.body == body)
         .ok_or(WorldRefusal::NoSuchBody(body))?;
-    let (index, present) = timeline
+    let (_, present) = timeline
         .present_keyframe()
         .ok_or(WorldRunError::NoPresentKeyframe(PresentError(body)))?;
-    let BodyState::Planet(state) = present.state() else {
+    if !matches!(present.state(), BodyState::Planet(_)) {
+        return Err(WorldRefusal::NotAPlanet(body).into());
+    }
+    // The present's keyframe is the timeline's; another date's is computed
+    // on demand and cached by body and date, as `body_at` does.
+    let asked = match date.filter(|date| date.0.to_bits() != timeline.present.0.to_bits()) {
+        None => None,
+        Some(date) => {
+            let key = KeyframeKey {
+                system: id,
+                body,
+                date: date.0.to_bits(),
+                engine: ENGINE_VERSION,
+            };
+            Some(match KeyframeCache::get(store, &key)? {
+                Some(hit) => hit,
+                None => {
+                    let keyframe =
+                        at(inputs, body, date).map_err(|e| WorldRunError::Producer(e.into()))?;
+                    if request.store {
+                        KeyframeCache::put(store, &key, &keyframe)?;
+                    }
+                    keyframe
+                }
+            })
+        }
+    };
+    let BodyState::Planet(state) = asked.as_ref().unwrap_or(present).state() else {
         return Err(WorldRefusal::NotAPlanet(body).into());
     };
     let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), request.cell);
     let key = WorldKey {
         system: id,
         body,
-        keyframe: u32::try_from(index).expect("a timeline has fewer than 2^32 keyframes"),
+        date: state.age.value().0.to_bits(),
         grid: grid.n(),
         engine: timeline.engine,
         world: world::ENGINE_VERSION,
@@ -332,14 +388,7 @@ where
     let ((world, notes), world_cached) = match WorldCache::get(store, &key)? {
         Some(cached) => (cached, true),
         None => {
-            let (world, notes) = world::build(
-                state,
-                timeline.seed,
-                grid,
-                key.body,
-                key.keyframe,
-                key.engine,
-            )?;
+            let (world, notes) = world::build(state, timeline.seed, grid, key.body, key.engine)?;
             let built = (world, render_notes(&notes));
             if request.store {
                 WorldCache::put(store, &key, &built)?;
@@ -499,6 +548,90 @@ mod tests {
         fs::read_dir(dir).map_or(0, Iterator::count)
     }
 
+    /// #314: a world at a date is keyed by that date, its keyframe comes
+    /// from `at` once and from the keyframe cache afterwards, and the
+    /// present asked as a date is the present's world.
+    #[test]
+    fn a_world_at_a_date_is_keyed_by_its_date_and_caches_its_keyframe() {
+        let dir = TempDir::new().unwrap();
+        let store = FsStore::new(dir.path().join("store"), u64::MAX);
+        let request = request(dir.path(), "c");
+        let date = Gyr(3.0);
+        let at_date = cached_world_at(&store, &request, &[], date);
+        let at_present = cached_world(&store, &request, &[]);
+        assert_ne!(at_date, at_present);
+
+        let asked = Cell::new(0);
+        let first = run_at(
+            &store,
+            &inputs(),
+            &request,
+            Some(date),
+            |_| timelines(false),
+            |_, body, date| -> Result<_, ContractError> {
+                asked.set(asked.get() + 1);
+                assert_eq!(body, designation(1));
+                Ok(keyframe_at(date))
+            },
+        )
+        .unwrap();
+        assert_eq!(first.key, at_date);
+        assert!(first.world_cached);
+        let name = first.exported.world.file_name().unwrap().to_str().unwrap();
+        assert!(
+            name.ends_with(&format!("-{:016x}.world", date.0.to_bits())),
+            "{name}"
+        );
+
+        let cached = |_: &Inputs, _: Designation, _: Gyr| -> Result<Keyframe, ContractError> {
+            panic!("the keyframe is cached, or the date is the present")
+        };
+        let second = run_at(
+            &store,
+            &inputs(),
+            &request,
+            Some(date),
+            |_| timelines(false),
+            cached,
+        )
+        .unwrap();
+        assert_eq!((second.key, asked.get()), (at_date, 1));
+        let present = run_at(
+            &store,
+            &inputs(),
+            &request,
+            Some(Gyr(4.57)),
+            |_| timelines(false),
+            cached,
+        )
+        .unwrap();
+        assert_eq!(present.key, at_present);
+    }
+
+    /// #314: the world at a date is built from the keyframe `at` gives,
+    /// and carries its date.
+    #[test]
+    #[ignore = "heavy: generates a world"]
+    fn a_world_at_a_date_is_built_from_that_date_s_keyframe() {
+        let dir = TempDir::new().unwrap();
+        let store = FsStore::new(dir.path().join("store"), u64::MAX);
+        let request = request(dir.path(), "c");
+        let date = Gyr(3.0);
+        let built = run_at(
+            &store,
+            &inputs(),
+            &request,
+            Some(date),
+            |_| timelines(false),
+            |_, _, date| -> Result<_, ContractError> { Ok(keyframe_at(date)) },
+        )
+        .unwrap();
+        assert!(!built.world_cached);
+        let stored = WorldCache::get(&store, &built.key).unwrap().unwrap();
+        assert_eq!(stored.0.date(), date);
+        assert!(stored.0.field(&FieldId(Code::of(HEIGHT))).is_some());
+    }
+
     #[test]
     #[ignore = "heavy: generates a world"]
     fn first_run_generates_then_second_hits_caches() {
@@ -653,9 +786,27 @@ mod tests {
     /// a world made by hand (a flat `relief.height`) put under it in the
     /// cache with `notes`: a run then hits it without building a world.
     fn cached_world(store: &FsStore, request: &WorldRequest, notes: &[&str]) -> WorldKey {
+        cached_world_at(store, request, notes, Gyr(4.57))
+    }
+
+    /// The planet of [`timelines`] at `date`, as `system::planet_at` would
+    /// give it.
+    fn keyframe_at(date: Gyr) -> Keyframe {
+        let mut trace = Trace::new();
+        let state = earth_like_fixture(&mut trace, date.0);
+        Keyframe::new(date, BodyState::Planet(state), &trace).unwrap()
+    }
+
+    /// [`cached_world`] for the world of the planet at `date`.
+    fn cached_world_at(
+        store: &FsStore,
+        request: &WorldRequest,
+        notes: &[&str],
+        date: Gyr,
+    ) -> WorldKey {
         use world::{Field, Storage, Values, World};
         let all = timelines(false).unwrap();
-        let (index, present) = all[0].present_keyframe().unwrap();
+        let present = &keyframe_at(date);
         let BodyState::Planet(state) = present.state() else {
             panic!("a planet")
         };
@@ -663,13 +814,13 @@ mod tests {
         let key = WorldKey {
             system: SystemId::of(&inputs()),
             body: all[0].body,
-            keyframe: u32::try_from(index).unwrap(),
+            date: present.date().0.to_bits(),
             grid: grid.n(),
             engine: all[0].engine,
             world: world::ENGINE_VERSION,
         };
         let cells = grid.cell_count();
-        let mut world = World::new(grid, key.body, key.keyframe, key.engine, key.world);
+        let mut world = World::new(grid, key.body, present.date(), key.engine, key.world);
         let height = Field {
             values: Values::F32(vec![0.0; cells]),
             categorical: false,

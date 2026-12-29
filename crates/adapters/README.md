@@ -14,14 +14,15 @@ read and write files.
 systems/<id>/inputs.json
 cache/<engine>/<id>/timelines.json
 cache/<engine>/<id>/keyframes/<slug>/<date bits>.json
-cache/<engine>/<id>/worlds/<slug>/<keyframe>-<grid>-w<world>.world
+cache/<engine>/<id>/worlds/<slug>/<date bits>-<grid>-w<world>.world
 cache/uses.json
 cache/CACHEDIR.TAG
 ```
 
-`<date bits>`: a keyframe's date, 16 hex digits of its `f64` bits.
+`<date bits>`: the date of a keyframe, or of the state a world is built
+from (the present's or a date asked), 16 hex digits of its `f64` bits.
 `<slug>` is the body's designation with `-` for spaces (`MGS-12345-b`,
-`MGS-12345-b-I` for a moon), `<keyframe>` its index in the timeline,
+`MGS-12345-b-I` for a moon),
 `<grid>` the cells per face side, `<world>` the map generator version
 (`world::ENGINE_VERSION`) that made it. `<id>` is the id stored in
 `inputs.json`, assigned when the system was created and never recomputed
@@ -69,7 +70,7 @@ give each build its own `root`.
 
 A `.world` file is the binary layout of `encode(world, notes)` and
 `decode(bytes) -> (World, notes)` (see `src/world_codec.rs`): magic
-`MGWORLD3` (an `MGWORLD1` or `MGWORLD2` file is a miss, rebuilt and
+`MGWORLD4` (an `MGWORLD1` to `MGWORLD3` file is a miss, rebuilt and
 overwritten at the same path), then the system and world engine
 versions, then the little-endian header and fields, then the notes
 `world::build` returned with the world (each a `world::Note` rendered
@@ -87,8 +88,8 @@ black) into the bytes of an 8-bit RGB PNG.
 
 Export: `export(out, world, notes, system, field, width, ramp)` projects `field`
 first (a missing field is `ExportError::World` and nothing is created), then
-writes `<out>/<slug>-<id8>-n<grid>-<keyframe>.world` (the codec bytes) and
-`<out>/<slug>-<id8>-n<grid>-<keyframe>-<field code>.png` (`width` by `width / 2`
+writes `<out>/<slug>-<id8>-n<grid>-<date bits>.world` (the codec bytes) and
+`<out>/<slug>-<id8>-n<grid>-<date bits>-<field code>.png` (`width` by `width / 2`
 pixels), creating `out` when needed. `<id8>` is the first 8 hex digits of the
 `SystemId` and `<grid>` the grid's subdivision count
 (`MGS-12345-b-0123abcd-n64-3.world`): an export of another grid, or of another
@@ -220,6 +221,15 @@ typed result; the CLI prints `WorldRun::summary(field)`, a `WorldSummary`
 whose `schema` is `WORLD_SUMMARY_SCHEMA`. `WorldRunError` carries the
 producer's `SystemError`, a `PresentError` (no keyframe at the present)
 and the store, build, codec and export errors.
+
+`run_world_at(&FsStore, &Inputs, &WorldRequest, date, producer, at)` is
+the same at a date (`world --date`; `run_world` is its `date = None`,
+the present). For a date other than the timeline's present, the body's
+keyframe is read from the keyframe cache or computed by `at`
+(`system::planet_at`, called on a miss only) and cached when
+`request.store` is set; the world is built from it with the body's seed
+and keyed by that date (`WorldKey::date`). `at`'s error is the
+producer's (`system.not-a-planet` for a moon, #1527).
 
 `body_at(&FsStore, &Inputs, body, date, keep, draw)` is what
 `system --body --date` runs: a body's keyframe at a date, the star's too,

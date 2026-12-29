@@ -35,6 +35,6 @@ pub use text::{biome as biome_name, field_labels, layer_label};
 pub use world_codec::{CodecError, decode, encode, render_note, render_notes};
 pub use world_run::{
     MAX_WIDTH, PresentError, WorldRefusal, WorldRequest, WorldRun, WorldRunError, refuse_in_cache,
-    run as run_world,
+    run as run_world, run_at as run_world_at,
 };
 pub use world_summary::{WORLD_SUMMARY_SCHEMA, WorldSummary};

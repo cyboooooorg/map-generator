@@ -3,6 +3,7 @@
 
 use std::collections::BTreeMap;
 
+use science::units::Gyr;
 use timeline::{Code, Designation, EngineVersion, WorldEngine};
 
 use crate::error::WorldError;
@@ -102,26 +103,26 @@ pub struct Field {
 pub struct World {
     grid: Grid,
     body: Designation,
-    keyframe: u32,
+    date: Gyr,
     engine: EngineVersion,
     world_engine: WorldEngine,
     fields: BTreeMap<FieldId, Field>,
 }
 
 impl World {
-    /// An empty world for `body` at `keyframe`, made from a timeline of
+    /// An empty world for `body` at `date`, made from a timeline of
     /// the system engine `engine` by the map generator `world_engine`.
     pub fn new(
         grid: Grid,
         body: Designation,
-        keyframe: u32,
+        date: Gyr,
         engine: EngineVersion,
         world_engine: WorldEngine,
     ) -> World {
         World {
             grid,
             body,
-            keyframe,
+            date,
             engine,
             world_engine,
             fields: BTreeMap::new(),
@@ -138,9 +139,11 @@ impl World {
         &self.body
     }
 
-    /// The keyframe index.
-    pub fn keyframe(&self) -> u32 {
-        self.keyframe
+    /// The date of the state the world is built from: the present's or
+    /// a date asked (#314). It names the keyframe, which a body computed
+    /// on demand has no index for.
+    pub fn date(&self) -> Gyr {
+        self.date
     }
 
     /// The system engine version of the timeline the world was built from.

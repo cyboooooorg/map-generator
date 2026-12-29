@@ -124,34 +124,35 @@ pub(super) fn world_file(root: &Path, key: &WorldKey) -> PathBuf {
     worlds_dir(root, key.engine, key.system)
         .join(body_slug(&key.body))
         .join(format!(
-            "{}-{}-w{}.world",
-            key.keyframe, key.grid, key.world.0
+            "{:016x}-{}-w{}.world",
+            key.date, key.grid, key.world.0
         ))
 }
 
-/// The keyframe, grid and world engine version of a world file name
-/// (`<keyframe>-<grid>-w<world>.world`), without its directory. Any
-/// other form, such as the older `<keyframe>-<grid>.world`, is `None`.
-pub(super) fn parse_world_name(name: &str) -> Option<(u32, u32, u32)> {
-    let (keyframe, rest) = name.strip_suffix(".world")?.split_once('-')?;
+/// The date bits, grid and world engine version of a world file name
+/// (`<date bits, 16 hex digits>-<grid>-w<world>.world`), without its
+/// directory. Any other form, such as the older
+/// `<keyframe index>-<grid>-w<world>.world`, is `None`.
+pub(super) fn parse_world_name(name: &str) -> Option<(u64, u32, u32)> {
+    let (date, rest) = name.strip_suffix(".world")?.split_once('-')?;
     let (grid, world) = rest.split_once("-w")?;
     let parsed = (
-        keyframe.parse().ok()?,
+        u64::from_str_radix(date, 16).ok()?,
         grid.parse().ok()?,
         world.parse().ok()?,
     );
-    // Canonical only: `01-8-w1.world` is no file the store writes.
-    (format!("{}-{}-w{}.world", parsed.0, parsed.1, parsed.2) == name).then_some(parsed)
+    // Canonical only: `1-8-w1.world` is no file the store writes.
+    (format!("{:016x}-{}-w{}.world", parsed.0, parsed.1, parsed.2) == name).then_some(parsed)
 }
 
 /// The key of a world file in `uses.json`: its path relative to `cache/`.
 pub(super) fn world_use_key(key: &WorldKey) -> String {
     format!(
-        "{}/{}/worlds/{}/{}-{}-w{}.world",
+        "{}/{}/worlds/{}/{:016x}-{}-w{}.world",
         key.engine.0,
         key.system,
         body_slug(&key.body),
-        key.keyframe,
+        key.date,
         key.grid,
         key.world.0
     )
