@@ -1,5 +1,4 @@
 use super::*;
-use crate::energy_balance::moisture::EARTH_HADLEY_EDGE;
 
 /// The anomaly at `latitude` degrees on Earth, for a gradient in K per
 /// degree of latitude.

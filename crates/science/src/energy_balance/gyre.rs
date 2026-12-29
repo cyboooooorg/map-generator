@@ -27,8 +27,8 @@ pub const FLIP_RATIO: f64 = 40.0 * PI / 180.0 / EARTH_HADLEY_EDGE.0;
 /// Calibration: half the span of latitude, 5°, the law's gradient is
 /// measured over and its anomaly averaged over, in the fit and on the map,
 /// chosen among 0, 2.5, 5 and 7.5° for its smooth map at no loss of fit
-/// (study 110, § 5, "Averaged over latitude"). The average joins the parallels where an ocean's
-/// width jumps, as at the tip of a continent.
+/// (study 110, § 5, "Averaged over latitude"). The average joins the
+/// parallels where an ocean's width jumps, as at the tip of a continent.
 pub const REACH: Radian = Radian(5.0 * PI / 180.0);
 
 /// The anomaly of the sea's temperature, K, at the absolute latitude

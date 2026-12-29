@@ -13,6 +13,7 @@ use timeline::{SEASON_STEPS, ZONAL_BANDS};
 use super::wind::{Ring, sample_angle};
 use super::{Forcing, band_value};
 use crate::grid::Grid;
+use crate::stats::connected_sets;
 
 /// Calibration: the least area of a land that bounds an ocean, 3 million
 /// km², chosen for the fit of the law (study 110, § 2): Earth's
@@ -66,24 +67,8 @@ struct Row {
 /// [`CONTINENT_AREA`].
 fn continents(grid: &Grid, radius: Metre, sea: &[u8]) -> Vec<bool> {
     let least = CONTINENT_AREA / (radius.0 * radius.0);
-    let mut seen: Vec<bool> = sea.iter().map(|&s| s == 1).collect();
     let mut continent = vec![false; sea.len()];
-    for start in 0..sea.len() {
-        if seen[start] {
-            continue;
-        }
-        seen[start] = true;
-        let mut land = vec![start];
-        let mut next = 0;
-        while next < land.len() {
-            for k in grid.neighbours(land[next]) {
-                if !seen[k] {
-                    seen[k] = true;
-                    land.push(k);
-                }
-            }
-            next += 1;
-        }
+    for land in connected_sets(grid, |k| sea[k] != 1) {
         if land.iter().map(|&k| grid.area(k)).sum::<f64>() >= least {
             for k in land {
                 continent[k] = true;
@@ -135,7 +120,6 @@ fn opens_on(ocean: &Ocean, step: f64, poleward: &Row) -> bool {
     let Some(ring) = &poleward.ring else {
         return poleward.open_gyre;
     };
-    let turn = TAU;
     let (a, b) = (
         ocean.first as f64 * step,
         (ocean.first + ocean.count) as f64 * step,
@@ -146,37 +130,18 @@ fn opens_on(ocean: &Ocean, step: f64, poleward: &Row) -> bool {
                 o.first as f64 * ring.step,
                 (o.first + o.count) as f64 * ring.step,
             );
-            [-turn, 0.0, turn]
+            [-TAU, 0.0, TAU]
                 .iter()
                 .any(|shift| a < d + shift && c + shift < b)
         })
 }
 
-/// The anomaly of every cell, K: 0 on land, on a world without a water
-/// cycle, under another liquid than water, and where the law gives none
-/// on the cell's parallel nor on those averaged with it. The law gives
-/// none on a parallel no continent crosses, nor in a sea too narrow or
-/// closed short of the westerlies; there are no westerlies when the
-/// Hadley cell reaches the pole.
-///
-/// The law of each parallel is averaged along the meridian over [`REACH`]
-/// on each side, as far as the first continent: the tip of a continent
-/// would otherwise cut the sea along a parallel, and a sea would otherwise
-/// take the anomaly of the ocean across an isthmus.
-///
-/// `dT/dφ` is that of the sea's yearly mean, held at the freezing point
-/// where it is colder: the water under the ice has no gradient, though the
-/// anomaly of the open sea fades up to twice [`REACH`] past the ice's edge.
-pub(crate) fn currents(forcing: &Forcing, grid: &Grid, radius: Metre, sea: &[u8]) -> Vec<f32> {
-    let cells = grid.cell_count();
-    let Some(water) = forcing.water.as_ref().filter(|_| !forcing.other_sea) else {
-        return vec![0.0; cells];
-    };
-    let edge = water.hadley_edge();
-    let continent = continents(grid, radius, sea);
+/// The table's rows with their oceans, each marked by whether a gyre
+/// turns in it: whether it opens, poleward, on the westerlies.
+fn read_rows(grid: &Grid, radius: Metre, continent: &[bool], edge: Radian) -> Vec<Row> {
     let mut rows: Vec<Row> = (0..ROWS)
         .into_par_iter()
-        .map(|r| read_row(grid, radius, &continent, r))
+        .map(|r| read_row(grid, radius, continent, r))
         .collect();
     // From each pole to the equator: whether the poleward row reaches the
     // westerlies is known.
@@ -198,6 +163,11 @@ pub(crate) fn currents(forcing: &Forcing, grid: &Grid, radius: Metre, sea: &[u8]
             rows[r].open_gyre = rows[r].open && reaches;
         }
     }
+    rows
+}
+
+/// The law on the table, K; NaN on a continent, where it has no value.
+fn law(forcing: &Forcing, continent: &[bool], rows: &[Row], edge: Radian) -> Vec<Vec<f64>> {
     let year: [f64; ZONAL_BANDS] = std::array::from_fn(|b| {
         (0..SEASON_STEPS)
             .map(|s| forcing.profile.sea(b, s).0)
@@ -205,8 +175,7 @@ pub(crate) fn currents(forcing: &Forcing, grid: &Grid, radius: Metre, sea: &[u8]
             / SEASON_STEPS as f64
     });
     let at = |latitude: f64| band_value(&year, latitude.sin()).max(TRIPLE_POINT_TEMPERATURE.0);
-    // The law on the table; NaN on a continent, where it has no value.
-    let law: Vec<Vec<f64>> = (0..ROWS)
+    (0..ROWS)
         .into_par_iter()
         .map(|r| {
             let latitude = latitude_of(r);
@@ -237,9 +206,14 @@ pub(crate) fn currents(forcing: &Forcing, grid: &Grid, radius: Metre, sea: &[u8]
                 })
                 .collect()
         })
-        .collect();
+        .collect()
+}
+
+/// `law` averaged along the meridian over [`REACH`] on each side, as far
+/// as the first continent.
+fn smooth(law: &[Vec<f64>]) -> Vec<Vec<f64>> {
     let side = (REACH.0 / STEP).round() as usize;
-    let table: Vec<Vec<f64>> = (0..ROWS)
+    (0..ROWS)
         .into_par_iter()
         .map(|r| {
             let (south, north) = (&law[r.saturating_sub(side)..r], &law[r + 1..]);
@@ -256,7 +230,33 @@ pub(crate) fn currents(forcing: &Forcing, grid: &Grid, radius: Metre, sea: &[u8]
                 })
                 .collect()
         })
-        .collect();
+        .collect()
+}
+
+/// The anomaly of every cell, K: 0 on land, on a world without a water
+/// cycle, under another liquid than water, and where the law gives none
+/// on the cell's parallel nor on those averaged with it. The law gives
+/// none on a parallel no continent crosses, nor in a sea too narrow or
+/// closed short of the westerlies; there are no westerlies when the
+/// Hadley cell reaches the pole.
+///
+/// The law of each parallel is averaged along the meridian over [`REACH`]
+/// on each side, as far as the first continent: the tip of a continent
+/// would otherwise cut the sea along a parallel, and a sea would otherwise
+/// take the anomaly of the ocean across an isthmus.
+///
+/// `dT/dφ` is that of the sea's yearly mean, held at the freezing point
+/// where it is colder: the water under the ice has no gradient, though the
+/// anomaly of the open sea fades up to twice [`REACH`] past the ice's edge.
+pub(crate) fn currents(forcing: &Forcing, grid: &Grid, radius: Metre, sea: &[u8]) -> Vec<f32> {
+    let cells = grid.cell_count();
+    let Some(water) = forcing.water.as_ref().filter(|_| !forcing.other_sea) else {
+        return vec![0.0; cells];
+    };
+    let edge = water.hadley_edge();
+    let continent = continents(grid, radius, sea);
+    let rows = read_rows(grid, radius, &continent, edge);
+    let table = smooth(&law(forcing, &continent, &rows, edge));
     (0..cells)
         .into_par_iter()
         .map(|k| {
@@ -266,7 +266,7 @@ pub(crate) fn currents(forcing: &Forcing, grid: &Grid, radius: Metre, sea: &[u8]
             let p = grid.point(k);
             let y = (p[2].clamp(-1.0, 1.0).asin() + FRAC_PI_2) / STEP;
             let x = p[1].atan2(p[0]).rem_euclid(TAU) / STEP;
-            let (r, c) = ((y as usize).min(last - 1), x as usize);
+            let (r, c) = ((y as usize).min(ROWS - 2), x as usize);
             let (v, u) = (y - r as f64, x - c as f64);
             let (west, east) = (c % COLUMNS, (c + 1) % COLUMNS);
             let value = mean(
