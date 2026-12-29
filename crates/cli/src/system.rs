@@ -39,8 +39,10 @@ pub struct SystemCommand {
     #[arg(long, value_name = "BODY", requires = "date")]
     pub body: Option<String>,
     /// The date of --body's keyframe, in Gyr since the star formed: from
-    /// 0 to the end of the star's life. --cross-sections then writes that
-    /// body's cut at that date only.
+    /// the ZAMS to the end of the star's life. --cross-sections then
+    /// writes that body's cut at that date only, to
+    /// DIR/<body>-<id8>-interior-<date>.svg (<date>: the 16 hex digits
+    /// of the date's bits).
     #[arg(
         long,
         value_name = "GYR",
@@ -109,6 +111,7 @@ fn body_at(
                 &designation,
                 profile,
                 command.cross_section_style,
+                Some(date),
             )?;
         }
     }

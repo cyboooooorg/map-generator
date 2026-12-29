@@ -3,7 +3,7 @@
 use std::fmt;
 
 use catalogue::{
-    KeyframeCache, KeyframeKey, StoredSystem, SystemId, SystemRepository, TimelineCache,
+    Engines, KeyframeCache, KeyframeKey, StoredSystem, SystemId, SystemRepository, TimelineCache,
 };
 use science::units::Gyr;
 use system::{ENGINE_VERSION, Generated, Inputs, SystemError};
@@ -53,10 +53,11 @@ impl From<SystemError> for BodyAtError {
 /// `WorldRequest::body`: `b`, `A` for the star) of `inputs`' system at
 /// `date`, with the system's id and the body's designation.
 ///
-/// A planet's keyframe is read from the cache (when the system's
-/// timelines are cached, `draw` is not called) and stored once computed
-/// when `keep`; the star's, cheap, never is. `keep` is false for a drawn
-/// seed: it stores nothing. `draw` is called at most once.
+/// A body's keyframe (the star's too) is read from the cache (when the
+/// system's timelines are cached, `draw` is not called) and stored once
+/// computed when `keep`, then the caches are evicted as after a world.
+/// `keep` is false for a drawn seed: it stores nothing. `draw` is called
+/// at most once.
 ///
 /// # Errors
 ///
@@ -94,9 +95,7 @@ where
     };
     if let Some(all) = &cached {
         let designation = designation(all.first().map_or(SystemNumber::MIN, |t| t.body.system))?;
-        if designation.body != BodyPath::Star
-            && let Some(hit) = KeyframeCache::get(store, &key(designation))?
-        {
+        if let Some(hit) = KeyframeCache::get(store, &key(designation))? {
             return Ok((id, designation, hit));
         }
     }
@@ -117,8 +116,13 @@ where
     } else {
         system::planet_at(&generated.drawn, &generated.trace, designation, date)?
     };
-    if keep && designation.body != BodyPath::Star {
+    if keep {
         KeyframeCache::put(store, &key(designation), &keyframe)?;
+        // Never fatal, as after `world_run::run`: the keyframe is written.
+        let _ = store.try_evict(Engines {
+            system: ENGINE_VERSION,
+            world: world::ENGINE_VERSION,
+        });
     }
     Ok((id, designation, keyframe))
 }

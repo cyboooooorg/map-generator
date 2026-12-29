@@ -181,11 +181,12 @@ both:
 - `Schematic`: one flat fill per material and state, phase or zone, as
   described above.
 
-`write_cross_section(out, system, body, profile, style)` writes it to
+`write_cross_section(out, system, body, profile, style, date)` writes it to
 `<out>/<body slug>-<id8>-interior.svg`
-(`MGS-12345-b-0123abcd-interior.svg`, `<id8>` as for `export`) through
-the same staged write as the store, creating `out` when missing; the
-profile is checked and drawn first, so a bad profile writes nothing.
+(`MGS-12345-b-0123abcd-interior.svg`, `<id8>` as for `export`; for a `date`
+other than the present, `…-interior-<date bits>.svg`) through the same
+staged write as the store, creating `out` when missing; the profile is
+checked and drawn first, so a bad profile writes nothing.
 `write_cross_sections(out, system, timelines, style)` writes one per
 body, each at its present, and returns the paths in the order of the
 timelines: a star without an interior profile is skipped, and a
@@ -221,9 +222,8 @@ producer's `SystemError`, a `PresentError` (no keyframe at the present)
 and the store, build, codec and export errors.
 
 `body_at(&FsStore, &Inputs, body, date, keep, draw)` is what
-`system --body --date` runs: a planet's keyframe at a date, cached under
-`cache/<engine>/<id>/keyframes/` (`draw` is not called on a hit); the
-star's is computed each time. `BodyAtError` keeps its cause's code.
+`system --body --date` runs: a body's keyframe at a date, the star's too,
+cached (no `draw` on a hit), then the caches are evicted; errors keep codes.
 
 ## Cause trees
 
