@@ -1,9 +1,10 @@
 # At which dates of a star's life is a planet computed?
 
-Seen from: nowhere in the app yet. The engine can compute a planet at a
-date other than the present (`system::planet_at`, issue #1526); the dates
-at which it will be asked and kept are the star's marked dates, described
-here. The study behind this page is
+Seen from: the star's timeline, which holds a keyframe per marked date,
+and the command `map-generator system --body <body> --date <Gyr>`, which
+prints a body at any date. The engine computes a planet at a date other
+than the present (`system::planet_at`, issue #1526); the dates at which
+it is asked and kept are the star's marked dates, described here. The study behind this page is
 [Wiki study 105](https://github.com/cyboooooorg/map-generator/wiki/105-keyframe-thresholds).
 [In the app](#in-the-app) says what the code does with it.
 
@@ -103,9 +104,8 @@ date and one at the present, each with its interior profile (a report of
 only; `map-generator system --body <body> --date <Gyr>` prints one body
 at any date of the star's main sequence (the star as `A`, a planet as
 `b`…), computed exactly, not snapped to a marked date. With `--root`, a
-planet's keyframe at a date is kept (one file per date) and a second call
-does not draw again; the star at a date is computed each time, in
-milliseconds.
+body's keyframe at a date, the star's too, is kept (one file per date)
+and a second call does not draw again.
 
 ### How it computes them
 
@@ -317,7 +317,7 @@ What the measures do not cover:
   to that date (`science::xuv::history`), and has the corona's light
   only where the star's effective temperature is strictly below
   `DYNAMO_LIMIT`, 7 200 K (`has_corona`, `crates/science/src/xuv.rs:150`,
-  read at `xuv.rs:268` and `xuv.rs:378`). So at the exact date the star
+  read at `xuv.rs:268` and in `History::exposure`, `xuv.rs:395`). So at the exact date the star
   gains its corona, `planet_at` returns the corona side if the
   temperature there is below the limit, which holds at the marked date
   (checked on a 1.59 M☉ star: 7 199.999999999994 K, XUV light present;

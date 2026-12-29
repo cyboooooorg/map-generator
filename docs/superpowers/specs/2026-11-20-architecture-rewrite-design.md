@@ -240,7 +240,8 @@ Owns a system from its birth to its horizon.
 
 - The engine computes, at generation, the star's main-sequence life (a
   keyframe at each marked date) and each body's present; a body at
-  another date is computed on demand and cached (`system --body --date`).
+  another date is computed on demand and cached, the star's included
+  (`system --body --date`).
   Each state holds the global climate and its feedbacks (albedo, CO2,
   regime, snowball, runaway, ocean loss), interiors, atmospheres and
   their optical depths, spin and tides, orbits, stellar evolution.
@@ -303,8 +304,9 @@ and optical depths, surface liquid and its inventory, life. A new kind
 of central object therefore never touches the map generator.
 
 **Span.** The star's timeline runs from its ZAMS to the end of its main
-sequence or of the stellar tables (20 Gyr); the *present* is a marked
-date chosen in the inputs. There is no configurable span.
+sequence or of the stellar tables (20 Gyr); the *present* is chosen in
+the inputs and added to the star's keyframes beside the marked dates.
+There is no configurable span.
 
 ### Map generator
 

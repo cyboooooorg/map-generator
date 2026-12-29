@@ -37,7 +37,7 @@
 
 ### Task 1: Settle the date counts (probe, nothing committed)
 
-The handoff and `docs/science/keyframes.md:184` count 408 marked dates for the 2.00 M☉ reference; a probe of reference 6 (`inputs(6, Some(2.0), &[])`) counted 209.
+The handoff and `docs/science/keyframes.md:184` count 408 marked dates for the 2.00 M☉ reference; a probe of reference 6 (`inputs(6, Some(2.0), &[])`) counted 209. Settled: 209 was measured with a drawn metallicity; with the reference requests' pinned metallicity 0.0 the counts are 2.0 M☉ → 408, 1.588 → 391, 1.0 → 140, 0.3 → 127, as in `docs/science/keyframes.md`.
 
 - [ ] **Step 1:** In a throwaway test of `crates/system/src/marks_tests.rs`, print `marked_dates(SolarMass(2.0), Dex(m), KEYFRAME_THRESHOLDS).len()` for `m = 0.0` and for reference 6's drawn metallicity (print it from `generate_with`), and the same for 1.59 and 4.88 M☉. Run `cargo test -p system --release --lib <name> -- --nocapture`.
 - [ ] **Step 2:** Compare with the table of `docs/science/keyframes.md:180-186` and with how `crates/regression/tests/keyframe_thresholds.rs` obtains its stars. Report to the main session which is right and why; revert the probe. If the page is wrong, its correction joins task 7; if `marked_dates` is not deterministic for a star, stop and report.

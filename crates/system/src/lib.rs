@@ -405,6 +405,6 @@ use timeline::EngineVersion;
 /// planet moves.
 /// 120: #1526: the star's timeline holds a keyframe per marked date
 /// (`marked_dates`, `KEYFRAME_THRESHOLDS`) besides the present's, each
-/// built by `star_at`, so the system's trace holds their nodes after the
-/// planet model's. No drawn value moves.
+/// built by `star_at` on a clone of the system's trace, which so stays the
+/// draw's and the planet model's nodes. No drawn value moves.
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(120);

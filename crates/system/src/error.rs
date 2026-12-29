@@ -59,8 +59,8 @@ pub enum SystemError {
     /// A body asked at a date ([`crate::planet_at`]) that is not a planet
     /// of the system: the star, a moon (#1527) or no body of the draw.
     NotAPlanet { body: Designation },
-    /// A keyframe threshold of [`crate::marked_dates`] that is not positive
-    /// and finite: `threshold` is `flux`, `xuv`, `chord` or `fluence`.
+    /// A keyframe threshold of [`crate::marked_dates`] that is NaN, zero or
+    /// negative (infinity is allowed: it never marks): `threshold` is `flux`, `xuv`, `chord` or `fluence`.
     ThresholdOutOfRange { threshold: &'static str },
     /// A planet without an envelope placed by a classifier that kept no
     /// planet chain: only the chain has the structure its tides brake.

@@ -34,7 +34,8 @@ for one body at one date, cached.
    as `world` does: with a given `--seed`, the inputs, the timelines and
    the keyframe, and a later hit needs no draw; a drawn seed stores
    nothing. A miss draws again (the draw and its trace are not stored), then
-   computes the body. The star at a date is not cached (milliseconds).
+   computes the body. The star at a date is cached like a planet's, by the
+   same code path.
 5. The system engine version is raised (the number asked to mapgen1 and
    mapgen3); the digests of `engine-digests.csv` follow.
 6. `marked_dates` returns an error, not a `debug_assert!`, for a
@@ -77,7 +78,7 @@ for one body at one date, cached.
 
 - **Interior profile at every star keyframe (chosen)** against the
   present only. Measured on references 4, 5 and 6: a star keyframe is 11
-  to 13 kB, about 9 kB of it the profile; 127 to 209 dates give 1.4 to
+  to 13 kB, about 9 kB of it the profile; 127 to 408 dates give 1.4 to
   2.7 MB per system, built in 1 to 3 ms after 4 to 220 ms of
   `marked_dates`. The present-only form saved 80 % of the size but left
   no cross-section of the star at another date without a recomputation
@@ -125,4 +126,7 @@ and the CLI, the CLI's help, the architecture design document.
 - Whether `--body --date` stores for a drawn seed: follow `run_world`'s
   `request.store` rule.
 - To check first: the handoff counts 408 dates for the 2.00 M☉
-  reference, the probe 209.
+  reference, the probe 209. Settled: 209 was measured with a drawn
+  metallicity; with the reference requests' pinned metallicity 0.0 the
+  counts are 408 for 2.0 M☉, 391 for 1.588, 140 for 1.0 and 127 for 0.3
+  (they agree with `docs/science/keyframes.md`).
