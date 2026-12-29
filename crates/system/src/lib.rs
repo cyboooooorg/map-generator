@@ -420,4 +420,9 @@ use timeline::EngineVersion;
 /// a profile alternating from level to level. The reference Titan goes
 /// from 90.46 to 91.74 K; every climate its upper air's loop solves may
 /// move.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(121);
+/// 122: #1520: the tides damp the eccentricity of a giant's drawn moon over
+/// the system's age, to 0 or to the one its 2:1 pair's heat holds: moons no
+/// resonance feeds lose a tidal heat that could not last, and with it
+/// their thaw, their air and their volcanoes. No planet and no asked moon
+/// moves.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(122);

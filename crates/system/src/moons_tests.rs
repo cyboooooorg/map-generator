@@ -1103,19 +1103,47 @@ fn count_of(trace: &Trace, code: &str) -> usize {
         .count()
 }
 
+/// The published state of `inner`, the first moon of [`jupiter_moons`],
+/// and the tide its published orbit raises in it, W: #1520, the heat it
+/// publishes. That moon forms inside the ice line: it is rocky.
+fn settled_with_its_tide(inner: &Placement, trace: &mut Trace) -> (PlanetState, f64) {
+    let state = crate::planet::model(inner, trace).unwrap();
+    assert!(state.composition.water_fraction.value().get() < 0.1);
+    let orbit = &state.orbit;
+    let node = trace.node(orbit.eccentricity.node()).unwrap();
+    assert_eq!(node.code.as_str(), "planet.orbit.eccentricity-damped");
+    let tide = science::heat::tidal(
+        Kilogram::from(*inner.trial.host_mass.value()),
+        Metre::from(*state.bulk.radius.value()),
+        Metre::from(*orbit.semi_major_axis.value()),
+        orbit.eccentricity.value().get(),
+        science::heat::ROCKY_K2_OVER_Q,
+    )
+    .0;
+    let published = state.heat.tidal.value().0;
+    assert!(
+        (published - tide).abs() <= 1e-9 * tide,
+        "{published} {tide}"
+    );
+    (state, tide)
+}
+
 #[test]
 fn a_drawn_pairs_inner_moon_carries_its_resonance_heat() {
-    let (moons, trace) = jupiter_moons(true, &[]);
+    let (moons, mut trace) = jupiter_moons(true, &[]);
     assert_eq!(moons.len(), 2);
-    assert!(moons[0].trial.resonance.is_some());
     assert!(moons[1].trial.resonance.is_none());
     assert_eq!(count_of(&trace, "system.moons.host-k2-over-q"), 1);
+    // #1520: the resonance holds it on the orbit whose tide is that heat.
+    let pair = moons[0].trial.resonance.unwrap().value().0;
+    let (_, tide) = settled_with_its_tide(&moons[0], &mut trace);
+    assert!((tide / pair - 1.0).abs() < 1e-3, "{tide} {pair}");
 }
 
 /// Review Focus 1: a giant with no pair records no new node.
 #[test]
 fn moons_with_no_pair_record_no_resonance() {
-    let (moons, trace) = jupiter_moons(false, &[]);
+    let (moons, mut trace) = jupiter_moons(false, &[]);
     assert_eq!(moons.len(), 2);
     assert!(moons.iter().all(|moon| moon.trial.resonance.is_none()));
     assert_eq!(count_of(&trace, "system.moons.host-k2-over-q"), 0);
@@ -1124,6 +1152,12 @@ fn moons_with_no_pair_record_no_resonance() {
     // ones are checked in tier 3 (`a_giants_moons_are_chondritic`).
     assert!(moons.iter().all(|moon| moon.trial.chondritic.is_some()));
     assert_eq!(count_of(&trace, "system.moons.chondritic"), moons.len());
+    // #1520: nothing feeds the tide of a moon that close to its giant: its
+    // orbit went round long ago. Its trial keeps the drawn eccentricity.
+    let (state, _) = settled_with_its_tide(&moons[0], &mut trace);
+    let drawn = moons[0].trial.orbit.eccentricity.value().get();
+    let left = state.orbit.eccentricity.value().get();
+    assert!(left < 1e-3 * drawn, "{left} of {drawn}");
 }
 
 /// An asked Europa brings its Ganymede: its trial carries the pair's heat;

@@ -199,8 +199,8 @@ The fit, on reference request 7's `earth-like` at its present keyframe
 water at Earth's gravity (the reference world's own factor
 $\rho_{\ell}\,g$ divided out), refitted at world engine 41 and system
 engine 121, whose closed hollows keep a quarter of their depth (#1433).
-The last fit, at world engine 36, gave 9.033, 7.493 and $6.081 \times
-10^{-4}$:
+The last fit, at world engine 36, gave 9.033, 7.493 and
+$6.081 \times 10^{-4}$:
 
 | Cell | $K$ |
 | --- | --- |
@@ -512,6 +512,8 @@ pass does not run on them.
 - Study [104](https://github.com/cyboooooorg/map-generator/wiki/104-rock-of-the-breach-and-closed-basins)
   of the Wiki, "The rock of the breach, and the depth of the closed
   basins": the breach that only cuts (#1468).
+- Study [106](https://github.com/cyboooooorg/map-generator/wiki/106-depth-of-the-closed-basins)
+  (the depth of the closed hollows and the deepest cut with it).
 - Armitage, J. J. (2019). *Earth Surface Dynamics* 7, 67-75.
   [doi:10.5194/esurf-7-67-2019](https://doi.org/10.5194/esurf-7-67-2019).
 - Baldwin, J. A., Whipple, K. X., Tucker, G. E. (2003). *Journal of

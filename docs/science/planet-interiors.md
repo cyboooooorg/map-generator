@@ -1330,13 +1330,34 @@ the whole chain, so that a moon's heat depends on its own orbit and its
 outer neighbour's, not on the moons further out or on any drawn
 eccentricity. The outermost moon of a chain gets none.
 
-A moon's heat today is the larger of that equilibrium and its own tide
-at its drawn eccentricity (`Trial::resonance`, read by the planet
-chain's heat): the eccentricity is drawn, not evolved, and a moon
-dissipating more than the equilibrium is caught on its way down, as Io
-dissipates faster than its resonance resupplies (Lainey et al. 2009),
-while one dissipating less would have its eccentricity pumped up until
-it reaches the equilibrium.
+**A moon no resonance feeds goes round, and cools.** The tide that heats
+a moon takes its energy from its orbit, and rounds it in the time
+$\tau_e = \frac{2}{21}\frac{Q}{k_2}\frac{m}{M}\left(\frac{a}{R}\right)^5
+\frac{1}{n}$ ([tidal-locking.md](tidal-locking.md), "Tides round the orbit
+too"; `science::tides::circularisation_time`). A drawn moon of a giant
+starts on its drawn eccentricity $e_0$ and is left, at the age $t$ of its
+system (#1520, `planet::heat::eccentricity_left`), with
+
+$$
+e^2 = e_r^2 + \max(0,\, e_0^2 - e_r^2)\; e^{-2t/\tau_e}
+$$
+
+(the last $e$ is the exponential's), where $e_r$ is the eccentricity whose
+tide is the pair's heat $\dot E$ above, 0 for a moon that is the inner member
+of no pair. It is at most $2^{2/3} - 1 = 0.587$, where the moon would reach
+its partner's orbit. Below that cap its orbit and its heat agree: the state
+publishes $e$, and the heat is its tide. Before, every moon kept its drawn
+eccentricity: of 236 moons above 0.05 Earth radii (96 systems), 171 had a
+$\tau_e$ shorter than the age of their system, and only 42 of these a
+resonance heat above their own tide. One icy moon gave off 797 W/m² (Io, about
+2.5) on an orbit that would be round in 700 years, in a system of 7.6 Gyr. An
+asked moon keeps its archetype's eccentricity and the larger of its tide and
+its pair's heat, as Io dissipates faster than its resonance resupplies (Lainey
+et al. 2009). Since system engine 122, over 309 moons of giants (the same 96
+systems), the largest heat flux went from 1990 to 106 W/m², the moons above
+2.5 W/m² from 54 to 30, and the icy moons above 270 K from 11 to 5. The 57
+whose eccentricity a resonance raised have 0.009 at the median and 0.13 at
+most.
 
 The host's $k_2/Q$ is not one value per planet but follows from
 resonance locking (Fuller, Luan & Quataert 2016,
@@ -1692,7 +1713,8 @@ over 160 to 197 before); Ganymede 80.0 to 115.8 km over 133 to 159 km;
 Callisto 126.3 to 140.3 km over 133 to 159 km. Enceladus, heated by its pair,
 and Triton do not move. Of 162 drawn icy moons (32 free systems, 24 asked
 giants), 46 shells move by more than 10 %, 4 moons lose their ocean, 2 their
-geysers, and 2 go from an ice lid to a liquid cycle.
+geysers, and 2 go from an ice lid to a liquid cycle (before system engine
+122 damped the drawn moons' tides, #1520).
 
 **Europa against Juno.** Juno's microwave radiometer finds a conductive shell of
 29 ± 10 km, for pure ice and over the region it saw, and 15 to 35 mW/m² through
@@ -1808,7 +1830,7 @@ drawn systems, measured before system engine 113 (which stills 2 of the 25
 venting moons among 162 drawn icy ones), 11 % of the icy moons and 3 % of
 the icy planets vent;
 the moons among them are close-in, most of them in a 2:1 chain (some
-vent on their own tide).
+vented on their own tide, which system engine 122 damps, #1520).
 
 **Cryovolcanism.** The regime is the rock's, read off the heat flux
 alone: a moon whose tides push out more than Io's 1 W/m² is a heat pipe
@@ -2540,14 +2562,32 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
 - **The host pulls the inner moon alone.** The outer moon's torque is left
   out, against the astrometry, and the lock is not fitted on the pair
   (about 380 GW for Enceladus if it were, derived, Wiki study 100).
+- **Drawn moons end on rounder orbits than Uranus's.** The tides are the only
+  thing that changes a drawn eccentricity: no past resonance, no neighbour
+  pumps it again, and the outer moon of a pair keeps none. Uranus's regular
+  moons still have 0.0012 to 0.0039 (Gomes & Correia 2024, table 1; source
+  206). The model's icy $k_2/Q$, set on Europa, is also some 70 times the
+  $2.04 \times 10^{-5}$ they adopt for Ariel, for which they assume a $Q$ of
+  500: they damp Ariel's eccentricity in 0.26 Gyr and leave Titania's and
+  Oberon's as they are over the age of the Solar System, where the model takes
+  4 Myr, 0.5 and 3.5 Gyr (derived). The heat missed is small: Ariel's tide
+  gives 0.1 mW/m² with the model's $k_2/Q$ (derived). The orbit's axis is not
+  moved as it rounds (by $e^2$ of itself, at most 0.1 %), and $\tau_e$ is
+  today's. The range the drawn eccentricities start on is a calibration on
+  today's moons, not on moons just formed.
+- **A drawn moon's spin reads its drawn eccentricity.** A resonance can
+  hold a moon past 0.06, where the capture law, read for planets round a
+  star, starts to allow 3:2 (6 of 309 moons, 0.13 at most): the moon stays
+  synchronous. A moon that loses its steam is damped on the body its first
+  loss leaves, not on the last one nor on the radius of a steam envelope.
 - **Resonances are drawn, not captured.** Which drawn neighbours are
   locked comes from the disc's draw, with no history of their migration,
   and only 2:1 resonances are looked for (not Mimas–Tethys's 4:2 or
   Titan–Hyperion's 4:3). An asked moon's partner is not placed in the
   system, and an asked moon links to no drawn neighbour. Each pair's
-  heat goes wholly to its inner moon, and a moon dissipates the larger
-  of that and its own tide at its drawn eccentricity, rather than an
-  eccentricity evolved to equilibrium; a pair member that the Roche
+  heat goes wholly to its inner moon, held at the equilibrium
+  whatever the system's age, though a wide pair of a young system may not
+  have reached it; a pair member that the Roche
   limit or the tides remove later still heats its partner. The host's
   $k_2/Q$ comes from the moon in its innermost slot alone, read before
   the Roche limit and the tidal bound can remove it, as the pair members
@@ -2578,12 +2618,33 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
   takes $1.5 \times 10^{-3}$, set on Europa ("Europa against Juno", above).
   Titan's is 40 to 90 times higher, 0.058 to 0.12 from its spin (Downey &
   Nimmo 2025) and an $\mathrm{Im}(k_2)$ of 0.135 (Petricca et al. 2025), so
-  the model heats Titan far too little by its tide. Petricca et al. put most
-  of that dissipation in a layer of high-pressure ice close to melting, under
-  no global ocean; the model's Titan has an ocean, and no tide of its own in
-  that ice (#1512): at 0.135 the asked Titans
-  would keep 2.7 to 28 km of ice, two of the eight venting (#1494). The tides
-  neglect the planet's own mass.
+  the model heats Titan far too little by its tide; the next entry says why it
+  is kept. The tides neglect the planet's own mass.
+- **Titan's strong tide is left out** (#1512, Wiki study 108; source 207).
+  Three reasons:
+  - It cannot last. At the measured values Titan's eccentricity damps in 30 to
+    65 Myr, so it was raised recently (Downey & Nimmo 2025, within about 350
+    Myr; Petricca et al. 2025), by an event still debated. It would take a
+    $k_2/Q$ of at most 0.001 to keep it for the age of the Solar System. The
+    model has no such event: with Titan's value the orbit of a drawn icy moon
+    that no resonance feeds would go round, and the moon would lose that heat
+    (above).
+  - It fits badly with the ocean the model gives Titan. Petricca et al. put
+    most of the heat, about 3.5 TW, in high-pressure ice close to melting;
+    under an ocean their models reach an $\mathrm{Im}(k_2)$ of 0.050 at most.
+    Whether Titan has an ocean is disputed: Goossens et al. 2024, as they
+    quote it, keeps one, and Downey & Nimmo assume one. At 0.135 the model's
+    asked Titans would keep 2.7 to 28 km of ice over their ocean, two of the
+    eight venting (#1494).
+  - The viscosity of that ice is not known well enough for a law. Petricca et
+    al. need about $10^{12}$ Pa s. The measurements do not agree: $10^{12}$ to
+    $10^{14}$ Pa s for ice VI measured at high stress (Sotin et al. 1985, as
+    extrapolated by Ahrens et al., source 208), against, for solid ice VI from
+    its diffusion, some $10^{16}$ to $10^{17}$ Pa s with grains of 0.1 mm and
+    $10^{20}$ to $10^{21}$ with grains of 1 cm, at 300 and 270 K (Noguchi &
+    Okuchi 2020, figure 6; source 209), who take 1 to 10 mm, the grains of the
+    Earth's ice sheets, as a guide. No law measured for partly melted
+    high-pressure ice was found.
 - **Cryovolcanism** is drawn on the volcanic zones of the silicate
   volcanism, their noise, provinces and cones, with fresh ice in place of
   lava: no eruption rate, reservoir or cryomagma composition is computed,
@@ -3444,6 +3505,28 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
 205. Wiki study 102, [One k2/Q for every icy
      body](https://github.com/cyboooooorg/map-generator/wiki/102-icy-tidal-response)
      (#1494): the sources compared, the calibration and what it moves.
+206. Gomes, S. R. A. & Correia, A. C. M. 2024, "Dynamical evolution of the
+     Uranian satellite system I. From the 5/3 Ariel-Umbriel mean motion
+     resonance to the present", preprint
+     [arXiv:2403.17896](https://arxiv.org/abs/2403.17896) (introduction, table
+     1 and the section on eccentricity damping read). The eccentricities of
+     Uranus's regular moons, and the time tides are expected to take to damp
+     Ariel's.
+207. Wiki study 108, [Titan's tidal
+     dissipation](https://github.com/cyboooooorg/map-generator/wiki/108-titan-tidal-dissipation)
+     (#1512): the measurements of Titan's tide and of high-pressure ice, and
+     why the model keeps one icy $k_2/Q$.
+208. Ahrens, C. et al., "Physical Chemistry and Thermal Evolution of Ices at
+     Ganymede", chapter 2.6, author manuscript, [NTRS
+     20210014758](https://ntrs.nasa.gov/citations/20210014758) (the section on
+     viscosity read): the measurements of Sotin et al. 1985 on ice VI,
+     extrapolated to the stresses of convection, and the higher viscosities of
+     Durham et al. 1996.
+209. Noguchi, N. & Okuchi, T. 2020, "Rheological property of H2O ice VI
+     inferred from its self-diffusion: Implications for the mantle dynamics of
+     large icy bodies", *Icarus* 335, 113401,
+     [doi:10.1016/j.icarus.2019.113401](https://doi.org/10.1016/j.icarus.2019.113401)
+     (read in the author manuscript).
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in

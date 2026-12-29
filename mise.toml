@@ -195,7 +195,7 @@ description = "Tier 3 for a pull request that touches the world engine only: the
 usage = 'arg "[nextest_args]..." var=#true'
 # Everything but the system-only tests: the system crate's, the censuses
 # and CLI tests that draw systems and build no world.
-run = "mise run test:heavy -- -E 'not (package(system) | binary(spin_census) | binary(moons_census) | binary(escape_census) | binary(keyframe_thresholds) | binary_id(regression::cli) | binary_id(map-generator::system) | test(the_mars_like_snowfall_census) | test(the_ice_reach_census))' ${usage_nextest_args:-}"
+run = "mise run test:heavy -- -E 'not (package(system) | binary(spin_census) | binary(moons_census) | binary(escape_census) | binary(keyframe_thresholds) | binary(chain_far_from_present) | binary_id(regression::cli) | binary_id(map-generator::system) | test(the_mars_like_snowfall_census) | test(the_ice_reach_census))' ${usage_nextest_args:-}"
 
 [tasks."test:heavy:gate"]
 description = "Hold the last oracle measure (target/generation-time.csv) to the reference's margin; run it after a `test:heavy` on main with the other sessions idle, before retaking the reference (#1454)"

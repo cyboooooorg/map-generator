@@ -326,8 +326,9 @@ What the measures do not cover:
   present's while the regime is the present's, with coasts that follow
   the ocean, and another draw once the regime differs (a planet that
   has plates today and none at that date). Dating such a change is an
-  event's work (#1549); keeping the continents across it goes with the
-  drift (#314).
+  event's work (#1549), and so is a rule for the continents across it:
+  the drift (#314) will move the plates only while the planet has them
+  at the present and at the date.
 - **The corona's date.** The star's state holds neither its XUV nor a
   corona flag. A planet at a date reads them from the star's history up
   to that date (`science::xuv::history`), and has the corona's light
@@ -361,9 +362,9 @@ What the measures do not cover:
 - **The Balmer-continuum energy is read at the scan's ages**, as a
   straight line between two of them, so a mark it sets is placed within
   a 1024th of the main sequence.
-- **No threshold on the orbit or the surface.** The design's thresholds
-  on the semi-major axis, the eccentricity, the obliquity, the surface
-  temperature and the pressure wait for the tracks that make them move
+- **No threshold on the orbit or the surface.** The design's thresholds on the
+  semi-major axis, the eccentricity, the obliquity, the surface temperature
+  and the pressure wait for the tracks that make them move between two dates
   (T5, T7).
 - **No cycle.** The star's light is its evolution's: neither the 11-year
   cycle nor flares are modelled.
