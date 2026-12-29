@@ -92,7 +92,7 @@ the body seed (no shared stream):
    (`crates/regression/tests/craters_census.rs`).
 7. Sea level: the height at which the connected sea alone covers
    `ocean_share` (`stats::connected_quantile`, #773; the area mean without
-   liquid) is subtracted; placed back after the erosion (`eroded_relief`).
+   liquid) is subtracted; `move_sea` puts it back, eroded, in its basin.
    Hydrocarbons and nitrogen lie on a dry relief by volume (`connected_fill`).
 
 The height is stored as `relief.height`, `u16` over plus or minus 25 km

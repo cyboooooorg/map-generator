@@ -140,8 +140,10 @@ fn rivers_do_not_cut_below_their_base_level() {
 fn ice_is_not_eroded() {
     let (grid, theta) = setup();
     let (height, sea) = (relief(&theta), sea(&theta));
-    // A cap of ice over half the dome, from 1 to 1.6 rad.
-    let ice: Vec<bool> = theta.iter().map(|&t| (1.0..1.6).contains(&t)).collect();
+    // A ring of ice from 1.3 to 1.9 rad, all below the bowl's pit (2000 m):
+    // the breach, which cuts the bowl's outlet whatever covers it, stops
+    // above it.
+    let ice: Vec<bool> = theta.iter().map(|&t| (1.3..1.9).contains(&t)).collect();
     let eroded = run(&grid, &height, &sea, &ice, None).unwrap();
     assert!(ice.iter().any(|&i| i));
     for (j, &frozen) in ice.iter().enumerate() {

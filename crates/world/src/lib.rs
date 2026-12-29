@@ -95,8 +95,11 @@ use timeline::WorldEngine;
 /// the discharge and in the erosion (#1408); 34 lays dry salt, a playa, on
 /// the lowest cell of a closed hollow whose water floods no cell (#1317);
 /// 36 refits the erodibility table on the reference world of system
-/// engine 117, which has Earth's day (#1533; 35 is #1468's).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(36);
+/// engine 117, which has Earth's day (#1533); 37 only cuts the outlets of
+/// the overflowing depressions before the erosion's steps, down to the pit
+/// or the base level, raises no floor, and keeps the sea placed back
+/// after the erosion in the basin it was in (#1468).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(37);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

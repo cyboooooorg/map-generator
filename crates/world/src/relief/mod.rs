@@ -16,7 +16,7 @@ mod stripes;
 
 use crate::fields::{Field, Storage, Values};
 use crate::grid::Grid;
-use crate::stats::{area_mean, connected_fill, connected_quantile};
+use crate::stats::{area_mean, connected_fill, connected_quantile, held_areas};
 use science::relief::spectrum::HEIGHT_RANGE;
 use science::units::{Fraction, Kilometre};
 use std::error::Error;
@@ -83,14 +83,17 @@ pub struct Relief {
 pub fn sea_mask(grid: &Grid, heights: &[f32], ocean_share: Option<Fraction>) -> Vec<u8> {
     assert_eq!(heights.len(), grid.cell_count(), "one height per cell");
     if ocean_share.is_some_and(|share| share.get() > 0.0) {
-        connected_sea(grid, heights)
+        connected_sea(grid, heights, None)
     } else {
         vec![0; heights.len()]
     }
 }
 
-/// The largest connected set of cells at or under 0 ([`sea_mask`]).
-fn connected_sea(grid: &Grid, heights: &[f32]) -> Vec<u8> {
+/// The largest connected set of cells at or under 0 ([`sea_mask`]); with
+/// `held`, the one that holds the largest area of its cells
+/// ([`move_sea`]).
+fn connected_sea(grid: &Grid, heights: &[f32], held: Option<&[u8]>) -> Vec<u8> {
+    let areas = held_areas(grid, held);
     let n = grid.cell_count();
     let mut sea = vec![0; n];
     let under = |k: usize| heights[k] <= 0.0;
@@ -112,7 +115,7 @@ fn connected_sea(grid: &Grid, heights: &[f32]) -> Vec<u8> {
             }
             i += 1;
         }
-        let area: f64 = set.iter().map(|&k| grid.area(k)).sum();
+        let area: f64 = set.iter().map(|&k| areas[k]).sum();
         // Strictly larger: the first set found, holding the lowest index,
         // keeps a tie.
         if area > largest.0 {
@@ -133,9 +136,28 @@ fn connected_sea(grid: &Grid, heights: &[f32]) -> Vec<u8> {
 /// the maximum for a share of 1.
 pub fn sea_level(grid: &Grid, heights: &[f32], ocean_share: Option<Fraction>) -> f32 {
     match ocean_share.map(Fraction::get) {
-        Some(share) if share > 0.0 => connected_quantile(grid, heights, share),
+        Some(share) if share > 0.0 => connected_quantile(grid, heights, share, None),
         _ => area_mean(grid, heights),
     }
+}
+
+/// Places the sea back on `heights` changed since `sea` was laid: shifts
+/// them to the level at which the sea covers `ocean_share`, or the nearest
+/// area it can reach, and redraws `sea`. The sea stays in its basin: it is
+/// the connected set that holds the largest area of the sea before, not
+/// the largest of all ([`sea_level`]), which another basin can become
+/// (#1468; Wiki study 104).
+///
+/// # Panics
+///
+/// Panics when `heights` or `sea` does not hold one value per cell of
+/// `grid`.
+pub fn move_sea(grid: &Grid, heights: &mut [f32], ocean_share: Fraction, sea: &mut Vec<u8>) {
+    let level = connected_quantile(grid, heights, ocean_share.get(), Some(sea));
+    for h in heights.iter_mut() {
+        *h -= level;
+    }
+    *sea = connected_sea(grid, heights, Some(sea));
 }
 
 /// The height of every cell of `grid` above the sea, in metres, and the
@@ -201,7 +223,7 @@ pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, 
         *h -= level;
     }
     let sea = match forcing.liquid_depth {
-        Some(_) => connected_sea(grid, &height),
+        Some(_) => connected_sea(grid, &height, None),
         None => sea_mask(grid, &height, forcing.ocean_share),
     };
     let sea = Field {

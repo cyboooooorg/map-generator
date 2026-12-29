@@ -200,7 +200,9 @@ pub fn erode_relief(
     )? {
         let erodibility = surface::erodibility(relief::cell_length(grid, radius))
             * gravity_factor(LIQUID_WATER_DENSITY.0, gravity);
-        let ocean_share = relief::Forcing::read(state)?.ocean_share;
+        let Some(ocean_share) = relief::Forcing::read(state)?.ocean_share else {
+            unreachable!("a relief with a sea of water has an ocean share")
+        };
         erode(relief, grid, radius, &water, erodibility, ocean_share);
     }
     Ok(())
@@ -268,15 +270,14 @@ fn erosion_water(
 }
 
 /// Erodes `relief` ([`surface::erode`]) at `erodibility`, then places the
-/// sea level back at `ocean_share` and redraws the sea mask, as
-/// [`relief::generate`] does.
+/// sea back in its basin at `ocean_share` ([`relief::move_sea`]).
 fn erode(
     relief: &mut Relief,
     grid: &Grid,
     radius: Metre,
     water: &surface::Water,
     erodibility: f64,
-    ocean_share: Option<Fraction>,
+    ocean_share: Fraction,
 ) {
     let (Values::F32(height), Values::U8(sea)) =
         (&mut relief.height.values, &mut relief.sea.values)
@@ -286,11 +287,7 @@ fn erode(
     let Some(mut eroded) = surface::erode(grid, radius.0, height, sea, water, erodibility) else {
         return;
     };
-    let level = relief::sea_level(grid, &eroded, ocean_share);
-    for h in &mut eroded {
-        *h -= level;
-    }
-    *sea = relief::sea_mask(grid, &eroded, ocean_share);
+    relief::move_sea(grid, &mut eroded, ocean_share, sea);
     *height = eroded;
 }
 

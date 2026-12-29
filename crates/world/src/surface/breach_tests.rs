@@ -1,15 +1,15 @@
-// Expected values are the rule of Wiki study 92: an overflowing
-// depression ends at the least total change of height (Soille 2004a), found
-// here by an exhaustive search; the bowl is the erosion tests' hand-built
-// relief, its sizes test parameters, not data.
+// Expected values are the rule of Wiki study 104: an overflowing
+// depression's outlet is cut to its pit, or to its base level when higher,
+// and no cell is raised; the bowl is the erosion tests' hand-built relief,
+// its sizes test parameters, not data.
 
 use super::*;
 use crate::grid::Grid;
 
-/// The grid, each cell's area, a dome falling to the sea beyond 2.5 rad
+/// The grid, a dome falling to the sea beyond 2.5 rad
 /// from the centre of face 0, with a bowl inside 0.4 rad (the erosion
 /// tests' relief), and the sea mask.
-fn bowl() -> (Grid, Vec<f64>, Vec<f64>, Vec<u8>) {
+fn bowl() -> (Grid, Vec<f64>, Vec<u8>) {
     let grid = Grid::new(16);
     let c = grid.point(grid.cell(0, 8, 8));
     let theta: Vec<f64> = (0..grid.cell_count())
@@ -31,8 +31,7 @@ fn bowl() -> (Grid, Vec<f64>, Vec<f64>, Vec<u8>) {
         })
         .collect();
     let sea = theta.iter().map(|&t| u8::from(t > 2.5)).collect();
-    let area = (0..grid.cell_count()).map(|k| grid.area(k)).collect();
-    (grid, area, height, sea)
+    (grid, height, sea)
 }
 
 fn single(height: &[f64]) -> Vec<f32> {
@@ -40,8 +39,8 @@ fn single(height: &[f64]) -> Vec<f32> {
 }
 
 #[test]
-fn an_overflowing_bowl_ends_at_the_least_change_of_height() {
-    let (grid, area, start, sea) = bowl();
+fn an_overflowing_bowl_is_drained_by_its_outlet_alone() {
+    let (grid, start, sea) = bowl();
     let around = Around::new(&grid);
     let drainage = Drainage::with(&around, &single(&start), &sea).unwrap();
     assert_eq!(drainage.floors().len(), 1, "one bowl");
@@ -50,7 +49,6 @@ fn an_overflowing_bowl_ends_at_the_least_change_of_height() {
         &around,
         &drainage,
         &[true],
-        &area,
         &single(&start),
         &mut height,
         &sea
@@ -58,31 +56,28 @@ fn an_overflowing_bowl_ends_at_the_least_change_of_height() {
 
     let after = Drainage::with(&around, &single(&height), &sea).unwrap();
     assert!(after.floors().is_empty(), "the bowl is gone");
-
-    // Every change is a fill to one level or a cut to it, so the cost of
-    // any level is that of the same rule: search them all.
-    let changed: f64 = (0..height.len())
-        .map(|k| (height[k] - start[k]).abs() * area[k])
-        .sum();
-    let floor = &drainage.floors()[0];
+    // The bowl's pit stands above the sea: every cell changed is cut to it.
+    let pit = start[drainage.floors()[0][0]];
+    // Only the cells of the outlet path change.
     let from = links(&around, &single(&start), &sea);
-    let (path, end) = outlet(&from, &drainage, &sea, &start, 0, floor[0]);
-    let spill = f64::from(drainage.level()[floor[0]]);
-    let low = start[floor[0]].max(end).min(spill);
-    let shape = Floor::new(floor, &start, &area);
-    let least = (0..=1000)
-        .map(|i| low + (spill - low) * f64::from(i) / 1000.0)
-        .map(|level| shape.fill(level) + cut(&path, level, &start, &area).0)
-        .fold(f64::INFINITY, f64::min);
-    assert!(changed <= least * (1.0 + 1e-9), "{changed} against {least}");
-    // The bowl's rim is narrow and its floor wide: cutting the rim costs
-    // less than filling the floor to its spill.
-    assert!(changed < shape.fill(spill));
+    let (path, _) = outlet(
+        &from,
+        &drainage,
+        &[true],
+        &sea,
+        &start,
+        0,
+        drainage.floors()[0][0],
+    );
+    for (k, (&now, &was)) in height.iter().zip(&start).enumerate() {
+        let cut = path.contains(&k) && was > pit;
+        assert_eq!(now, if cut { pit } else { was }, "cell {k}");
+    }
 }
 
 #[test]
 fn a_bowl_that_holds_its_lake_keeps_its_floor() {
-    let (grid, area, start, sea) = bowl();
+    let (grid, start, sea) = bowl();
     let around = Around::new(&grid);
     let drainage = Drainage::with(&around, &single(&start), &sea).unwrap();
     let mut height = start.clone();
@@ -90,21 +85,11 @@ fn a_bowl_that_holds_its_lake_keeps_its_floor() {
         &around,
         &drainage,
         &[false],
-        &area,
         &single(&start),
         &mut height,
         &sea
     ));
     assert_eq!(height, start);
-}
-
-#[test]
-fn the_fill_takes_the_volume_under_the_level() {
-    // Two cells of areas 1 and 2 at 0 and 10 m.
-    let floor = Floor::new(&[0, 1], &[0.0, 10.0], &[1.0, 2.0]);
-    assert_eq!(floor.fill(0.0), 0.0);
-    assert_eq!(floor.fill(5.0), 5.0);
-    assert_eq!(floor.fill(12.0), 12.0 + 2.0 * 2.0);
 }
 
 #[test]
@@ -122,7 +107,6 @@ fn a_breach_stops_at_a_closed_depression_downstream() {
         start[grid.cell(0, i, 8)] = h;
     }
     sea[grid.cell(0, 0, 8)] = 1;
-    let area: Vec<f64> = (0..grid.cell_count()).map(|k| grid.area(k)).collect();
     let around = Around::new(&grid);
     let drainage = Drainage::with(&around, &single(&start), &sea).unwrap();
     let pit = drainage.depression(grid.cell(0, 9, 8)).unwrap();
@@ -134,7 +118,6 @@ fn a_breach_stops_at_a_closed_depression_downstream() {
         &around,
         &drainage,
         &overflowing,
-        &area,
         &single(&start),
         &mut height,
         &sea
@@ -146,25 +129,63 @@ fn a_breach_stops_at_a_closed_depression_downstream() {
         assert_eq!(height[k], start[k], "cell {i} of the corridor");
     }
     assert_ne!(basin, pit);
-    // The pit now drains into the basin.
+    // The saddle is cut to the basin's floor, and the pit under it is not
+    // raised.
+    assert_eq!(height[grid.cell(0, 7, 8)], 200.0, "the saddle");
+    for i in 8..=10 {
+        assert_eq!(height[grid.cell(0, i, 8)], 0.0, "cell {i} of the pit");
+    }
+    // The pit now drains into the basin, one depression with it.
     let after = Drainage::with(&around, &single(&height), &sea).unwrap();
     assert_eq!(after.floors().len(), 1, "only the closed basin is left");
 }
 
 #[test]
-fn a_breach_never_cuts_under_the_sea_floor_it_reaches() {
-    // A corridor along row 8 of face 0, walled at 9 km: a sea cell whose
-    // floor (300 m) stands above a pit (i 2 to 4, at 0 m) behind a 1 km rim.
-    // Cutting the one-cell rim costs less than filling the three-cell pit,
-    // so the least change would cut to the pit: the sea floor bounds it.
+fn a_breach_runs_through_an_open_depression_downstream() {
+    // A corridor along row 8 of face 0, walled at 9 km: the sea at i = 0, a
+    // pit at 100 m (i 2 and 3) and one at 300 m (i 6 and 7) that enters the
+    // first by its 600 m shoulder (i 4); both overflow.
     let grid = Grid::new(16);
     let mut start = vec![9000.0; grid.cell_count()];
     let mut sea = vec![0; grid.cell_count()];
-    for (i, h) in (0..).zip([300.0, 1000.0, 0.0, 0.0, 0.0]) {
+    let corridor = [-1000.0, 1000.0, 100.0, 100.0, 600.0, 1500.0, 300.0, 300.0];
+    for (i, &h) in (0..).zip(corridor.iter()) {
         start[grid.cell(0, i, 8)] = h;
     }
     sea[grid.cell(0, 0, 8)] = 1;
-    let area: Vec<f64> = (0..grid.cell_count()).map(|k| grid.area(k)).collect();
+    let around = Around::new(&grid);
+    let drainage = Drainage::with(&around, &single(&start), &sea).unwrap();
+    assert_eq!(drainage.floors().len(), 2, "two pits");
+    let mut height = start.clone();
+    assert!(breach(
+        &around,
+        &drainage,
+        &[true, true],
+        &single(&start),
+        &mut height,
+        &sea
+    ));
+    // Each outlet is cut to its own pit, in one pass: the upper pit does not
+    // stop at the shoulder, which is no base level once the lower one ends.
+    let expected = [-1000.0, 100.0, 100.0, 100.0, 300.0, 300.0, 300.0, 300.0];
+    for (i, h) in (0..).zip(expected) {
+        assert_eq!(height[grid.cell(0, i, 8)], h, "cell {i} of the corridor");
+    }
+}
+
+#[test]
+fn a_breach_never_cuts_under_the_sea_s_surface() {
+    // A corridor along row 8 of face 0, walled at 9 km: a sea 1 km deep, and
+    // a pit (i 2 to 4) at -500 m behind a 1 km rim. The rim is cut to the
+    // sea's surface, 0 m, the river's base level; the pit under it is left
+    // for the sediment: raising it would make rock (#1468).
+    let grid = Grid::new(16);
+    let mut start = vec![9000.0; grid.cell_count()];
+    let mut sea = vec![0; grid.cell_count()];
+    for (i, h) in (0..).zip([-1000.0, 1000.0, -500.0, -500.0, -500.0]) {
+        start[grid.cell(0, i, 8)] = h;
+    }
+    sea[grid.cell(0, 0, 8)] = 1;
     let around = Around::new(&grid);
     let drainage = Drainage::with(&around, &single(&start), &sea).unwrap();
     assert_eq!(drainage.floors().len(), 1, "one pit");
@@ -173,16 +194,13 @@ fn a_breach_never_cuts_under_the_sea_floor_it_reaches() {
         &around,
         &drainage,
         &[true],
-        &area,
         &single(&start),
         &mut height,
         &sea
     ));
-    for i in 1..=4 {
-        assert_eq!(
-            height[grid.cell(0, i, 8)],
-            300.0,
-            "cell {i} of the corridor"
-        );
+    for (i, h) in (0..).zip([-1000.0, 0.0, -500.0, -500.0, -500.0]) {
+        assert_eq!(height[grid.cell(0, i, 8)], h, "cell {i} of the corridor");
     }
+    let after = Drainage::with(&around, &single(&height), &sea).unwrap();
+    assert_eq!(after.floors().len(), 1, "the pit stays a depression");
 }
