@@ -34,36 +34,47 @@ pub fn area_quantile(grid: &Grid, values: &[f32], share: f64) -> f32 {
 /// the one whose area is nearest, the higher of two as near (#773; Wiki
 /// study 95).
 ///
+/// With `held` (1 on the cells of a sea already laid), the set followed is
+/// the one that holds the largest area of those cells, not the largest of
+/// all: a sea stays in its basin when a rival one outgrows it (#1468).
+///
 /// The sets grow cell by cell in the order of the values (a union-find),
 /// and are read only once every cell of a same value is in.
 ///
 /// # Panics
 ///
-/// Panics when `values` does not hold one value per cell.
-pub fn connected_quantile(grid: &Grid, values: &[f32], share: f64) -> f32 {
+/// Panics when `values`, or `held`, does not hold one value per cell.
+pub fn connected_quantile(grid: &Grid, values: &[f32], share: f64, held: Option<&[u8]>) -> f32 {
     assert_eq!(values.len(), grid.cell_count(), "one value per cell");
     let mut order: Vec<usize> = (0..values.len()).collect();
     order.sort_unstable_by(|&a, &b| values[a].total_cmp(&values[b]).then(a.cmp(&b)));
     let total: f64 = (0..values.len()).map(|k| grid.area(k)).sum();
     let target = share.clamp(0.0, 1.0) * total;
-    let mut sets = Sets::new(values.len());
-    let mut largest = 0.0_f64;
-    // The last value that made the largest set grow, and its area.
+    let mut sets = Sets::new(held_areas(grid, held));
+    let mut first = order[0];
+    // The value under which the first set covered the most, and its area.
     let mut under: Option<(f32, f64)> = None;
     for same in order.chunk_by(|&a, &b| values[a] == values[b]) {
         for &k in same {
             let root = sets.add(grid, values, k);
-            largest = largest.max(sets.area[root]);
+            // The first set may have been absorbed since.
+            first = set_root(&mut sets.parent, first);
+            if sets.held[root] > sets.held[first] {
+                first = root;
+            }
         }
-        let value = values[same[0]];
-        if largest >= target {
+        if sets.held[first] == 0.0 {
+            continue;
+        }
+        let (value, area) = (values[same[0]], sets.area[first]);
+        if area >= target {
             return match under {
-                Some((low, reached)) if target - reached < largest - target => low,
+                Some((low, reached)) if target - reached < area - target => low,
                 _ => value,
             };
         }
-        if under.is_none_or(|(_, reached)| largest > reached) {
-            under = Some((value, largest));
+        if under.is_none_or(|(_, reached)| area > reached) {
+            under = Some((value, area));
         }
     }
     values[*order.last().expect("a grid has cells")]
@@ -87,7 +98,7 @@ pub fn connected_fill(grid: &Grid, values: &[f32], depth: f64) -> f32 {
     let mut order: Vec<usize> = (0..values.len()).collect();
     order.sort_unstable_by(|&a, &b| values[a].total_cmp(&values[b]).then(a.cmp(&b)));
     let target = depth * (0..values.len()).map(|k| grid.area(k)).sum::<f64>();
-    let mut sets = Sets::new(values.len());
+    let mut sets = Sets::new(held_areas(grid, None));
     let mut largest = order[0];
     // The largest volume held so far, and its level.
     let mut under = (0.0, values[order[0]]);
@@ -124,6 +135,25 @@ pub fn connected_fill(grid: &Grid, values: &[f32], depth: f64) -> f32 {
     unreachable!("the last group returns")
 }
 
+/// The area each cell counts for when sets are ranked: its own on the
+/// cells of `held` (every cell without one), 0 elsewhere.
+///
+/// # Panics
+///
+/// Panics when `held` does not hold one value per cell.
+pub fn held_areas(grid: &Grid, held: Option<&[u8]>) -> Vec<f64> {
+    assert!(
+        held.is_none_or(|held| held.len() == grid.cell_count()),
+        "one value per cell"
+    );
+    (0..grid.cell_count())
+        .map(|k| match held {
+            Some(held) if held[k] == 0 => 0.0,
+            _ => grid.area(k),
+        })
+        .collect()
+}
+
 /// The connected sets of the cells added so far, grown cell by cell (a
 /// union-find).
 struct Sets {
@@ -132,15 +162,19 @@ struct Sets {
     parent: Vec<usize>,
     /// At a root, its set's area.
     area: Vec<f64>,
+    /// At a root, the area its set is ranked by ([`held_areas`]).
+    held: Vec<f64>,
     /// At a root, the sum of area times value over its set.
     sum: Vec<f64>,
 }
 
 impl Sets {
-    fn new(cells: usize) -> Sets {
+    fn new(held: Vec<f64>) -> Sets {
+        let cells = held.len();
         Sets {
             parent: vec![usize::MAX; cells],
             area: vec![0.0; cells],
+            held,
             sum: vec![0.0; cells],
         }
     }
@@ -165,6 +199,7 @@ impl Sets {
                 };
                 self.parent[small] = big;
                 self.area[big] += self.area[small];
+                self.held[big] += self.held[small];
                 self.sum[big] += self.sum[small];
                 root = big;
             }

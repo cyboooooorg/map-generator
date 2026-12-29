@@ -248,6 +248,34 @@ fn a_pit_apart_from_the_sea_is_not_sea() {
 }
 
 #[test]
+fn a_sea_placed_back_stays_in_its_basin() {
+    // Wiki study 104 (#1468): the sea fills all but a row of face 0, and a
+    // dry basin, lower and larger, is the whole opposite face. The largest
+    // set is the basin; the sea placed back is still on face 0.
+    let grid = Grid::new(8);
+    let n = grid.cell_count();
+    let face = n / 6;
+    let mut h = vec![100.0_f32; n];
+    h[8..face].iter_mut().for_each(|v| *v = -10.0);
+    let mut sea = sea_mask(&grid, &h, Some(Fraction::new(0.2).unwrap()));
+    let before = sea.clone();
+    let opposite = (1..6)
+        .find(|f| {
+            let of = |k: usize| k / face;
+            (0..face).all(|k| grid.neighbours(k).all(|j| of(j) != *f))
+        })
+        .unwrap();
+    h[opposite * face..(opposite + 1) * face]
+        .iter_mut()
+        .for_each(|v| *v = -20.0);
+    let share = Fraction::new(0.15).unwrap();
+    assert_ne!(sea_mask(&grid, &h, Some(share)), before, "a rival basin");
+    move_sea(&grid, &mut h, share, &mut sea);
+    assert_eq!(sea, before);
+    assert_eq!((h[8], h[0]), (0.0, 110.0), "the level is the sea's");
+}
+
+#[test]
 fn equal_sets_keep_the_one_with_the_lowest_cell() {
     // Wiki study 80 § 8.1 (#1298): a tie goes to the lowest cell index.
     let grid = Grid::new(8);

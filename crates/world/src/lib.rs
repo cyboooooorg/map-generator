@@ -97,7 +97,8 @@ use timeline::WorldEngine;
 /// 36 refits the erodibility table on the reference world of system
 /// engine 117, which has Earth's day (#1533); 37 only cuts the outlets of
 /// the overflowing depressions before the erosion's steps, down to the pit
-/// or the base level, and raises no floor (#1468).
+/// or the base level, raises no floor, and keeps the sea placed back
+/// after the erosion in the basin it was in (#1468).
 pub const ENGINE_VERSION: WorldEngine = WorldEngine(37);
 
 /// Every field code [`build()`] can store: a world holds a subset of

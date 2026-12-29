@@ -203,8 +203,9 @@ T1, #603; world engines 21 to 23, 27, 33 and 34), in `world::relief::sea_mask`,
 - **sea**: the largest connected set, by area, of the cells at or
   under the waterline, through the grid's neighbours (eight, seven at
   the cube's corners), a tie going to the set with the lowest cell
-  index (`relief.sea`). The other sets are land for the drainage and
-  for the climate;
+  index (`relief.sea`). After the erosion, it is the set that holds the
+  largest area of the sea before it (#1468). The other sets are land
+  for the drainage and for the climate;
 
 - **fill**: Barnes et al. (2014b)'s priority-flood from the sea, no
   $\varepsilon$; the depressions (land filled above its height) are the

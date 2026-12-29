@@ -319,8 +319,8 @@ can be liquid at the surface (`can_be_liquid`) and the surface liquid
 waits on its study (#1343); elsewhere the relief stays as drawn.
 `world::build` runs, in order: the relief, a first climate on it (the
 precipitation and the potential evaporation of each cell, and its
-perennial ice), the erosion, the sea level placed back at the ocean
-share and the sea mask redrawn, then the climate again on the eroded
+perennial ice), the erosion, the sea placed back at the ocean share in
+the basin it was in (`relief::move_sea`), then the climate again on the eroded
 relief and the surface (drainage, lakes, layers) on it
 (`crates/world/src/build.rs`, `eroded_relief`;
 `crates/world/src/surface/erosion.rs`).
@@ -396,7 +396,7 @@ and its closed basins Wang et al. (2018). The land of an `earth-like`
 loses 58 m on average (median; 39 to 81 m: the drop of its mean height
 above the sea, the sea level placed back included). The pass runs on 10
 of the 16 `super-earth` seeds, where the land's mean height drops by
-18 m in the median, 11 to 51 m: their rivers end mostly in closed
+18 m in the median, 8 to 51 m: their rivers end mostly in closed
 basins, whose floors the pass does not erode. On all 26 worlds the breach
 and each step remove rock on the whole; none adds any.
 `mars-like`, `venus-like`, `mercury-like` and `lava-world` have
@@ -451,6 +451,10 @@ pass does not run on them.
   apart from it take no part of the share, as Earth's 0.71 leaves the
   Caspian out (#773; [study
   95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins)).
+  The sea stays in its basin: it is the connected set that holds the
+  largest area of the sea before the pass, which carved the rivers
+  towards it, and not the largest set of all, which a rival basin can
+  become (#1468; study 104, § 8).
   The connected sea's area jumps when a sill drowns, so some shares are
   reached by no level: the sea then takes the nearest area it can.
   Measured at 15 km (world engine 37, oracle seeds 1 to 16, the worlds
@@ -463,7 +467,7 @@ pass does not run on them.
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
-  grow (37 % to 73 % of the land on seed 7, world engine 37) while the
+  grow (37 % to 75 % of the land on seed 7, world engine 37) while the
   lakes shrink.
 - **The grid.** $K$ carries no correction for 15 to 60 km cells, which
   flatten slopes; none was found. Large rivers' profiles are the part
