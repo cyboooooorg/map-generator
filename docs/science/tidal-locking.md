@@ -385,7 +385,8 @@ convention, as the Moon's prime meridian is its mean sub-Earth point
 - **A cold mantle's odds.** Both figures behind the capture chances
   assume a mantle's Maxwell time of 500 years; Makarov warns that a
   hotter interior changes them. The chance is drawn at today's
-  eccentricity, not at the one the planet had when it despun.
+  eccentricity, not at the one the planet had when it despun; a giant's
+  drawn moon reads the one it starts on, before its tides damp it (#1520).
 - **No 5:2 and nothing above 2:1.** Makarov gives 5:2 a chance from
   $e \approx 0.12$; the app lets the planet pass it, and above
   $e = 0.49$, where higher resonances take over, it stays in 2:1.

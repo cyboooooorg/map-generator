@@ -596,6 +596,69 @@ fn heat_nodes_point_at_their_inputs() {
     );
 }
 
+/// #1520: only a giant's drawn moon is rounded by its tides: not a planet,
+/// not a rocky planet's moon (no chondritic mark), not an asked moon. The
+/// inner moon of a pair is held on the orbit whose tide is the pair's
+/// heat, above its drawn one here.
+#[test]
+fn only_a_giants_drawn_moon_is_rounded() {
+    let mut trace = Trace::new();
+    let mut t = trial(&mut trace, 1, 1.0, 0.05, 0.1);
+    let drawn = Drawn::fixed(
+        &t,
+        &mut trace,
+        EARTH_CORE_MASS_FRACTION,
+        EARTH_WATER_FRACTION,
+        0.0,
+        Some(false),
+        0.0,
+        None,
+        None,
+    );
+    let body = interior(&t, &drawn, &mut trace).unwrap();
+    let envelope = drawn.envelope_fraction;
+    let left = |t: &Trial, trace: &mut Trace| {
+        heat::eccentricity_left(t, &body, &envelope, trace)
+            .unwrap()
+            .map(|e| e.value().get())
+    };
+    assert_eq!(left(&t, &mut trace), None);
+    let mark = trace.leaf(Code::of("test.chondritic"), true, Provenance::Imposed);
+    t.chondritic = Some(mark.unwrap());
+    let rounded = left(&t, &mut trace).unwrap();
+    assert!(rounded < 0.1, "{rounded}");
+
+    let own = |t: &Trial, trace: &mut Trace| {
+        let abundance = &drawn.radiogenic_abundance;
+        let heat = heat::heat(t, &body, abundance, &envelope, trace).unwrap();
+        heat.tidal.value().0
+    };
+    let pair = 4.0 * own(&t, &mut trace);
+    let pair = trace.leaf(
+        Code::of("test.pair"),
+        science::units::Watt(pair),
+        Provenance::Imposed,
+    );
+    let mut held = t.clone();
+    held.resonance = Some(pair.unwrap());
+    let forced = left(&held, &mut trace).unwrap();
+    assert!((forced / 0.2 - 1.0).abs() < 1e-9, "{forced}");
+
+    // Definition: a heat past any orbit's stops where the moon would reach
+    // its partner's, at the 2:1 commensurability.
+    let endless = trace.leaf(
+        Code::of("test.pair"),
+        science::units::Watt(1e40),
+        Provenance::Imposed,
+    );
+    held.resonance = Some(endless.unwrap());
+    let capped = left(&held, &mut trace).unwrap();
+    assert!((capped - (4.0_f64.cbrt() - 1.0)).abs() < 1e-9, "{capped}");
+
+    t.archetype = Some(ArchetypeId(Code::of("io-like")));
+    assert_eq!(left(&t, &mut trace), None);
+}
+
 #[test]
 fn a_circular_orbit_has_no_tide() {
     let mut trace = Trace::new();

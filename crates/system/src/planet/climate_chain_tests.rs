@@ -269,6 +269,54 @@ fn recondensing_water() -> f64 {
     water
 }
 
+/// #1520: a drawn moon that loses its steam is damped again, from its drawn
+/// eccentricity, on the body the steam left, so that its heat stays its
+/// pair's; its second loss keeps that orbit, as it keeps the heat.
+#[test]
+fn a_moon_that_loses_its_steam_keeps_its_pairs_heat() {
+    let mut trace = Trace::new();
+    // Definition: three times the water of a boil that recondenses, enough
+    // for some steam to outlast the first loss.
+    let (t, d) = f0v_earth(
+        &mut trace,
+        3.0 * recondensing_water(),
+        Some(HUNDREDTH_OF_N2),
+    );
+    let mut t = with_fluence(&mut trace, &t, RECONDENSED_FLUENCE);
+    let flag = |trace: &mut Trace, code| {
+        let flag = trace.leaf(Code::of(code), true, Provenance::Imposed);
+        flag.unwrap()
+    };
+    t.chondritic = Some(flag(&mut trace, "test.chondritic"));
+    let e = science::units::Fraction::new(0.01).unwrap();
+    let e = trace.leaf(Code::of("test.eccentricity"), e, Provenance::Imposed);
+    t.orbit.eccentricity = e.unwrap();
+    // Definition: any heat above its own tide's 3e5 W; what is checked is
+    // that it stays.
+    let pair = trace.leaf(
+        Code::of("test.pair"),
+        science::units::Watt(1e7),
+        Provenance::Imposed,
+    );
+    t.resonance = Some(pair.unwrap());
+    let Ground::Formed(f) = formed(&t, &d, &mut trace).unwrap() else {
+        panic!("an Earth has a surface");
+    };
+    let boils = flag(&mut trace, "test.boils");
+    let steam = boiled(&f.trial, &f.body.exposed(), f.surface, boils, &mut trace).unwrap();
+    let ground = surface_pass(&f, steam, None, &mut trace).unwrap();
+    let (first, _) = &ground.after;
+    assert!(first.mass.value().0 < t.mass.value().0);
+    let left = first.orbit.eccentricity;
+    assert_ne!(left.node(), f.trial.orbit.eccentricity.node());
+    assert!(derived_from(&trace, left.node()).contains(&t.orbit.eccentricity.node()));
+    let bare = bare_air(&ground, &mut trace).unwrap();
+    assert!(bare.trial.mass.value().0 < first.mass.value().0);
+    assert_eq!(bare.trial.orbit.eccentricity.node(), left.node());
+    let ratio = bare.heat.tidal.value().0 / 1e7;
+    assert!((ratio - 1.0).abs() < 1e-9, "{ratio}");
+}
+
 #[test]
 #[ignore = "heavy: a full boil loop, three runs and the water sizing, 4.3 s in release"]
 fn a_boil_whose_leftover_recondenses_keeps_its_ocean() {

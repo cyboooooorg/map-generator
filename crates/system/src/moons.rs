@@ -80,6 +80,9 @@
 //!   `k2/Q` set on its innermost regular moon (Jupiter's when that moon
 //!   is an asked member of a Laplace chain, #1395), recorded only round a
 //!   giant with such a pair.
+//! - **Rounding** (#1520). The eccentricity drawn here is the one a moon
+//!   starts on; its planet chain damps it over the age
+//!   (`planet::heat::eccentricity_left`), and the state publishes that.
 //!
 //! A rocky planet keeps the impact moon its chain left it
 //! ([`crate::impact`]); one with a surface (no envelope kept) may have
@@ -286,13 +289,15 @@ pub(crate) const FIRST_ORBIT_RADII: (f64, f64) = (4.0, 8.0);
 /// (decision 7 of #1296; no K50, the user's of 2026-12-13).
 pub(crate) const SPACING: (f64, f64) = (10.0, 28.0);
 
-/// Source: the forced eccentricity of a moon among others, 0.001 to 0.01:
-/// Ganymede 0.0013, Io 0.0041, Europa 0.009 (JPL mean elements; decision
-/// 9 of #1296). Calibration: the log-uniform shape.
-pub(crate) const FORCED_ECCENTRICITY: (f64, f64) = (0.001, 0.01);
+/// Calibration: the eccentricity a moon among others starts on, 0.001 to
+/// 0.01, log-uniform, anchored on the forced ones of today: Ganymede
+/// 0.0013, Io 0.0041, Europa 0.009 (JPL mean elements; decision 9 of
+/// #1296). The tides then damp it (#1520).
+pub(crate) const STARTING_ECCENTRICITY: (f64, f64) = (0.001, 0.01);
 
-/// Source: a dominant moon's eccentricity, up to 0.03: Titan's 0.0288
-/// (JPL; decision 9 of #1296). Calibration: the uniform shape.
+/// Calibration: the eccentricity a dominant moon starts on, uniform up to
+/// 0.03, anchored on Titan's 0.0288 of today (JPL; decision 9 of #1296).
+/// The tides then damp it (#1520).
 pub(crate) const DOMINANT_ECCENTRICITY: f64 = 0.03;
 
 /// Source: the share of the Hill radius within which a retrograde moon's
@@ -422,7 +427,7 @@ pub(crate) const REMNANT_FIRST_ORBIT_RADII: (f64, f64) = (2.0, 4.0);
 pub(crate) const ICE_LINE: (f64, Kelvin, i32) = (11.0, Kelvin(110.0), 4);
 
 /// Definition: a resonant pair's period ratio, 2:1.
-const RESONANT_RATIO: f64 = 2.0;
+pub(crate) const RESONANT_RATIO: f64 = 2.0;
 
 /// Definition: a full turn, the perihelion longitude is uniform in
 /// `[0°, 360°)`.
@@ -674,7 +679,7 @@ impl Layout {
             let e = if dominant == Some(k) {
                 DOMINANT_ECCENTRICITY * u
             } else {
-                let (lo, hi) = FORCED_ECCENTRICITY;
+                let (lo, hi) = STARTING_ECCENTRICITY;
                 (lo.ln() + (hi / lo).ln() * u).exp()
             };
             let mass = EarthMass(self.mass.0 * disc.ratio * share * self.kept);

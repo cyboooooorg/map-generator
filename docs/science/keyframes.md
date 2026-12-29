@@ -361,9 +361,9 @@ What the measures do not cover:
 - **The Balmer-continuum energy is read at the scan's ages**, as a
   straight line between two of them, so a mark it sets is placed within
   a 1024th of the main sequence.
-- **No threshold on the orbit or the surface.** The design's thresholds
-  on the semi-major axis, the eccentricity, the obliquity, the surface
-  temperature and the pressure wait for the tracks that make them move
+- **No threshold on the orbit or the surface.** The design's thresholds on the
+  semi-major axis, the eccentricity, the obliquity, the surface temperature
+  and the pressure wait for the tracks that make them move between two dates
   (T5, T7).
 - **No cycle.** The star's light is its evolution's: neither the 11-year
   cycle nor flares are modelled.
