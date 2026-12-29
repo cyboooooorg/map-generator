@@ -152,8 +152,27 @@ the budgets.
   cap for a test. `test-reviewer` proposes; the user decides when a budget
   is at stake.
 - A pull request that changes what the engines produce pastes the output
-  of `mise run test:heavy` (oracle report, censuses) in its description;
-  the oracle is `the_world_census` (`crates/regression/tests/world_census.rs`):
+  of the heavy run its change calls for in its description (oracle
+  report, censuses), and never the full one unless both engines changed:
+  - Neither a present state nor a world changes (the change only adds
+    output, such as keyframes at other dates): no heavy run. The
+    description pastes instead the comparison that shows it: the
+    `system` reports of the reference requests against `main`'s, and
+    the world digest unchanged in
+    `crates/regression/data/engine-digests.csv`.
+  - The system engine (or `science`) changed: `mise run test:heavy:system`,
+    the full run without the heavy tests that only build a world from
+    fixtures.
+  - The world engine changed: `mise run test:heavy:world`, the full run
+    without the heavy tests that only draw systems.
+  - Both changed, or the change is not clearly in one: `mise run
+    test:heavy`. The full run is also the daily one on `main`, with the
+    reference retake (below).
+
+  The two wrappers pass `-E` filters to `test:heavy` and keep its lock,
+  class and reports; the oracle runs in both. A new heavy test runs in
+  both until `mise.toml` excludes it from the wrapper it does not
+  concern. The oracle is `the_world_census` (`crates/regression/tests/world_census.rs`):
   the engines' worlds per archetype, as distributions over its seeds.
   It asserts nothing on them, a report the user reads; besides a
   crash, it fails only when every case was refused. `test:heavy` ends
@@ -184,8 +203,8 @@ the budgets.
   seed) is left out with a warning. Another machine skips the comparison
   with a warning: the engines' bytes, so the seeds the oracle accepts,
   can differ between platforms (`engine-digests.csv`, #1263).
-- A pull request does not retake the reference (#1454). Its
-  `mise run test:heavy` needs no quiet window (`mise run test:status`
+- A pull request does not retake the reference (#1454). Its heavy run
+  (above) needs no quiet window (`mise run test:status`
   lists the runs going on on the machine, `mise run test:history` the
   past ones with the tests most often slow): it runs in macOS's
   utility class beside the other sessions' work, which goes on, waits
@@ -197,7 +216,9 @@ the budgets.
   slows an archetype on purpose says so in its description. The
   reference is retaken on a branch from `main` that holds nothing else,
   with its own pull request, at most once a day, with the other sessions
-  idle (only that run asks them for a window): `mise run test:heavy`,
+  idle (only that run asks them for a window). That daily run is the
+  full `mise run test:heavy` on `main`, the one that catches what the
+  scoped runs of the pull requests skipped: `mise run test:heavy`,
   `mise run test:heavy:gate`, then `mise run test:heavy:reference`,
   which writes the times and the oracle's report. An
   archetype past the margin there is explained in that pull request (the
@@ -258,6 +279,15 @@ Before opening a pull request, at the end of the branch:
 
 Rules that follow from it:
 
+- A session never sits idle on a test run or on an approval. It first
+  takes independent work, on its own branch from `main`. It stacks (a
+  branch from the waiting pull request's branch, the one exception to
+  step 1) only when the next step depends on that pull request, within
+  its own track, and on one unmerged pull request at most. The stacked
+  pull request has the waiting branch as its base (GitHub moves it to
+  `main` when that one is merged), says "stacked on #N" in its
+  description, is never merged before #N, and runs its heavy tests only
+  once #N is merged. Never stack on another session's pull request.
 - `develop` is rewritten at every cycle: never base a branch on it, never
   commit to it directly.
 - Branches are merged into `develop` locally, with `git merge` and a push
