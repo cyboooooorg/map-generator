@@ -347,7 +347,8 @@ both dates (`world::relief::plates::drift`, a port of the legacy's
    pole and speed, drawn from the seed, the plate and the stage alone;
    its rotation vector passes evenly from one stage to the next, and the
    present is stage 0, so nothing moves at the present. The rotations
-   are composed in steps of 1 Myr.
+   are composed in steps of 1 Myr: against steps ten times finer, a
+   plate lies 0.3 km away after 300 Myr and 0.7 km after 4 Gyr.
 2. **Speeds.** Each stage's speeds follow slab pull on that stage's own
    plate boundaries, found on the speed grid by turning the plates to
    the stage, outward from the present.
@@ -365,7 +366,7 @@ Measured on an Earth fixture (eight seeds, 120 km cells): continental
 crust covers 41 % of the sphere at the present, a median of 37 % at
 75 Myr and of 32 to 36 % from 150 Myr to 4 Gyr, the rest hidden under
 another continent; new crust is a quarter of the sphere after one stage
-and about a third beyond. The drift costs 0.4 s at 300 Myr and 4.6 s at
+and 28 to 35 % beyond. The drift costs 0.4 s at 300 Myr and 4.6 s at
 4 Gyr. Past 300 Myr (`DRIFT_REACH_MYR`, half a supercontinent cycle) the
 world carries the note `world.relief.drift-past-reach`.
 
@@ -526,6 +527,17 @@ section 9):
   stand at the date, on the ranges the date's boundaries raise: a range
   does not keep its ridges from one date to another, and none outlasts
   its boundary.
+- **New crust is the old floor's noise.** The floor the plates uncover
+  takes the continents' noise of its own place, folded under the crust
+  line: as rough as the old floor, with a ridge where the plates part
+  at the date. The legacy laid it smoother, at its old floor's depth,
+  with the swell of the ridge it formed at; a floor that deepens with
+  its age needs the age of the crust, which the drift does not keep.
+- **The present's crust is read at the date's radius.** The noise's
+  octaves follow the planet's radius, the date's. A planet that keeps
+  its plates keeps its radius within 300 Myr of the present (study 109,
+  section 7); farther out this is not measured, and a radius that moved
+  would shift the continents' outlines a little.
 - **Only plates drift.** A planet without plates at the present or at
   the date keeps another draw at the date (see [At which dates of a
   star's life is a planet computed?](keyframes.md)).
@@ -549,7 +561,7 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
   grid, it differed by up to 0.79 cm/yr between 120 km and 30 km cells
   (study 109, section 5), which a drift would turn into thousands of
   kilometres. The speeds do not converge as the cells shrink, so no size
-  is the right one: the legacy took 256 for its drift, which costs about
+  is the right one: the legacy took 256 for its boundaries, which costs about
   0.2 s more per world. The plates' outlines and the relief of their
   boundaries stay on the world's grid.
 - **The speed ramp.** Between no sinking edge and a quarter of the

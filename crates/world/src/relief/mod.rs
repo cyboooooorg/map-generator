@@ -17,6 +17,7 @@ mod stripes;
 use crate::fields::{Field, Storage, Values};
 use crate::grid::Grid;
 use crate::stats::{area_mean, connected_fill, connected_quantile, held_areas};
+use science::constants::YEARS_PER_GYR;
 use science::relief::spectrum::HEIGHT_RANGE;
 use science::units::{Fraction, Kilometre};
 use std::error::Error;
@@ -183,7 +184,11 @@ pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, 
 pub fn drift_myr(state: &PlanetState, present: &PlanetState) -> f64 {
     let plates = |state| Forcing::read(state).is_ok_and(|forcing| forcing.plates);
     if plates(state) && plates(present) {
-        (state.age.value().0 - present.age.value().0) * 1000.0
+        // Definition: whole years, so that a date asked 300 Myr from the
+        // present is 300 Myr from it, whatever the dates' last bits.
+        let years = ((state.age.value().0 - present.age.value().0) * YEARS_PER_GYR).round();
+        // Definition: years in a million years (SI prefix).
+        years / 1e6
     } else {
         0.0
     }
@@ -204,8 +209,22 @@ pub fn generate_at(
     seed: Seed,
     grid: &Grid,
 ) -> Result<Relief, ReliefError> {
+    generate_drifted(state, drift_myr(state, present), seed, grid)
+}
+
+/// [`generate_at`] with the plates `offset` Myr from the present
+/// ([`drift_myr`]: 0 for a planet that does not drift).
+///
+/// # Errors
+///
+/// As [`generate`].
+pub fn generate_drifted(
+    state: &PlanetState,
+    offset: f64,
+    seed: Seed,
+    grid: &Grid,
+) -> Result<Relief, ReliefError> {
     let forcing = Forcing::read(state)?;
-    let offset = drift_myr(state, present);
     let crust = forcing
         .plates
         .then(|| continental_crust(&plates::speed_grid(), seed, &forcing));

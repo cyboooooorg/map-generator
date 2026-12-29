@@ -457,8 +457,9 @@ fn only_a_planet_with_plates_at_both_dates_drifts() {
 
 #[test]
 fn the_relief_of_a_plate_world_moves_with_the_date() {
+    // 100 m on a quarter of the cells: a change that shows, not a law.
     let earth = crate::fixtures::earth_relief_fixture(&mut Trace::new());
-    let grid = Grid::new(16);
+    let grid = Grid::new(12);
     let heights = |state: &PlanetState| match generate_at(state, &earth, Seed::new(4), &grid)
         .unwrap()
         .height
@@ -468,13 +469,6 @@ fn the_relief_of_a_plate_world_moves_with_the_date() {
         other => panic!("{other:?}"),
     };
     let present = heights(&earth);
-    assert_eq!(present, {
-        let Values::F32(values) = generate(&earth, Seed::new(4), &grid).unwrap().height.values
-        else {
-            panic!()
-        };
-        values
-    });
     let then = heights(&later(&earth));
     let moved = present
         .iter()

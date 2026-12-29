@@ -127,10 +127,8 @@ pub fn build(
     let mut notes = zonal_note(&forcing);
     let surface = surface_forcing(state)?;
     let offset = relief::drift_myr(state, present);
-    if offset.abs() > relief::DRIFT_REACH_MYR {
-        notes.push(Note::DriftPastReach { myr: offset });
-    }
-    let mut relief = relief::generate_at(state, present, seed, &grid)?;
+    notes.extend(drift_note(offset));
+    let mut relief = relief::generate_drifted(state, offset, seed, &grid)?;
     erode_relief(state, &grid, &mut relief)?;
     let radius = Metre::from(*state.bulk.radius.value());
     let (climate, said) = climate_outcome(
@@ -193,7 +191,14 @@ pub fn eroded_relief(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Rel
     Ok(relief)
 }
 
-/// Erodes `relief`, drawn by [`relief::generate`] for `state` on `grid`,
+/// [`Note::DriftPastReach`] when the plates have drifted `offset` Myr,
+/// farther than [`relief::DRIFT_REACH_MYR`] either way.
+fn drift_note(offset: f64) -> Option<Note> {
+    (offset.abs() > relief::DRIFT_REACH_MYR).then_some(Note::DriftPastReach { myr: offset })
+}
+
+/// Erodes `relief`, drawn by [`relief::generate`] (or
+/// [`relief::generate_at`]) for `state` on `grid`,
 /// as [`eroded_relief`] does: a census that keeps the relief before and
 /// after the pass draws it once (#1362).
 ///

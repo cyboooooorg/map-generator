@@ -35,7 +35,8 @@ use timeline::Seed;
 pub(crate) const STAGE_MYR: f64 = 75.0;
 
 /// Source: how far from the present the drifted continents still read as
-/// a reconstruction, 300 Myr: half of the supercontinent cycle, for which
+/// a reconstruction, 300 Myr: half (the choice made here, from scattered
+/// continents to gathered ones) of the supercontinent cycle, for which
 /// Mitchell et al. (2021, doi:10.1038/s43017-021-00160-0) find "a
 /// statistical basis for such a ~600 Myr duration". The drift goes on
 /// past it, with a note (`docs/science/plate-tectonics.md`).
@@ -81,43 +82,10 @@ impl Drift {
         let coarse = super::speed_grid();
         assert_eq!(crust.len(), coarse.cell_count(), "one flag per cell");
         let drawn = Drawn::new(seed);
-        let present = drawn.plates_of(&coarse);
         let count = drawn.poles.len();
         // Radians per Myr for one m/s of a plate's `motion`.
         let turn = SECONDS_PER_MYR / radius.0;
-        let sign = if offset_myr < 0.0 { -1.0 } else { 1.0 };
-        let last = (offset_myr.abs() / STAGE_MYR).ceil() as i64;
-        // Rotation of each plate at each stage, outward from the present.
-        let mut stages = vec![pulled(
-            &coarse,
-            &present,
-            crust,
-            &drawn.poles,
-            &drawn.speeds,
-        )];
-        for stage in 1..=last {
-            let (poles, speeds) = drawn.stage(sign as i64 * stage);
-            // The stage's own map needs its rotation, so its speeds: the
-            // drawn ones, over the plates' present geometry, until its
-            // boundaries are known (the legacy's order).
-            let geometry = rms_factors(&coarse, &present, &poles);
-            stages.push(
-                (0..count)
-                    .map(|i| scale(poles[i], speeds[i] / geometry[i]))
-                    .collect(),
-            );
-            let t = sign * stage as f64 * STAGE_MYR;
-            let turned = rotations(&stages, turn, t);
-            let (plate, origin) = cells(&coarse, &turned, |o| {
-                let k = coarse.index_of(o);
-                (present[k], crust[k])
-            });
-            let crust_then: Vec<bool> = origin
-                .iter()
-                .map(|o| o.is_some_and(|o| crust[coarse.index_of(o)]))
-                .collect();
-            stages[stage as usize] = pulled(&coarse, &plate, &crust_then, &poles, &speeds);
-        }
+        let stages = stages(&drawn, crust, turn, offset_myr);
         let turned = rotations(&stages, turn, offset_myr);
         let here = drawn.plates_of(grid);
         let (plate, origin) = cells(grid, &turned, |o| {
@@ -167,6 +135,49 @@ impl Drawn {
             })
             .unzip()
     }
+}
+
+/// Rotation of each plate at each stage from the present to `offset_myr`
+/// and the stage past it, outward: `[0]` the present's, `[i]` that of
+/// stage `i` on `offset_myr`'s side. Each stage's speeds follow slab pull
+/// on its own boundaries, on the speed grid (`crust` its crust at the
+/// present; `turn` radians per Myr for one m/s of `motion`).
+fn stages(drawn: &Drawn, crust: &[bool], turn: f64, offset_myr: f64) -> Vec<Vec<[f64; 3]>> {
+    let coarse = super::speed_grid();
+    let present = drawn.plates_of(&coarse);
+    let sign = if offset_myr < 0.0 { -1.0 } else { 1.0 };
+    let last = (offset_myr.abs() / STAGE_MYR).ceil() as i64;
+    let mut stages = vec![pulled(
+        &coarse,
+        &present,
+        crust,
+        &drawn.poles,
+        &drawn.speeds,
+    )];
+    for stage in 1..=last {
+        let (poles, speeds) = drawn.stage(sign as i64 * stage);
+        // The stage's own map needs its rotation, so its speeds: the
+        // drawn ones, over the plates' present geometry, until its
+        // boundaries are known (the legacy's order).
+        let geometry = rms_factors(&coarse, &present, &poles);
+        stages.push(
+            (0..poles.len())
+                .map(|i| scale(poles[i], speeds[i] / geometry[i]))
+                .collect(),
+        );
+        let t = sign * stage as f64 * STAGE_MYR;
+        let turned = rotations(&stages, turn, t);
+        let (plate, origin) = cells(&coarse, &turned, |o| {
+            let k = coarse.index_of(o);
+            (present[k], crust[k])
+        });
+        let crust_then: Vec<bool> = origin
+            .iter()
+            .map(|o| o.is_some_and(|o| crust[coarse.index_of(o)]))
+            .collect();
+        stages[stage as usize] = pulled(&coarse, &plate, &crust_then, &poles, &speeds);
+    }
+    stages
 }
 
 /// Rotation of plate `plate` at `t` Myr from the present, as

@@ -67,7 +67,7 @@ the body seed (no shared stream):
    Hurst exponent, the crust line (area quantile of the thick-crust
    share), Airy's step between the crusts, the continental slope.
 2. Plates (`relief.plates`, plate worlds only): `PlateMap::draw` (speeds
-   read on a fixed 128-cell grid; `plates::Drift` at another date, note
+   read on a grid of 128 cells a side; `plates::Drift` at a date, note
    `world.relief.drift-past-reach`) and `PlateMap::relief` add relief by
    strength levels; `raise_orogens` lifts continental columns. Without plates,
    `highlands` (`relief.mountains` / `highlands`) takes their place.
