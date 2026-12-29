@@ -213,6 +213,8 @@ fn the_converged_profile_balances_its_heating() {
     let mut fluxes = LevelFluxes::default();
     sweep.fluxes(&mut SweepWork::new(), &mut fluxes);
     let heat_w_m2 = per_level(&on_layers(&earth.heating, &pressure_bar));
+    let mut gain = Vec::new();
+    gains(&fluxes, &heat_w_m2, &mut gain);
     let n = pressure_bar.len() - 1;
     let tolerance = TOLERANCE_SHARE * fluxes.outgoing;
     let surface_bar = pressure_bar[0];
@@ -220,12 +222,7 @@ fn the_converged_profile_balances_its_heating() {
     for i in (1..=n).filter(|&i| profile.reaches_tropopause(pressure_bar[i], surface_bar)) {
         // Radiative equilibrium: each level's half-layers gain from the
         // infrared what the star heats them by.
-        let above = if i < n {
-            fluxes.middle[i]
-        } else {
-            fluxes.outgoing
-        };
-        let gain = fluxes.middle[i - 1] - above + heat_w_m2[i];
+        let gain = gain[i];
         assert!(
             gain.abs() < tolerance,
             "level {i} at {} bar: {gain} W/m² against {tolerance}",
