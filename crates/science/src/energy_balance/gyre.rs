@@ -6,6 +6,7 @@
 
 use std::f64::consts::PI;
 
+use crate::energy_balance::moisture::EARTH_HADLEY_EDGE;
 use crate::units::Radian;
 
 /// Calibration: twice the meridional displacement of the water on an
@@ -21,11 +22,12 @@ pub const DISPLACEMENT: Radian = Radian(16.6 * PI / 180.0);
 /// Hadley cell's edge: 40° on Earth (the fit of [`DISPLACEMENT`]) over
 /// the edge's 30°. That it follows the edge on other planets is assumed,
 /// no source was found (study 110, § 7).
-pub const FLIP_RATIO: f64 = 40.0 / 30.0;
+pub const FLIP_RATIO: f64 = 40.0 * PI / 180.0 / EARTH_HADLEY_EDGE.0;
 
-/// Definition: half the span of latitude, 5°, the law's gradient is
-/// measured over and its anomaly averaged over, in the fit and on the map
-/// (study 110, § 4). The average joins the parallels where an ocean's
+/// Calibration: half the span of latitude, 5°, the law's gradient is
+/// measured over and its anomaly averaged over, in the fit and on the map,
+/// chosen among 0, 2.5, 5 and 7.5° for its smooth map at no loss of fit
+/// (study 110, § 5, "Averaged over latitude"). The average joins the parallels where an ocean's
 /// width jumps, as at the tip of a continent.
 pub const REACH: Radian = Radian(5.0 * PI / 180.0);
 

@@ -271,7 +271,8 @@ nor has a planet whose profile leaves the energy balance's domain
 
 A tier-2 test (`the_map_mean_matches_the_global_mean`) brings the map's
 annual mean back to the datum by $\Gamma_s$ and compares it with the
-timeline's global mean. It checks the code, not the physics: neither
+timeline's global mean, before the ocean currents are added. It checks
+the code, not the physics: neither
 the mask nor the coast moves an annual mean, so only the numerics can.
 The tolerance is derived, not calibrated: the test computes, on the
 profile it checks, the sum of

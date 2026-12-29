@@ -336,7 +336,8 @@ type Outcome = (Vec<(FieldId, Field)>, Vec<Note>);
 /// ([`climate::precipitation`], `None` without a water cycle) on `height`
 /// and `sea`, from their distance to the sea: the one chain of the
 /// erosion's first climate ([`erosion_water`]) and of the climate
-/// [`build`] stores ([`climate_outcome`]), #1363.
+/// [`build`] stores ([`climate_outcome`], which adds the ocean currents to
+/// the sea's steps), #1363.
 fn steps_and_rain(
     forcing: &Forcing,
     grid: &Grid,

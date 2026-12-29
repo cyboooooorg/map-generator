@@ -51,7 +51,8 @@ T' = D\,\frac{dT}{d\varphi}\,
 $$
 
 with $\varphi$ the distance to the equator in latitude, $dT/d\varphi$ the
-sea's own change of temperature towards the pole, $x/W$ the place across
+sea's own change of temperature towards the pole, $D$ twice the
+displacement of the water on a coast, in degrees of latitude, $x/W$ the place across
 the ocean, from 0 on its west coast to 1 on its east coast, and
 $\varphi_0$ the latitude where the two sides swap. It is 0 past
 $2\varphi_0$.
@@ -62,17 +63,21 @@ pole on the other. A planet whose sea has one temperature has no warm or
 cold side.
 
 **Orders of magnitude.** On Earth at 27.5°, where the sea cools by
-0.44 °C per degree, the law gives 3.0 °C on each coast.
+0.44 °C per degree, the law gives 3.0 °C on each coast. Averaged as below
+and over 500 km from the coast, that is 2.6 °C.
 
 1. **Oceans.** An ocean is a sea at least 2000 km wide along a parallel,
    between continents of at least 3 million km²; islands do not count.
 2. **Westerlies.** It must open, towards the pole, on the latitudes past
    the Hadley cell's edge ([precipitation](precipitation.md)). An ocean
-   closed before, as the north of the Indian Ocean, has no whole gyre.
+   closed before, as the north of the Indian Ocean, has no whole gyre. Nor
+   has a planet that turns so slowly that the cell reaches the pole.
 3. **Smooth.** The law of each parallel is averaged over 5° of latitude on
-   each side, so that the tip of a continent does not cut the sea in two.
+   each side, as far as the first continent, so that the tip of a
+   continent does not cut the sea in two.
 4. **Ice.** The sea is held at the freezing point where it is colder: under
-   the ice there is no gradient, so no anomaly.
+   the ice there is no gradient. The anomaly of the open sea still
+   fades out over up to 10° of latitude past the edge of the ice.
 5. **Mean.** The two sides cancel out along each parallel, but for the
    islands and the averaging: the heat the ocean carries stays the zonal
    climate's ([energy balance](energy-balance-climate.md)).
@@ -88,6 +93,12 @@ always towards their star have no anomaly.
   form of the law, not averaged over latitude, an Atlantic or a Pacific
   basin left out of a fit without the Indian Ocean was predicted with 41 to
   76 % of its variance.
+- **No published law for $D$** was found that gives the anomaly from the
+  planet's own temperatures.
+- **The span of 5°** was chosen among 0, 2.5, 5 and 7.5°: it smooths the
+  map and explains no less of the variance.
+- **The thresholds of an ocean**, 2000 km and 3 million km², were chosen
+  for the fit. They are the same on a planet of any size.
 - **$\varphi_0$ follows the Hadley edge**, 40/30 of it. No published law
   for the edge of a gyre on a planet that turns faster or slower was found.
   The ratio is Earth's, and its use elsewhere is an assumption: the winds
@@ -95,10 +106,11 @@ always towards their star have no anomaly.
 
 ### Where it departs from reality
 
-- The south of the Indian Ocean does not follow the law: off western
-  Australia a warm current runs towards the pole.
-- The west side is too warm in the subtropics: 3.0 °C at 25–30° against
-  1.5 °C measured.
+- The south of the Indian Ocean does not follow the law.
+- The west side is too warm in the subtropics, 2.6 °C at 25–30° against
+  1.5 °C measured, and not cold enough at 40–45°, −0.8 °C against −2.4 °C.
+- The edge of the sea ice follows the latitude only, so the map can show
+  ice on a sea its anomaly brings above freezing.
 - The narrow band of cold water along the east coast is not drawn (about
   1 °C in 50 km).
 - The seasons of the anomaly are left out: on Earth the swap moves from

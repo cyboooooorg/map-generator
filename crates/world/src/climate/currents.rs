@@ -2,6 +2,8 @@
 //! [`science::energy_balance::gyre`] on every sea cell, from its place
 //! between the two continents that close its parallel.
 
+use std::f64::consts::{FRAC_PI_2, PI, TAU};
+
 use rayon::prelude::*;
 use science::energy_balance::gyre::{REACH, anomaly};
 use science::units::{Metre, Radian};
@@ -12,13 +14,13 @@ use super::wind::{Ring, sample_angle};
 use super::{Forcing, band_value};
 use crate::grid::Grid;
 
-/// Definition: the least area of a land that bounds an ocean, 3 million
-/// km², the one the law was fitted with (study 110, § 2): Earth's
-/// continents, without its islands.
+/// Calibration: the least area of a land that bounds an ocean, 3 million
+/// km², chosen for the fit of the law (study 110, § 2): Earth's
+/// continents, without its islands. The same on a planet of any size.
 const CONTINENT_AREA: f64 = 3e12;
 
-/// Definition: the least width of an ocean, 2000 km, the one the law was
-/// fitted with (study 110, § 2).
+/// Calibration: the least width of an ocean, 2000 km, chosen for the fit
+/// of the law (study 110, § 2). The same on a planet of any size.
 const OCEAN_WIDTH: Metre = Metre(2e6);
 
 /// Definition: the rows of the table the law is computed on, one every
@@ -33,11 +35,11 @@ const COLUMNS: usize = 720;
 
 /// Definition: the angle between two rows or columns of the table, half a
 /// degree.
-const STEP: f64 = std::f64::consts::PI / (ROWS - 1) as f64;
+const STEP: f64 = PI / (ROWS - 1) as f64;
 
 /// The latitude of the table's row `row`, rad.
 fn latitude_of(row: usize) -> f64 {
-    row as f64 * STEP - std::f64::consts::FRAC_PI_2
+    row as f64 * STEP - FRAC_PI_2
 }
 
 /// The sea between two continents along a parallel: `count` samples of
@@ -50,11 +52,13 @@ struct Ocean {
     gyre: bool,
 }
 
-/// One parallel: its ring's samples and its oceans. `open` when no
-/// continent crosses it.
+/// One parallel: its ring's samples (none at a pole) and its oceans.
 struct Row {
     ring: Option<Ring>,
+    /// Whether no continent crosses it.
     open: bool,
+    /// Whether it is an open sea that reaches the westerlies.
+    open_gyre: bool,
     oceans: Vec<Ocean>,
 }
 
@@ -96,6 +100,7 @@ fn read_row(grid: &Grid, radius: Metre, continent: &[bool], row: usize) -> Row {
         return Row {
             ring: None,
             open: true,
+            open_gyre: false,
             oceans: Vec::new(),
         };
     };
@@ -118,6 +123,7 @@ fn read_row(grid: &Grid, radius: Metre, continent: &[bool], row: usize) -> Row {
         .collect();
     Row {
         open: walls.is_empty(),
+        open_gyre: false,
         ring: Some(ring),
         oceans,
     }
@@ -127,14 +133,14 @@ fn read_row(grid: &Grid, radius: Metre, continent: &[bool], row: usize) -> Row {
 /// meridians a sea of `poleward` that reaches the westerlies.
 fn opens_on(ocean: &Ocean, step: f64, poleward: &Row) -> bool {
     let Some(ring) = &poleward.ring else {
-        return poleward.open;
+        return poleward.open_gyre;
     };
-    let turn = std::f64::consts::TAU;
+    let turn = TAU;
     let (a, b) = (
         ocean.first as f64 * step,
         (ocean.first + ocean.count) as f64 * step,
     );
-    poleward.open
+    poleward.open_gyre
         || poleward.oceans.iter().filter(|o| o.gyre).any(|o| {
             let (c, d) = (
                 o.first as f64 * ring.step,
@@ -146,16 +152,21 @@ fn opens_on(ocean: &Ocean, step: f64, poleward: &Row) -> bool {
         })
 }
 
-/// The anomaly of every cell, K: 0 on land, on a parallel no continent
-/// crosses, in a sea too narrow or closed short of the westerlies, on a
-/// world without a water cycle or under another liquid than water.
+/// The anomaly of every cell, K: 0 on land, on a world without a water
+/// cycle, under another liquid than water, and where the law gives none
+/// on the cell's parallel nor on those averaged with it. The law gives
+/// none on a parallel no continent crosses, nor in a sea too narrow or
+/// closed short of the westerlies; there are no westerlies when the
+/// Hadley cell reaches the pole.
 ///
 /// The law of each parallel is averaged along the meridian over [`REACH`]
-/// on each side, but for the continents'; the continents' tips would
-/// otherwise cut the sea along a parallel.
+/// on each side, as far as the first continent: the tip of a continent
+/// would otherwise cut the sea along a parallel, and a sea would otherwise
+/// take the anomaly of the ocean across an isthmus.
 ///
 /// `dT/dφ` is that of the sea's yearly mean, held at the freezing point
-/// where it is colder: the water under the ice has no gradient.
+/// where it is colder: the water under the ice has no gradient, though the
+/// anomaly of the open sea fades up to twice [`REACH`] past the ice's edge.
 pub(crate) fn currents(forcing: &Forcing, grid: &Grid, radius: Metre, sea: &[u8]) -> Vec<f32> {
     let cells = grid.cell_count();
     let Some(water) = forcing.water.as_ref().filter(|_| !forcing.other_sea) else {
@@ -167,16 +178,24 @@ pub(crate) fn currents(forcing: &Forcing, grid: &Grid, radius: Metre, sea: &[u8]
         .into_par_iter()
         .map(|r| read_row(grid, radius, &continent, r))
         .collect();
-    // From each pole to the equator: an ocean's poleward row is known.
+    // From each pole to the equator: whether the poleward row reaches the
+    // westerlies is known.
     let last = ROWS - 1;
+    let westerlies = |r: usize| edge.0 < FRAC_PI_2 && latitude_of(r).abs() >= edge.0;
+    for pole in [0, last] {
+        rows[pole].open_gyre = westerlies(pole);
+    }
     for i in 1..=last / 2 {
         for (r, poleward) in [(i, i - 1), (last - i, last - i + 1)] {
-            let past = latitude_of(r).abs() >= edge.0;
+            let past = westerlies(r);
             let step = rows[r].ring.as_ref().map_or(0.0, |ring| ring.step);
             for o in 0..rows[r].oceans.len() {
                 rows[r].oceans[o].gyre =
                     past || opens_on(&rows[r].oceans[o], step, &rows[poleward]);
             }
+            let next = &rows[poleward];
+            let reaches = past || next.open_gyre || next.oceans.iter().any(|o| o.gyre);
+            rows[r].open_gyre = rows[r].open && reaches;
         }
     }
     let year: [f64; ZONAL_BANDS] = std::array::from_fn(|b| {
@@ -223,9 +242,18 @@ pub(crate) fn currents(forcing: &Forcing, grid: &Grid, radius: Metre, sea: &[u8]
     let table: Vec<Vec<f64>> = (0..ROWS)
         .into_par_iter()
         .map(|r| {
-            let window = &law[r.saturating_sub(side)..=(r + side).min(last)];
+            let (south, north) = (&law[r.saturating_sub(side)..r], &law[r + 1..]);
             (0..COLUMNS)
-                .map(|c| mean(window.iter().map(|row| (row[c], 1.0))))
+                .map(|c| {
+                    if law[r][c].is_nan() {
+                        return f64::NAN;
+                    }
+                    let sea = |row: &&Vec<f64>| !row[c].is_nan();
+                    let south = south.iter().rev().take_while(sea);
+                    let north = north.iter().take(side).take_while(sea);
+                    let window = south.chain(north).chain([&law[r]]);
+                    mean(window.map(|row| (row[c], 1.0)))
+                })
                 .collect()
         })
         .collect();
@@ -236,8 +264,8 @@ pub(crate) fn currents(forcing: &Forcing, grid: &Grid, radius: Metre, sea: &[u8]
                 return 0.0;
             }
             let p = grid.point(k);
-            let y = (p[2].clamp(-1.0, 1.0).asin() + std::f64::consts::FRAC_PI_2) / STEP;
-            let x = p[1].atan2(p[0]).rem_euclid(std::f64::consts::TAU) / STEP;
+            let y = (p[2].clamp(-1.0, 1.0).asin() + FRAC_PI_2) / STEP;
+            let x = p[1].atan2(p[0]).rem_euclid(TAU) / STEP;
             let (r, c) = ((y as usize).min(last - 1), x as usize);
             let (v, u) = (y - r as f64, x - c as f64);
             let (west, east) = (c % COLUMNS, (c + 1) % COLUMNS);

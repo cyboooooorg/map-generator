@@ -10,13 +10,18 @@ const EDGE: f64 = std::f64::consts::FRAC_PI_6;
 
 /// A sea 30 K colder at the poles than at the equator, with a water cycle.
 fn earth_sea() -> Forcing {
+    sea_of(305.0, EDGE)
+}
+
+/// The same with `equator` K at the equator and its Hadley edge at `edge`.
+fn sea_of(equator: f64, edge: f64) -> Forcing {
     let sea = |b: usize, _| {
         let x = (b as f64 + 0.5) * crate::climate::BAND_WIDTH - 1.0;
-        305.0 - 30.0 * x * x
+        equator - 30.0 * x * x
     };
     let flux = || vec![[KilogramPerSquareMetreSecond(0.0); SEASON_STEPS]; ZONAL_BANDS];
     let heat = vec![[WattPerSquareMetre(100.0); SEASON_STEPS]; ZONAL_BANDS];
-    let water = ZonalWater::new(flux(), flux(), heat, Radian(EDGE)).unwrap();
+    let water = ZonalWater::new(flux(), flux(), heat, Radian(edge)).unwrap();
     Forcing {
         water: Some(water),
         ..forcing(profile(sea, sea), 0.0)
@@ -85,6 +90,19 @@ fn no_gyre_without_a_continent_the_westerlies_or_a_water_sea() {
     // An ocean closed at 24 degrees, short of the westerlies at 30.
     let closed = |lat: f64, lon: f64| wall(lat, lon) || lat.abs() > 24.0;
     assert!(none(&earth_sea(), &mask(&grid, closed)));
+    // The same with a ring of open sea from 15 to 24 degrees.
+    let ring = |lat: f64, lon: f64| lat.abs() > 24.0 || lat.abs() < 15.0 && wall(lat, lon);
+    assert!(none(&earth_sea(), &mask(&grid, ring)));
+    // A strait 1100 km wide at the equator between two continents.
+    let strait = |_: f64, lon: f64| lon.abs() > 5.0;
+    assert!(none(&earth_sea(), &mask(&grid, strait)));
+    // A Hadley cell up to the pole, over an open polar sea.
+    let polar = |lat: f64, lon: f64| lat.abs() < 60.0 && wall(lat, lon);
+    let slow = sea_of(305.0, std::f64::consts::FRAC_PI_2);
+    assert!(none(&slow, &mask(&grid, polar)));
+    assert!(!none(&earth_sea(), &mask(&grid, polar)));
+    // A sea at the freezing point everywhere under its ice.
+    assert!(none(&sea_of(270.0, EDGE), &sea));
     let dry = Forcing {
         water: None,
         ..earth_sea()
@@ -111,5 +129,63 @@ fn the_tip_of_a_continent_leaves_no_cut_in_the_sea() {
         .fold(0.0, f32::max);
     let cut = (at(&grid, &out, -35.0, 140.0) - at(&grid, &out, -15.0, 140.0)).abs();
     assert!(cut > 1.0, "the two seas differ: {cut}");
+    // Half: a bare cut would put all of it between two rows; study 110 § 5
+    // finds an eighth on Earth.
     assert!(step < 0.5 * cut, "{step} against {cut}");
+}
+
+#[test]
+fn a_gulf_does_not_take_the_ocean_across_an_isthmus() {
+    // An isthmus from 20 to 23 degrees north, a gulf 800 km wide past it.
+    let grid = Grid::new(96);
+    let gulf = |lat: f64, lon: f64| {
+        let inside = (23.0..29.0).contains(&lat) && (-20.0..-12.0).contains(&lon);
+        wall(lat, lon) || lat > 20.0 && (-40.0..0.0).contains(&lon) && !inside
+    };
+    let out = currents(&earth_sea(), &grid, RADIUS, &mask(&grid, gulf));
+    assert_eq!(at(&grid, &out, 25.0, -16.0), 0.0);
+    assert!(at(&grid, &out, 18.0, -16.0) < -0.5);
+}
+
+#[test]
+fn the_map_gives_the_law_and_every_step_takes_it() {
+    let grid = Grid::new(96);
+    let sea = mask(&grid, wall);
+    let forcing = earth_sea();
+    let out = currents(&forcing, &grid, RADIUS, &sea);
+    // 25 degrees, on the west coast: dT/dphi = -30 sin(2 phi) K/rad. The
+    // average over 5 degrees and the grid stay within a tenth of it.
+    let latitude = 25_f64.to_radians();
+    let law = anomaly(
+        -30.0 * (2.0 * latitude).sin(),
+        Radian(latitude),
+        Radian(EDGE),
+        // 1.5 degrees of longitude past the coast, of an ocean of 300.
+        1.5 / 300.0,
+    );
+    let map = f64::from(at(&grid, &out, 25.0, 61.5));
+    assert!((map - law).abs() < 0.1 * law, "{map} against {law}");
+    let n = grid.cell_count();
+    let steps = crate::climate::Steps::from_fn(n, |s, _| 280.0 + s as f32);
+    let warmed = steps.clone().with_currents(&out);
+    for s in 0..SEASON_STEPS {
+        assert!((0..n).all(|k| warmed.at(s, k) == steps.at(s, k) + out[k]));
+    }
+}
+
+#[test]
+fn the_currents_do_not_depend_on_the_thread_count() {
+    let grid = Grid::new(48);
+    let sea = mask(&grid, wall);
+    let on = |threads: usize| {
+        let pool = rayon::ThreadPoolBuilder::new().num_threads(threads);
+        let out = pool
+            .build()
+            .unwrap()
+            .install(|| currents(&earth_sea(), &grid, RADIUS, &sea));
+        out.iter().map(|a| a.to_bits()).collect::<Vec<_>>()
+    };
+    let one = on(1);
+    assert_eq!(one, on(2));
+    assert_eq!(one, on(7));
 }
