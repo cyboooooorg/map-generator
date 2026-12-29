@@ -4,6 +4,7 @@
 //!
 //! The only library crate allowed to touch the outside world.
 
+mod body_at;
 mod causes;
 mod cross_section;
 mod explain;
@@ -19,6 +20,7 @@ mod world_summary;
 #[cfg(test)]
 mod error_codes_tests;
 
+pub use body_at::{BodyAtError, body_at};
 pub use causes::render_tree;
 pub use cross_section::{
     CrossSectionError, CrossSectionStyle, cross_section_svg, write_cross_section,
@@ -32,6 +34,7 @@ pub use store::{Eviction, FsStore, StoreError};
 pub use text::{biome as biome_name, field_labels, layer_label};
 pub use world_codec::{CodecError, decode, encode, render_note, render_notes};
 pub use world_run::{
-    MAX_WIDTH, PresentError, WorldRefusal, WorldRequest, WorldRun, WorldRunError, run as run_world,
+    MAX_WIDTH, PresentError, WorldRefusal, WorldRequest, WorldRun, WorldRunError, refuse_in_cache,
+    run_at as run_world,
 };
 pub use world_summary::{WORLD_SUMMARY_SCHEMA, WorldSummary};

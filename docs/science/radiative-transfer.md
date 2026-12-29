@@ -2974,6 +2974,16 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
   2011 read Huygens's methane against that solution. The column's air
   therefore saturates a little higher, and over a frost where Titan's
   drops stay liquid.
+  Kept as a measured departure (the user's, 2026-12-29): with the
+  solution's equilibrium (Thompson, Calado & Zollweg 1990, eq. 7 and
+  Table II) and the heat of its N₂, in a throwaway copy of the engine
+  that already held #1505 and #1550, the reference Titan settles 0.17 K
+  colder (94.48 against 94.66 K, over a ground of albedo 0.2), and 1.46 K
+  warmer under 0.75 of its light. With 4 to 8 times its N₂, where N₂
+  comes near its own saturation, the copy moved some climates by tens of
+  kelvin, and at half its light the loop no longer settled. The law is
+  fitted from 90.68 to 105 K, and no source read gives the adiabat of N₂
+  and methane condensing together (Wiki study 91, § 11).
 - **N₂ first where N₂ and methane both condense.** Where the air
   saturates in both, the column follows N₂'s pseudo-adiabat, and
   methane's share follows its own saturation with no latent term (a
@@ -4869,8 +4879,9 @@ on system engine 65 (#1229) and 68 (#999).
      Figs. 1 and 2; Titan's condensate a liquid methane holding about
      20 % of N₂ below 16 km).
 181. Thompson, W. R., Calado, J. C. G., Zollweg, J. A. 1990, a NASA
-     conference report, NTRS 19900017458 (read: Table III, the N₂–CH₄
-     condensate along a nominal Titan troposphere; Figs. 2 and 6).
+     conference report, NTRS 19900017458 (read: eq. 7 and Table II, the
+     activity coefficients; Table III, the N₂–CH₄ condensate along a
+     nominal Titan troposphere; Figs. 2 and 6).
 182. Mitchell, J. L., Pierrehumbert, R. T., Frierson, D. M. W., Caballero,
      R. 2006, *Proc. Natl. Acad. Sci.* 103, 18421 (read: Results and
      Discussion, p. 18424: the methane moist adiabat, about 0.7 K/km).

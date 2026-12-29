@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use catalogue::{SystemId, WorldKey};
+use catalogue::{KeyframeKey, SystemId, WorldKey};
 use timeline::{Designation, EngineVersion};
 
 /// The directory of the stored systems.
@@ -53,6 +53,36 @@ pub(super) fn worlds_dir(root: &Path, engine: EngineVersion, id: SystemId) -> Pa
     entry_dir(root, engine, id).join("worlds")
 }
 
+/// The directory of the cached keyframes of one system and engine version.
+pub(super) fn keyframes_dir(root: &Path, engine: EngineVersion, id: SystemId) -> PathBuf {
+    entry_dir(root, engine, id).join("keyframes")
+}
+
+/// The cached keyframe of a key: `<date bits as 16 hex digits>.json`.
+pub(super) fn keyframe_file(root: &Path, key: &KeyframeKey) -> PathBuf {
+    keyframes_dir(root, key.engine, key.system)
+        .join(body_slug(&key.body))
+        .join(format!("{:016x}.json", key.date))
+}
+
+/// The date bits of a keyframe file name, `None` unless canonical (16
+/// lowercase hex digits).
+pub(super) fn parse_keyframe_name(name: &str) -> Option<u64> {
+    let bits = u64::from_str_radix(name.strip_suffix(".json")?, 16).ok()?;
+    (format!("{bits:016x}.json") == name).then_some(bits)
+}
+
+/// The key of a keyframe file in `uses.json`: its path relative to `cache/`.
+pub(super) fn keyframe_use_key(key: &KeyframeKey) -> String {
+    format!(
+        "{}/{}/keyframes/{}/{:016x}.json",
+        key.engine.0,
+        key.system,
+        body_slug(&key.body),
+        key.date
+    )
+}
+
 /// The directory name of a body: its designation with `-` for spaces.
 pub(crate) fn body_slug(body: &Designation) -> String {
     body.to_string().replace(' ', "-")
@@ -94,34 +124,35 @@ pub(super) fn world_file(root: &Path, key: &WorldKey) -> PathBuf {
     worlds_dir(root, key.engine, key.system)
         .join(body_slug(&key.body))
         .join(format!(
-            "{}-{}-w{}.world",
-            key.keyframe, key.grid, key.world.0
+            "{:016x}-{}-w{}.world",
+            key.date, key.grid, key.world.0
         ))
 }
 
-/// The keyframe, grid and world engine version of a world file name
-/// (`<keyframe>-<grid>-w<world>.world`), without its directory. Any
-/// other form, such as the older `<keyframe>-<grid>.world`, is `None`.
-pub(super) fn parse_world_name(name: &str) -> Option<(u32, u32, u32)> {
-    let (keyframe, rest) = name.strip_suffix(".world")?.split_once('-')?;
+/// The date bits, grid and world engine version of a world file name
+/// (`<date bits, 16 hex digits>-<grid>-w<world>.world`), without its
+/// directory. Any other form, such as the older
+/// `<keyframe index>-<grid>-w<world>.world`, is `None`.
+pub(super) fn parse_world_name(name: &str) -> Option<(u64, u32, u32)> {
+    let (date, rest) = name.strip_suffix(".world")?.split_once('-')?;
     let (grid, world) = rest.split_once("-w")?;
     let parsed = (
-        keyframe.parse().ok()?,
+        u64::from_str_radix(date, 16).ok()?,
         grid.parse().ok()?,
         world.parse().ok()?,
     );
-    // Canonical only: `01-8-w1.world` is no file the store writes.
-    (format!("{}-{}-w{}.world", parsed.0, parsed.1, parsed.2) == name).then_some(parsed)
+    // Canonical only: `1-8-w1.world` is no file the store writes.
+    (format!("{:016x}-{}-w{}.world", parsed.0, parsed.1, parsed.2) == name).then_some(parsed)
 }
 
 /// The key of a world file in `uses.json`: its path relative to `cache/`.
 pub(super) fn world_use_key(key: &WorldKey) -> String {
     format!(
-        "{}/{}/worlds/{}/{}-{}-w{}.world",
+        "{}/{}/worlds/{}/{:016x}-{}-w{}.world",
         key.engine.0,
         key.system,
         body_slug(&key.body),
-        key.keyframe,
+        key.date,
         key.grid,
         key.world.0
     )
@@ -130,6 +161,26 @@ pub(super) fn world_use_key(key: &WorldKey) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// #314: a world file is named by the 16 lowercase hex digits of its
+    /// date's bits; the index of the layout before is no name.
+    #[test]
+    fn world_names_carry_the_date_bits() {
+        let date = 3.0_f64.to_bits();
+        assert_eq!(
+            parse_world_name("4008000000000000-8-w39.world"),
+            Some((date, 8, 39))
+        );
+        for other in [
+            "3-8-w1.world",
+            "4008000000000000-8.world",
+            "400800000000000-8-w39.world",
+            "400800000000000A-8-w39.world",
+            "4008000000000000-08-w39.world",
+        ] {
+            assert_eq!(parse_world_name(other), None, "{other}");
+        }
+    }
 
     #[test]
     fn body_slugs_round_trip_for_every_kind_of_body() {

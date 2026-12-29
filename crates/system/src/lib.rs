@@ -31,7 +31,7 @@ pub use archetype::{
     ArchetypeId, composition as archetype_composition, placement as archetype_placement,
 };
 pub use draw::{Drawn, draw_with};
-pub use engine::{Generated, generate, generate_with, planet_at};
+pub use engine::{Generated, generate, generate_with, planet_at, star_at};
 pub use error::SystemError;
 pub use families::Family;
 pub use inputs::{BodyRequest, INPUTS_SCHEMA, Inputs, Request, SystemRequest};
@@ -410,14 +410,18 @@ use timeline::EngineVersion;
 /// uranus-like turn backwards (177.36° and 97.77°, their mirror images 2.6°
 /// and 82.2° before), so the orbits and fates of their moons move. No drawn
 /// planet moves.
-/// 119: #1505 (Wiki study 107 § 3): the radiative-convective equilibrium
+/// 120: #1526: the star's timeline holds a keyframe per marked date
+/// (`marked_dates`, `KEYFRAME_THRESHOLDS`) besides the present's, each
+/// built by `star_at` on a clone of the system's trace, which so stays the
+/// draw's and the planet model's nodes. No drawn value moves.
+/// 121: #1505 (Wiki study 107 § 3): the radiative-convective equilibrium
 /// takes each level's infrared gain between the middles of the layers
 /// around it, where it took the mean of the two layers' and could stop on
 /// a profile alternating from level to level. The reference Titan goes
 /// from 90.46 to 91.74 K; every climate its upper air's loop solves may
 /// move.
-/// 121: #1550 (Wiki study 107 § 4): the organic fallout of a methane haze
+/// 123: #1550 (Wiki study 107 § 4): the organic fallout of a methane haze
 /// darkens the water ice under it, from 0.6 to 0.2 with the haze's
 /// strength. The reference Titan goes from 91.74 to 94.66 K; an iced body
 /// without haze does not move.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(121);
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(123);

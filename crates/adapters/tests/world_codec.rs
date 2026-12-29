@@ -34,7 +34,13 @@ fn sample() -> World {
 fn sample_with(engine: EngineVersion, world_engine: WorldEngine) -> World {
     let grid = Grid::new(4);
     let cells = grid.cell_count();
-    let mut world = World::new(grid, designation(), 3, engine, world_engine);
+    let mut world = World::new(
+        grid,
+        designation(),
+        science::units::Gyr(3.0),
+        engine,
+        world_engine,
+    );
     let heights: Vec<f32> = (0..cells).map(|k| k as f32 * 0.5 - 7.0).collect();
     let ids: Vec<u16> = (0..cells).map(|k| (k * 700) as u16).collect();
     let flags: Vec<u8> = (0..cells).map(|k| (k % 5) as u8).collect();
@@ -60,7 +66,7 @@ fn key(system: SystemId) -> WorldKey {
     WorldKey {
         system,
         body: designation(),
-        keyframe: 3,
+        date: 3.0_f64.to_bits(),
         grid: 4,
         engine: ENGINE,
         world: WORLD_ENGINE,
@@ -123,7 +129,7 @@ fn a_world_round_trips_with_its_notes() {
 
 #[test]
 fn older_layouts_are_refused() {
-    for old in [b"MGWORLD1", b"MGWORLD2"] {
+    for old in [b"MGWORLD1", b"MGWORLD2", b"MGWORLD3"] {
         let mut bytes = encode(&sample(), &[]);
         bytes[..8].copy_from_slice(old);
         assert!(matches!(decode(&bytes), Err(CodecError::Magic)));
@@ -134,7 +140,13 @@ fn older_layouts_are_refused() {
 fn u16_storage_round_trips_within_one_step() {
     let (min, max) = (20.0_f32, 3000.0_f32);
     let grid = Grid::new(1);
-    let mut world = World::new(grid, designation(), 0, ENGINE, WORLD_ENGINE);
+    let mut world = World::new(
+        grid,
+        designation(),
+        science::units::Gyr(0.0),
+        ENGINE,
+        WORLD_ENGINE,
+    );
     let values = vec![20.0, 288.15, 3000.0, 20.0, 100.0, 2999.0];
     world
         .insert(
@@ -248,7 +260,7 @@ fn a_world_put_under_another_key_is_refused() {
     let world = (sample(), Vec::new());
     let wrong = [
         WorldKey {
-            keyframe: 4,
+            date: 4.0_f64.to_bits(),
             ..good.clone()
         },
         WorldKey {
@@ -275,11 +287,22 @@ fn a_world_put_under_another_key_is_refused() {
     WorldCache::put(&store, &good, &world).unwrap();
 }
 
+/// #314: the header's date is a finite number of Gyr.
+#[test]
+fn a_date_that_is_not_finite_is_refused() {
+    let at = 8 + 4 + 4 + 2 + designation().to_string().len();
+    for date in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let mut bytes = encode(&sample(), &[]);
+        bytes[at..at + 8].copy_from_slice(&date.to_bits().to_le_bytes());
+        assert!(matches!(decode(&bytes), Err(CodecError::Invalid(_))));
+    }
+}
+
 #[test]
 fn a_grid_above_the_cap_is_refused_on_both_sides() {
     // Decoding: the header of the sample with n patched to MAX_N + 1.
     let mut bytes = encode(&sample(), &[]);
-    let n_at = 8 + 4 + 4 + 2 + designation().to_string().len() + 4;
+    let n_at = 8 + 4 + 4 + 2 + designation().to_string().len() + 8;
     bytes[n_at..n_at + 4].copy_from_slice(&(MAX_N + 1).to_le_bytes());
     assert!(matches!(decode(&bytes), Err(CodecError::Invalid(_))));
     bytes[n_at..n_at + 4].copy_from_slice(&0u32.to_le_bytes());
@@ -288,7 +311,13 @@ fn a_grid_above_the_cap_is_refused_on_both_sides() {
     let dir = TempDir::new().unwrap();
     let store = FsStore::new(dir.path().to_path_buf(), u64::MAX);
     let big = (
-        World::new(Grid::new(MAX_N + 1), designation(), 3, ENGINE, WORLD_ENGINE),
+        World::new(
+            Grid::new(MAX_N + 1),
+            designation(),
+            science::units::Gyr(3.0),
+            ENGINE,
+            WORLD_ENGINE,
+        ),
         Vec::new(),
     );
     let key = WorldKey {

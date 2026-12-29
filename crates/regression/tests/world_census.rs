@@ -51,7 +51,6 @@ fn world_of(timeline: &Timeline) -> Result<(Sample, Timed), String> {
             timeline.seed,
             grid.clone(),
             timeline.body,
-            0,
             system::ENGINE_VERSION,
         )
     });

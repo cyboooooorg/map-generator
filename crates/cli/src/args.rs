@@ -347,6 +347,9 @@ mod tests {
         assert_eq!(command.cell_km, 15.0);
         assert_eq!(command.field.0.as_str(), "relief.height");
         assert_eq!(command.width, 2048);
+        assert_eq!(command.date, None);
+        let dated = world_command(&["--body", "b", "--out", "o", "--date", "-1"]).unwrap();
+        assert_eq!(dated.date, Some(-1.0));
     }
 
     #[test]
@@ -590,5 +593,13 @@ mod tests {
             assert_eq!(cli.global.cache_budget, 1 << 30);
             assert_eq!(cli.global.root, PathBuf::from("r"));
         }
+    }
+
+    #[test]
+    fn body_and_date_go_together() {
+        for extra in [["--body", "b"], ["--date", "1"]] {
+            assert!(system_command(&extra).is_err(), "{extra:?}");
+        }
+        assert!(system_command(&["--body", "b", "--date", "1"]).is_ok());
     }
 }

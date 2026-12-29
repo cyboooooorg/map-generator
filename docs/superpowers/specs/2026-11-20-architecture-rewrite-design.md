@@ -16,8 +16,9 @@ later change must respect, for people and for agents alike.
 The rewrite gives the project clear boundaries, so that a feature lands
 in one place and cannot break the others:
 
-- a **system engine** that computes a system's whole life, from its
-  birth, and hands out a **timeline** per body;
+- a **system engine** that computes the star's main-sequence life at the
+  draw and each body's present, any other date of a body on demand, and
+  hands out a **timeline** per body;
 - a **map generator** that only turns one dated state of a body into a
   map;
 - a pure **science** crate both depend on;
@@ -237,10 +238,13 @@ Owns a system from its birth to its horizon.
 
 **Computation.**
 
-- The engine computes the whole life at generation: global climate and
-  its feedbacks (albedo, CO2, regime, snowball, runaway, ocean loss),
-  interiors, atmospheres and their optical depths, spin and tides,
-  orbits, stellar evolution.
+- The engine computes, at generation, the star's main-sequence life (a
+  keyframe at each marked date) and each body's present; a body at
+  another date is computed on demand and cached, the star's included
+  (`system --body --date`).
+  Each state holds the global climate and its feedbacks (albedo, CO2,
+  regime, snowball, runaway, ocean loss), interiors, atmospheres and
+  their optical depths, spin and tides, orbits, stellar evolution.
 - **Collisions and instabilities:** stability criteria, then a
   deterministic draw of the date; no N-body.
 - **External events** (stellar flybys, captures, rogue planets passing):
@@ -263,22 +267,24 @@ Owns a system from its birth to its horizon.
 
 Per body:
 
-- **Keyframes:** the body's full state at a date. A keyframe is emitted
-  when a watched quantity has changed beyond its threshold since the last
-  one, with a minimum and a maximum spacing. Thresholds proposed *(my
-  call, to be tuned on the first slices)*:
+- **Keyframes:** the body's full state at a date. The star's keyframes
+  are emitted at the draw, one at each date where one of four rules
+  fires since the last one (`system::marked_dates`), plus the present;
+  a planet has its present, and any other date is computed on demand.
+  The rules and their calibration are in
+  [`docs/science/keyframes.md`](../../science/keyframes.md); the values
+  are `KEYFRAME_THRESHOLDS` (`crates/system/src/marks.rs`):
 
-  | Quantity | Threshold |
+  | Rule | Threshold |
   | --- | --- |
-  | Bolometric flux received | 2 % |
-  | XUV flux received | 10 % |
-  | Body mass | 1 % |
-  | Semi-major axis | 1 % |
-  | Eccentricity | 0.01 |
-  | Obliquity | 1° |
-  | Mean surface temperature | 2 K |
-  | Surface pressure | 5 % |
-  | Maximum spacing | 100 Myr |
+  | Bolometric luminosity | 2 % |
+  | XUV luminosity | 10 % |
+  | Bolometric luminosity off the straight line between two dates | 0.02 % |
+  | XUV or Balmer-continuum energy emitted so far | 2 % |
+
+  There is no minimum or maximum spacing. Thresholds on a body's own
+  quantities (semi-major axis, eccentricity, obliquity, surface
+  temperature, pressure, mass) wait for T5 and T7 (#1536, #1549).
 
 - **Events:** dated, with the state before and after: collisions,
   ejections, captures, flybys, entering the giant phase, ocean loss,
@@ -297,11 +303,10 @@ and regime, the global climate state, atmosphere composition, pressure
 and optical depths, surface liquid and its inventory, life. A new kind
 of central object therefore never touches the map generator.
 
-**Span.** The timeline runs from birth to a horizon; the *present* is a
-marked date chosen in the inputs. Horizon *(my call)*: the end of the
-last host phase that still changes the forcings, capped at the present
-plus a configurable span (default 10 Gyr), because a red dwarf's main
-sequence outlasts any useful date.
+**Span.** The star's timeline runs from its ZAMS to the end of its main
+sequence or of the stellar tables (20 Gyr); the *present* is chosen in
+the inputs and added to the star's keyframes beside the marked dates.
+There is no configurable span.
 
 ### Map generator
 

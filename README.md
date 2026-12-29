@@ -47,14 +47,24 @@ cargo run -q -p map-generator -- system --seed 1 \
   --explain /timelines/1/keyframes/0/state/planet/orbit/period
 ```
 
-`map-generator world` builds the world of one planet of that system (the
-relief, its sea mask, the temperature statistics and the sea ice), writes
-a world file and an equirectangular PNG to `--out`, and keeps the
-system, its timelines and the world in a store (`--root`, default
-`$XDG_DATA_HOME/map-generator`, else `~/.local/share/map-generator`) whose
-cache stays under `--cache-budget` (default 2 GiB). A run without `--seed`
-adds nothing to the store: rerun it with the printed seed to keep the
-system:
+`map-generator system --body <body> --date <Gyr>` prints one body (`A` the
+star, `b`, `c`… the planets) at a date of its star's life, in Gyr since the
+ZAMS, instead of the report; with a given `--seed` it keeps the keyframe
+in the store, so a second call does not draw again:
+
+```bash
+cargo run -q -p map-generator -- system --seed 7 --archetype earth-like=1 \
+  --body b --date 2.5
+```
+
+`map-generator world` builds the world of one planet of that system, at
+its present or at `--date <Gyr>` (the relief, its sea mask, the
+temperature statistics and the sea ice), writes a world file and an
+equirectangular PNG to `--out`, and keeps the system, its timelines and
+the world in a store (`--root`, default `$XDG_DATA_HOME/map-generator`,
+else `~/.local/share/map-generator`) whose cache stays under
+`--cache-budget` (default 2 GiB). A run without `--seed` adds nothing to
+the store: rerun it with the printed seed to keep the system:
 
 ```bash
 cargo run -q -p map-generator -- world --seed 15 --body c --out out

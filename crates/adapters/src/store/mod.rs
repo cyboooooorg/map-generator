@@ -4,7 +4,8 @@
 //! ```text
 //! <root>/systems/<id>/inputs.json
 //! <root>/cache/<engine>/<id>/timelines.json
-//! <root>/cache/<engine>/<id>/worlds/<slug>/<keyframe>-<grid>-w<world>.world
+//! <root>/cache/<engine>/<id>/keyframes/<slug>/<date bits, 16 hex digits>.json
+//! <root>/cache/<engine>/<id>/worlds/<slug>/<date bits, 16 hex digits>-<grid>-w<world>.world
 //! <root>/cache/uses.json
 //! <root>/cache/CACHEDIR.TAG
 //! ```
@@ -37,10 +38,10 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime};
 
 use catalogue::{
-    CacheEntry, CacheKey, CatalogueError, Engines, StoredSystem, SystemId, SystemRepository,
-    TimelineCache, WorldCache, WorldKey,
+    CacheEntry, CacheKey, CatalogueError, Engines, KeyframeCache, KeyframeKey, StoredSystem,
+    SystemId, SystemRepository, TimelineCache, WorldCache, WorldKey,
 };
-use timeline::{EngineVersion, Timeline, WorldEngine};
+use timeline::{EngineVersion, Keyframe, Timeline, WorldEngine};
 
 use crate::world_codec::{self, CodecError};
 
@@ -230,7 +231,7 @@ fn read_dir_or_empty(dir: &Path) -> io::Result<Vec<fs::DirEntry>> {
 }
 
 /// Whether `rel`, the path of a file relative to `cache/`, is one the
-/// store writes: the ledger, a timelines file, or a world file, each under
+/// store writes: the ledger, a timelines file, a keyframe file or a world file, each under
 /// names that parse. Staging files are not asked here.
 fn is_cache_file(rel: &[String]) -> bool {
     match rel {
@@ -239,6 +240,12 @@ fn is_cache_file(rel: &[String]) -> bool {
             paths::parse_engine(engine).is_some()
                 && paths::parse_id(id).is_some()
                 && file == "timelines.json"
+        }
+        [engine, id, keyframes, slug, name] if keyframes == "keyframes" => {
+            paths::parse_engine(engine).is_some()
+                && paths::parse_id(id).is_some()
+                && paths::parse_body_slug(slug).is_some()
+                && paths::parse_keyframe_name(name).is_some()
         }
         [engine, id, worlds, slug, name] => {
             paths::parse_engine(engine).is_some()
@@ -423,12 +430,43 @@ impl FsStore {
                         last_use: uses.last(&key),
                     });
                 }
+                for (slug, slug_dir) in subdirs(&id_dir.join("keyframes"))? {
+                    let Some(body) = paths::parse_body_slug(&slug) else {
+                        continue;
+                    };
+                    for file in read_dir_or_empty(&slug_dir)? {
+                        let Some(date) = file
+                            .file_name()
+                            .to_str()
+                            .and_then(paths::parse_keyframe_name)
+                        else {
+                            continue;
+                        };
+                        let key = KeyframeKey {
+                            system,
+                            body,
+                            date,
+                            engine,
+                        };
+                        // A keyframe another run evicted meanwhile is no entry.
+                        let bytes = match file.metadata() {
+                            Ok(meta) => meta.len(),
+                            Err(error) if error.kind() == io::ErrorKind::NotFound => continue,
+                            Err(error) => return Err(error.into()),
+                        };
+                        entries.push(CacheEntry {
+                            bytes,
+                            last_use: uses.last(&paths::keyframe_use_key(&key)),
+                            key: CacheKey::Keyframe(key),
+                        });
+                    }
+                }
                 for (slug, slug_dir) in subdirs(&id_dir.join("worlds"))? {
                     let Some(body) = paths::parse_body_slug(&slug) else {
                         continue;
                     };
                     for file in read_dir_or_empty(&slug_dir)? {
-                        let Some((keyframe, grid, world)) =
+                        let Some((date, grid, world)) =
                             file.file_name().to_str().and_then(paths::parse_world_name)
                         else {
                             continue;
@@ -436,7 +474,7 @@ impl FsStore {
                         let key = WorldKey {
                             system,
                             body,
-                            keyframe,
+                            date,
                             grid,
                             engine,
                             world: WorldEngine(world),
@@ -469,6 +507,12 @@ impl FsStore {
                 *system,
                 *engine,
             ),
+            CacheKey::Keyframe(keyframe) => (
+                paths::keyframe_file(&self.root, keyframe),
+                paths::keyframe_use_key(keyframe),
+                keyframe.system,
+                keyframe.engine,
+            ),
             CacheKey::World(world) => (
                 paths::world_file(&self.root, world),
                 paths::world_use_key(world),
@@ -484,6 +528,11 @@ impl FsStore {
         uses.uses.remove(&use_key);
         // Each `remove_dir` only succeeds on an empty directory: that is
         // the point.
+        if let CacheKey::Keyframe(keyframe) = key {
+            let keyframes = paths::keyframes_dir(&self.root, engine, system);
+            let _ = fs::remove_dir(keyframes.join(paths::body_slug(&keyframe.body)));
+            let _ = fs::remove_dir(keyframes);
+        }
         if let CacheKey::World(world) = key {
             let worlds = paths::worlds_dir(&self.root, engine, system);
             let _ = fs::remove_dir(worlds.join(paths::body_slug(&world.body)));
@@ -574,7 +623,7 @@ impl Eviction {
 /// Whether `world` is the one `key` names.
 fn world_matches(key: &WorldKey, world: &world::World) -> bool {
     world.body() == &key.body
-        && world.keyframe() == key.keyframe
+        && world.date().0.to_bits() == key.date
         && world.grid().n() == key.grid
         && world.engine() == key.engine
         && world.world_engine() == key.world
@@ -584,6 +633,7 @@ fn world_matches(key: &WorldKey, world: &world::World) -> bool {
 fn system_of(key: &CacheKey) -> SystemId {
     match key {
         CacheKey::Timelines { system, .. } => *system,
+        CacheKey::Keyframe(key) => key.system,
         CacheKey::World(key) => key.system,
     }
 }
@@ -652,6 +702,40 @@ impl TimelineCache for FsStore {
         self.claim_cache()?;
         write_atomic(&paths::timelines_file(&self.root, engine, system), &bytes)?;
         self.touch(paths::timelines_use_key(engine, system))
+    }
+}
+
+/// Whether `keyframe` is the one `key` names.
+fn keyframe_matches(key: &KeyframeKey, keyframe: &Keyframe) -> bool {
+    keyframe.date().0.to_bits() == key.date
+}
+
+impl KeyframeCache for FsStore {
+    type Error = StoreError;
+
+    fn get(&self, key: &KeyframeKey) -> Result<Option<Keyframe>, StoreError> {
+        let keyframe = read_optional(&paths::keyframe_file(&self.root, key))
+            .ok()
+            .flatten()
+            .and_then(|bytes| serde_json::from_slice::<Keyframe>(&bytes).ok())
+            // A keyframe that breaks the contract or holds another date
+            // than its name says is a miss. The engine is the path only.
+            .filter(|keyframe| keyframe_matches(key, keyframe) && keyframe.validate().is_ok());
+        if keyframe.is_some() {
+            // A lost tick only makes the entry look older.
+            let _ = self.touch(paths::keyframe_use_key(key));
+        }
+        Ok(keyframe)
+    }
+
+    fn put(&self, key: &KeyframeKey, keyframe: &Keyframe) -> Result<(), StoreError> {
+        if !keyframe_matches(key, keyframe) {
+            return Err(StoreError::KeyMismatch);
+        }
+        let bytes = serde_json::to_vec(keyframe)?;
+        self.claim_cache()?;
+        write_atomic(&paths::keyframe_file(&self.root, key), &bytes)?;
+        self.touch(paths::keyframe_use_key(key))
     }
 }
 

@@ -5,6 +5,7 @@
 //! Test-only crate: it may depend on every engine, which a domain crate
 //! may not, even as a dev-dependency.
 
+pub mod files;
 pub mod oracle;
 
 use std::cell::RefCell;
@@ -344,11 +345,11 @@ pub const WORLD_DIGEST_CELL: Metre = Metre(240e3);
 pub fn reference_world() -> &'static (world::World, Vec<world::Note>) {
     static WORLD: OnceLock<(world::World, Vec<world::Note>)> = OnceLock::new();
     WORLD.get_or_init(|| {
-        let (timeline, present, state) = references()
+        let (timeline, state) = references()
             .iter()
             .flat_map(Reference::planet_timelines)
             .find_map(|timeline| {
-                let (present, keyframe) = timeline.present_keyframe()?;
+                let (_, keyframe) = timeline.present_keyframe()?;
                 let BodyState::Planet(state) = keyframe.state() else {
                     return None;
                 };
@@ -358,19 +359,12 @@ pub fn reference_world() -> &'static (world::World, Vec<world::Note>) {
                     .as_ref()
                     .is_some_and(|liquid| liquid.ocean_share.value().get() > 0.0);
                 (*surface.regime.value() == TectonicRegime::Plates && sea)
-                    .then_some((timeline, present, state))
+                    .then_some((timeline, state))
             })
             .expect("a reference planet under plate tectonics and a sea");
         let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), WORLD_DIGEST_CELL);
-        world::build(
-            state,
-            timeline.seed,
-            grid,
-            timeline.body,
-            u32::try_from(present).expect("a keyframe index"),
-            timeline.engine,
-        )
-        .expect("the reference world builds")
+        world::build(state, timeline.seed, grid, timeline.body, timeline.engine)
+            .expect("the reference world builds")
     })
 }
 

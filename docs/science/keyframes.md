@@ -1,9 +1,10 @@
 # At which dates of a star's life is a planet computed?
 
-Seen from: nowhere in the app yet. The engine can compute a planet at a
-date other than the present (`system::planet_at`, issue #1526); the dates
-at which it will be asked and kept are the star's marked dates, described
-here. The study behind this page is
+Seen from: the star's timeline, which holds a keyframe per marked date,
+and the command `map-generator system --body <body> --date <Gyr>`, which
+prints a body at any date. The engine computes a planet at a date other
+than the present (`system::planet_at`, issue #1526); the dates at which
+it is asked and kept are the star's marked dates, described here. The study behind this page is
 [Wiki study 105](https://github.com/cyboooooorg/map-generator/wiki/105-keyframe-thresholds).
 [In the app](#in-the-app) says what the code does with it.
 
@@ -97,8 +98,19 @@ four values below are calibrated.
 
 ### What you see
 
-Nothing yet: no command lists the marked dates, and no file keeps a
-planet at one of them. Both come with the next step of #1526.
+`map-generator system` reports the star with one keyframe at each marked
+date and one at the present, each with its interior profile (a report of
+5.5 MB for `--seed 7 --archetype earth-like=1`). A planet has its present
+only; `map-generator system --body <body> --date <Gyr>` prints one body
+at any date of the star's main sequence (the star as `A`, a planet as
+`b`…), computed exactly, not snapped to a marked date. With `--root`, a
+body's keyframe at a date, the star's too, is kept (one file per date)
+and a second call does not draw again.
+
+`map-generator world --body <body> --date <Gyr>` maps a planet at such a
+date: the planet computed at that date, with the relief drawn from the
+same seed under that date's tectonic regime and ocean (its plates do not
+drift yet).
 
 ### How it computes them
 
@@ -187,8 +199,10 @@ stars, over their whole main sequence:
 A red dwarf, which barely brightens in 20 Gyr, is marked by its
 high-energy light and energy. The stars of 1.6 and 2 M☉ gain their
 corona late: their XUV energy then grows from nothing, in 2 % steps from
-its floor. Only the star is computed at all of its dates; a planet is
-computed at one of them when asked.
+its floor. Only the star is computed at all of its dates, when the system is
+drawn; a planet is computed at one of them, or at any other date, when
+asked (`system::planet_at`), on its kept orbit under the star at that
+date, and does not depend on the dates asked before.
 
 #### How the thresholds were calibrated (#1526, #1546)
 
@@ -298,6 +312,39 @@ What the measures do not cover:
 
 ### Where it departs from the science
 
+- **A planet at a date is computed on demand.** The draw emits the
+  planet's present only. A moon at a date is refused (#1527), and a
+  planet's own events between or on marked dates are not followed
+  (#1549). An asked Earth or Mars keeps its measured day at every date
+  (#1534).
+- **A world at a date knows no history.** `world --date` builds the map
+  from the planet's state at that date alone, as if that state had
+  always held: the erosion is run whole under that date's climate, the
+  regimes the planet went through before are not read, and the plates
+  do not drift. The relief is drawn from the planet's seed under that
+  date's tectonic regime and ocean share: the continents are the
+  present's while the regime is the present's, with coasts that follow
+  the ocean, and another draw once the regime differs (a planet that
+  has plates today and none at that date). Dating such a change is an
+  event's work (#1549); keeping the continents across it goes with the
+  drift (#314).
+- **The corona's date.** The star's state holds neither its XUV nor a
+  corona flag. A planet at a date reads them from the star's history up
+  to that date (`science::xuv::history`), and has the corona's light
+  only where the star's effective temperature is strictly below
+  `DYNAMO_LIMIT`, 7 200 K (`has_corona`, `crates/science/src/xuv.rs:150`,
+  read at `xuv.rs:268` and in `History::exposure`, `xuv.rs:395`). So at the exact date the star
+  gains its corona, `planet_at` returns the corona side if the
+  temperature there is below the limit, which holds at the marked date
+  (checked on a 1.59 M☉ star: 7 199.999999999994 K, XUV light present;
+  one date earlier in the same float, 7 200.000000000001 K, none). The
+  corona's boundaries of the history up to a date are those of the
+  history up to the end of the main sequence: checked on 1.59 and
+  2.0 M☉ at solar metallicity, at eight dates each
+  (`crates/science/src/xuv_tests.rs`), not on other stars. The star's
+  keyframes mark that date (a corona gained is a move from zero) but
+  carry no XUV: the side is read through a planet at the date, not in
+  the star's state. A planet's own events there are #1549.
 - **The main sequence only.** The dates stop at the end of the main
   sequence or of the tables; the pre-main sequence and the giant phases
   have none.
