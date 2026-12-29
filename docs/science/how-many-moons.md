@@ -344,7 +344,10 @@ and equilibrium temperature. The disc's draws use the planet's
      5.2 AU keeps moons up to about $10^8$ Earth masses, and loses none.
    - Eccentricities: log-uniform from 0.001 to 0.01 among other moons
      (Ganymede 0.0013, Io 0.0041, Europa 0.009, JPL), uniform up to 0.03
-     for a dominant moon (Titan 0.0288). The perihelion longitude is
+     for a dominant moon (Titan 0.0288). They are the orbits the moons
+     start on: the tides then move them over the system's age, to 0 or
+     to the one a resonance forces
+     ([planet interiors](planet-interiors.md#the-heat-inside)). The perihelion longitude is
      uniform over a full turn.
    - A regular moon orbits in its planet's equator: its inclination to the
      planet's orbit is the planet's obliquity.
@@ -646,8 +649,8 @@ files, each with its source in
 2. **Its orbit.** Its mass, its axis in giant radii and its eccentricity
    are uniform in the archetype's ranges, taken from the moon's present
    values (JPL, NASA fact sheets); Titan's mass is fixed, since the weight
-   of its air hangs on it. The eccentricity is pinned, so the tidal heat
-   reads it, not a resonance.
+   of its air hangs on it. The eccentricity is pinned: no tide damps it,
+   and the heat is the larger of its tide and its pair's, if it has one.
 3. **The drawn moon it replaces.** An asked moon takes the place of the
    drawn moon closest to its axis, or is added when the giant drew none.
    The drawn moon's mass is lost with it, not shared again, and the trace

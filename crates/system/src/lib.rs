@@ -420,6 +420,11 @@ use timeline::EngineVersion;
 /// a profile alternating from level to level. The reference Titan goes
 /// from 90.46 to 91.74 K; every climate its upper air's loop solves may
 /// move.
+/// 122: #1520: the tides damp the eccentricity of a giant's drawn moon over
+/// the system's age, to 0 or to the one its 2:1 pair's heat holds: moons no
+/// resonance feeds lose a tidal heat that could not last, and with it
+/// their thaw, their air and their volcanoes. No planet and no asked moon
+/// moves.
 /// 123: #1550 (Wiki study 107 § 4): the organic fallout of a methane haze
 /// darkens the water ice under it, from 0.6 to 0.2 with the haze's
 /// strength. The reference Titan goes from 91.74 to 94.66 K; an iced body

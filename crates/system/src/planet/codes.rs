@@ -212,6 +212,8 @@ pub(crate) const RADIUS_STEAM: &str = "planet.radius.steam";
 pub(crate) const HEAT_RADIOGENIC: &str = "planet.heat.radiogenic";
 /// Tidal heating power.
 pub(crate) const HEAT_TIDAL: &str = "planet.heat.tidal";
+/// The eccentricity the tides leave a giant's drawn moon at its age.
+pub(crate) const ECCENTRICITY_DAMPED: &str = "planet.orbit.eccentricity-damped";
 /// Secular cooling power.
 pub(crate) const HEAT_SECULAR: &str = "planet.heat.secular";
 /// The surface pressure an asked archetype aims at, bar (input, Wiki
