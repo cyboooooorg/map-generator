@@ -2618,12 +2618,30 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
   takes $1.5 \times 10^{-3}$, set on Europa ("Europa against Juno", above).
   Titan's is 40 to 90 times higher, 0.058 to 0.12 from its spin (Downey &
   Nimmo 2025) and an $\mathrm{Im}(k_2)$ of 0.135 (Petricca et al. 2025), so
-  the model heats Titan far too little by its tide. Petricca et al. put most
-  of that dissipation in a layer of high-pressure ice close to melting, under
-  no global ocean; the model's Titan has an ocean, and no tide of its own in
-  that ice (#1512): at 0.135 the asked Titans
-  would keep 2.7 to 28 km of ice, two of the eight venting (#1494). The tides
-  neglect the planet's own mass.
+  the model heats Titan far too little by its tide; the next entry says why it
+  is kept. The tides neglect the planet's own mass.
+- **Titan's strong tide is left out** (#1512, Wiki study 108; source 207).
+  Three reasons:
+  - It cannot last. At the measured values Titan's eccentricity damps in 30 to
+    65 Myr, so it was raised recently (Downey & Nimmo 2025, within about 350
+    Myr; Petricca et al. 2025), by an event still debated. It would take a
+    $k_2/Q$ of at most 0.001 to keep it for the age of the Solar System. The
+    model has no such event: with Titan's value a drawn icy moon that no
+    resonance feeds would go round and lose that heat (above).
+  - It is at odds with the ocean the model gives Titan. Petricca et al. put
+    most of the heat, about 3.5 TW, in high-pressure ice close to melting;
+    under an ocean their models reach an $\mathrm{Im}(k_2)$ of 0.050 at most.
+    Whether Titan has an ocean is disputed (Goossens et al. 2024 keep one). At
+    0.135 the model's asked Titans would keep 2.7 to 28 km of ice over their
+    ocean, two of the eight venting (#1494).
+  - The viscosity of that ice is not known well enough for a law. Petricca et
+    al. need about $10^{12}$ Pa s. The measurements, made at high stress and
+    extrapolated, or drawn from diffusion, do not agree: $10^{12}$ to
+    $10^{14}$ Pa s for ice VI (Sotin et al. 1985, as extrapolated by Ahrens et
+    al., source 208), or, for solid ice VI at 270 K, some $10^{17}$ Pa s with
+    grains of 0.1 mm and $10^{21}$ with grains of 1 cm (Noguchi & Okuchi 2020,
+    figure 6; source 209). No law measured for partly melted high-pressure ice
+    was found.
 - **Cryovolcanism** is drawn on the volcanic zones of the silicate
   volcanism, their noise, provinces and cones, with fresh ice in place of
   lava: no eruption rate, reservoir or cryomagma composition is computed,
@@ -3491,6 +3509,20 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      1 and the section on eccentricity damping read). The eccentricities of
      Uranus's regular moons, and the time tides are expected to take to damp
      Ariel's.
+207. Wiki study 108, [Titan's tidal
+     dissipation](https://github.com/cyboooooorg/map-generator/wiki/108-titan-tidal-dissipation)
+     (#1512): the measurements of Titan's tide and of high-pressure ice, and
+     why the model keeps one icy $k_2/Q$.
+208. Ahrens, C. et al., "Physical Chemistry and Thermal Evolution of Ices
+     at Ganymede", chapter 2.6, author manuscript, [NTRS
+     20210014758](https://ntrs.nasa.gov/citations/20210014758) (the section on
+     viscosity read): the measurements of Sotin et al. 1985 and Durham et al.
+     1996 on ice VI, extrapolated to the stresses of convection.
+209. Noguchi, N. & Okuchi, T. 2020, "Rheological property of H2O ice VI
+     inferred from its self-diffusion: Implications for the mantle dynamics of
+     large icy bodies", *Icarus* 335, 113401,
+     [doi:10.1016/j.icarus.2019.113401](https://doi.org/10.1016/j.icarus.2019.113401)
+     (read in the author manuscript).
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in
