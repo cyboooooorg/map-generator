@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-29T00:38:36+01:00\n"
+"POT-Creation-Date: 2026-12-29T07:38:46+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -11309,8 +11309,8 @@ msgid ""
 "world always show the same face to its host?](tidal-locking.md)); a rocky "
 "planet with a giant-impact moon starts instead from a post-impact spin the "
 "moon brakes first (#1297, see [How many moons can a planet keep?](how-many-"
-"moons.md)). An asked `earth-like` or `mars-like` takes its body's measured "
-"day instead (#1533). Cassini states are not modelled."
+"moons.md)). An asked planet of the Solar System takes its body's measured "
+"spin instead (#1533, #1535). Cassini states are not modelled."
 msgstr ""
 "**Ce que nous ne savons pas.** Aucune source ne donne d’obliquité pour les "
 "géantes, ni de rotation primordiale pour les géantes de glaces (Bryan et al. "
@@ -11319,9 +11319,9 @@ msgstr ""
 "même face à son hôte ?](tidal-locking.md)) ; une planète rocheuse à lune "
 "d’impact géant part plutôt d’une rotation d’après l’impact que la lune "
 "freine d’abord (#1297, voir [Combien de lunes une planète peut-elle garder ?]"
-"(how-many-moons.md)). Une `earth-like` ou une `mars-like` demandée prend "
-"plutôt le jour mesuré de son astre (#1533). Les états de Cassini ne sont pas "
-"modélisés."
+"(how-many-moons.md)). Une planète demandée du Système solaire prend plutôt "
+"la rotation mesurée de son astre (#1533, #1535). Les états de Cassini ne "
+"sont pas modélisés."
 
 #: system-architectures.md
 msgid ""
@@ -11615,7 +11615,7 @@ msgstr "4 : 3 mondes de glace gelés, 1 monde de vapeur (graine 13)"
 msgid "ocean world"
 msgstr "monde océan"
 
-#: system-architectures.md atmospheres.md
+#: system-architectures.md tidal-locking.md atmospheres.md
 msgid "`venus-like`"
 msgstr "`venus-like`"
 
@@ -15101,7 +15101,7 @@ msgstr "Plus grande erreur"
 msgid "0.5 %"
 msgstr "0,5 %"
 
-#: keyframes.md
+#: keyframes.md tidal-locking.md
 msgid "27"
 msgstr "27"
 
@@ -16155,6 +16155,125 @@ msgstr ""
 
 #: tidal-locking.md
 msgid ""
+"The other asked planets of the Solar System take their body's measured spin "
+"the same way (#1535):"
+msgstr ""
+"Les autres planètes demandées du Système solaire prennent de la même façon "
+"la rotation mesurée de leur astre (#1535) :"
+
+#: tidal-locking.md
+msgid "Asked"
+msgstr "Demandée"
+
+#: tidal-locking.md
+msgid "Spin"
+msgstr "Rotation"
+
+#: tidal-locking.md axial-tilt-climate.md
+msgid "Tilt"
+msgstr "Inclinaison"
+
+#: tidal-locking.md planet-interiors.md surface-layers.md radiative-transfer.md
+#: life-gases.md
+msgid "Source"
+msgstr "Source"
+
+#: tidal-locking.md atmospheres.md
+msgid "`mercury-like`"
+msgstr "`mercury-like`"
+
+#: tidal-locking.md
+msgid "0.03°"
+msgstr "0,03°"
+
+#: tidal-locking.md
+msgid "5832.6 h"
+msgstr "5832,6 h"
+
+#: tidal-locking.md
+msgid "177.36°"
+msgstr "177,36°"
+
+#: tidal-locking.md
+msgid "`jupiter-like`"
+msgstr "`jupiter-like`"
+
+#: tidal-locking.md
+msgid "9.925 h"
+msgstr "9,925 h"
+
+#: tidal-locking.md
+msgid "3.1°"
+msgstr "3,1°"
+
+#: tidal-locking.md
+msgid "`saturn-like`"
+msgstr "`saturn-like`"
+
+#: tidal-locking.md
+msgid "10.561 h"
+msgstr "10,561 h"
+
+#: tidal-locking.md
+msgid "26.7°"
+msgstr "26,7°"
+
+#: tidal-locking.md
+msgid "28"
+msgstr "28"
+
+#: tidal-locking.md
+msgid "`uranus-like`"
+msgstr "`uranus-like`"
+
+#: tidal-locking.md
+msgid "17.248 h"
+msgstr "17,248 h"
+
+#: tidal-locking.md
+msgid "97.77°"
+msgstr "97,77°"
+
+#: tidal-locking.md
+msgid "27 (tilt), 29"
+msgstr "27 (inclinaison), 29"
+
+#: tidal-locking.md
+msgid "`neptune-like`"
+msgstr "`neptune-like`"
+
+#: tidal-locking.md
+msgid "16.11 h"
+msgstr "16,11 h"
+
+#: tidal-locking.md
+msgid "28.3°"
+msgstr "28,3°"
+
+#: tidal-locking.md
+msgid ""
+"A tilt above 90° is a spin against the orbit: Venus and Uranus turn "
+"backwards. For Saturn the rotation is its interior's, read in the waves its "
+"oscillations raise in the rings, \"significantly faster\" than the radio "
+"periods (10.656 h in the fact sheet). A giant follows the Earth's rule, its "
+"fastest birth being the break-up of a fluid body (below). A Mercury is asked "
+"for its resonance and not for its 58.65 days, because its orbit is drawn in "
+"a band: it is held in 3:2 whatever its seed, with no capture draw. Without "
+"this, 3 of the first 8 seeds were in 3:2, 2 in 2:1 and 3 turned freely."
+msgstr ""
+"Une inclinaison au-dessus de 90° est une rotation contraire à l’orbite : "
+"Vénus et Uranus tournent à l’envers. Pour Saturne, la rotation est celle de "
+"son intérieur, lue dans les ondes que ses oscillations soulèvent dans les "
+"anneaux, « nettement plus rapide » que les périodes radio (10,656 h dans la "
+"fiche). Une géante suit la règle de la Terre, sa naissance la plus rapide "
+"étant la rupture d’un corps fluide (plus bas). On demande à une Mercure sa "
+"résonance et non ses 58,65 jours, car son orbite est tirée dans une bande : "
+"elle est tenue en 3:2 quelle que soit sa graine, sans tirage de capture. "
+"Sans cela, 3 des 8 premières graines étaient en 3:2, 2 en 2:1 et 3 "
+"tournaient librement."
+
+#: tidal-locking.md
+msgid ""
 "**The end state** ([system/src/spin.rs](https://github.com/cyboooooorg/map-"
 "generator/blob/main/crates/system/src/spin.rs)):"
 msgstr ""
@@ -16407,15 +16526,30 @@ msgstr ""
 
 #: tidal-locking.md
 msgid ""
-"**An asked day at every date.** An asked Earth or Mars keeps its measured "
-"day at another date or with another present; the real Earth's was shorter in "
-"the past (#1534). The other Solar System archetypes still draw their spin "
-"(#1535)."
+"**An asked spin at every date.** An asked planet of the Solar System keeps "
+"its measured spin at another date or with another present; the real Earth's "
+"day was shorter in the past (#1534)."
 msgstr ""
-"**Un jour demandé à toute date.** Une Terre ou une Mars demandée garde son "
-"jour mesuré à une autre date ou avec un autre présent ; celui de la vraie "
-"Terre était plus court dans le passé (#1534). Les autres archétypes du "
-"Système solaire tirent encore leur rotation (#1535)."
+"**Une rotation demandée à toute date.** Une planète demandée du Système "
+"solaire garde sa rotation mesurée à une autre date ou avec un autre "
+"présent ; le jour de la vraie Terre était plus court dans le passé (#1534)."
+
+#: tidal-locking.md
+msgid ""
+"**An asked Venus's spin is given, not explained.** Atmospheric tides hold "
+"the real one, and the app has none (#1305): its own tides would leave a "
+"planet so slow locked. Its heat transport goes as the period squared, far "
+"outside the range its authors tested (about 1/3 to 3 bar, a 24 h day): the "
+"ground comes out even within 0.03 K from equator to pole, which confirms "
+"nothing about the law."
+msgstr ""
+"**La rotation d’une Vénus demandée est donnée, pas expliquée.** Des marées "
+"atmosphériques tiennent la vraie, et l’application n’en a pas (#1305) : ses "
+"propres marées laisseraient verrouillée une planète aussi lente. Son "
+"transport de chaleur varie comme le carré de la période, très loin du "
+"domaine testé par ses auteurs (environ 1/3 à 3 bar, un jour de 24 h) : le "
+"sol est uniforme à 0,03 K près de l’équateur au pôle, ce qui ne confirme "
+"rien sur la loi."
 
 #: tidal-locking.md
 msgid ""
@@ -16778,12 +16912,52 @@ msgid ""
 "NASA Space Science Data Coordinated Archive, [Earth fact sheet](https://"
 "nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html) and [Mars fact sheet]"
 "(https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html): sidereal "
-"rotation periods, 23.9345 h and 24.6229 h."
+"rotation periods, 23.9345 h and 24.6229 h. The sheets of [Mercury](https://"
+"nssdc.gsfc.nasa.gov/planetary/factsheet/mercuryfact.html), [Venus](https://"
+"nssdc.gsfc.nasa.gov/planetary/factsheet/venusfact.html), [Jupiter](https://"
+"nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html), [Uranus](https://"
+"nssdc.gsfc.nasa.gov/planetary/factsheet/uranusfact.html) and [Neptune]"
+"(https://nssdc.gsfc.nasa.gov/planetary/factsheet/neptunefact.html): rotation "
+"periods and obliquities to the orbit."
 msgstr ""
 "NASA Space Science Data Coordinated Archive, [Earth fact sheet](https://"
 "nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html) and [Mars fact sheet]"
 "(https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html) : périodes "
-"de rotation sidérales, 23,9345 h et 24,6229 h."
+"de rotation sidérales, 23,9345 h et 24,6229 h. Les fiches de [Mercure]"
+"(https://nssdc.gsfc.nasa.gov/planetary/factsheet/mercuryfact.html), [Vénus]"
+"(https://nssdc.gsfc.nasa.gov/planetary/factsheet/venusfact.html), [Jupiter]"
+"(https://nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html), [Uranus]"
+"(https://nssdc.gsfc.nasa.gov/planetary/factsheet/uranusfact.html) et "
+"[Neptune](https://nssdc.gsfc.nasa.gov/planetary/factsheet/"
+"neptunefact.html) : périodes de rotation et obliquités sur l’orbite."
+
+#: tidal-locking.md
+msgid ""
+"Mankovich, C., Marley, M. S., Fortney, J. J. & Movshovitz, N. 2019, "
+"\"Cassini ring seismology as a probe of Saturn's interior I: Rigid "
+"rotation\", _The Astrophysical Journal_ 871, 1, [doi:10.3847/1538-4357/"
+"aaf798](https://doi.org/10.3847/1538-4357/aaf798), preprint "
+"[arXiv:1805.10286](https://arxiv.org/abs/1805.10286). Saturn's rotation, 10 "
+"h 33 min 38 s (+1 min 52 s, −1 min 19 s)."
+msgstr ""
+"Mankovich, C., Marley, M. S., Fortney, J. J. & Movshovitz, N. 2019, "
+"\"Cassini ring seismology as a probe of Saturn’s interior I: Rigid "
+"rotation\", _The Astrophysical Journal_ 871, 1, [doi:10.3847/1538-4357/"
+"aaf798](https://doi.org/10.3847/1538-4357/aaf798), prépublication "
+"[arXiv:1805.10286](https://arxiv.org/abs/1805.10286). La rotation de "
+"Saturne, 10 h 33 min 38 s (+1 min 52 s, −1 min 19 s)."
+
+#: tidal-locking.md
+msgid ""
+"Lamy, L. et al. 2025, \"A new rotation period and longitude system for "
+"Uranus\", _Nature Astronomy_, [doi:10.1038/s41550-025-02492-z](https://"
+"doi.org/10.1038/s41550-025-02492-z). Uranus's rotation, 17.247864 ± 0.000010 "
+"h, read in the abstract."
+msgstr ""
+"Lamy, L. et al. 2025, \"A new rotation period and longitude system for "
+"Uranus\", _Nature Astronomy_, [doi:10.1038/s41550-025-02492-z](https://"
+"doi.org/10.1038/s41550-025-02492-z). La rotation d’Uranus, 17,247864 ± "
+"0,000010 h, lue dans le résumé."
 
 #: tidal-locking.md
 msgid ""
@@ -19941,7 +20115,8 @@ msgid ""
 "for a birth spin past break-up. With the Moon's $q$ the Earth is born with a "
 "day of 5.3 h. The other drawn moons are left out, so about an eighth of "
 "asked Earths and a twelfth of asked Mars have an impact moon, instead of "
-"half; the others may draw debris moons."
+"half; the others may draw debris moons. An asked `venus-like` turns too "
+"slowly for any impact moon to have migrated out: it has none (#1535)."
 msgstr ""
 "Une `earth-like` ou une `mars-like` demandée a aujourd’hui le jour mesuré de "
 "son astre ([le jour demandé](tidal-locking.md#how-it-computes-them)) ; sa "
@@ -19958,7 +20133,9 @@ msgstr ""
 "de la Lune, la Terre naît avec un jour de 5,3 h. Les autres lunes tirées "
 "sont écartées : environ un huitième des Terres demandées et un douzième des "
 "Mars demandées ont une lune d’impact, au lieu de la moitié ; les autres "
-"peuvent tirer des lunes de débris."
+"peuvent tirer des lunes de débris. Une `venus-like` demandée tourne trop "
+"lentement pour qu’une lune d’impact ait pu migrer vers l’extérieur : elle "
+"n’en a aucune (#1535)."
 
 #: how-many-moons.md
 msgid "How it computes a rocky planet's debris and captured moons"
@@ -22887,7 +23064,8 @@ msgid ""
 "tables (`science::giants`) instead of the power law of step 1, and the spin "
 "of step 2, which it draws as a fraction of the break-up rate "
 "(`system::spin`), then braked by the star's tides to a pseudo-synchronous "
-"rate at most, never locked._"
+"rate at most, never locked; an asked giant of the Solar System takes its "
+"measured day instead (#1535)._"
 msgstr ""
 "_Ancien code seulement : cette partie décrit l’application de l’ancien code "
 "(`legacy-final`) et son visualiseur (`web/`, en pause pendant la phase "
@@ -22897,7 +23075,8 @@ msgstr ""
 "d’évolution (`science::giants`) au lieu de la loi de puissance de l’étape 1, "
 "et la rotation de l’étape 2, qu’elle tire comme une fraction de la vitesse "
 "de rupture (`system::spin`), puis freinée par les marées de l’étoile au plus "
-"jusqu’à un taux pseudo-synchrone, jamais verrouillée._"
+"jusqu’à un taux pseudo-synchrone, jamais verrouillée ; une géante demandée "
+"du Système solaire prend plutôt son jour mesuré (#1535)._"
 
 #: gas-giant-bands.md
 msgid ""
@@ -24100,10 +24279,6 @@ msgstr ""
 #: planet-interiors.md
 msgid "Mass"
 msgstr "Masse"
-
-#: planet-interiors.md surface-layers.md radiative-transfer.md life-gases.md
-msgid "Source"
-msgstr "Source"
 
 #: planet-interiors.md
 msgid "Under 0.1 $M_\\oplus$"
@@ -34185,10 +34360,6 @@ msgstr "poussière"
 #: atmospheres.md
 msgid "+395 °C"
 msgstr "+395 °C"
-
-#: atmospheres.md
-msgid "`mercury-like`"
-msgstr "`mercury-like`"
 
 #: atmospheres.md
 msgid "`rocky-moon`, `icy-moon`"
@@ -54577,10 +54748,6 @@ msgid "**Orders of magnitude.** From the exact average, plotted above:"
 msgstr "**Ordres de grandeur.** D’après la moyenne exacte, tracée ci-dessus :"
 
 #: axial-tilt-climate.md
-msgid "Tilt"
-msgstr "Inclinaison"
-
-#: axial-tilt-climate.md
 msgid "Equator (W/m²)"
 msgstr "Équateur (W/m²)"
 
@@ -55330,18 +55497,23 @@ msgstr ""
 
 #: axial-tilt-climate.md
 msgid ""
-"**No tilt above 90°.** The app takes tilts from 0 to 90°. A planet that "
-"spins backwards, like Venus (177.4°) or Uranus (97.8°), can only be entered "
-"as its mirror image (2.6°, 82.2°). For the annual light and the seasonal "
-"swing this changes nothing, since both depend on the tilt only through the "
-"star's declination, which is symmetric."
+"**No tilt above 90° in the legacy app.** It took tilts from 0 to 90°, and a "
+"planet that spins backwards, like Venus (177.4°) or Uranus (97.8°), could "
+"only be entered as its mirror image (2.6°, 82.2°). For the annual light and "
+"the seasonal swing this changes nothing, since both depend on the tilt only "
+"through the star's declination, which is symmetric. The rewrite takes tilts "
+"up to 180°: an asked `venus-like` or `uranus-like` has its real one, 177.36° "
+"or 97.77° (#1535), and so do the orbits of the moons in its equator."
 msgstr ""
-"**Pas d’inclinaison au-dessus de 90°.** L’application accepte des "
-"inclinaisons de 0 à 90°. Une planète qui tourne à l’envers, comme Vénus "
-"(177,4°) ou Uranus (97,8°), ne peut être saisie que par son image miroir "
-"(2,6°, 82,2°). Pour la lumière annuelle et l’amplitude saisonnière, cela ne "
-"change rien, puisque les deux ne dépendent de l’inclinaison que par la "
-"déclinaison de l’étoile, qui est symétrique."
+"**Pas d’inclinaison au-dessus de 90° dans l’ancienne application.** Elle "
+"acceptait des inclinaisons de 0 à 90°, et une planète qui tourne à l’envers, "
+"comme Vénus (177,4°) ou Uranus (97,8°), ne pouvait être saisie que par son "
+"image miroir (2,6°, 82,2°). Pour la lumière annuelle et l’amplitude "
+"saisonnière, cela ne change rien, puisque les deux ne dépendent de "
+"l’inclinaison que par la déclinaison de l’étoile, qui est symétrique. La "
+"réécriture accepte des inclinaisons jusqu’à 180° : une `venus-like` ou une "
+"`uranus-like` demandée a la sienne, 177,36° ou 97,77° (#1535), et les "
+"orbites des lunes de son équateur aussi."
 
 #: axial-tilt-climate.md
 msgid ""
@@ -105956,6 +106128,17 @@ msgid ""
 msgstr ""
 "Excentricités : fiche NASA de la Lune (0,0549) ; éléments moyens JPL des "
 "satellites planétaires (Io 0,004)."
+
+#~ msgid ""
+#~ "NASA Space Science Data Coordinated Archive, [Earth fact sheet](https://"
+#~ "nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html) and [Mars fact "
+#~ "sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html): "
+#~ "sidereal rotation periods, 23.9345 h and 24.6229 h."
+#~ msgstr ""
+#~ "NASA Space Science Data Coordinated Archive, [Earth fact sheet](https://"
+#~ "nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html) and [Mars fact "
+#~ "sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html) : "
+#~ "périodes de rotation sidérales, 23,9345 h et 24,6229 h."
 
 #~ msgid ""
 #~ "rebuilds the settled climate at the pass's albedo and the settled "

@@ -389,11 +389,14 @@ and sea, and the seasons of an eccentric orbit from Kepler's equation
   moon the tilt is drawn from 0 to 85°, the chaotic zone of a moonless
   Earth (Laskar et al. 1993), while Lissauer et al. (2012) found a much
   narrower range over long times.
-- **No tilt above 90°.** The app takes tilts from 0 to 90°. A planet that
-  spins backwards, like Venus (177.4°) or Uranus (97.8°), can only be
-  entered as its mirror image (2.6°, 82.2°). For the annual light and the
-  seasonal swing this changes nothing, since both depend on the tilt only
-  through the star's declination, which is symmetric.
+- **No tilt above 90° in the legacy app.** It took tilts from 0 to 90°, and
+  a planet that spins backwards, like Venus (177.4°) or Uranus (97.8°),
+  could only be entered as its mirror image (2.6°, 82.2°). For the annual
+  light and the seasonal swing this changes nothing, since both depend on
+  the tilt only through the star's declination, which is symmetric. The
+  rewrite takes tilts up to 180°: an asked `venus-like` or `uranus-like` has
+  its real one, 177.36° or 97.77° (#1535), and so do the orbits of the moons
+  in its equator.
 - **Tilt 90° pushes the model.** The wind belts, the rain bands and the
   rain-shadow rules follow geographic latitude, while the warm poles
   evaporate most (`docs/backlog.md`). The rewrite's rain changes this:

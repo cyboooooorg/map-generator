@@ -500,7 +500,8 @@ leave a 24-hour day, a heavier one asks for a birth spin past break-up.
 With the Moon's $q$ the Earth is born with a day of 5.3 h. The other
 drawn moons are left out, so about an eighth of asked Earths and a
 twelfth of asked Mars have an impact moon, instead of half; the others
-may draw debris moons.
+may draw debris moons. An asked `venus-like` turns too slowly for any impact
+moon to have migrated out: it has none (#1535).
 
 ### How it computes a rocky planet's debris and captured moons
 

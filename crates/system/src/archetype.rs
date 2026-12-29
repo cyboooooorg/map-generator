@@ -56,14 +56,16 @@
 use std::collections::BTreeMap;
 
 use science::constants::{
-    DAY, EARTH_CO2_WEIGHT, EARTH_CORE_MASS_FRACTION, EARTH_N2_WEIGHT, G2V_MASS, K0V_MASS, K2V_MASS,
-    MARS_CORE_MASS_FRACTION, MARS_SIDEREAL_DAY, MARS_SURFACE_PRESSURE, MERCURY_CORE_MASS_FRACTION,
+    DAY, EARTH_CO2_WEIGHT, EARTH_CORE_MASS_FRACTION, EARTH_N2_WEIGHT, G2V_MASS,
+    JUPITER_SIDEREAL_DAY, K0V_MASS, K2V_MASS, MARS_CORE_MASS_FRACTION, MARS_SIDEREAL_DAY,
+    MARS_SURFACE_PRESSURE, MERCURY_CORE_MASS_FRACTION, NEPTUNE_SIDEREAL_DAY, SATURN_SIDEREAL_DAY,
     SOLAR_AGE, TITAN_CORE_DENSITY, TITAN_MASS, TITAN_METHANE_SEEN, TITAN_SURFACE_PRESSURE,
-    TITAN_WATER_FRACTION, VENUS_CORE_MASS_FRACTION, VENUS_SURFACE_PRESSURE,
+    TITAN_WATER_FRACTION, URANUS_SIDEREAL_DAY, VENUS_CORE_MASS_FRACTION, VENUS_SIDEREAL_DAY,
+    VENUS_SURFACE_PRESSURE,
 };
 use science::energy_balance::diffusion::EARTH_SIDEREAL_DAY;
 use science::habitable::{EARTH_BULK_WATER_FRACTION, MARS_BULK_WATER_FRACTION};
-use science::units::{Bar, Day, Degree, EarthFlux, EarthMass, Gyr, SolarMass};
+use science::units::{Bar, Day, Degree, EarthFlux, EarthMass, Gyr, Second, SolarMass};
 use serde::{Deserialize, Serialize};
 use timeline::{Code, Gas, PlanetClass};
 
@@ -109,12 +111,38 @@ pub struct ArchetypePlacement {
     pub eccentricity: Option<Eccentricity>,
     /// Axial tilt, when the archetype fixes it.
     pub obliquity: Option<Degree>,
-    /// The rotation period against the stars, when the archetype fixes it
-    /// (#1533): the day the planet has, whatever the date, unless the
-    /// star's tide locks or captures it. Only a rocky planet reads it.
-    pub rotation_period: Option<Day>,
+    /// The rotation, when the archetype fixes it (#1533, #1535), whatever
+    /// the date.
+    pub rotation: Option<AskedRotation>,
     /// The host the archetype names; `None` leaves the star free.
     pub host: Option<Host>,
+}
+
+/// The rotation an archetype asks its planet to have now.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum AskedRotation {
+    /// Its rotation period against the stars, unless the star's tides
+    /// lock, capture or slow it past that day.
+    Day(Day),
+    /// Held in this spin-orbit resonance, whatever its orbit: a slow
+    /// enough birth always despins to it.
+    Resonance {
+        /// Turns.
+        spin: u32,
+        /// Orbits.
+        orbit: u32,
+    },
+}
+
+impl AskedRotation {
+    /// The asked rotation period, when a day is asked.
+    #[must_use]
+    pub fn day(self) -> Option<Day> {
+        match self {
+            Self::Day(day) => Some(day),
+            Self::Resonance { .. } => None,
+        }
+    }
 }
 
 /// What an archetype imposes on its planet's composition: the half of an
@@ -253,6 +281,10 @@ const fn period(lo: f64, hi: f64) -> Band {
     Band::Period(Day(lo), Day(hi))
 }
 
+const fn day(period: Second) -> Option<AskedRotation> {
+    Some(AskedRotation::Day(Day(period.0 / DAY.0)))
+}
+
 const fn host(mass: SolarMass, age: Option<Gyr>) -> Option<Host> {
     Some(Host { mass, age })
 }
@@ -269,7 +301,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(1.0, 1.0),
             eccentricity: Some(Eccentricity::Range(0.017, 0.017)),
             obliquity: Some(Degree(23.44)),
-            rotation_period: Some(Day(EARTH_SIDEREAL_DAY.0 / DAY.0)),
+            rotation: day(EARTH_SIDEREAL_DAY),
             host: host(G2V_MASS, Some(SOLAR_AGE)),
         },
     ),
@@ -281,7 +313,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(100.0, 1000.0),
             eccentricity: None,
             obliquity: None,
-            rotation_period: None,
+            rotation: None,
             host: None,
         },
     ),
@@ -301,7 +333,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             // § 6; issue #1100). Legacy drew it free.
             eccentricity: Some(Eccentricity::SmallBelow(0.3)),
             obliquity: None,
-            rotation_period: None,
+            rotation: None,
             host: None,
         },
     ),
@@ -313,7 +345,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(286.0, 350.0),
             eccentricity: Some(Eccentricity::Range(0.049, 0.049)),
             obliquity: Some(Degree(3.1)),
-            rotation_period: None,
+            rotation: day(JUPITER_SIDEREAL_DAY),
             host: host(G2V_MASS, Some(SOLAR_AGE)),
         },
     ),
@@ -325,7 +357,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(1.0, 5.0),
             eccentricity: Some(Eccentricity::Range(0.0, 0.05)),
             obliquity: None,
-            rotation_period: None,
+            rotation: None,
             host: host(K0V_MASS, None),
         },
     ),
@@ -337,7 +369,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(0.1074, 0.1074),
             eccentricity: Some(Eccentricity::Range(0.093, 0.093)),
             obliquity: Some(Degree(25.19)),
-            rotation_period: Some(Day(MARS_SIDEREAL_DAY.0 / DAY.0)),
+            rotation: day(MARS_SIDEREAL_DAY),
             host: host(G2V_MASS, Some(SOLAR_AGE)),
         },
     ),
@@ -349,7 +381,10 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(0.05, 0.06),
             eccentricity: Some(Eccentricity::Range(0.206, 0.206)),
             obliquity: Some(Degree(0.03)),
-            rotation_period: None,
+            // Source: 3 turns in 2 orbits, 58.65 d for 87.969 d (NASA
+            // Mercury Fact Sheet): the state, not the period, since the
+            // band draws the orbit.
+            rotation: Some(AskedRotation::Resonance { spin: 3, orbit: 2 }),
             host: host(G2V_MASS, Some(SOLAR_AGE)),
         },
     ),
@@ -365,7 +400,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(5.0, crate::planet::MINI_NEPTUNE_MAX_MASS),
             eccentricity: Some(Eccentricity::Range(0.0, 0.05)),
             obliquity: None,
-            rotation_period: None,
+            rotation: None,
             host: host(K2V_MASS, None),
         },
     ),
@@ -377,7 +412,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(15.5, 19.0),
             eccentricity: Some(Eccentricity::Range(0.009, 0.009)),
             obliquity: Some(Degree(28.3)),
-            rotation_period: None,
+            rotation: day(NEPTUNE_SIDEREAL_DAY),
             host: host(G2V_MASS, Some(SOLAR_AGE)),
         },
     ),
@@ -389,7 +424,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(1.0, 3.0),
             eccentricity: Some(Eccentricity::Range(0.0, 0.05)),
             obliquity: None,
-            rotation_period: None,
+            rotation: None,
             host: host(G2V_MASS, None),
         },
     ),
@@ -401,7 +436,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(86.0, 105.0),
             eccentricity: Some(Eccentricity::Range(0.057, 0.057)),
             obliquity: Some(Degree(26.7)),
-            rotation_period: None,
+            rotation: day(SATURN_SIDEREAL_DAY),
             host: host(G2V_MASS, Some(SOLAR_AGE)),
         },
     ),
@@ -413,7 +448,7 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             mass: mass(2.5, 6.0),
             eccentricity: Some(Eccentricity::Range(0.0, 0.05)),
             obliquity: None,
-            rotation_period: None,
+            rotation: None,
             host: None,
         },
     ),
@@ -424,8 +459,11 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             band: flux(0.0024, 0.0030),
             mass: mass(13.0, 16.0),
             eccentricity: Some(Eccentricity::Range(0.046, 0.046)),
-            obliquity: Some(Degree(82.2)),
-            rotation_period: None,
+            // Source: obliquity to orbit, 97.77° (NASA Uranus Fact Sheet): the
+            // spin is retrograde. Legacy, which took no tilt above 90°,
+            // set its mirror image, 82.2°.
+            obliquity: Some(Degree(97.77)),
+            rotation: day(URANUS_SIDEREAL_DAY),
             host: host(G2V_MASS, Some(SOLAR_AGE)),
         },
     ),
@@ -436,8 +474,11 @@ static PLACEMENTS: [(&str, ArchetypePlacement); 14] = [
             band: flux(1.7, 2.1),
             mass: mass(0.73, 0.90),
             eccentricity: Some(Eccentricity::Range(0.0068, 0.0068)),
-            obliquity: Some(Degree(2.6)),
-            rotation_period: None,
+            // Source: obliquity to orbit, 177.36° (NASA Venus Fact Sheet): the
+            // spin is retrograde. Legacy, which took no tilt above 90°,
+            // set its mirror image, 2.6°.
+            obliquity: Some(Degree(177.36)),
+            rotation: day(VENUS_SIDEREAL_DAY),
             host: host(G2V_MASS, Some(SOLAR_AGE)),
         },
     ),

@@ -299,6 +299,27 @@ star's tides win: an `earth-like` asked round a 0.2 $M_\odot$ star is
 synchronous. An asked Earth with its own day also has a heat transport
 near the Earth's, which goes as the period squared (#1533).
 
+The other asked planets of the Solar System take their body's measured spin
+the same way (#1535):
+
+| Asked | Spin | Tilt | Source |
+| --- | --- | --- | --- |
+| `mercury-like` | 3:2 | 0.03° | 27 |
+| `venus-like` | 5832.6 h | 177.36° | 27 |
+| `jupiter-like` | 9.925 h | 3.1° | 27 |
+| `saturn-like` | 10.561 h | 26.7° | 28 |
+| `uranus-like` | 17.248 h | 97.77° | 27 (tilt), 29 |
+| `neptune-like` | 16.11 h | 28.3° | 27 |
+
+A tilt above 90° is a spin against the orbit: Venus and Uranus turn
+backwards. For Saturn the rotation is its interior's, read in the waves its
+oscillations raise in the rings, "significantly faster" than the radio
+periods (10.656 h in the fact sheet). A giant follows the Earth's rule, its
+fastest birth being the break-up of a fluid body (below). A Mercury is asked
+for its resonance and not for its 58.65 days, because its orbit is drawn in a
+band: it is held in 3:2 whatever its seed, with no capture draw. Without
+this, 3 of the first 8 seeds were in 3:2, 2 in 2:1 and 3 turned freely.
+
 **The end state** ([system/src/spin.rs](https://github.com/cyboooooorg/map-generator/blob/main/crates/system/src/spin.rs)):
 
 - a fluid (enveloped) planet never turns slower than
@@ -376,10 +397,15 @@ convention, as the Moon's prime meridian is its mean sub-Earth point
   spin further: a despun planet takes its end state at once.
 - **One moment of inertia for every enveloped planet,** Jupiter's 0.254
   (Saturn's is 0.210).
-- **An asked day at every date.** An asked Earth or Mars keeps its
-  measured day at another date or with another present; the real Earth's
-  was shorter in the past (#1534). The other Solar System archetypes still
-  draw their spin (#1535).
+- **An asked spin at every date.** An asked planet of the Solar System keeps
+  its measured spin at another date or with another present; the real
+  Earth's day was shorter in the past (#1534).
+- **An asked Venus's spin is given, not explained.** Atmospheric tides hold
+  the real one, and the app has none (#1305): its own tides would leave a
+  planet so slow locked. Its heat transport goes as the period squared, far
+  outside the range its authors tested (about 1/3 to 3 bar, a 24 h day): the
+  ground comes out even within 0.03 K from equator to pole, which confirms
+  nothing about the law.
 - **The star, and one impact moon.** Only a rocky planet's impact moon
   brakes its planet, before the star's tides and not together with them
   (#1297); a giant's moons do not, and a planet's orbit is not
@@ -519,7 +545,24 @@ convention, as the Moon's prime meridian is its mean sub-Earth point
     sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html)
     and [Mars fact
     sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html):
-    sidereal rotation periods, 23.9345 h and 24.6229 h.
+    sidereal rotation periods, 23.9345 h and 24.6229 h. The sheets of
+    [Mercury](https://nssdc.gsfc.nasa.gov/planetary/factsheet/mercuryfact.html),
+    [Venus](https://nssdc.gsfc.nasa.gov/planetary/factsheet/venusfact.html),
+    [Jupiter](https://nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html),
+    [Uranus](https://nssdc.gsfc.nasa.gov/planetary/factsheet/uranusfact.html)
+    and
+    [Neptune](https://nssdc.gsfc.nasa.gov/planetary/factsheet/neptunefact.html):
+    rotation periods and obliquities to the orbit.
+28. Mankovich, C., Marley, M. S., Fortney, J. J. & Movshovitz, N. 2019,
+    "Cassini ring seismology as a probe of Saturn's interior I: Rigid
+    rotation", *The Astrophysical Journal* 871, 1,
+    [doi:10.3847/1538-4357/aaf798](https://doi.org/10.3847/1538-4357/aaf798),
+    preprint [arXiv:1805.10286](https://arxiv.org/abs/1805.10286).
+    Saturn's rotation, 10 h 33 min 38 s (+1 min 52 s, −1 min 19 s).
+29. Lamy, L. et al. 2025, "A new rotation period and longitude system for
+    Uranus", *Nature Astronomy*,
+    [doi:10.1038/s41550-025-02492-z](https://doi.org/10.1038/s41550-025-02492-z).
+    Uranus's rotation, 17.247864 ± 0.000010 h, read in the abstract.
 
 ## See also
 
