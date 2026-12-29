@@ -166,6 +166,8 @@ pub fn move_sea(grid: &Grid, heights: &mut [f32], ocean_share: Fraction, sea: &m
 /// `state` and whose seed is `seed`. A water sea covers the ocean share
 /// ([`sea_level`]); a sea of another liquid holds its volume
 /// ([`Forcing::liquid_depth`]), laid last on the relief of a dry world.
+/// The closed hollows of a world like Earth then lose most of their depth
+/// (`hollows`).
 ///
 /// # Errors
 ///

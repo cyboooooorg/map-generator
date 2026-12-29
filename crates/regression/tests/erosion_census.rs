@@ -41,7 +41,7 @@ const TOP: f32 = 4000.0;
 /// NCEI 2022, measured in Wiki study 92, § 2).
 const ETOPO_HOLLOWS: (f64, f64) = (0.121, 103.0);
 
-/// Definition: how far the eroded `earth-like` worlds' medians may stray
+/// Calibration: how far the eroded `earth-like` worlds' medians may stray
 /// from [`ETOPO_HOLLOWS`], as a share of them: twice the 13 % the
 /// calibrated depth leaves (Wiki study 106, § 4).
 const HOLLOWS_TOLERANCE: f64 = 0.26;
@@ -325,6 +325,7 @@ fn the_erosion_census() {
         uneroded.is_empty(),
         "earth-like not built or not eroded on seeds {uneroded:?}"
     );
+    assert!(hollows.0.is_finite(), "no hollow measured on earth-like");
     let near = |value: f64, earth: f64| (value / earth - 1.0).abs() <= HOLLOWS_TOLERANCE;
     assert!(
         near(hollows.0, ETOPO_HOLLOWS.0) && near(hollows.1, ETOPO_HOLLOWS.1),

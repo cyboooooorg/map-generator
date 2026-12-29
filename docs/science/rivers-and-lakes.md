@@ -418,7 +418,8 @@ cell to the sea, each through at least two neighbours.
   2.5 × 10⁶ m³ (Yamazaki et al. 2019). Such a threshold
   would remove a tenth of a point of the map's open lakes, so the map
   keeps none. The relief's open depressions are breached since #1420;
-  the depth of its closed ones is #1433.
+  the closed ones of a world like Earth keep a quarter of their depth
+  ([why](mountains-and-gravity.md#depth-of-the-closed-hollows), #1433).
 
 ## Sources
 

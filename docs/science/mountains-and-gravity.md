@@ -589,8 +589,8 @@ target first.
   broke Earth's H (0.36-0.41 against 0.479), see the study's
   `topography.md`.
 - **Closed depressions.** The continental noise makes closed hollows
-  hundreds of metres deep: on the oracle's `earth-like` worlds it alone
-  fills 21.7 % of the land at 356 m on average at 15 km, and 11.9 % at
+  hundreds of metres deep: before any correction, on the oracle's
+  `earth-like` worlds (world engine 37), it alone fills 21.7 % of the land at 356 m on average at 15 km, and 11.9 % at
   257 m at 60 km; ETOPO 2022 on the same grids, 12.1 % at 103 m
   and 9.6 % at 115 m (study
   [92](https://github.com/cyboooooorg/map-generator/wiki/92-breaching-the-reliefs-open-depressions),
@@ -601,8 +601,8 @@ target first.
   60 % of their volume lay on ocean floor enclosed by the continents, the
   rest about 250 m deep on the noise (study
   [104](https://github.com/cyboooooorg/map-generator/wiki/104-rock-of-the-breach-and-closed-basins),
-  § 5). They now keep a quarter of their depth
-  ([below](#depth-of-the-closed-hollows), #1433).
+  § 5). On these worlds the drawn hollows now keep a quarter of their
+  depth, before the erosion ([below](#depth-of-the-closed-hollows), #1433).
 - **Mars.** The southern highlands are one hemispheric province; the
   area quantile of a noise places the thick crust in several (#844). Its
   share and H are asserted in tier 3 (below). A dry world has no step
@@ -641,13 +641,14 @@ without it is 24-29 % at 350 km).
 
 #### Depth of the closed hollows
 
-On a plate world whose water sea covers 59 % of the sphere or more, each
-hollow of the drawn land keeps 0.25 of its depth under its spill level,
+On a plate world whose ocean share, of water, is 59 % of the sphere or
+more, each hollow of the drawn land keeps 0.25 of its depth under its spill level,
 before the erosion (`relief::hollows`, #1433). The factor is a calibration on ETOPO 2022's
 depressions, measured on the same grids by the same fill (study
 [106](https://github.com/cyboooooorg/map-generator/wiki/106-depth-of-the-closed-basins)),
 the user's choice (2026-12-29). Medians of the oracle's seeds 1 to 16
-after the erosion, share of the land and area-weighted mean depth:
+after the erosion (a probe of world engine 37, before the erodibility was
+refitted), share of the land and area-weighted mean depth:
 
 | | 60 km | 15 km |
 | --- | --- | --- |
@@ -657,7 +658,7 @@ after the erosion, share of the land and area-weighted mean depth:
 
 **Why a factor.** On Earth sediment fills the closed basins: the Tarim
 holds 1.36 million km³ of solid rock (Métivier & Gaudemer 1997). Laid
-in the map's hollows at the Tarim's rate, the sediment halved their area
+in the map's hollows with the Tarim's supply, the sediment halved their area
 at 60 km (5.0 % of the land): every hollow got the same years, while
 Earth's are of all ages. The ocean floor enclosed by the continents,
 made thick crust, left the hollows about twice too deep. Lowering the

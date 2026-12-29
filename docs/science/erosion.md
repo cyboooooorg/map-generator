@@ -197,9 +197,10 @@ The fit, on reference request 7's `earth-like` at its present keyframe
 `crates/regression/tests/erosion_census.rs` refits it and fails beyond
 1 %), in m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid
 water at Earth's gravity (the reference world's own factor
-$\rho_{\ell}\,g$ divided out), refitted at world engine 41, whose
-closed hollows keep a quarter of their depth (#1433). The last fit, at
-world engine 36, gave 9.033, 7.493 and $6.081 \times 10^{-4}$:
+$\rho_{\ell}\,g$ divided out), refitted at world engine 41 and system
+engine 121, whose closed hollows keep a quarter of their depth (#1433).
+The last fit, at world engine 36, gave 9.033, 7.493 and $6.081 \times
+10^{-4}$:
 
 | Cell | $K$ |
 | --- | --- |
@@ -418,10 +419,11 @@ pass does not run on them.
 - **Lakes and closed basins.** Fewer than before, still more than on
   Earth; their water balance, not the erosion, decides the rest
   ([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)).
-  The closed depressions' floors cover about ETOPO's share of the land
-  but are over 4 times deeper at 60 km (512 m against 115 m, medians of
-  seeds 1 to 16; study 104, § 5): patches of ocean floor enclosed by
-  land, and the continents' noise, make them (#1433).
+  On a world like Earth the closed depressions now cover about ETOPO's
+  share of the land at about its depth ([depth of the closed
+  hollows](mountains-and-gravity.md#depth-of-the-closed-hollows), #1433).
+  On the `super-earth` seeds that erode, whose sea leaves ocean floor
+  dry, they stay hundreds of metres deep.
 - **The breach.** The outlets of the open depressions are cut at once,
   before the steps, all the way to the pit or the base level: this
   stands for the outlet erosion of a basin's history, not a process the

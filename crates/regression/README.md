@@ -116,8 +116,9 @@ the earth-like reference world, then builds the oracle's cases at
 15 km (the planet archetypes `ARCHETYPES`, the seeds and the cell of
 `src/oracle/`) on six cores, each relief drawn once and eroded on a
 copy (#1362), and prints the
-hypsometry, lakes and closed basins before and after the pass. It asserts
-that every `earth-like` seed is built and eroded by the pass.
+hypsometry, lakes, closed basins and hollows before and after the pass. It
+asserts that every `earth-like` seed is built and eroded by the pass, and that
+their median hollows cover ETOPO's share at its depth, within 26 % (#1433).
 
 Both censuses run their cases through `regression::in_order`, on a rayon
 pool of six threads that their draws' and worlds' own rayon passes share,

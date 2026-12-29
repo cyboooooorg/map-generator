@@ -11,7 +11,8 @@ use crate::surface::{Around, fill};
 /// keeps. Fitted on ETOPO 2022's depressions on the same grids: on the
 /// eroded `earth-like` worlds of the oracle's seeds 1 to 16 they cover
 /// 9.0 % of the land, 112 m deep on average, at 60 km and 12.5 %, 116 m,
-/// at 15 km, against ETOPO's 9.6 %, 115 m, and 12.1 %, 103 m. It stands
+/// at 15 km (a probe of world engine 37, before the erodibility was
+/// refitted), against ETOPO's 9.6 %, 115 m, and 12.1 %, 103 m. It stands
 /// for the sediment, the subsidence and the captures of a long history;
 /// no published law was found (Wiki study 106; the user's choice,
 /// 2026-12-29, #1433). See
