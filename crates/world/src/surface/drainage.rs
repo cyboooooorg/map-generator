@@ -80,7 +80,7 @@ pub struct Drainage<'a> {
 /// `W = max(h, W of the cell it was reached from)`. No epsilon: the flats
 /// it leaves are resolved by the flat gradient. Infinite everywhere
 /// without sea.
-fn fill(around: &Around, height: &[f32], sea: &[u8]) -> Vec<f32> {
+pub(crate) fn fill(around: &Around, height: &[f32], sea: &[u8]) -> Vec<f32> {
     let n = height.len();
     let mut level = vec![f32::INFINITY; n];
     let mut reached = vec![false; n];
@@ -449,7 +449,7 @@ impl<'a> Drainage<'a> {
     }
 
     /// The filled level of each cell.
-    pub(super) fn level(&self) -> &[f32] {
+    pub fn level(&self) -> &[f32] {
         &self.level
     }
 
