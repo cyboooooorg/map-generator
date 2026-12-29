@@ -140,6 +140,38 @@ establishing a carbon cycle that regulates climate", though plates remain
 "the more favorable tectonic state for long-term climate stability" (Foley
 2018).
 
+### How plate motion changes through time
+
+A plate does not keep its motion. Reconstructions of the last 200 million
+years show long spans of slow change cut by reorganizations, "short-lived
+but ill-defined periods of ~10 Ma in which plate motions change across the
+globe" (Gürer et al. 2022); the two most discussed are "the Cretaceous
+(~105-100 Ma) and Eocene (~55-45 Ma) plate reorganizations". No paper
+read gives, as a number, how long a plate keeps its motion. Measured
+here on the rotations of a published plate model (Müller et al. 2019,
+eight large plates in the absolute frame), the rotation vector of a
+plate at one date and the same plate's $\tau$ later are still half
+correlated after 34 to 62 Myr and a quarter after 75 to 85 Myr,
+depending on the span read (the last 230, 150 or 100 Myr): plates change
+a little all the time and keep a part of their motion for more than
+100 Myr ([study
+109](https://github.com/cyboooooorg/map-generator/wiki/109-continental-drift),
+section 3).
+
+How far back the plates can be followed is bounded by the sea floor,
+which records their motion and is young: "the mean age of oceanic crust
+is 64.2 Myr" (Seton et al. 2020), and the magnetic picks grow sparse
+beyond 160 Ma. Before the Mesozoic "it is not possible to use preserved,
+in situ oceanic lithosphere" (Merdith et al. 2021): the ocean plates of
+older reconstructions are synthetic. The continents gather into a
+supercontinent and part again in a cycle "often considered to last
+400-800 Myr", with "a statistical basis for such a ~600 Myr duration"
+(Mitchell et al. 2021).
+
+**In words.** A plate's motion is remembered for some tens of millions
+of years, and half a supercontinent cycle, about 300 Myr, separates
+scattered continents from gathered ones.
+
 ### Our neighbours
 
 - **The Moon, Mercury and Mars** have stagnant lids, yet "can still display
@@ -179,6 +211,8 @@ establishing a carbon cycle that regulates climate", though plates remain
   > 4.0 Ga [...] to < 1.0 Ga" (Foley 2018).
 - **Venus today.** Episodic overturns, a squishy lid, or a stagnant lid with
   limited subduction: the data do not yet decide.
+- **Continents without plates.** What becomes of continental crust when
+  a planet's plates stop or start: no rule was found (study 109).
 - **Exoplanets.** "Earth is the only known planet with active plate
   tectonics" (Meier et al. 2021). On a planet locked to its star, models of
   the hot super-Earth LHS 3844b find convection organised by hemisphere,
@@ -458,6 +492,16 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
   1.5 cm/yr rounds to strength level 0 and gets none. Slow ridges such as
   Gakkel (about 1 cm/yr) do have relief (a rift valley and flanks), so
   this departs from the science; more levels would lower the threshold.
+- **No drift yet.** The plates lie where they are at the present at
+  every date (#314). What the drift will take is decided ([study
+  109](https://github.com/cyboooooorg/map-generator/wiki/109-continental-drift),
+  section 9), not coded: stages of 75 Myr, a calibration against the
+  measure above (the median of its five readings, 47 to 85 Myr; the
+  legacy's 50 Myr is their low end), each with its own plate boundaries,
+  up to 300 Myr either side of the present, half a supercontinent cycle.
+  It will carry the present's continents rigidly, so it cannot gather
+  them into a supercontinent, and only while the planet has plates at
+  both dates.
 - **The count does not depend on size,** as below.
 
 #### The legacy generator
@@ -627,6 +671,35 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
 34. Relief study of the rewrite, 2026-11-22:
     [plates and boundary relief](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/studies/2026-11-22-relief/plates.md),
     with every value's source and the calibration list.
+35. Gürer, D., Granot, R. & van Hinsbergen, D. J. J. 2022, "Plate
+    tectonic chain reaction revealed by noise in the Cretaceous quiet
+    zone", *Nature Geoscience* 15, 233–239,
+    [doi:10.1038/s41561-022-00893-7](https://doi.org/10.1038/s41561-022-00893-7).
+    Read as the EarthArXiv preprint.
+36. Müller, R. D. et al. 2019, "A global plate model including
+    lithospheric deformation along major rifts and orogens since the
+    Triassic", *Tectonics* 38, 1884–1907,
+    [doi:10.1029/2018TC005462](https://doi.org/10.1029/2018TC005462).
+    The rotation file of its version 2.0 (EarthByte, CC BY 4.0) is what
+    study 109 measures; the paper itself was not read.
+37. Seton, M., Müller, R. D., Zahirovic, S., Williams, S., Wright, N. M.,
+    Cannon, J., Whittaker, J. M., Matthews, K. J. & McGirr, R. 2020, "A
+    global data set of present-day oceanic crustal age and seafloor
+    spreading parameters", *Geochemistry, Geophysics, Geosystems* 21,
+    e2020GC009214,
+    [doi:10.1029/2020GC009214](https://doi.org/10.1029/2020GC009214).
+38. Merdith, A. S. et al. 2021, "Extending full-plate tectonic models
+    into deep time: linking the Neoproterozoic and the Phanerozoic",
+    *Earth-Science Reviews* 214, 103477,
+    [doi:10.1016/j.earscirev.2020.103477](https://doi.org/10.1016/j.earscirev.2020.103477).
+    Read as the EarthArXiv preprint.
+39. Mitchell, R. N. et al. 2021, "The supercontinent cycle", *Nature
+    Reviews Earth & Environment* 2, 358–374,
+    [doi:10.1038/s43017-021-00160-0](https://doi.org/10.1038/s43017-021-00160-0).
+    Read as the accepted manuscript.
+40. [Study 109 (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/109-continental-drift):
+    the drift of the plates round the present, its measures and what was
+    searched.
 
 ## See also
 
