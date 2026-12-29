@@ -1693,8 +1693,12 @@ seas, where none had. Seas left, by factor:
 
 1.3 is the smallest tenth that leaves every one its seas, and its median
 condensate is close to the 0.0209 bar of the 32 before the ice darkened.
-Searched and not found: a measured stock above the methane seen that is
-in exchange with the air, which would set the factor. The count is over
+Searched and not found: a measured stock of methane beyond the one seen
+that exchanges with the air, which would set the factor. Birch et al. 2025
+(arXiv:2502.02556, § III.1) find most of the methane of Titan's climate in
+its air "unless there is a substantial subsurface reservoir hidden from
+remote sensing", which many lines of evidence suggest (aquifers, or
+"alkanofers") and none they give measures. The count is over
 these 32 seeds: a warmer draw could still lose its seas. Only the
 `titan-like` archetype reads it; the reference Titan, the pulse's fit and
 the drawn moons keep theirs.
