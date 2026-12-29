@@ -19,9 +19,9 @@ use crate::world_codec::encode;
 /// The files an export wrote.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Exported {
-    /// The world file, `<slug>-<id8>-n<grid>-<keyframe>.world`.
+    /// The world file, `<slug>-<id8>-n<grid>-<date>.world`.
     pub world: PathBuf,
-    /// The projection, `<slug>-<id8>-n<grid>-<keyframe>-<field code>.png`.
+    /// The projection, `<slug>-<id8>-n<grid>-<date>-<field code>.png`.
     pub png: PathBuf,
 }
 
@@ -61,8 +61,9 @@ impl From<WorldError> for ExportError {
 /// and the PNG of `field` (`width` pixels wide, coloured through `ramp`)
 /// under `out`, creating it when missing. The names carry the body, the
 /// first 8 hex digits of the system's id, the grid's subdivision count
-/// and the keyframe (`MGS-12345-b-0123abcd-n64-3.world`), so exports of
-/// another system or grid never replace each other.
+/// and the 16 hex digits of the date's bits
+/// (`MGS-12345-b-0123abcd-n64-4012147ae147ae14.world`), so exports of
+/// another system, grid or date never replace each other.
 ///
 /// The projections (of the field and, for the fields below, of the sea
 /// mask) are made first: when one fails, nothing is created. The PNG is
@@ -110,10 +111,10 @@ pub fn export(
         }
     }
     let stem = format!(
-        "{}-n{}-{}",
+        "{}-n{}-{:016x}",
         export_stem(system, world.body()),
         world.grid().n(),
-        world.keyframe()
+        world.date().0.to_bits()
     );
     let world_path = out.join(format!("{stem}.world"));
     let png_path = out.join(format!("{stem}-{}.png", field.0.as_str()));

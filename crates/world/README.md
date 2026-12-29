@@ -12,7 +12,7 @@ never reads the kind of the central object.
   `Grid::for_radius(radius, DEFAULT_CELL)` sizes a face from the body's
   radius (15 km cells, capped at `MAX_CELLS`, 8 M cells); the tier-2 grid
   is coarser. Areas sum to `4 pi`: weight every statistic by them.
-- `World`: a grid, the body's designation, a keyframe index, the system
+- `World`: a grid, the body's designation, its state's date, the system
   engine version, the world engine version (`ENGINE_VERSION`, see
   below) and named fields. `World::insert` refuses a field of the wrong
   length, a duplicate code, or a storage mode that does not fit (`u16`
@@ -28,7 +28,7 @@ never reads the kind of the central object.
   `relief.height` of one body, in metres **above sea level**, and its sea
   mask `relief.sea` (see below), and the metres of its volcanoes pass per
   cell (`cones`, in memory only, never stored in the world).
-- `build(state, seed, grid, body, keyframe, engine)`: the whole flow of one
+- `build(state, seed, grid, body, engine)`: the whole flow of one
   planet keyframe to its `World` (the relief, a first climate, the erosion of
   `eroded_relief`, the climate again, the surface layers) and its notes, typed
   `world::Note` values (`NoZonalProfile`, `TemperatureOutOfRange`,

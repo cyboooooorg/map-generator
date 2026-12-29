@@ -585,14 +585,14 @@ target first.
   `topography.md`.
 - **Closed depressions.** The continental noise makes closed hollows
   hundreds of metres deep: on the oracle's `earth-like` worlds it alone
-  fills 22.6 % of the land at 446 m on average at 15 km, and 12.4 % at
-  140 m at 60 km; ETOPO 2022 on the same grids, 12.1 % at 46 m and
-  9.6 % at 41 m (study
+  fills 21.7 % of the land at 356 m on average at 15 km, and 11.9 % at
+  257 m at 60 km; ETOPO 2022 on the same grids, 12.1 % at 103 m
+  and 9.6 % at 115 m (study
   [92](https://github.com/cyboooooorg/map-generator/wiki/92-breaching-the-reliefs-open-depressions),
-  § 3). The erosion cuts the outlets of the ones whose lakes overflow
+  §§ 2 and 3). The erosion cuts the outlets of the ones whose lakes overflow
   ([how depressions end](erosion.md#how-depressions-end), #1420, #1468).
-  The hollows left on an `earth-like` are about 13 times deeper than
-  Earth's at 60 km: 546 m against 41 m. Before #1468 (522 m), about
+  The hollows left on an `earth-like` are over 4 times deeper than
+  Earth's at 60 km: 512 m against 115 m. Before #1468, about
   60 % of their volume lay on ocean floor enclosed by the continents, the
   rest about 250 m deep on the noise (study
   [104](https://github.com/cyboooooorg/map-generator/wiki/104-rock-of-the-breach-and-closed-basins),

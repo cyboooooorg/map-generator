@@ -11,7 +11,13 @@ use world::{Field, FieldId, Grid, Raster, Storage, Values, World};
 
 fn world() -> World {
     let body = Designation::planet(SystemNumber::new(10_001).unwrap(), 1).unwrap();
-    World::new(Grid::new(1), body, 0, EngineVersion(1), WorldEngine(1))
+    World::new(
+        Grid::new(1),
+        body,
+        science::units::Gyr(0.0),
+        EngineVersion(1),
+        WorldEngine(1),
+    )
 }
 
 fn continuous(values: Vec<f32>) -> Field {

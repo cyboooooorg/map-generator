@@ -1,9 +1,8 @@
 # `adapters`: the outside world
 
-Implementations of the domain ports: filesystem storage with atomic
-staging, PNG projections, SVG cross-sections, the English text catalogue
-of codes and cause trees, relief files. The only library crate allowed to
-read and write files.
+Implementations of the domain ports: filesystem storage with atomic staging, PNG
+projections, SVG cross-sections, the English text catalogue of codes and cause
+trees, relief files. The only library crate allowed to read and write files.
 
 ## Filesystem store
 
@@ -14,19 +13,19 @@ read and write files.
 systems/<id>/inputs.json
 cache/<engine>/<id>/timelines.json
 cache/<engine>/<id>/keyframes/<slug>/<date bits>.json
-cache/<engine>/<id>/worlds/<slug>/<keyframe>-<grid>-w<world>.world
+cache/<engine>/<id>/worlds/<slug>/<date bits>-<grid>-w<world>.world
 cache/uses.json
 cache/CACHEDIR.TAG
 ```
 
-`<date bits>`: a keyframe's date, 16 hex digits of its `f64` bits.
-`<slug>` is the body's designation with `-` for spaces (`MGS-12345-b`,
-`MGS-12345-b-I` for a moon), `<keyframe>` its index in the timeline,
-`<grid>` the cells per face side, `<world>` the map generator version
+`<date bits>`: the date of a keyframe, or of the state a world is built from
+(the present's or a date asked), 16 hex digits of its `f64` bits. `<slug>` is
+the body's designation with `-` for spaces (`MGS-12345-b`, `MGS-12345-b-I` for a
+moon), `<grid>` the cells per face side, `<world>` the map generator version
 (`world::ENGINE_VERSION`) that made it. `<id>` is the id stored in
-`inputs.json`, assigned when the system was created and never recomputed
-from the inputs, so migrated inputs stay in their directory. Never write
-under `root` by hand: inputs are the only truth, the rest is rebuilt.
+`inputs.json`, assigned when the system was created and never recomputed from
+the inputs, so migrated inputs stay in their directory. Never write under `root`
+by hand: inputs are the only truth, the rest is rebuilt.
 
 Writes are staged in `<file>.<pid>-<n>.tmp`, synced, renamed, then the directory
 is synced (Unix) so the rename survives a crash; there is no lock, so two
@@ -68,18 +67,16 @@ engine versions sharing a root evict each other's caches at every run:
 give each build its own `root`.
 
 A `.world` file is the binary layout of `encode(world, notes)` and
-`decode(bytes) -> (World, notes)` (see `src/world_codec.rs`): magic
-`MGWORLD3` (an `MGWORLD1` or `MGWORLD2` file is a miss, rebuilt and
-overwritten at the same path), then the system and world engine
-versions, then the little-endian header and fields, then the notes
-`world::build` returned with the world (each a `world::Note` rendered
-by `render_note` as the CLI prints it). The
-world cache stores the pair: `FsStore`'s `WorldCache::World` is
-`(world::World, Vec<String>)`, so a cache hit reads its notes back
-instead of recomputing them. A truncated, corrupt or mismatching file is
-a cache miss.
-A grid above `world::MAX_N` is refused on both sides: `put` errors and
-`decode` returns `Invalid`.
+`decode(bytes) -> (World, notes)` (see `src/world_codec.rs`): magic `MGWORLD4`
+(an `MGWORLD1` to `MGWORLD3` file is a miss, rebuilt and overwritten at the same
+path), then the system and world engine versions, then the little-endian header
+and fields, then the notes `world::build` returned with the world (each a
+`world::Note` rendered by `render_note` as the CLI prints it). The world cache
+stores the pair: `FsStore`'s `WorldCache::World` is `(world::World,
+Vec<String>)`, so a cache hit reads its notes back instead of recomputing them.
+A truncated, corrupt or mismatching file is a cache miss. A grid above
+`world::MAX_N` is refused on both sides: `put` errors and `decode` returns
+`Invalid`.
 
 PNG projections: `encode_png(raster, ramp)` colours a `world::Raster`
 through a `Ramp` (linear stops, `Ramp::grey` for a grey scale; NaN is
@@ -87,11 +84,11 @@ black) into the bytes of an 8-bit RGB PNG.
 
 Export: `export(out, world, notes, system, field, width, ramp)` projects `field`
 first (a missing field is `ExportError::World` and nothing is created), then
-writes `<out>/<slug>-<id8>-n<grid>-<keyframe>.world` (the codec bytes) and
-`<out>/<slug>-<id8>-n<grid>-<keyframe>-<field code>.png` (`width` by `width / 2`
-pixels), creating `out` when needed. `<id8>` is the first 8 hex digits of the
+writes `<out>/<slug>-<id8>-n<grid>-<date bits>.world` (the codec bytes) and
+`<out>/<slug>-<id8>-n<grid>-<date bits>-<field code>.png` (`width` by `width /
+2` pixels), creating `out` when needed. `<id8>` is the first 8 hex digits of the
 `SystemId` and `<grid>` the grid's subdivision count
-(`MGS-12345-b-0123abcd-n64-3.world`): an export of another grid, or of another
+(`…-n64-4008000000000000.world`): an export of another grid or date, or of a
 system with the same number, never replaces an earlier one in the same
 directory. `Ramp::relief()` is the hypsometric tint for heights in metres: blues
 under water, green at the coast, then ochre, brown and white at 6000 m.
@@ -140,26 +137,23 @@ on a zero or odd `width`: callers check it (`run_world` refuses it with
 
 ## Cross-sections
 
-`cross_section_svg(body, profile, style)` draws the SVG cross-section of
-a body's `InteriorProfile` (the layers only: radial profiles wait on
-issue #772). The body is a half disc cut along its vertical diameter, the
-centre on the left; each layer is a nested half disc at its true
-radius, coloured by material and state, or by zone for a star (its
-layers are all plasma and differ by energy transport). A solid layer
-with a phase takes the phase's shade instead, so that layers of one
-material and state tell apart: the lower mantle (bridgmanite,
-periclase) darker than the upper (olivine, pyroxene), and the ices
-darker with pressure, from ice Ih to ice VII. A layer
-thinner than 2 px is drawn 2 px thick where there is room, pushed
-inward from the surface down so the outer radius stays exact (never
-past the centre), and a note says so. The legend
-lists every layer from the surface in: its label from the English
-text catalogue (`layer_label`: "Iron, liquid", "Rock (olivine,
-pyroxene), solid", "Ice VII, solid", "Plasma, convective zone"), its
-inner and outer radii and thickness in km, and its share of the
-radius. A leader line runs from a dot in the middle of each drawn ring
-to its legend swatch, along the ray from the centre of the cut, so no
-two leaders cross, even over thin rings. The bytes depend only on the
+`cross_section_svg(body, profile, style)` draws the SVG cross-section of a
+body's `InteriorProfile` (the layers only: radial profiles wait on issue #772).
+The body is a half disc cut along its vertical diameter, the centre on the left;
+each layer is a nested half disc at its true radius, coloured by material and
+state, or by zone for a star (its layers are all plasma and differ by energy
+transport). A solid layer with a phase takes the phase's shade instead, so that
+layers of one material and state tell apart: the lower mantle (bridgmanite,
+periclase) darker than the upper (olivine, pyroxene), and the ices darker with
+pressure, from ice Ih to ice VII. A layer thinner than 2 px is drawn 2 px thick
+where there is room, pushed inward from the surface down so the outer radius
+stays exact (never past the centre), and a note says so. The legend lists every
+layer from the surface in: its label from the English text catalogue
+(`layer_label`: "Iron, liquid", "Rock (olivine, pyroxene), solid", "Ice VII,
+solid", "Plasma, convective zone"), its inner and outer radii and thickness in
+km, and its share of the radius. A leader line runs from a dot in the middle of
+each drawn ring to its legend swatch, along the ray from the centre of the cut,
+so no two leaders cross, even over thin rings. The bytes depend only on the
 profile and the style.
 
 `CrossSectionStyle` picks the look; the layout above is the same in
@@ -208,18 +202,23 @@ contract and missing there shows its contract code.
 
 ## The world use case
 
-`run_world(&FsStore, &Inputs, &WorldRequest, producer)` is what
-`map-generator world` runs: refuse a bad body, width or `out` under the
-store's `cache/` (a `WorldRefusal`, with the `adapters.world.*` codes),
-resolve the system (stored or not), take its timelines from the cache or
-from `producer` (called on a miss only), store the inputs and caches when
-`request.store` is set, build the world with `world::build` or read it
-from the cache, export it, then evict (an eviction that fails is
-reported in `WorldRun::eviction_error` without failing the run). `WorldRun` is the
-typed result; the CLI prints `WorldRun::summary(field)`, a `WorldSummary`
-whose `schema` is `WORLD_SUMMARY_SCHEMA`. `WorldRunError` carries the
-producer's `SystemError`, a `PresentError` (no keyframe at the present)
-and the store, build, codec and export errors.
+`run_world(&FsStore, &Inputs, &WorldRequest, date, producer, at)` is what
+`map-generator world` runs: refuse a bad body, width or `out` under the store's
+`cache/` (a `WorldRefusal`, with the `adapters.world.*` codes), resolve the
+system (stored or not), take its timelines from the cache or from `producer`
+(called on a miss only), store the inputs and caches when `request.store` is
+set, build the world with `world::build` or read it from the cache, export it,
+then evict (an eviction that fails is reported in `WorldRun::eviction_error`
+without failing the run). `WorldRun` is the typed result; the CLI prints
+`WorldRun::summary(field)`, a `WorldSummary` whose `schema` is
+`WORLD_SUMMARY_SCHEMA`. `WorldRunError` carries the producer's `SystemError`, a
+`PresentError` (no keyframe at the present) and the store, build, codec and
+export errors.
+
+For a `date` other than the timeline's present (`world --date`; `None` is the
+present), the body's keyframe comes from the keyframe cache or from `at`
+(`system::planet_at`, on a miss only; cached when `request.store`), and the
+world built from it is keyed by that date. `at`'s error is the producer's.
 
 `body_at(&FsStore, &Inputs, body, date, keep, draw)` is what
 `system --body --date` runs: a body's keyframe at a date, the star's too,

@@ -414,6 +414,12 @@ use timeline::EngineVersion;
 /// (`marked_dates`, `KEYFRAME_THRESHOLDS`) besides the present's, each
 /// built by `star_at` on a clone of the system's trace, which so stays the
 /// draw's and the planet model's nodes. No drawn value moves.
+/// 121: #1505 (Wiki study 107 § 3): the radiative-convective equilibrium
+/// takes each level's infrared gain between the middles of the layers
+/// around it, where it took the mean of the two layers' and could stop on
+/// a profile alternating from level to level. The reference Titan goes
+/// from 90.46 to 91.74 K; every climate its upper air's loop solves may
+/// move.
 /// 122: #1520: the tides damp the eccentricity of a giant's drawn moon over
 /// the system's age, to 0 or to the one its 2:1 pair's heat holds: moons no
 /// resonance feeds lose a tidal heat that could not last, and with it

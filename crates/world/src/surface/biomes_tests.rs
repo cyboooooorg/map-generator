@@ -12,7 +12,13 @@ const CELLS: usize = 24;
 
 fn world(fields: &[(&'static str, Values)]) -> World {
     let body = Designation::star(SystemNumber::new(12_345).unwrap());
-    let mut w = World::new(Grid::new(2), body, 0, EngineVersion(1), WorldEngine(1));
+    let mut w = World::new(
+        Grid::new(2),
+        body,
+        science::units::Gyr(0.0),
+        EngineVersion(1),
+        WorldEngine(1),
+    );
     for (code, values) in fields {
         let categorical = !matches!(values, Values::F32(_));
         w.insert(

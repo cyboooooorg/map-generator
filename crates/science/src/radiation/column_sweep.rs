@@ -127,19 +127,25 @@ pub(crate) struct Sweep {
     key_gases: usize,
 }
 
-/// The infrared fluxes of a [`Sweep`], W/m², one per level, the ground
-/// first.
+/// The infrared fluxes of a [`Sweep`], W/m², one per level (`middle` one
+/// per layer), the ground first.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct LevelFluxes {
     pub(crate) up: Vec<f64>,
     pub(crate) down: Vec<f64>,
+    /// The net flux upward, `F↑ − F↓`, in the middle of each layer, half
+    /// of its optical depth, where the levels' halves of it meet: a level's infrared
+    /// gain is what passes one middle and not the next
+    /// ([`super::super::rce`]).
+    pub(crate) middle: Vec<f64>,
     /// What leaves the top of the column, the air above its top level
     /// included (as [`radiate`]'s sum).
     pub(crate) outgoing: f64,
     /// The diagonal of the approximate Λ operator, W/m²/K: what each
     /// level's own emission grows by per kelvin, the half-layers around
     /// it (and the air above the top level) included, for the
-    /// equilibrium's iteration to divide by.
+    /// equilibrium's iteration to divide by. Between the middles of its
+    /// layers a level loses up to 1.5 times it, where they are thin.
     pub(crate) lambda: Vec<f64>,
 }
 
@@ -302,6 +308,8 @@ impl Sweep {
             v.clear();
             v.resize(n + 1, 0.0);
         }
+        out.middle.clear();
+        out.middle.resize(n, 0.0);
         out.outgoing = 0.0;
         for b in 0..self.bins {
             self.sweep_bin(b, work, out);
@@ -321,7 +329,7 @@ impl Sweep {
         } else {
             // The column is clear there: nothing comes down to reflect.
             let sent = self.emissivity * self.rest;
-            for up in &mut out.up {
+            for up in out.up.iter_mut().chain(&mut out.middle) {
                 *up += sent;
             }
             out.outgoing += sent;
@@ -526,10 +534,39 @@ impl StreamWork {
     }
 }
 
+/// The stream `entering` a layer of transmission `t` when it reaches its
+/// middle: across half of its depth (transmission `√t`), a slab at that
+/// half's mean Planck flux `half`.
+fn to_middle(entering: f64, half: f64, t: f64) -> f64 {
+    let through = t.sqrt();
+    entering * through + half * (1.0 - through)
+}
+
+/// The mean over the sky of a flux `clear` where no cloud is and `cloudy`
+/// under or over the screen.
+fn over_the_sky(cloud: Option<Cloud>, clear: f64, cloudy: f64) -> f64 {
+    cloud.map_or(clear, |cloud| {
+        (1.0 - cloud.weight) * clear + cloud.weight * cloudy
+    })
+}
+
+/// The cloud's `screen` seen from the middle of its own layer, through
+/// the share `between` of the half-layer that parts them: that share's
+/// transmission and emission, each linear in `ln p` as [`sweep_streams`]
+/// takes the screen's across the whole layer. The screen's own flux at 0,
+/// [`to_middle`] at 1.
+fn screen_to_middle(screen: f64, between: f64, half: f64, t: f64) -> f64 {
+    let absorbed = between * (1.0 - t.sqrt());
+    screen * (1.0 - absorbed) + half * absorbed
+}
+
 /// Sweeps `s` down from space, then up from a grey ground at the lowest
 /// level's Planck flux, `F(i+1) = F(i) t + B̄ (1 − t)` per stream, under
 /// the cloud screen (the module's documentation), adding each level's
-/// fluxes to `out.up` and `out.down`; returns what leaves the top, the air
+/// fluxes to `out.up` and `out.down`, and to `out.middle` the net flux in
+/// each layer's middle, reached through a half-layer at its own mean
+/// Planck flux ([`to_middle`]): two halves of one slab would send as much
+/// up as down, and hide what the layer's own levels differ by. Returns what leaves the top, the air
 /// above it included. The ground sends up `ε B + (1 − ε) F↓` per stream
 /// (Kirchhoff's law for a grey surface, as RTE+RRTMGP's
 /// `lw_solver_noscat_oneangle` and RRTMG_LW's `rtrnmc` write it; Wiki
@@ -552,13 +589,16 @@ pub(super) fn sweep_streams(s: &Streams, work: &mut StreamWork, out: &mut LevelF
         let through = &s.layers[j * points..(j + 1) * points];
         let (low, high) = ((s.planck)(j), (s.planck)(j + 1));
         let mid = 0.5 * (low + high);
-        let mut clear = 0.0;
+        let upper = 0.5 * (mid + high);
+        let (mut clear, mut middle) = (0.0, 0.0);
         for c in 0..points {
             let t = through[c];
+            middle += weight[c] * to_middle(work.down[c], upper, t);
             let down = work.down[c] * t + mid * (1.0 - t);
             work.down[c] = down;
             clear += weight[c] * down;
         }
+        let mut cloudy_middle = middle;
         below = match cloud {
             Some(cloud) if j <= cloud.layer => {
                 let mut cloudy = 0.0;
@@ -567,6 +607,15 @@ pub(super) fn sweep_streams(s: &Streams, work: &mut StreamWork, out: &mut LevelF
                     // layer below it, `x` of its span.
                     let x = cloud.up;
                     let screen = low + x * (high - low);
+                    // The screen over the middle hides the sky from it.
+                    if x > 0.5 {
+                        cloudy_middle = (0..points)
+                            .map(|c| {
+                                weight[c]
+                                    * screen_to_middle(screen, 2.0 * x - 1.0, upper, through[c])
+                            })
+                            .sum();
+                    }
                     for c in 0..points {
                         let t = through[c];
                         let down = screen * ((1.0 - x) + x * t) + x * mid * (1.0 - t);
@@ -574,8 +623,10 @@ pub(super) fn sweep_streams(s: &Streams, work: &mut StreamWork, out: &mut LevelF
                         cloudy += weight[c] * down;
                     }
                 } else {
+                    cloudy_middle = 0.0;
                     for c in 0..points {
                         let t = through[c];
+                        cloudy_middle += weight[c] * to_middle(work.down_cloud[c], upper, t);
                         let down = work.down_cloud[c] * t + mid * (1.0 - t);
                         work.down_cloud[c] = down;
                         cloudy += weight[c] * down;
@@ -586,6 +637,7 @@ pub(super) fn sweep_streams(s: &Streams, work: &mut StreamWork, out: &mut LevelF
             _ => clear,
         };
         out.down[j] += below;
+        out.middle[j] -= over_the_sky(cloud, middle, cloudy_middle);
     }
     // Up from the grey ground: it sends `ε B` and reflects `1 − ε` of
     // what comes down to it, per stream (Kirchhoff's law; Wiki study 86).
@@ -605,13 +657,16 @@ pub(super) fn sweep_streams(s: &Streams, work: &mut StreamWork, out: &mut LevelF
         let through = &s.layers[j * points..(j + 1) * points];
         let (low, high) = ((s.planck)(j), (s.planck)(j + 1));
         let mid = 0.5 * (low + high);
-        let mut clear = 0.0;
+        let lower = 0.5 * (low + mid);
+        let (mut clear, mut middle) = (0.0, 0.0);
         for c in 0..points {
             let t = through[c];
+            middle += weight[c] * to_middle(work.up[c], lower, t);
             let up = work.up[c] * t + mid * (1.0 - t);
             work.up[c] = up;
             clear += weight[c] * up;
         }
+        let mut cloudy_middle = middle;
         out.up[j + 1] += match cloud {
             Some(cloud) if j >= cloud.layer => {
                 let mut cloudy = 0.0;
@@ -622,6 +677,15 @@ pub(super) fn sweep_streams(s: &Streams, work: &mut StreamWork, out: &mut LevelF
                     // takes them.
                     let x = cloud.up;
                     let screen = low + x * (high - low);
+                    // The screen under the middle hides the ground from it.
+                    if x <= 0.5 {
+                        cloudy_middle = (0..points)
+                            .map(|c| {
+                                weight[c]
+                                    * screen_to_middle(screen, 1.0 - 2.0 * x, lower, through[c])
+                            })
+                            .sum();
+                    }
                     for c in 0..points {
                         let t = through[c];
                         let up = screen * (x + (1.0 - x) * t) + (1.0 - x) * mid * (1.0 - t);
@@ -629,8 +693,10 @@ pub(super) fn sweep_streams(s: &Streams, work: &mut StreamWork, out: &mut LevelF
                         cloudy += weight[c] * up;
                     }
                 } else {
+                    cloudy_middle = 0.0;
                     for c in 0..points {
                         let t = through[c];
+                        cloudy_middle += weight[c] * to_middle(work.up_cloud[c], lower, t);
                         let up = work.up_cloud[c] * t + mid * (1.0 - t);
                         work.up_cloud[c] = up;
                         cloudy += weight[c] * up;
@@ -640,6 +706,7 @@ pub(super) fn sweep_streams(s: &Streams, work: &mut StreamWork, out: &mut LevelF
             }
             _ => clear,
         };
+        out.middle[j] += over_the_sky(cloud, middle, cloudy_middle);
     }
     // What leaves the top, the air above it included.
     let mut outgoing = 0.0;

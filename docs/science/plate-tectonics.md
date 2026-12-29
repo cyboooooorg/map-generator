@@ -190,8 +190,8 @@ establishing a carbon cycle that regulates climate", though plates remain
 
 *"What you see" describes the legacy app (`legacy-final`): its presets,
 its viewer and `--drift`. The rewrite decides the regime from the planet
-(`system::planet::regime`) and lays its plates for the present only (no
-drift yet, track T4, #606).*
+(`system::planet::regime`) and lays its plates where they are at the
+present, at any date asked (no drift yet, track T4, #606).*
 
 ### What you see
 
@@ -231,8 +231,10 @@ id that names it (`terran-past250ma-42`).
 #### The rewrite: `world::relief` plates
 
 On a planet whose timeline regime is plates, the rewrite lays the
-legacy plate map (below) onto `world::Grid`, the same cube layout, for
-the present only (no drift yet). Its numbers come from the [relief
+legacy plate map (below) onto `world::Grid`, the same cube layout, as
+it is at the present (no drift yet: a world at another date has the
+same plates while its regime is plates, see [At which dates of a star's
+life is a planet computed?](keyframes.md)). Its numbers come from the [relief
 study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/studies/2026-11-22-relief/plates.md); the laws live
 in `science::relief`, the pass in `world::relief`.
 
