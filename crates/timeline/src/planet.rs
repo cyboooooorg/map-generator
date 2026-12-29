@@ -89,8 +89,9 @@ impl Spin {
 #[serde(rename_all = "kebab-case")]
 #[non_exhaustive]
 pub enum SpinState {
-    /// Not held by the tides: still spinning down, never despun, or a
-    /// fluid body at its pseudo-synchronous rate.
+    /// Not held by the host's tides: still spinning down, never despun, a
+    /// fluid body at its pseudo-synchronous rate, or an asked planet with
+    /// its measured day, Venus's slower than its orbit (#1535).
     Free,
     /// One turn per orbit, the point at `substellar_longitude` facing
     /// the host on average.

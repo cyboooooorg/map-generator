@@ -806,7 +806,7 @@ fn a_planet_at_a_date() {
         .archetype
         .as_ref()
         .and_then(archetype_placement)
-        .and_then(|placed| placed.rotation_period);
+        .and_then(|placed| placed.rotation?.day());
     assert_eq!(
         Some(*then.spin.rotation_period.value()),
         day,
@@ -1491,7 +1491,7 @@ fn the_chain_draws_the_rotation_once() {
                 .archetype
                 .as_ref()
                 .and_then(archetype_placement)
-                .and_then(|placed| placed.rotation_period);
+                .and_then(|placed| placed.rotation?.day());
             if let Some(day) = asked {
                 // A locked one takes the star's period, from break-up.
                 if *placement.spin.state.value() != SpinState::Free {
