@@ -332,7 +332,8 @@ pub(crate) const AIR_OUTGASSED_CO2: &str = "planet.air.outgassed.co2";
 /// water inventory, 0 bar otherwise (the oceans hold it).
 pub(crate) const AIR_OUTGASSED_H2O: &str = "planet.air.outgassed.h2o";
 /// Weight of CH4 the interior brought up (see
-/// [`AIR_OUTGASSED_N2`]); for an archetype asked with a methane stock, the
+/// [`AIR_OUTGASSED_N2`]), times the share released by the body's age
+/// (`science::outgassing::methane_released_by`); for an archetype asked with a methane stock, the
 /// one that leaves it ([`ARCHETYPE_GOAL_METHANE`]).
 pub(crate) const AIR_OUTGASSED_CH4: &str = "planet.air.outgassed.ch4";
 /// Weight of NH3 the interior brought up: the NH3 left once

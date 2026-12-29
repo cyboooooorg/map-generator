@@ -1691,6 +1691,41 @@ its air cannot hold all 0.0569 bar of methane at that temperature, so
 the rest condenses as seas and it is classed a hydrocarbon world;
 `titan_has_its_seas` passes.
 
+**Methane of a young body** (#1555, `science::outgassing::methane_released_by`).
+A body younger than the reference Titan has not brought up all its methane
+yet: the methane its regime lets out is multiplied by
+`min(1, age / 4.567 Gyr)` (`METHANE_RELEASE_TIME`), so that it comes at
+Titan's mean rate until Titan's age. Before, a moon of 0.83 Gyr got the
+whole of it, 5.5 times faster than Titan, and the star had no time to
+destroy it: over 96 systems drawn (free seeds 1 to 64, `mercury-like`
+1 to 32), 13 drawn moons had a sea of hydrocarbons, 85 m to 24 km deep
+over the whole moon, against about a metre on Titan, and 10 of them were
+0.2 to 2.3 Gyr old. With the rule, four of these ten keep a sea of
+hydrocarbons, 9 to 642 m deep, five get one of nitrogen, 12 to 359 m
+deep, since without methane they cool and their N₂ condenses, and one has
+none. In all, nine moons change by more than 1 K, one of which loses its
+ocean of water (277 to 234 K), and no planet does. Three seas are left:
+two on moons past 1 W/m² of heat, which take the heat pipe's share
+(#1033), and one on a moon that gets a fifth of Titan's light.
+
+A **declared calibration**, chosen with the user: `4.567 Gyr` is the age
+of the reference Titan the pulse is fitted on, and no source was found
+for the release of a body of another age. Departures:
+
+- Titan's own methane came in episodes, the last one 0.5 to 1 Gyr ago
+  (Tobie et al. 2006, as quoted by Charnay et al. 2014, arXiv:1407.1791;
+  not read), not at a constant rate.
+- The share of a stagnant lid stands for a melting that is early and
+  stops (*Outgassing* above), where this rule spreads the release. That
+  picture is a rocky mantle's, and this methane comes from the ice.
+- Past 4.567 Gyr the total no longer grows: an older body gets the same
+  methane over a longer time.
+- Only the methane follows the age: a young moon has all its nitrogen
+  (#1565). Charnay et al. 2014 find liquid nitrogen on a Titan without
+  methane too, but 0.5 to 1 m of it past 70° of latitude.
+- An asked `titan-like` still solves its methane for Titan's stock,
+  whatever its age.
+
 **How the rewrite computes the photolysis** (`science::photochemistry::methane_left`;
 `system::planet::air`). The step reads the methane kept by the shoreline,
 the surface gravity and, per star, its flux at the planet and its Lyman α

@@ -23,7 +23,7 @@ use crate::sources::{light, sources};
 use crate::star::star;
 use science::constants::{PASCALS_PER_BAR, TITAN_METHANE_SEEN, TITAN_N2};
 use science::escape::{WATER_PER_HYDROGEN, energy_limited_loss, escape_velocity, shoreline_kept};
-use science::outgassing::column_pressure;
+use science::outgassing::{column_pressure, methane_released_by};
 use science::photochemistry::{
     CH4_MOLECULE_MASS, CH4_PER_LYMAN_ALPHA_PHOTON, LYMAN_ALPHA_PHOTON_ENERGY, methane_destroyed,
 };
@@ -688,6 +688,33 @@ fn titan_keeps_its_methane() {
         "{left} against {}",
         TITAN_METHANE_SEEN.0
     );
+}
+
+/// Definition: the age of a Titan younger than the reference one, Gyr.
+const YOUNG_TITAN: Gyr = Gyr(1.0);
+
+/// #1555: a young Titan has released its methane at the old one's mean
+/// rate, and all of its ammonia.
+#[test]
+fn a_young_titan_has_released_part_of_its_methane() {
+    let methane_per_ammonia = |age: Option<Gyr>| {
+        let mut trace = Trace::new();
+        let (mut t, drawn) = reference_trial(&mut trace, &TITAN);
+        if let Some(age) = age {
+            t.age = trace
+                .leaf(Code::of("test.young-age"), age, Provenance::Input)
+                .unwrap();
+        }
+        let mut p = up_to_core(trace, t, drawn);
+        let a = p.air().0;
+        let ch4 = &a.partial[&Gas::Ch4];
+        let released = ancestor(&p.trace, ch4.node(), codes::AIR_OUTGASSED_CH4);
+        assert!(derived_from(&p.trace, released).contains(&p.trial.age.node()));
+        outgassed(&p, Gas::Ch4, ch4) / outgassed(&p, Gas::Nh3, &a.partial[&Gas::Nh3])
+    };
+    let share = methane_per_ammonia(Some(YOUNG_TITAN)) / methane_per_ammonia(None);
+    let expected = methane_released_by(YOUNG_TITAN).get();
+    assert!((share / expected - 1.0).abs() < ROUNDING, "{share}");
 }
 
 #[test]
