@@ -2,13 +2,14 @@
 //! the real system engine and prints its summary as JSON. The use case
 //! itself (store, caches, build, export, eviction) lives in `adapters`.
 
+use std::cell::RefCell;
 use std::path::PathBuf;
 
 use clap::Args;
 use science::constants::METRES_PER_KILOMETRE;
 
 use adapters::{BiomeStyle, MAX_WIDTH, WorldRequest};
-use science::units::Metre;
+use science::units::{Gyr, Metre};
 use timeline::Code;
 use world::FieldId;
 use world::relief::HEIGHT;
@@ -27,6 +28,14 @@ pub struct WorldCommand {
     /// `A` for the star (refused: it has no surface).
     #[arg(long)]
     pub body: String,
+    /// The date of the world, in Gyr since the star formed, instead of
+    /// the present: from the ZAMS to the end of the star's life. The
+    /// planet's state is computed at that date (as `system --body
+    /// --date`) and cached; the relief is the same draw under that state
+    /// (no drift yet, #314). A moon is refused at a date other than the
+    /// present (#1527).
+    #[arg(long, value_name = "GYR", allow_negative_numbers = true)]
+    pub date: Option<f64>,
     /// The grid's cell size in km, above 0.
     #[arg(
         long,
@@ -75,9 +84,10 @@ pub struct WorldCommand {
     #[arg(long, value_name = "STYLE", default_value = "realistic", value_parser = parse_biome_style)]
     pub biome_style: BiomeStyle,
     /// The directory the world file and the PNG are written to, as
-    /// <body>-<id8>-n<grid>-<keyframe>.world and
-    /// <body>-<id8>-n<grid>-<keyframe>-<field>.png (<id8>: the first 8 hex
-    /// digits of the system's id).
+    /// <body>-<id8>-n<grid>-<date>.world and
+    /// <body>-<id8>-n<grid>-<date>-<field>.png (<id8>: the first 8 hex
+    /// digits of the system's id; <date>: the 16 hex digits of the bits
+    /// of the world's date).
     #[arg(long, value_name = "DIR")]
     pub out: PathBuf,
 }
@@ -147,11 +157,27 @@ pub fn command(
         out: command.out.clone(),
         store: !root.drawn,
     };
+    // One draw serves the timelines and the keyframe at a date.
+    let drawn = RefCell::new(None);
+    let draw = |inputs: &system::Inputs| system::generate_with(inputs, system::planet::Chain);
     let done = adapters::run_world(
         &global.store(),
         &command.system.inputs(root.seed),
         &request,
-        system::generate,
+        command.date.map(Gyr),
+        |inputs| {
+            let generated = draw(inputs)?;
+            let timelines = generated.timelines.clone();
+            drawn.replace(Some(generated));
+            Ok::<_, system::SystemError>(timelines)
+        },
+        |inputs, body, date| {
+            let generated = match drawn.take() {
+                Some(generated) => generated,
+                None => draw(inputs)?,
+            };
+            system::planet_at(&generated.drawn, &generated.trace, body, date)
+        },
     )?;
     let summary = done.summary(&command.field);
     Ok(serde_json::to_string_pretty(&summary)?)

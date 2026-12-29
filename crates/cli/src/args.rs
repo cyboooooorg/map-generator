@@ -347,6 +347,9 @@ mod tests {
         assert_eq!(command.cell_km, 15.0);
         assert_eq!(command.field.0.as_str(), "relief.height");
         assert_eq!(command.width, 2048);
+        assert_eq!(command.date, None);
+        let dated = world_command(&["--body", "b", "--out", "o", "--date", "-1"]).unwrap();
+        assert_eq!(dated.date, Some(-1.0));
     }
 
     #[test]
