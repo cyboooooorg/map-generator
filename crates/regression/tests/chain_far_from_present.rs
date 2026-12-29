@@ -15,20 +15,20 @@
 //! was refused.
 
 use regression::{in_order, references};
-use science::units::Metre;
+use science::units::{Gyr, Metre};
 use system::{KEYFRAME_THRESHOLDS, marked_dates, planet_at};
 use timeline::{BodyState, PlanetState};
 
 /// Definition: the report's cores, as the keyframe thresholds' report.
 const WORKERS: usize = 6;
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Debug)]
 struct Job {
     reference: usize,
     placement: usize,
-    /// Which of the five dates of the star.
-    slot: usize,
-    date: f64,
+    /// Which of the five dates of the star, one of [`SLOTS`].
+    slot: &'static str,
+    date: Gyr,
 }
 
 const SLOTS: [&str; 5] = ["zams", "zams+1", "present", "end-1", "end"];
@@ -41,17 +41,17 @@ fn measure(job: &Job) -> (String, bool) {
     let head = format!(
         "ref {} {body} {} {:.6} Gyr",
         job.reference + 1,
-        SLOTS[job.slot],
-        job.date
+        job.slot,
+        job.date.0
     );
-    let keyframe = match planet_at(&r.drawn, &r.trace, body, science::units::Gyr(job.date)) {
+    let keyframe = match planet_at(&r.drawn, &r.trace, body, job.date) {
         Ok(keyframe) => keyframe,
         Err(error) => return (format!("{head}: refused: {error}"), false),
     };
     let BodyState::Planet(state) = keyframe.state() else {
         return (format!("{head}: not a planet"), false);
     };
-    (format!("{head}: {}", describe(state, job.date)), true)
+    (format!("{head}: {}", describe(state, job.date.0)), true)
 }
 
 /// Flags `name` when the value is not finite, negative, or zero where
@@ -73,43 +73,28 @@ fn describe(state: &PlanetState, date: f64) -> String {
     check(&mut flags, "mass", mass, false);
     check(&mut flags, "radius", radius, false);
     check(&mut flags, "spin", spin.abs(), false);
-    check(
-        &mut flags,
-        "heat.radiogenic",
-        state.heat.radiogenic.value().0,
-        true,
-    );
-    check(
-        &mut flags,
-        "heat.secular",
-        state.heat.secular.value().0,
-        true,
-    );
-    check(&mut flags, "heat.tidal", state.heat.tidal.value().0, true);
-    check(&mut flags, "heat.total", power, true);
-    check(
-        &mut flags,
-        "envelope",
-        state.envelope_fraction.value().get(),
-        true,
-    );
+    let radiogenic = state.heat.radiogenic.value().0;
+    let secular = state.heat.secular.value().0;
+    let tidal = state.heat.tidal.value().0;
+    let envelope = state.envelope_fraction.value().get();
     let primary = state.sources.primary();
-    check(&mut flags, "flux", primary.flux.value().0, false);
-    check(&mut flags, "xuv", primary.xuv.flux.value().0, true);
+    let light = primary.flux.value().0;
+    let xuv = primary.xuv.flux.value().0;
+    check(&mut flags, "heat.radiogenic", radiogenic, true);
+    check(&mut flags, "heat.secular", secular, true);
+    check(&mut flags, "heat.tidal", tidal, true);
+    check(&mut flags, "heat.total", power, true);
+    check(&mut flags, "envelope", envelope, true);
+    check(&mut flags, "flux", light, false);
+    check(&mut flags, "xuv", xuv, true);
     if (state.age.value().0 - date).abs() > 1e-9 {
         flags.push("state.age != date".into());
     }
     let mut text = format!(
-        "age {:.6} R {radius:.4} M {mass:.4} heat {power:.3e} W (radiogenic {:.3e} secular {:.3e} tidal {:.3e}; {:.3e} mW/m2) spin {spin:.4} d class {:?} envelope {:.3e} flux {:.4e} xuv {:.4e}",
+        "age {:.6} R {radius:.4} M {mass:.4} heat {power:.3e} W (radiogenic {radiogenic:.3e} secular {secular:.3e} tidal {tidal:.3e}; {:.3e} mW/m2) spin {spin:.4} d class {:?} envelope {envelope:.3e} flux {light:.4e} xuv {xuv:.4e}",
         state.age.value().0,
-        state.heat.radiogenic.value().0,
-        state.heat.secular.value().0,
-        state.heat.tidal.value().0,
         flux * 1e3,
         state.class.value(),
-        state.envelope_fraction.value().get(),
-        primary.flux.value().0,
-        primary.xuv.flux.value().0,
     );
     match state.surface.as_ref() {
         None => text.push_str(" | no surface"),
@@ -120,14 +105,11 @@ fn describe(state: &PlanetState, date: f64) -> String {
             if let Some(p) = p {
                 check(&mut flags, "P", p, true);
             }
-            let oldest = s
-                .terrain
-                .units
-                .iter()
-                .map(|u| u.age.value().0)
-                .fold(f64::NEG_INFINITY, f64::max);
+            let mut oldest = f64::NEG_INFINITY;
             for unit in &s.terrain.units {
-                check(&mut flags, "terrain age", unit.age.value().0, true);
+                let age = unit.age.value().0;
+                check(&mut flags, "terrain age", age, true);
+                oldest = oldest.max(age);
             }
             if oldest > date + 1e-9 {
                 flags.push("surface older than the date".into());
@@ -163,21 +145,21 @@ fn the_planet_chain_far_from_the_present() {
         )
         .expect("a reference star on its tables");
         let dates = [
-            marks[0].0,
-            marks[1].0,
-            r.drawn.age.value().0,
-            marks[marks.len() - 2].0,
-            marks[marks.len() - 1].0,
+            marks[0],
+            marks[1],
+            *r.drawn.age.value(),
+            marks[marks.len() - 2],
+            marks[marks.len() - 1],
         ];
         println!(
             "ref {} star {:.3} Msun: {} marked dates, present {:.4} Gyr",
             reference + 1,
             star.mass.value().0,
             marks.len(),
-            dates[2]
+            dates[2].0
         );
         for placement in 0..r.drawn.placements.len() {
-            for (slot, date) in dates.into_iter().enumerate() {
+            for (slot, date) in SLOTS.into_iter().zip(dates) {
                 jobs.push(Job {
                     reference,
                     placement,
