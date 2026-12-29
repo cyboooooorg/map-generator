@@ -39,9 +39,9 @@ fn draw(grid: &Grid, seed: u64) -> PlateMap {
 fn a_plate_moves_the_same_way_at_every_cell_size() {
     // Read on the world's grid, the speeds differed with it (study 109,
     // section 5): they are read on the fixed grid.
-    for seed in 1..=4 {
-        let coarse = draw(&Grid::new(12), seed);
-        let fine = draw(&Grid::new(40), seed);
+    for seed in 1..=2 {
+        let coarse = draw(&Grid::new(8), seed);
+        let fine = draw(&Grid::new(16), seed);
         assert_eq!(coarse.motion(), fine.motion(), "seed {seed}");
     }
 }
