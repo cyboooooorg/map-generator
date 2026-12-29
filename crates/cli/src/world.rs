@@ -1,4 +1,4 @@
-//! The `world` command: parses the flags, runs `adapters::run_world` with
+//! The `world` command: parses the flags, runs `adapters::run_world_at` with
 //! the real system engine and prints its summary as JSON. The use case
 //! itself (store, caches, build, export, eviction) lives in `adapters`.
 
@@ -32,7 +32,8 @@ pub struct WorldCommand {
     /// the present: from the ZAMS to the end of the star's life. The
     /// planet's state is computed at that date (as `system --body
     /// --date`) and cached; the relief is the same draw under that state
-    /// (no drift yet, #314).
+    /// (no drift yet, #314). A moon is refused at a date other than the
+    /// present (#1527).
     #[arg(long, value_name = "GYR", allow_negative_numbers = true)]
     pub date: Option<f64>,
     /// The grid's cell size in km, above 0.
@@ -141,7 +142,7 @@ pub fn parse_field(text: &str) -> Result<FieldId, String> {
 ///
 /// # Errors
 ///
-/// Those of `adapters::run_world`, and a summary that cannot be written as JSON.
+/// Those of `adapters::run_world_at`, and a summary that cannot be written as JSON.
 pub fn command(
     command: &WorldCommand,
     global: &GlobalArgs,

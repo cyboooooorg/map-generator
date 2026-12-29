@@ -995,6 +995,48 @@ mod tests {
         assert!(leftovers.is_empty(), "{leftovers:?}");
     }
 
+    /// #314: `at`'s error is the producer's, and a run that stores nothing
+    /// keeps no keyframe.
+    #[test]
+    fn a_date_s_error_is_the_producer_s_and_a_drawn_run_keeps_no_keyframe() {
+        let dir = TempDir::new().unwrap();
+        let store = FsStore::new(dir.path().join("store"), u64::MAX);
+        let mut request = request(dir.path(), "c");
+        let date = Gyr(3.0);
+        let error = run_at(
+            &store,
+            &inputs(),
+            &request,
+            Some(date),
+            |_| timelines(false),
+            |_, _, _| Err(ContractError::NoKeyframe),
+        )
+        .unwrap_err();
+        assert!(matches!(
+            error,
+            WorldRunError::Producer(SystemError::Contract(ContractError::NoKeyframe))
+        ));
+
+        let key = cached_world_at(&store, &request, &[], date);
+        request.store = false;
+        run_at(
+            &store,
+            &inputs(),
+            &request,
+            Some(date),
+            |_| timelines(false),
+            |_, _, date| -> Result<_, ContractError> { Ok(keyframe_at(date)) },
+        )
+        .unwrap();
+        let keyframe = KeyframeKey {
+            system: key.system,
+            body: key.body,
+            date: key.date,
+            engine: key.engine,
+        };
+        assert!(KeyframeCache::get(&store, &keyframe).unwrap().is_none());
+    }
+
     #[test]
     fn producer_error_is_passed_through() {
         let dir = TempDir::new().unwrap();

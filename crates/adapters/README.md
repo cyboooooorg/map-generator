@@ -88,7 +88,7 @@ writes `<out>/<slug>-<id8>-n<grid>-<date bits>.world` (the codec bytes) and
 `<out>/<slug>-<id8>-n<grid>-<date bits>-<field code>.png` (`width` by `width /
 2` pixels), creating `out` when needed. `<id8>` is the first 8 hex digits of the
 `SystemId` and `<grid>` the grid's subdivision count
-(`MGS-12345-b-0123abcd-n64-3.world`): an export of another grid, or of another
+(`…-n64-4008000000000000.world`): an export of another grid or date, or of a
 system with the same number, never replaces an earlier one in the same
 directory. `Ramp::relief()` is the hypsometric tint for heights in metres: blues
 under water, green at the coast, then ochre, brown and white at 6000 m.
@@ -202,8 +202,8 @@ contract and missing there shows its contract code.
 
 ## The world use case
 
-`run_world(&FsStore, &Inputs, &WorldRequest, producer)` is what `map-generator
-world` runs: refuse a bad body, width or `out` under the store's `cache/` (a
+`run_world(&FsStore, &Inputs, &WorldRequest, producer)` is `map-generator world`
+at its present: refuse a bad body, width or `out` under the store's `cache/` (a
 `WorldRefusal`, with the `adapters.world.*` codes), resolve the system (stored
 or not), take its timelines from the cache or from `producer` (called on a miss
 only), store the inputs and caches when `request.store` is set, build the world
