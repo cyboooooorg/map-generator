@@ -263,9 +263,8 @@ is converted with (over the stable condensate); `AVAILABLE_SHARE` the share of
 the absorbed sunlight available to evaporate, calibrated on Earth's 80 W m⁻²
 (0.578); `atmosphere_share` and `ocean_transport` give the ocean's part of the
 Hadley transport, whose divergence `A` loses (bounded at 0); `evaporation_limit`
-caps `E` (bulk formula). `orography`: the map's rain weights (inland decay,
-relief, `H_m`). See [precipitation](../../docs/science/precipitation.md). `gyre`:
-the warm and cold sides of an [ocean](../../docs/science/ocean-currents.md).
+caps `E`. `orography`: [rain](../../docs/science/precipitation.md) weights on the
+map. `gyre`: an [ocean](../../docs/science/ocean-currents.md)'s warm and cold sides.
 
 `science::energy_balance::spatial`: the map's laws. `lapse_share`
 (gamma(p_s): 0 at or below 0.01 bar, 0.30 at 0.5 bar, 0.50 at or above
