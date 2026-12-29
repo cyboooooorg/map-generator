@@ -117,6 +117,29 @@ fn no_gyre_without_a_continent_the_westerlies_or_a_water_sea() {
 }
 
 #[test]
+fn an_ocean_across_longitude_0_is_like_any_other() {
+    // Slanted coasts, 2 degrees of longitude per degree of latitude: the
+    // ocean's west coast crosses longitude 0 at 20 degrees north, so the
+    // parallels on each side of it start a turn apart.
+    let grid = Grid::new(48);
+    let field = |turn: f64| {
+        let land = move |lat: f64, lon: f64| (lon - turn - 2.0 * lat).rem_euclid(360.0) < 60.0;
+        currents(&earth_sea(), &grid, RADIUS, &mask(&grid, land))
+    };
+    // Half a turn maps the grid onto itself, but not the samples of a
+    // parallel, a cell apart at most.
+    let (across, away) = (field(-100.0), field(80.0));
+    for lat in [10.0, 15.0, 25.0] {
+        for past in [65.0, 90.0, 270.0, 355.0] {
+            let lon = past + 2.0 * lat;
+            let a = at(&grid, &across, lat, lon - 100.0);
+            let b = at(&grid, &away, lat, lon + 80.0);
+            assert!(a != 0.0 && (a - b).abs() < 0.1, "{lat} {past}: {a} {b}");
+        }
+    }
+}
+
+#[test]
 fn the_tip_of_a_continent_leaves_no_cut_in_the_sea() {
     // A second continent halves the ocean north of 25 degrees south only.
     let grid = Grid::new(96);
