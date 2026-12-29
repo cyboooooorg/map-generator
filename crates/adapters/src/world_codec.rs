@@ -40,6 +40,7 @@ pub fn render_note(note: &Note) -> String {
         }
         Note::NoPlants => "world.surface.no-plants".to_string(),
         Note::NoOutlet => "world.surface.no-outlet".to_string(),
+        Note::DriftPastReach { myr } => format!("world.relief.drift-past-reach: myr={myr}"),
     }
 }
 

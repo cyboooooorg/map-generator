@@ -98,6 +98,103 @@ pub struct PlateMap {
     motion: Vec<[f64; 3]>,
 }
 
+/// What a pass seed draws of the plates, whatever the grid: where they
+/// lie at the present, and each one's pole and RMS speed before slab
+/// pull.
+struct Drawn {
+    seed: Seed,
+    centres: Vec<[f64; 3]>,
+    weights: Vec<f64>,
+    poles: Vec<[f64; 3]>,
+    speeds: Vec<f64>,
+    subplates: Subplates,
+}
+
+impl Drawn {
+    /// The plates of the pass seed `seed`, from its children only.
+    fn new(seed: Seed) -> Drawn {
+        let draw = |label: &str| unit(seed.derive(label).get());
+        let span = f64::from(PLATE_COUNT.1 - PLATE_COUNT.0 + 1);
+        let count = (PLATE_COUNT.0 + (draw("count") * span) as u32).min(PLATE_COUNT.1) as usize;
+        let mut centres = Vec::with_capacity(count);
+        let mut weights = Vec::with_capacity(count);
+        let mut poles = Vec::with_capacity(count);
+        let mut speeds = Vec::with_capacity(count);
+        let (slow, fast) = PLATE_RMS_SPEED;
+        for i in 0..count {
+            let at = |what: &str| draw(&format!("{what}/{i}"));
+            centres.push(random_direction(at("centre/u"), at("centre/v")));
+            weights.push(PLATE_WEIGHT.0 * at("weight"));
+            poles.push(random_direction(at("pole/u"), at("pole/v")));
+            speeds.push(slow.0 + (fast.0 - slow.0) * at("speed"));
+        }
+        Drawn {
+            seed,
+            centres,
+            weights,
+            poles,
+            speeds,
+            subplates: Subplates::new(seed),
+        }
+    }
+
+    /// The plate of each cell of `grid` at the present: the plate whose
+    /// weighted centre is nearest to the cell's subplate.
+    fn plates_of(&self, grid: &Grid) -> Vec<u16> {
+        (0..grid.cell_count())
+            .map(|k| {
+                let s = self.subplates.at(grid.point(k));
+                let nearest = (0..self.poles.len())
+                    .map(|i| {
+                        let d = dot(s, self.centres[i]).clamp(-1.0, 1.0).acos();
+                        (i, d - self.weights[i])
+                    })
+                    .min_by(|a, b| a.1.total_cmp(&b.1))
+                    .map_or(0, |(i, _)| i);
+                u16::try_from(nearest).expect("at most PLATE_COUNT plates")
+            })
+            .collect()
+    }
+}
+
+/// The rotation of each plate once slab pull has set its speed: on
+/// `grid` (the speed grid), `plate` and `crust` telling the plate and the
+/// crust of each cell, a plate of pole `poles[i]` and drawn RMS speed
+/// `speeds[i]` moves at [`slab_pull_speed`] of the share of its edge
+/// where it sinks at the drawn speeds (legacy `pull_by_slabs`).
+fn pulled(
+    grid: &Grid,
+    plate: &[u16],
+    crust: &[bool],
+    poles: &[[f64; 3]],
+    speeds: &[f64],
+) -> Vec<[f64; 3]> {
+    let count = poles.len();
+    let geometry = rms_factors(grid, plate, poles);
+    let drawn: Vec<[f64; 3]> = (0..count)
+        .map(|i| scale(poles[i], speeds[i] / geometry[i]))
+        .collect();
+    let mut edge = vec![0usize; count];
+    let mut sinking = vec![0usize; count];
+    for e in edges(grid, plate, crust) {
+        let own = usize::from(e.plate);
+        edge[own] += 1;
+        if e.convergence(&drawn) > RELIEF_SPEED.0.0 && e.sinks() {
+            sinking[own] += 1;
+        }
+    }
+    (0..count)
+        .map(|i| {
+            let share = if edge[i] > 0 {
+                sinking[i] as f64 / edge[i] as f64
+            } else {
+                0.0
+            };
+            scale(poles[i], slab_pull_speed(share).0 / geometry[i])
+        })
+        .collect()
+}
+
 /// A boundary cell: the plates on each side, the direction across, the
 /// crust on each side.
 struct Edge {
@@ -184,64 +281,17 @@ impl PlateMap {
         assert_eq!(continental.len(), grid.cell_count(), "one flag per cell");
         let coarse = speed_grid();
         assert_eq!(crust.len(), coarse.cell_count(), "one flag per cell");
-        let draw = |label: &str| unit(seed.derive(label).get());
-        let span = f64::from(PLATE_COUNT.1 - PLATE_COUNT.0 + 1);
-        let count = (PLATE_COUNT.0 + (draw("count") * span) as u32).min(PLATE_COUNT.1) as usize;
-        let mut centres = Vec::with_capacity(count);
-        let mut weights = Vec::with_capacity(count);
-        let mut poles = Vec::with_capacity(count);
-        let mut speeds = Vec::with_capacity(count);
-        let (slow, fast) = PLATE_RMS_SPEED;
-        for i in 0..count {
-            let at = |what: &str| draw(&format!("{what}/{i}"));
-            centres.push(random_direction(at("centre/u"), at("centre/v")));
-            weights.push(PLATE_WEIGHT.0 * at("weight"));
-            poles.push(random_direction(at("pole/u"), at("pole/v")));
-            speeds.push(slow.0 + (fast.0 - slow.0) * at("speed"));
-        }
-        let subplates = Subplates::new(seed);
-        let plates_of = |grid: &Grid| -> Vec<u16> {
-            (0..grid.cell_count())
-                .map(|k| {
-                    let s = subplates.at(grid.point(k));
-                    let nearest = (0..count)
-                        .map(|i| (i, dot(s, centres[i]).clamp(-1.0, 1.0).acos() - weights[i]))
-                        .min_by(|a, b| a.1.total_cmp(&b.1))
-                        .map_or(0, |(i, _)| i);
-                    u16::try_from(nearest).expect("at most PLATE_COUNT plates")
-                })
-                .collect()
-        };
-        let plate = plates_of(grid);
+        let drawn = Drawn::new(seed);
         // The speeds are read on the fixed grid, not on the world's.
-        let coarse_plate = plates_of(&coarse);
-        let geometry = rms_factors(&coarse, &coarse_plate, &poles);
-        let drawn: Vec<[f64; 3]> = (0..count)
-            .map(|i| scale(poles[i], speeds[i] / geometry[i]))
-            .collect();
-        // Slab pull: the share of each plate's edge where it sinks, at the
-        // drawn speeds, sets its speed (legacy `pull_by_slabs`).
-        let mut edge = vec![0usize; count];
-        let mut sinking = vec![0usize; count];
-        for e in edges(&coarse, &coarse_plate, crust) {
-            let own = usize::from(e.plate);
-            edge[own] += 1;
-            if e.convergence(&drawn) > RELIEF_SPEED.0.0 && e.sinks() {
-                sinking[own] += 1;
-            }
-        }
-        let motion = (0..count)
-            .map(|i| {
-                let share = if edge[i] > 0 {
-                    sinking[i] as f64 / edge[i] as f64
-                } else {
-                    0.0
-                };
-                scale(poles[i], slab_pull_speed(share).0 / geometry[i])
-            })
-            .collect();
+        let motion = pulled(
+            &coarse,
+            &drawn.plates_of(&coarse),
+            crust,
+            &drawn.poles,
+            &drawn.speeds,
+        );
         PlateMap {
-            plate,
+            plate: drawn.plates_of(grid),
             continental: continental.to_vec(),
             motion,
         }
@@ -634,6 +684,10 @@ fn normalise(a: [f64; 3]) -> [f64; 3] {
     let n = dot(a, a).sqrt();
     if n > 0.0 { scale(a, 1.0 / n) } else { a }
 }
+
+mod drift;
+pub use drift::DRIFT_REACH_MYR;
+pub(crate) use drift::Drift;
 
 #[cfg(test)]
 #[path = "plates_tests.rs"]

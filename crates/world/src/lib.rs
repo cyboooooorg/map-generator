@@ -105,8 +105,10 @@ use timeline::WorldEngine;
 /// system engine 121 (#1505), its own code unchanged; 43 reads the
 /// plates' speeds (their sinking edges and their geometry) on a fixed
 /// grid of 128 cells a side instead of the world's own, so that a body's
-/// plates move the same way at every cell size (#314, study 109).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(43);
+/// plates move the same way at every cell size (#314, study 109); 44
+/// drifts the plates of a world at a date other than the present, with
+/// the continents on them (#314): the present's worlds are unchanged.
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(44);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

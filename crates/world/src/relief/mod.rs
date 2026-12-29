@@ -24,9 +24,10 @@ use std::fmt;
 use timeline::{PlanetState, Seed};
 
 pub(crate) use passes::{
-    Forcing, cell_length, continental_crust, continents, highlands, mountains, raise_orogens,
-    volcanoes,
+    Forcing, cell_length, continental_crust, continents, continents_at, highlands, mountains,
+    raise_orogens, volcanoes,
 };
+pub use plates::DRIFT_REACH_MYR;
 pub(crate) use plates::PlateMap;
 
 /// Why a body's relief cannot be built.
@@ -171,11 +172,70 @@ pub fn move_sea(grid: &Grid, heights: &mut [f32], ocean_share: Fraction, sea: &m
 ///
 /// [`ReliefError::NoSurface`] when the state has no solid surface.
 pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, ReliefError> {
+    generate_at(state, state, seed, grid)
+}
+
+/// How far `state` is from `present`, the same planet's state at its
+/// present, for its plates, in Myr (negative in the past): 0 unless the
+/// planet has plates at both dates, since only plates drift (#314). A
+/// planet whose regime differs at the date keeps a relief of its own
+/// draw (dating the change is #1549).
+pub fn drift_myr(state: &PlanetState, present: &PlanetState) -> f64 {
+    let plates = |state| Forcing::read(state).is_ok_and(|forcing| forcing.plates);
+    if plates(state) && plates(present) {
+        (state.age.value().0 - present.age.value().0) * 1000.0
+    } else {
+        0.0
+    }
+}
+
+/// [`generate`] for `state` at a date other than the present, whose state
+/// is `present`: the plates lie where their rotations have carried them
+/// since ([`drift_myr`], `plates::Drift`), with the continents on them;
+/// the boundaries' relief, the mountains and the rest are drawn where
+/// they lie at the date.
+///
+/// # Errors
+///
+/// As [`generate`].
+pub fn generate_at(
+    state: &PlanetState,
+    present: &PlanetState,
+    seed: Seed,
+    grid: &Grid,
+) -> Result<Relief, ReliefError> {
     let forcing = Forcing::read(state)?;
-    let (mut height, continental) = continents(grid, seed, &forcing);
-    let (weight, arcs) = if forcing.plates {
-        let crust = continental_crust(&plates::speed_grid(), seed, &forcing);
-        let plates = PlateMap::draw(grid, seed.derive("relief.plates"), &continental, &crust);
+    let offset = drift_myr(state, present);
+    let crust = forcing
+        .plates
+        .then(|| continental_crust(&plates::speed_grid(), seed, &forcing));
+    let mut drift = None;
+    let (mut height, continental) = match &crust {
+        Some(crust) if offset != 0.0 => continents_at(
+            grid,
+            seed,
+            &forcing,
+            Some(&mut |continental| {
+                let drawn = plates::Drift::draw(
+                    grid,
+                    seed.derive("relief.plates"),
+                    forcing.radius,
+                    offset,
+                    continental,
+                    crust,
+                );
+                let origin = drawn.origin.clone();
+                drift = Some(drawn);
+                origin
+            }),
+        ),
+        _ => continents(grid, seed, &forcing),
+    };
+    let (weight, arcs) = if let Some(crust) = &crust {
+        let plates = match drift {
+            Some(drift) => drift.into_map(continental.clone()),
+            None => PlateMap::draw(grid, seed.derive("relief.plates"), &continental, crust),
+        };
         let relief = plates.relief(grid, forcing.radius, forcing.gravity);
         for (h, add) in height.iter_mut().zip(&relief.height) {
             *h += add;
