@@ -568,7 +568,7 @@ const TITAN_SURFACE_K: (f64, f64) = (94.0, 8.0);
 /// bound, private to that crate).
 const TITAN_AIR_METHANE_MIN: f64 = 0.01;
 
-/// #1372: an asked Titan keeps Titan's methane whatever metallicity and
+/// #1372: an asked Titan keeps the methane it aims at whatever metallicity and
 /// flux its host draws: a hydrocarbon world (its seas need a stock over
 /// what the air holds), at Titan's temperature, with methane in its air,
 /// at Titan's surface pressure within 1 % (#1441), its methane and pressure

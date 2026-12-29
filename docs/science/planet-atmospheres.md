@@ -1041,7 +1041,8 @@ its rock's N₂ 0.0045 bar, so 10 % on the N₂ factor moves the pressure by
 0.03 %. On seeds 1 to 16 the asked Titan had 1.268 to 1.778 bar and now
 has 1.464 to 1.470 bar, in two runs, with NH₃ factors of 0.825 to 1.152,
 0.62 to 0.86 mole % of NH₃ relative to the water of its ice, inside the
-typical abundances of about 0.5 to 1 % (Biver et al. 2022). Departure:
+typical abundances of about 0.5 to 1 % (Biver et al. 2022); since #1550,
+1.464 to 1.469 bar with factors of 0.815 to 1.135. Departure:
 the NH₃ is solved, not predicted, and the search costs one more chain
 run. The search takes at most 1.33 times the NH₃ rule
 (`AMMONIA_FACTOR_MAX`), the top of those typical abundances over the
@@ -1658,12 +1659,13 @@ star's flux and mass, the metallicity and the age, and
 `planet.archetype.target.methane` is `reached` when the stock lies
 within 1 % of the goal. A body with no CH₄ to scale or no share kept
 keeps the rule's. On the eight seeds the stock was 0.05675 bar on every
-one (0.0738 since #1550), with 5.8 to 12.2 bar of methane outgassed (9.83 bar by the rule),
-and all eight are hydrocarbon worlds; seeds 3 and 4 settled at 88.9 K
+one (0.0738 since #1550), with 5.8 to 12.2 bar of methane outgassed (6.0
+to 12.4 since #1550; 9.83 bar by the rule), and all eight are hydrocarbon worlds; seeds 3 and 4 settled at 88.9 K
 and 89.0 K (1.26 and 1.27 bar) instead of collapsing, and the other six
 kept their climate (since #1441, seeds 3 and 4 settle at 92.1 and 92.0
-K, at 1.468 bar). Departure: the inventory is solved, not predicted, to
-Titan's stock whatever the host, up to the whole methane of the birth
+K, at 1.468 bar; since #1550, at 96.4 and 96.3 K and 1.469 bar).
+Departure: the inventory is solved, not predicted, to the stock aimed at
+whatever the host, up to the whole methane of the birth
 inventory, about five times the rule's outgassing under a stagnant lid
 (whose share is 0.2). Round a dim star, whose ultraviolet strips the
 air, that is not enough and the target is then `unreachable`. The 5.8 to
@@ -1696,9 +1698,10 @@ condensate is close to the 0.0209 bar of the 32 before the ice darkened.
 Searched and not found: a measured stock of methane beyond the one seen
 that exchanges with the air, which would set the factor. Birch et al. 2025
 (arXiv:2502.02556, § III.1) find most of the methane of Titan's climate in
-its air "unless there is a substantial subsurface reservoir hidden from
-remote sensing", which many lines of evidence suggest (aquifers, or
-"alkanofers") and none they give measures. The count is over
+its air, and its seas passive indicators of that climate "unless there is
+a substantial subsurface reservoir hidden from remote sensing"; they
+report many lines of evidence for aquifers ("alkanofers"), and no volume.
+The count is over
 these 32 seeds: a warmer draw could still lose its seas. Only the
 `titan-like` archetype reads it; the reference Titan, the pulse's fit and
 the drawn moons keep theirs.

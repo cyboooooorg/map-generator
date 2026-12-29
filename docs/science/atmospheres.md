@@ -488,10 +488,9 @@ Their near-black brown is a calibration with those maps as its target.
   the result: what escape takes at the cosmic shoreline (4 to 32 % on
   seeds 1 to 8) still changes with its star's metallicity and the drawn
   flux of its giant. The search on the ammonia makes up for that escape:
-  on those seeds it keeps 1.466 to 1.468 bar of air, against Titan's
+  on those seeds it keeps 1.464 to 1.469 bar of air, against Titan's
   1.47 bar (Huygens HASI, Fulchignoni et al. 2005), while its
-  temperature still varies, from 87.2 to 92.1 K (measured before #1505
-  and #1550). Other seeds or other
+  temperature still varies, from 91.0 to 96.4 K (since #1550). Other seeds or other
   hosts may leave that range.
 - **The greenhouse is a number per type.** It does not come from the
   pressure or the gases: a world asked for at 92 bar with a `terran`

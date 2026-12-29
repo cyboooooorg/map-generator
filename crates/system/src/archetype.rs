@@ -1025,7 +1025,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
         // NH3, not its N2: its nitrogen is the ammonia its interior
         // decomposes, its rock's N2 0.0045 bar, and 10 % of the N2 factor
         // moves the pressure 0.03 %. The search lands seeds 1-16 on factors
-        // 0.825 to 1.157, 0.62 to 0.87 mole % of NH3 relative to the water
+        // 0.815 to 1.135, 0.61 to 0.85 mole % of NH3 relative to the water
         // of the ice, inside the typical abundances of about 0.5 to 1 %
         // that `science::volatiles::ICE_NH3` cites (Biver et al. 2022). The
         // search stops at the top of them (`AMMONIA_FACTOR_MAX`).

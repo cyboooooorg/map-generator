@@ -477,8 +477,9 @@ Choices of the design:
   get a sea over 0.31 to 1.17 % of the surface, 0.66 % at the median
   (system engine 116); Titan's
   three seas cover 0.83 % (derived from Hayes 2016). The agreement is
-  partly a compensation: the model holds 1.5 to 7 times the least volume
-  measured there, on a relief with deeper pits (study
+  partly a compensation: the model held 1.5 to 7 times the least volume
+  measured there (about 1 to 7.6 since #1550, the areas not measured
+  again), on a relief with deeper pits (study
   [95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins),
   § 6 and 7 bis).
 - **Lava and frozen oceans make no sea:** the inventory of lava is
