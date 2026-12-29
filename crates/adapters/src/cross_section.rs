@@ -19,6 +19,8 @@ use timeline::{
     MatterState, Timeline, Transport,
 };
 
+use science::units::Gyr;
+
 use crate::store::paths::export_stem;
 use crate::store::write_atomic;
 use crate::text::layer_label;
@@ -214,17 +216,22 @@ pub fn cross_section_svg(
 /// `style`, to `<out>/<body slug>-<id8>-interior.svg`
 /// (`MGS-12345-b-0123abcd-interior.svg`, `<id8>` the first 8 hex digits
 /// of the system's id), creating `out` when missing, and
-/// returns the path. The profile is drawn first: when it fails, nothing
-/// is created.
+/// returns the path. A cut at a `date` other than the present is
+/// `<out>/<body slug>-<id8>-interior-<date>.svg`, `<date>` the 16 hex
+/// digits of the date's bits as the keyframe cache writes them, so that
+/// it never replaces the present's. The profile is drawn first: when it
+/// fails, nothing is created.
 pub fn write_cross_section(
     out: &Path,
     system: SystemId,
     body: &Designation,
     profile: &InteriorProfile,
     style: CrossSectionStyle,
+    date: Option<Gyr>,
 ) -> Result<PathBuf, CrossSectionError> {
     let svg = cross_section_svg(body, profile, style)?;
-    let path = out.join(format!("{}-interior.svg", export_stem(system, body)));
+    let at = date.map_or_else(String::new, |d| format!("-{:016x}", d.0.to_bits()));
+    let path = out.join(format!("{}-interior{at}.svg", export_stem(system, body)));
     write_atomic(&path, svg.as_bytes()).map_err(CrossSectionError::Io)?;
     Ok(path)
 }
@@ -258,7 +265,7 @@ pub fn write_cross_sections(
         }
     }
     cuts.into_iter()
-        .map(|(body, interior)| write_cross_section(out, system, &body, interior, style))
+        .map(|(body, interior)| write_cross_section(out, system, &body, interior, style, None))
         .collect()
 }
 

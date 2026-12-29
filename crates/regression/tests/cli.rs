@@ -19,14 +19,17 @@
 
 use std::sync::OnceLock;
 
-use adapters::{ExplainError, REPORT_SCHEMA, SystemReport, explain, report};
+use adapters::{
+    BodyAtError, ExplainError, FsStore, REPORT_SCHEMA, SystemReport, WorldRefusal, body_at,
+    explain, report,
+};
 use clap::Parser;
 use map_generator::args::{Cli, Command};
 use map_generator::{dispatch, error::CliError};
 use regression::reference_requests;
 use science::units::Gyr;
 use serde_json::Value;
-use system::{ArchetypeId, Inputs};
+use system::{ArchetypeId, Generated, Inputs, SystemError};
 use timeline::{BodyPath, BodyState, Code, Seed, TracedFields};
 
 /// The flags that give reference 1's inputs.
@@ -63,7 +66,7 @@ fn reference_one_json() -> &'static Value {
 // The report.
 
 #[test]
-fn every_timeline_has_one_keyframe_at_the_present() {
+fn a_body_has_a_keyframe_at_the_present_and_the_star_one_per_marked_date() {
     let report = report_one();
     assert!(!report.planets.is_empty(), "reference 1 draws a planet");
     // The star, the planets, then the giants' moons (#1296).
@@ -74,15 +77,12 @@ fn every_timeline_has_one_keyframe_at_the_present() {
             .all(|t| matches!(t.body.body, BodyPath::Moon { .. }))
     );
     assert!(matches!(
-        report.timelines[0].keyframes[0].state(),
+        report.timelines[0].present_keyframe().unwrap().1.state(),
         BodyState::Star(_)
     ));
+    assert!(report.timelines[0].keyframes.len() > 1);
     for (timeline, planet) in report.timelines[1..].iter().zip(&report.planets) {
         assert_eq!(timeline.body, planet.designation);
-    }
-    for timeline in &report.timelines {
-        assert_eq!(timeline.keyframes.len(), 1);
-        assert_eq!(timeline.keyframes[0].date(), timeline.present);
     }
 }
 
@@ -106,8 +106,8 @@ fn every_node_is_in_its_graph() {
     for planet in &mut report.planets {
         planet.for_each_node(&mut |id| assert!((id.get() as usize) < len));
     }
-    for timeline in &report.timelines {
-        timeline.keyframes[0].validate().unwrap();
+    for keyframe in report.timelines.iter().flat_map(|t| &t.keyframes) {
+        keyframe.validate().unwrap();
     }
 }
 
@@ -227,6 +227,9 @@ fn a_unique_code_explains_it() {
     let text = explain(reference_one_json(), "system.star.mass").unwrap();
     assert!(text.starts_with("system.star.mass = "));
     assert_eq!(text.lines().count(), 1);
+    // The star's marked dates repeat its codes: a code reads the present's.
+    let text = explain(reference_one_json(), "system.star.luminosity").unwrap();
+    assert!(text.starts_with("system.star.luminosity = "), "{text}");
 }
 
 #[test]
@@ -284,4 +287,30 @@ fn unknown_paths_are_not_found() {
         let error = explain(reference_one_json(), path).unwrap_err();
         assert!(matches!(error, ExplainError::NotFound { .. }), "{path}");
     }
+}
+
+// A body at a date (#1526): the cache, drawn-seed, star and refusal checks
+// and the end-to-end command live in `planets.rs`, on the shared reference 7.
+
+fn seven() -> Inputs {
+    reference_requests().swap_remove(6)
+}
+
+#[test]
+fn a_body_that_is_no_body_part_is_refused_before_any_draw() {
+    let root = tempfile::tempdir().unwrap();
+    let refused = body_at(
+        &FsStore::new(root.path().to_path_buf(), catalogue::DEFAULT_BUDGET),
+        &seven(),
+        "not a body",
+        Gyr(1.0),
+        true,
+        |_| -> Result<Generated, SystemError> { panic!("drawn before the refusal") },
+    )
+    .unwrap_err();
+    assert!(matches!(
+        refused,
+        BodyAtError::Refused(WorldRefusal::InvalidBody(_))
+    ));
+    assert_eq!(regression::files::entries(root.path()), 0);
 }

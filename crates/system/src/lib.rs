@@ -31,7 +31,7 @@ pub use archetype::{
     ArchetypeId, composition as archetype_composition, placement as archetype_placement,
 };
 pub use draw::{Drawn, draw_with};
-pub use engine::{Generated, generate, generate_with, planet_at};
+pub use engine::{Generated, generate, generate_with, planet_at, star_at};
 pub use error::SystemError;
 pub use families::Family;
 pub use inputs::{BodyRequest, INPUTS_SCHEMA, Inputs, Request, SystemRequest};
@@ -410,9 +410,13 @@ use timeline::EngineVersion;
 /// uranus-like turn backwards (177.36° and 97.77°, their mirror images 2.6°
 /// and 82.2° before), so the orbits and fates of their moons move. No drawn
 /// planet moves.
-/// 121: #1520: the tides damp the eccentricity of a giant's drawn moon over
+/// 120: #1526: the star's timeline holds a keyframe per marked date
+/// (`marked_dates`, `KEYFRAME_THRESHOLDS`) besides the present's, each
+/// built by `star_at` on a clone of the system's trace, which so stays the
+/// draw's and the planet model's nodes. No drawn value moves.
+/// 122: #1520: the tides damp the eccentricity of a giant's drawn moon over
 /// the system's age, to 0 or to the one its 2:1 pair's heat holds: moons no
 /// resonance feeds lose a tidal heat that could not last, and with it
 /// their thaw, their air and their volcanoes. No planet and no asked moon
 /// moves.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(121);
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(122);

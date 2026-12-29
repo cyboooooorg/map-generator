@@ -11,6 +11,7 @@
 use std::collections::BTreeSet;
 use std::f64::consts::TAU;
 
+use regression::files::{files_under, keyframe_files};
 use regression::{
     LoggedRead, Reference, canonical, digest, present_digest, reference_requests, reference_world,
     references, world_digest,
@@ -21,7 +22,7 @@ use science::energy_balance::moisture::latent_heat;
 use science::escape::MIN_ENVELOPE;
 use science::heat::ENVELOPED_K2_OVER_Q;
 use science::orbit::{Pair, mutual_hill_spacing};
-use science::stellar::{life, main_sequence};
+use science::stellar::{StellarError, life, main_sequence};
 use science::surface::ICE_LINE_TEMPERATURE;
 use science::surface::Material;
 use science::surface_age::{EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE};
@@ -33,8 +34,9 @@ use science::water::TRIPLE_POINT_PRESSURE;
 use serde_json::{Value, json};
 use system::planet::{ALBEDO_TOLERANCE_K, Chain, STAGNANT_AGE_SHARE, is_giant, model};
 use system::{
-    ArchetypeId, Drawn, ENGINE_VERSION, Placement, Request, SystemError, archetype_composition,
-    archetype_placement, draw_with, generate_with, planet_at,
+    ArchetypeId, Drawn, ENGINE_VERSION, Generated, Inputs, KEYFRAME_THRESHOLDS, Placement, Request,
+    SystemError, archetype_composition, archetype_placement, draw_with, generate_with,
+    marked_dates, planet_at, star_at,
 };
 use timeline::fixtures::earth_like_fixture;
 use timeline::{
@@ -146,6 +148,8 @@ fn the_reference_planets() {
     the_earth_like_water_cycle();
     two_export_widths_agree();
     a_planet_at_a_date();
+    a_body_at_a_date();
+    the_star_has_a_keyframe_per_marked_date(references());
     // Last: any change of output moves it, so the contracts above fail
     // first when one breaks.
     golden_digests();
@@ -639,6 +643,16 @@ const ENGINE_DIGESTS: &str = include_str!("../data/engine-digests.csv");
 // young) strips the hot Neptune it kept before, so another try is kept:
 // planet b is 28.59 M⊕ at 0.0463 AU instead of 13.53 M⊕ at 0.0513 AU,
 // planet c 25.72 M⊕ at 0.0706 AU instead of 22.63 M⊕ at 0.0741 AU.
+/// The first date of the star's timeline besides the present.
+fn marked_date(r: &Reference) -> Gyr {
+    let star = &r.timelines[0];
+    star.keyframes
+        .iter()
+        .map(Keyframe::date)
+        .find(|date| *date != star.present)
+        .expect("the star has a marked date besides the present")
+}
+
 /// The digests of the reference systems and of the reference world match
 /// the file's lines for this platform, under the current engine versions. A change of output fails
 /// here: decide it on purpose, raise the engine version it belongs to,
@@ -646,7 +660,21 @@ const ENGINE_DIGESTS: &str = include_str!("../data/engine-digests.csv");
 fn golden_digests() {
     let system: Vec<String> = references()
         .iter()
-        .map(|r| format!("{:016x}", present_digest(r)))
+        .enumerate()
+        .map(|(index, r)| {
+            let present = present_digest(r);
+            if index != EARTH_LIKE_REFERENCE {
+                return format!("{present:016x}");
+            }
+            // One `planet_at` keyframe at a marked date, so that a change
+            // of the dated path moves the digest and its engine version,
+            // the cached keyframes being keyed on it (#1526).
+            let keyframe = planet_at(&r.drawn, &r.trace, r.timelines[1].body, marked_date(r))
+                .expect("golden digests: the first planet at a marked date");
+            let state = serde_json::to_value(keyframe.state()).expect("a state serialises");
+            let text = format!("{present:016x}\n{}", canonical(&state));
+            format!("{:016x}", timeline::fnv1a64(text.as_bytes()))
+        })
         .collect();
     let os = std::env::consts::OS;
     let expected = format!(
@@ -758,6 +786,63 @@ fn pinning_the_drawn_host_keeps_every_draw() {
 /// Definition: the relative tolerance of a flux ratio against the ratio
 /// of two luminosities, 1e-12: the roundings of the products between.
 const FLUX_RATIO_TOLERANCE: f64 = 1e-12;
+
+/// The star's timeline holds a keyframe per marked date plus the present's (#1526).
+fn the_star_has_a_keyframe_per_marked_date(references: &[Reference]) {
+    for reference in references {
+        let star = &reference.timelines[0];
+        let BodyState::Star(state) = star.present_keyframe().unwrap().1.state() else {
+            panic!()
+        };
+        let mut expected = marked_dates(
+            *state.mass.value(),
+            *state.metallicity.value(),
+            KEYFRAME_THRESHOLDS,
+        )
+        .unwrap();
+        expected.retain(|date| date.0.to_bits() != star.present.0.to_bits());
+        expected.push(star.present);
+        expected.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let dates: Vec<Gyr> = star.keyframes.iter().map(Keyframe::date).collect();
+        assert_eq!(dates, expected);
+        // A keyframe's state holds the node ids of its own graph: compare values.
+        let drawn = &reference.drawn.star;
+        assert_eq!(state.luminosity.value(), drawn.luminosity.value());
+        assert_eq!(state.radius.value(), drawn.radius.value());
+        assert_eq!(
+            state.effective_temperature.value(),
+            drawn.effective_temperature.value()
+        );
+        // `star_at` and the draw's keyframes are one path.
+        let middle = &star.keyframes[star.keyframes.len() / 2];
+        let again = star_at(&reference.drawn, &reference.trace, middle.date()).unwrap();
+        let (BodyState::Star(a), BodyState::Star(b)) = (again.state(), middle.state()) else {
+            panic!()
+        };
+        assert_eq!(a.luminosity.value(), b.luminosity.value());
+        assert_eq!(a.radius.value(), b.radius.value());
+        let before = star_at(&reference.drawn, &reference.trace, Gyr(-1.0)).unwrap_err();
+        assert!(
+            matches!(
+                before,
+                SystemError::Stellar(StellarError::BeforeZams { .. })
+            ),
+            "{before:?}"
+        );
+        let after = star_at(&reference.drawn, &reference.trace, Gyr(1e3)).unwrap_err();
+        assert!(
+            matches!(after, SystemError::Stellar(StellarError::AfterTams { .. })),
+            "{after:?}"
+        );
+        assert_eq!(
+            star_at(&reference.drawn, &reference.trace, Gyr(f64::NAN)).unwrap_err(),
+            SystemError::NotANumber { input: "date" }
+        );
+        assert!(star.keyframes.iter().all(
+            |k| matches!(k.state(), BodyState::Star(s) if s.interior.is_some() == state.interior.is_some())
+        ));
+    }
+}
 
 /// A planet at another date (#1526, `system::planet_at`), on the
 /// earth-like reference. At the present, every planet is its present
@@ -973,7 +1058,10 @@ fn the_timelines_follow_the_draw() {
         assert_eq!(star.body, r.drawn.designation, "{who}");
         assert_eq!(star.seed, r.drawn.seed, "{who}");
         assert!(
-            matches!(star.keyframes[0].state(), BodyState::Star(_)),
+            matches!(
+                star.present_keyframe().unwrap().1.state(),
+                BodyState::Star(_)
+            ),
             "{who}: the first timeline is not the star's"
         );
         for (i, p) in r.drawn.placements.iter().chain(&r.drawn.moons).enumerate() {
@@ -990,9 +1078,13 @@ fn the_timelines_follow_the_draw() {
             let body = timeline.body.to_string();
             assert_eq!(timeline.engine, ENGINE_VERSION, "{body}");
             assert_eq!(timeline.present, present, "{body}");
-            assert_eq!(timeline.keyframes.len(), 1, "{body}");
-            assert_eq!(timeline.keyframes[0].date(), present, "{body}");
-            timeline.keyframes[0].validate().unwrap();
+            assert!(timeline.present_keyframe().is_some(), "{body}");
+            for keyframe in &timeline.keyframes {
+                keyframe.validate().unwrap();
+            }
+        }
+        for timeline in &r.timelines[1..] {
+            assert_eq!(timeline.keyframes.len(), 1, "{}", timeline.body);
         }
     }
 }
@@ -2962,5 +3054,117 @@ fn the_earth_like_water_cycle() {
         clamps.iter().any(|c| c == "rotation"),
         spin < earth_spin,
         "a {spin} s spin against Earth's {earth_spin} s: clamps {clamps:?}"
+    );
+}
+
+/// A body at a date (#1526), on reference 7 and clones of its draw (no
+/// draw of its own): a planet's keyframe is computed once and then served
+/// by the cache (`draw` is not called again), the star's is computed and
+/// never cached, a drawn seed stores nothing, and a moon, a missing body
+/// or a date outside the star's life leave no keyframe file. Then
+/// `map-generator system --body --date` prints and cuts it (one draw of
+/// its own: the command draws).
+fn a_body_at_a_date() {
+    let r = &references()[EARTH_LIKE_REFERENCE];
+    let date = marked_date(r);
+    let calls = std::cell::Cell::new(0);
+    let draw = |_: &Inputs| {
+        calls.set(calls.get() + 1);
+        Ok::<_, SystemError>(Generated {
+            drawn: r.drawn.clone(),
+            trace: r.trace.clone(),
+            timelines: r.timelines.clone(),
+        })
+    };
+    let store = |root: &tempfile::TempDir| {
+        adapters::FsStore::new(root.path().to_path_buf(), catalogue::DEFAULT_BUDGET)
+    };
+    let root = tempfile::tempdir().unwrap();
+    let first = adapters::body_at(&store(&root), &r.inputs, "b", date, true, draw).unwrap();
+    let second = adapters::body_at(&store(&root), &r.inputs, "b", date, true, draw).unwrap();
+    assert_eq!(calls.get(), 1, "a_body_at_a_date: the second call is a hit");
+    assert_eq!(first, second, "a_body_at_a_date");
+    assert_eq!(first.2.date(), date, "a_body_at_a_date");
+    assert_eq!(keyframe_files(root.path()), 1, "a_body_at_a_date");
+    // The star's keyframe is cached like a planet's: the first call
+    // computes it (one more draw), the second is a hit.
+    let (_, designation, keyframe) =
+        adapters::body_at(&store(&root), &r.inputs, "A", date, true, draw).unwrap();
+    assert_eq!(designation.body, BodyPath::Star, "a_body_at_a_date");
+    assert_eq!(keyframe.date(), date, "a_body_at_a_date");
+    assert_eq!(calls.get(), 2, "a_body_at_a_date: the star is computed");
+    assert_eq!(keyframe_files(root.path()), 2, "a_body_at_a_date");
+    let again = adapters::body_at(&store(&root), &r.inputs, "A", date, true, draw).unwrap();
+    assert_eq!(
+        calls.get(),
+        2,
+        "a_body_at_a_date: the star's second call is a hit"
+    );
+    assert_eq!(again.2, keyframe, "a_body_at_a_date");
+    // Refusals leave no new file.
+    for body in ["b I", "z"] {
+        let refused =
+            adapters::body_at(&store(&root), &r.inputs, body, date, true, draw).unwrap_err();
+        assert!(
+            matches!(
+                refused,
+                adapters::BodyAtError::System(SystemError::NotAPlanet { .. })
+            ),
+            "a_body_at_a_date: {body}: {refused}"
+        );
+    }
+    for outside in [Gyr(-1.0), Gyr(1e3)] {
+        let refused =
+            adapters::body_at(&store(&root), &r.inputs, "b", outside, true, draw).unwrap_err();
+        assert!(
+            matches!(
+                refused,
+                adapters::BodyAtError::System(SystemError::Stellar(_))
+            ),
+            "a_body_at_a_date: {outside:?}: {refused}"
+        );
+    }
+    assert_eq!(keyframe_files(root.path()), 2, "a_body_at_a_date");
+    // A drawn seed (keep = false) stores nothing.
+    let drawn_root = tempfile::tempdir().unwrap();
+    adapters::body_at(&store(&drawn_root), &r.inputs, "A", date, false, draw).unwrap();
+    assert!(
+        files_under(drawn_root.path()).is_empty(),
+        "a_body_at_a_date: a drawn seed stored a file"
+    );
+    // The command, with reference 7's own flags.
+    let (root, cuts) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let date_text = date.0.to_string();
+    let argv = [
+        "map-generator",
+        "system",
+        "--seed",
+        "7",
+        "--metallicity",
+        "0",
+        "--archetype",
+        "earth-like=1",
+        "--root",
+        root.path().to_str().unwrap(),
+        "--body",
+        "b",
+        "--date",
+        &date_text,
+        "--cross-sections",
+        cuts.path().to_str().unwrap(),
+    ];
+    let run = map_generator::dispatch(
+        &<map_generator::args::Cli as clap::Parser>::try_parse_from(argv).unwrap(),
+    );
+    let printed: Keyframe = serde_json::from_str(&run.output.unwrap()).unwrap();
+    assert_eq!(printed.date(), date, "a_body_at_a_date: the command");
+    let cut = files_under(cuts.path());
+    assert_eq!(cut.len(), 1, "a_body_at_a_date: the command's cut");
+    let name = cut[0].file_name().unwrap().to_str().unwrap();
+    assert!(name.contains("-b-"), "a_body_at_a_date: {name:?}");
+    assert_eq!(
+        keyframe_files(root.path()),
+        1,
+        "a_body_at_a_date: the command"
     );
 }

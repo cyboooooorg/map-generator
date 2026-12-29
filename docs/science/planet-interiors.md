@@ -1353,7 +1353,7 @@ resonance heat above their own tide. One icy moon gave off 797 W/m² (Io, about
 2.5) on an orbit that would be round in 700 years, in a system of 7.6 Gyr. An
 asked moon keeps its archetype's eccentricity and the larger of its tide and
 its pair's heat, as Io dissipates faster than its resonance resupplies (Lainey
-et al. 2009). Since system engine 121, over 309 moons of giants (the same 96
+et al. 2009). Since system engine 122, over 309 moons of giants (the same 96
 systems), the largest heat flux went from 1990 to 106 W/m², the moons above
 2.5 W/m² from 54 to 30, and the icy moons above 270 K from 11 to 5. The 57
 whose eccentricity a resonance raised have 0.009 at the median and 0.13 at
@@ -1714,7 +1714,7 @@ Callisto 126.3 to 140.3 km over 133 to 159 km. Enceladus, heated by its pair,
 and Triton do not move. Of 162 drawn icy moons (32 free systems, 24 asked
 giants), 46 shells move by more than 10 %, 4 moons lose their ocean, 2 their
 geysers, and 2 go from an ice lid to a liquid cycle (before system engine
-121 damped the drawn moons' tides, #1520).
+122 damped the drawn moons' tides, #1520).
 
 **Europa against Juno.** Juno's microwave radiometer finds a conductive shell of
 29 ± 10 km, for pure ice and over the region it saw, and 15 to 35 mW/m² through
@@ -1830,7 +1830,7 @@ drawn systems, measured before system engine 113 (which stills 2 of the 25
 venting moons among 162 drawn icy ones), 11 % of the icy moons and 3 % of
 the icy planets vent;
 the moons among them are close-in, most of them in a 2:1 chain (some
-vented on their own tide, which system engine 121 damps, #1520).
+vented on their own tide, which system engine 122 damps, #1520).
 
 **Cryovolcanism.** The regime is the rock's, read off the heat flux
 alone: a moon whose tides push out more than Io's 1 W/m² is a heat pipe
