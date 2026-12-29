@@ -20,8 +20,9 @@ for one body at one date, cached.
    Planets and moons keep their single present keyframe.
 2. The horizon is a definition: the ZAMS to the end of the main sequence
    or of the stellar tables (20 Gyr). `marked_dates` already spans it.
-3. `map-generator system … --body <designation> --date <Gyr>` reports
-   that body at that date; with `--cross-sections DIR` it exports its
+3. `map-generator system … --body <body> --date <Gyr>` (the body as
+   `world`'s `--body`: `b`, `A` for the star) prints that body's
+   keyframe at that date; with `--cross-sections DIR` it exports its
    cross-section at that date. A planet goes through `system::planet_at`;
    the star through a new public `system::star_at` (the path of
    `star::at`, the one that makes its keyframes). Any date inside the
@@ -29,8 +30,10 @@ for one body at one date, cached.
 4. A planet's keyframe at a date is cached, one file per keyframe:
    `cache/<engine>/<id>/keyframes/<body>/<bits of the date>.json`, behind
    a new `KeyframeCache` port in `catalogue`. The engine version in the
-   path invalidates it; the eviction learns the form. A hit needs no
-   draw; a miss draws again (the draw and its trace are not stored), then
+   path invalidates it; the eviction learns the form. The command stores
+   as `world` does: with a given `--seed`, the inputs, the timelines and
+   the keyframe, and a later hit needs no draw; a drawn seed stores
+   nothing. A miss draws again (the draw and its trace are not stored), then
    computes the body. The star at a date is not cached (milliseconds).
 5. The system engine version is raised (the number asked to mapgen1 and
    mapgen3); the digests of `engine-digests.csv` follow.
@@ -91,8 +94,8 @@ for one body at one date, cached.
 No type of `timeline` changes. The content does: the star's timeline has
 100 to 400 keyframes and its present is no longer at index 0. The other
 sessions were told before the code. The by-index readers of a star's
-timeline move to `present_keyframe()`: `crates/regression/src/lib.rs:178`
-and, found by mapgen2 and mapgen3, the tier-2 tests that loop over every
+timeline move to `present_keyframe()`: found by mapgen2 and mapgen3,
+the tier-2 tests that loop over every
 timeline in `crates/regression/tests/cli.rs` (near lines 77 to 110) and
 `crates/regression/tests/planets.rs` (near lines 972 to 995). Their
 claim "every timeline has one keyframe, at the present" becomes: a

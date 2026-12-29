@@ -23,14 +23,14 @@
 - `crates/system/README.md` is at its 300-line limit: a line added frees one.
 - A change to `docs/science/` carries its French in `docs/science/po/fr.po` through `tools/science-po` (never read `fr.po` whole).
 - Commits: Conventional Commits, no emoji, `Refs: #1526` footer, the session's `Co-Authored-By` and `Claude-Session` lines.
-- Each task ends with `mise run ci` green before its commit, except task 1.
+- Each task ends with `mise run ci` green before its commit. Task 1 commits nothing; task 3 commits only if its test passes.
 
 ## Review Focus
 
 1. A present that equals a marked date bit for bit: the star's timeline must hold one keyframe at that date (the present's), or `Timeline::validate` fails with `KeyframesNotOrdered`. Test in task 4.
-2. `--date` outside the horizon (before the ZAMS, after the end, NaN, negative): an error code on stderr, exit status non-zero, nothing written to the cache. Test in task 6.
+2. A date outside the horizon: before the ZAMS (`-1`) and after the end (`1e3`) give `SystemError::Stellar` (`BeforeZams`, `AfterTams`), `NaN` gives `SystemError::NotANumber { input: "date" }`; nothing is written to the cache. Tests in tasks 4 and 6.
 3. A cache file that is truncated, holds another date than its name, or fails `Keyframe::validate`: a miss, recomputed and overwritten, never an error. Test in task 5.
-4. `--body` naming a moon or a body the system does not have: `system.…not-a-planet`'s existing code, nothing cached. Test in task 6.
+4. `--body` naming a moon or a body the system does not have: `SystemError::NotAPlanet`'s existing code, nothing cached. Test in task 6.
 5. `--body` without `--date` or the reverse: refused by clap at parsing. Test in task 6.
 
 ---
@@ -92,7 +92,7 @@ fn a_threshold_that_is_not_positive_and_finite_is_refused() {
 
 **Files:**
 - Modify: `crates/system/src/engine.rs` (`generate_with`, new `star_at`), `crates/system/src/lib.rs` (re-export, `ENGINE_VERSION` and its doc entry)
-- Modify: `crates/regression/src/lib.rs:178`, `crates/regression/tests/cli.rs` (near 77-110, incl. `every_timeline_has_one_keyframe_at_the_present`), `crates/regression/tests/planets.rs` (near 972-995)
+- Modify: `crates/regression/tests/cli.rs` (`every_timeline_has_one_keyframe_at_the_present` at 66-87, `every_node_is_in_its_graph` at 102-112), `crates/regression/tests/planets.rs` (971 and 989-991). `crates/regression/src/lib.rs:178` reads the planets' timelines only (`keyframes[0]` is their present): leave it.
 - Modify: `crates/regression/data/engine-digests.csv` (see `crates/regression/README.md` for how a digest line is retaken; only this platform's line)
 - Modify: `crates/adapters/src/report.rs:63-66` (the doc of `timelines`), `crates/system/README.md` line 27
 
@@ -114,7 +114,25 @@ fn the_star_has_a_keyframe_per_marked_date(references: &[Reference]) {
         expected.sort_by(|a, b| a.0.total_cmp(&b.0));
         let dates: Vec<Gyr> = star.keyframes.iter().map(Keyframe::date).collect();
         assert_eq!(dates, expected);
-        assert_eq!(state, &reference.drawn.star);
+        // A keyframe's state holds the node ids of its own graph: compare values.
+        let drawn = &reference.drawn.star;
+        assert_eq!(state.luminosity.value(), drawn.luminosity.value());
+        assert_eq!(state.radius.value(), drawn.radius.value());
+        assert_eq!(state.effective_temperature.value(), drawn.effective_temperature.value());
+        // `star_at` and the draw's keyframes are one path.
+        let middle = &star.keyframes[star.keyframes.len() / 2];
+        let again = star_at(&reference.drawn, &reference.trace, middle.date()).unwrap();
+        let (BodyState::Star(a), BodyState::Star(b)) = (again.state(), middle.state()) else { panic!() };
+        assert_eq!(a.luminosity.value(), b.luminosity.value());
+        assert_eq!(a.radius.value(), b.radius.value());
+        for (date, error) in [(-1.0, "BeforeZams"), (1e3, "AfterTams")] {
+            let refused = star_at(&reference.drawn, &reference.trace, Gyr(date)).unwrap_err();
+            assert!(matches!(refused, SystemError::Stellar(_)), "{error}: {refused:?}");
+        }
+        assert_eq!(
+            star_at(&reference.drawn, &reference.trace, Gyr(f64::NAN)).unwrap_err(),
+            SystemError::NotANumber { input: "date" }
+        );
         assert!(star.keyframes.iter().all(|k| matches!(k.state(), BodyState::Star(s) if s.interior.is_some() == state.interior.is_some())));
         for timeline in &reference.timelines[1..] {
             assert_eq!(timeline.keyframes.len(), 1);
@@ -126,10 +144,9 @@ fn the_star_has_a_keyframe_per_marked_date(references: &[Reference]) {
 
 - [ ] **Step 2:** Run `cargo nextest run -p regression --test planets` and see it fail on the dates.
 - [ ] **Step 3:** Implement `star_at`; in `generate_with` build the star's keyframes on the system's trace after the last model call (the comment there says why), the present's from `drawn.star` as today. Raise `ENGINE_VERSION` with its doc entry (`#1526`).
-- [ ] **Step 4:** Add to `crates/system/src/engine.rs` tests a tier-1 test `star_at_gives_the_draw_s_keyframe_at_a_marked_date` only if it needs no system draw; otherwise assert in the tier-2 function above that `star_at(&reference.drawn, &reference.trace, date)` has the state of the timeline's keyframe at one marked date (the middle one).
-- [ ] **Step 5:** Move the by-index readers to `present_keyframe()`; change the claims of the two test files as the spec's Contract section says (a planet or a moon: one keyframe at the present; the star: validated present keyframe, every keyframe valid). Rename `every_timeline_has_one_keyframe_at_the_present` to match its new claim.
-- [ ] **Step 6:** Retake this platform's digest line, run `mise run engine:digests` and `mise run ci`.
-- [ ] **Step 7:** Commit `feat(system)!: give the star a keyframe per marked date` with a `BREAKING CHANGE:` footer (the star's timeline, system engine 120).
+- [ ] **Step 4:** In the two test files, read the star's present with `present_keyframe()` instead of `keyframes[0]`; change the claims of the two test files as the spec's Contract section says (a planet or a moon: one keyframe at the present; the star: validated present keyframe, every keyframe valid). Rename `every_timeline_has_one_keyframe_at_the_present` to match its new claim.
+- [ ] **Step 5:** Retake this platform's digest line (`crates/regression/README.md:50-60`), run `mise run engine:digests` and `mise run ci`.
+- [ ] **Step 6:** Commit `feat(system)!: give the star a keyframe per marked date` with a `BREAKING CHANGE:` footer (the star's timeline, system engine 120).
 
 ### Task 5: The keyframe cache
 
@@ -170,34 +187,49 @@ pub trait KeyframeCache {
 
 **Files:**
 - Create: `crates/adapters/src/body_at.rs`; Modify: `crates/adapters/src/lib.rs`, `crates/adapters/README.md`
-- Modify: `crates/cli/src/system.rs`, `crates/cli/src/lib.rs` or wherever `dispatch` hands the store to `world` (the `system` command gets it the same way), `crates/cli/src/error.rs`, `crates/cli/README.md` and the options' help text
+- Modify: `crates/cli/src/system.rs` (`run` gains `global: &GlobalArgs` and the drawn-seed flag, as `world::command(command, &cli.global, root)` has), `crates/cli/src/lib.rs:36-40` (`dispatch`), `crates/cli/src/error.rs`, `crates/cli/README.md` and the options' help text
 - Test: `crates/regression/tests/cli.rs`
 
 **Interfaces:**
-- Consumes: `system::planet_at`, `system::star_at` (task 4), `catalogue::KeyframeCache` (task 5), `adapters::write_cross_section(out, system, body, profile, style)`, `catalogue::resolve`, the `request.store` rule of `adapters::world_run::run` (`crates/adapters/src/world_run.rs:248`).
+- Consumes: `system::planet_at`, `system::star_at` (task 4), `catalogue::{KeyframeCache, KeyframeKey}` (task 5), `adapters::write_cross_section(out, system, body, profile, style)`, and the store sequence of `adapters::world_run::run` (`crates/adapters/src/world_run.rs:248-300`): `claim_cache`, `catalogue::resolve`, `TimelineCache`, `SystemRepository::put`.
 - Produces:
 
 ```rust
-/// The keyframe of `body` at `date`: the star computed (never cached), a
-/// planet read from `store` or computed and, when `keep`, stored.
-pub fn body_at<S>(store: &S, inputs: &Inputs, body: Designation, date: Gyr, keep: bool)
-    -> Result<Keyframe, BodyAtError>
-where S: SystemRepository + KeyframeCache;
+/// The keyframe of the body `body` (the last part of its designation, as
+/// `WorldRequest::body`: `b`, `A` for the star) of `inputs`' system at
+/// `date`, with the system's id and the body's designation.
+pub fn body_at<E>(
+    store: &FsStore,
+    inputs: &Inputs,
+    body: &str,
+    date: Gyr,
+    keep: bool,
+    draw: impl FnOnce(&Inputs) -> Result<Generated, E>,
+) -> Result<(SystemId, Designation, Keyframe), BodyAtError>
+where
+    SystemError: From<E>;
 ```
 
-  `keep` follows what `world_run::run` does with `request.store`. `BodyAtError` wraps the system's, the store's and the contract's errors, each keeping its code.
-- Produces, CLI: `--body <DESIGNATION>` (parsed as `world`'s `--body`) and `--date <GYR>` on `SystemCommand`, each `requires` the other. With them the command prints the keyframe as pretty JSON; `--explain <path>` applies to that JSON; `--cross-sections DIR` writes that body's cross-section at that date only (a star without a profile writes nothing).
+  The order, which the tests pin:
+  1. Refuse a `body` that is not a designation's body part, before anything (as `run` does).
+  2. `resolve` the id; read `TimelineCache::get`. With timelines, the system number gives the designation; for a planet, `KeyframeCache::get` then returns a hit **without calling `draw`**.
+  3. Otherwise call `draw` once; when `keep`, store the inputs and the timelines exactly as `run` does.
+  4. The star: `star_at`, never cached. Any other body: `planet_at` (a moon or a missing body fails with `NotAPlanet`), then `KeyframeCache::put` when `keep`.
+  5. An error after step 3 leaves no keyframe file.
 
-- [ ] **Step 1: Failing tier-2 tests** in `crates/regression/tests/cli.rs`, on reference 7 (`earth-like`) with `--root` a temp dir, in the file's existing style of driving the CLI:
-  - `a_planet_at_a_date_is_served_by_the_cache_the_second_time`: `system … --body <b> --date 2.0` twice; same stdout; one file under `cache/<engine>/<id>/keyframes/`; the second run does not draw (assert on what the file's tests already use to tell, or on the file's unchanged modification time and a producer counter if the use case is called directly).
-  - `the_star_at_a_date_is_not_cached`: `--body <star> --date 2.0` prints a star keyframe dated 2.0 and writes no keyframe file.
-  - `a_cross_section_at_a_date`: with `--cross-sections DIR`, one SVG for the body, none for the others.
-  - `a_date_outside_the_main_sequence_is_refused`: `--date -1`, `--date 1e3`, `--date NaN` each fail with the stellar error's code on stderr and leave no keyframe file.
-  - `a_moon_or_an_unknown_body_at_a_date_is_refused`: the `not-a-planet` code, no file.
-  - `body_and_date_go_together`: `--body` alone and `--date` alone fail at parsing.
+  `keep` is `!root.drawn`, as `WorldRequest::store`: a drawn seed stores nothing, so every run of it draws. `BodyAtError` wraps the system's, the store's and the contract's errors, each keeping its code.
+- Produces, CLI: `--body <BODY>` (a string, as `world`'s) and `--date <GYR>` (`f64`, `allow_negative_numbers`) on `SystemCommand`, each `requires` the other. With them the command prints the keyframe as pretty JSON; `--explain <path>` applies to that JSON; `--cross-sections DIR` writes that body's cross-section at that date only (a star without a profile writes nothing).
+
+- [ ] **Step 1: Failing tier-2 tests** in `crates/regression/tests/cli.rs`. They use reference 7 (`regression::reference_requests()[6]`, the `earth-like` one, as `a_planet_at_a_date` does), a store in a temp dir, and one draw of it shared through a `OnceLock` like the file's `REPORT` where `Generated` can be cloned or rebuilt; a date `D` taken from the star's timeline (a marked date that is not the present), never a literal:
+  - `a_planet_at_a_date_is_served_by_the_cache_the_second_time`: `body_at(&store, &inputs, "b", D, true, draw)` twice with a `draw` that counts its calls; the count is 1, the two keyframes are equal, one file exists under `cache/<engine>/<id>/keyframes/`.
+  - `a_drawn_seed_stores_nothing`: the same with `keep = false`; the root holds no `systems/` entry and no keyframe file.
+  - `the_star_at_a_date_is_not_cached`: body `"A"`, a star keyframe dated `D`, no keyframe file.
+  - `a_refused_body_at_a_date_leaves_no_file`: a moon's body part and `"z"` give `SystemError::NotAPlanet`; `Gyr(-1.0)` and `Gyr(1e3)` for `"b"` give `SystemError::Stellar`; no keyframe file after any of them.
+  - `the_command_prints_the_keyframe_and_cuts_it`: through the file's `run(&[…])` helper with reference 7's flags, `--root`, `--body b --date D --cross-sections DIR`: the output parses as a keyframe dated `D`, `DIR` holds one SVG, the body's.
+  - `body_and_date_go_together`: `--body b` alone and `--date 1` alone fail at parsing (`Cli::try_parse_from`).
 - [ ] **Step 2:** Run `cargo nextest run -p regression --test cli`, see them fail.
 - [ ] **Step 3:** Implement `body_at` and the CLI wiring.
-- [ ] **Step 4:** Run the tests and `mise run ci`. Check tier 2's total against its 480 s budget (`mise run test:history`); the planet-at-a-date cases cost about 1.5 s each plus a draw.
+- [ ] **Step 4:** Run the tests and `mise run ci`. Report tier 2's total against its 480 s budget (`mise run test:history`): each draw of reference 7 and each planet at a date (about 1.5 s) counts; if the new tests add more than 30 s, report it to the main session before committing (the budget is the user's).
 - [ ] **Step 5:** Commit `feat(cli): report a body at a date`.
 
 ### Task 7: Documentation, the read-back measure, the issues
@@ -210,7 +242,7 @@ where S: SystemRepository + KeyframeCache;
 - [ ] **Step 1:** Rewrite the four places of the architecture design document: the engine computes the star's main-sequence life at the draw and each body's present, a body at another date on demand and cached; the table becomes the four rules of `KEYFRAME_THRESHOLDS` (values copied from `crates/system/src/marks.rs`, linking `docs/science/keyframes.md`), with one line saying the thresholds on a body's own quantities wait for T5 and T7 (#1536, #1549); no minimum or maximum spacing; the horizon is the ZAMS to the end of the main sequence or of the tables (20 Gyr), with no configurable span.
 - [ ] **Step 2:** In `keyframes.md`: the star's keyframes are emitted at the draw; a body at a date is computed on demand (`system --body --date`) and cached; the limits: an asked Earth or Mars keeps its measured day at every date (#1534); moons (#1527); which side of the corona's date `planet_at` returns at that exact date (read it in `science::xuv`, state it with the `file:line`) and that a planet's own events are #1549. Correct the dates table if task 1 found it wrong.
 - [ ] **Step 3:** French: export, fill, merge with `tools/science-po` (its README, "Translating"), `mise run docs:check`.
-- [ ] **Step 4:** Measure, with the release CLI and `--root <scratchpad>`, the time to read `timelines.json` back for references 4, 5, 6 (a second `world` run of a cached system against `main`'s) and the file sizes. Report the numbers to the main session: they go in the pull request and decide, with the user, whether the star's timeline needs its own file.
+- [ ] **Step 4:** Measure, with the release CLI and `--root <scratchpad>`, the time to read `timelines.json` back for references 4, 5, 6 (a second `world --seed <n>` run of a stored system, against `main`'s binary on the same inputs) and the file sizes. Report the numbers to the main session: they go in the pull request and decide, with the user, whether the star's timeline needs its own file.
 - [ ] **Step 5:** `mise run ci`, commit `docs: describe the star's keyframes and a body at a date`.
 - [ ] **Step 6:** Draft, for the main session to post: a comment on #1549 (the star needs one keyframe at the corona's date, `StarState` holds no XUV; the side `planet_at` returns), on #1534 (stays open, after #1535), on #1526 (what PR 3 did; it closes the issue unless epochs are counted in, which go with #314).
 
