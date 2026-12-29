@@ -38,7 +38,9 @@ for one body at one date, cached.
 5. The system engine version is raised (the number asked to mapgen1 and
    mapgen3); the digests of `engine-digests.csv` follow.
 6. `marked_dates` returns an error, not a `debug_assert!`, for a
-   threshold that is not finite and strictly positive.
+   threshold that is zero, negative or not a number. Positive infinity
+   stays allowed: it means "never mark on this rule", which the
+   calibration report's candidates use.
 7. The architecture design document is corrected: the engine computes
    the star's main-sequence life at the draw and each body's present, a
    body at another date on demand; the thresholds table becomes the four
