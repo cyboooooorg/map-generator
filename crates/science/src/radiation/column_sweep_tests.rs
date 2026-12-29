@@ -196,6 +196,7 @@ fn setting_a_temperature_is_rebuilding() {
     });
     assert_eq!(moved.up, rebuilt.up);
     assert_eq!(moved.down, rebuilt.down);
+    assert_eq!(moved.middle, rebuilt.middle);
     assert_eq!(moved.lambda, rebuilt.lambda);
     assert_eq!(moved.outgoing.to_bits(), rebuilt.outgoing.to_bits());
 }
@@ -226,6 +227,7 @@ fn the_tail_at_every_level_is_beyond_s() {
         let mut out = LevelFluxes {
             up: vec![0.0; n + 1],
             down: vec![0.0; n + 1],
+            middle: vec![0.0; n],
             ..LevelFluxes::default()
         };
         let mut work = SweepWork::new();
@@ -359,4 +361,113 @@ fn a_grey_ground_reflects_what_comes_down() {
     // infrared ([`beyond::level_fluxes`]).
     let (black, grey) = on_hot_wet(HOT_SURFACES_K[1], |c| black_and_grey(c, e));
     assert_kirchhoff("hot wet", &black, &grey, e);
+}
+
+/// Definition: the transmissions of the four layers of the screen's test
+/// column, one stream.
+const SCREENED_LAYERS: [f64; 4] = [0.3, 0.5, 0.6, 0.8];
+
+/// Definition: its levels' Planck fluxes, W/m², falling upward.
+const SCREENED_PLANCK: [f64; 5] = [400.0, 330.0, 260.0, 200.0, 150.0];
+
+/// Definition: the transmission of the air above it.
+const SCREENED_ABOVE: f64 = 0.9;
+
+/// Definition: the layer that holds its screen.
+const SCREEN_LAYER: usize = 1;
+
+/// The fluxes of one stream through `layers`, its levels at `planck`, over
+/// a black ground, under the screen `cloud`.
+fn swept(layers: &[f64], planck: &[f64], above: f64, cloud: Option<Cloud>) -> LevelFluxes {
+    let n = layers.len();
+    let mut out = LevelFluxes {
+        up: vec![0.0; n + 1],
+        down: vec![0.0; n + 1],
+        middle: vec![0.0; n],
+        ..LevelFluxes::default()
+    };
+    sweep_streams(
+        &Streams {
+            weight: &[1.0],
+            layers,
+            above: &[above],
+            planck: &|i| planck[i],
+            cloud,
+            emissivity: 1.0,
+        },
+        &mut StreamWork::new(1),
+        &mut out,
+    );
+    out
+}
+
+/// A full, opaque screen (a black body at its own temperature) at the foot
+/// of its layer is a black ground there for the middles over it, and one at
+/// the head of its layer a black sky there for the middles under it: the
+/// net flux in its own layer's middle too, on either side of it (#1505).
+#[test]
+fn a_full_screen_is_a_black_ground_and_a_black_sky() {
+    let screen = |up: f64| {
+        let cloud = Cloud {
+            layer: SCREEN_LAYER,
+            up,
+            weight: 1.0,
+        };
+        swept(
+            &SCREENED_LAYERS,
+            &SCREENED_PLANCK,
+            SCREENED_ABOVE,
+            Some(cloud),
+        )
+        .middle
+    };
+    let close = |a: &[f64], b: &[f64]| {
+        assert_eq!(a.len(), b.len());
+        for (a, b) in a.iter().zip(b) {
+            assert!(
+                (a - b).abs() < TAIL_SHARE * SCREENED_PLANCK[0],
+                "{a} against {b}"
+            );
+        }
+    };
+    let over = swept(
+        &SCREENED_LAYERS[SCREEN_LAYER..],
+        &SCREENED_PLANCK[SCREEN_LAYER..],
+        SCREENED_ABOVE,
+        None,
+    );
+    close(&screen(0.0)[SCREEN_LAYER..], &over.middle);
+    let under = swept(
+        &SCREENED_LAYERS[..=SCREEN_LAYER],
+        &SCREENED_PLANCK[..=SCREEN_LAYER + 1],
+        0.0,
+        None,
+    );
+    close(&screen(1.0)[..=SCREEN_LAYER], &under.middle);
+}
+
+/// Under a full screen, an isothermal air exchanges nothing: no net flux
+/// passes the middle of a layer under it, and those over it see the space
+/// a clear sky's do. In its own layer, which one its middle is follows from
+/// the side the screen lies on (#1505).
+#[test]
+fn an_isothermal_air_under_a_full_screen_exchanges_nothing() {
+    let planck = [SCREENED_PLANCK[0]; SCREENED_PLANCK.len()];
+    let clear = swept(&SCREENED_LAYERS, &planck, SCREENED_ABOVE, None).middle;
+    for (up, first_over) in [(0.2, SCREEN_LAYER), (0.8, SCREEN_LAYER + 1)] {
+        let cloud = Cloud {
+            layer: SCREEN_LAYER,
+            up,
+            weight: 1.0,
+        };
+        let middle = swept(&SCREENED_LAYERS, &planck, SCREENED_ABOVE, Some(cloud)).middle;
+        for (j, (&m, &c)) in middle.iter().zip(&clear).enumerate() {
+            let expected = if j < first_over { 0.0 } else { c };
+            assert!(
+                (m - expected).abs() < TAIL_SHARE * planck[0],
+                "screen at {up}, layer {j}: {m} against {expected} W/m²"
+            );
+        }
+        assert!(clear[SCREEN_LAYER] > 1.0, "{clear:?}");
+    }
 }
