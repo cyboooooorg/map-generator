@@ -14,7 +14,7 @@ use std::collections::BTreeMap;
 use science::units::Gyr;
 use timeline::{BodyState, Designation, Keyframe, Timeline, Trace};
 
-use crate::marks::{KEYFRAME_THRESHOLDS, marked_dates};
+use crate::marks::{KEYFRAME_THRESHOLDS, marked_dates, with_present};
 use crate::moons;
 use crate::planet::{Chain, model, model_at, model_with_moon};
 use crate::sources::light;
@@ -27,8 +27,9 @@ pub struct Generated {
     /// The draw: star, family, placements. Its traced values hold ids of
     /// `trace`'s nodes.
     pub drawn: Drawn,
-    /// The system's trace: the draw's nodes, then the planet model's, then
-    /// the star's keyframes'.
+    /// The system's trace: the draw's nodes, then the planet model's. The
+    /// star's keyframes freeze their own graphs from it ([`star_at`] works
+    /// on a clone), so it holds none of their nodes.
     pub trace: Trace,
     /// One timeline per body: the star's, then one per placement in the
     /// draw's order (closest first), then one per moon (`Drawn::moons`,
@@ -95,14 +96,14 @@ pub fn generate_with(inputs: &Inputs, classify: impl Classify) -> Result<Generat
     // trace's subgraph its state holds.
     let present = *drawn.age.value();
     // The star's: one per marked date (#1526), the present's from the draw.
-    let mut dates = marked_dates(
-        *drawn.star.mass.value(),
-        *drawn.star.metallicity.value(),
-        KEYFRAME_THRESHOLDS,
-    )?;
-    dates.retain(|date| date.0.to_bits() != present.0.to_bits());
-    dates.push(present);
-    dates.sort_by(|a, b| a.0.total_cmp(&b.0));
+    let dates = with_present(
+        marked_dates(
+            *drawn.star.mass.value(),
+            *drawn.star.metallicity.value(),
+            KEYFRAME_THRESHOLDS,
+        )?,
+        present,
+    );
     let mut star_keyframes = Vec::with_capacity(dates.len());
     for date in dates {
         star_keyframes.push(if date.0.to_bits() == present.0.to_bits() {

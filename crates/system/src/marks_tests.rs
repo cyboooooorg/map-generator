@@ -177,3 +177,25 @@ fn a_threshold_that_is_not_positive_is_refused() {
         );
     }
 }
+
+#[test]
+fn the_present_joins_the_marked_dates_once_and_in_order() {
+    let dates = |values: &[f64]| values.iter().map(|&v| Gyr(v)).collect::<Vec<_>>();
+    let marked = dates(&[0.1, 1.0, 5.0]);
+    // Bit-equal to a marked date: no duplicate.
+    assert_eq!(with_present(marked.clone(), Gyr(1.0)), marked);
+    // Between two dates: inserted.
+    assert_eq!(
+        with_present(marked.clone(), Gyr(2.0)),
+        dates(&[0.1, 1.0, 2.0, 5.0])
+    );
+    // Outside them: still in order.
+    assert_eq!(
+        with_present(marked.clone(), Gyr(9.0)),
+        dates(&[0.1, 1.0, 5.0, 9.0])
+    );
+    assert_eq!(
+        with_present(marked, Gyr(0.05)),
+        dates(&[0.05, 0.1, 1.0, 5.0])
+    );
+}

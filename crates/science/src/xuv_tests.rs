@@ -298,6 +298,7 @@ const BOUNDARY_DATES: u32 = 8;
 
 #[test]
 fn the_corona_boundaries_at_a_date_are_those_of_the_whole_life() {
+    let mut non_empty = 0;
     for mass in [1.59, 2.0] {
         let (mass, feh) = (SolarMass(mass), Dex(0.0));
         let life = life(mass, feh).unwrap();
@@ -320,10 +321,15 @@ fn the_corona_boundaries_at_a_date_are_those_of_the_whole_life() {
                 partial.corona
             );
             assert_eq!(partial.corona.len(), clipped.len(), "{shown}");
+            non_empty += usize::from(!clipped.is_empty());
             for (p, c) in partial.corona.iter().zip(&clipped) {
                 assert!((p.0 - c.0).abs() <= tolerance, "{shown}");
                 assert!((p.1 - c.1).abs() <= tolerance, "{shown}");
             }
         }
     }
+    assert!(
+        non_empty > 0,
+        "no date clips a corona interval: the test is vacuous"
+    );
 }
