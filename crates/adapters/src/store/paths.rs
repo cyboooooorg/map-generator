@@ -162,6 +162,26 @@ pub(super) fn world_use_key(key: &WorldKey) -> String {
 mod tests {
     use super::*;
 
+    /// #314: a world file is named by the 16 lowercase hex digits of its
+    /// date's bits; the index of the layout before is no name.
+    #[test]
+    fn world_names_carry_the_date_bits() {
+        let date = 3.0_f64.to_bits();
+        assert_eq!(
+            parse_world_name("4008000000000000-8-w39.world"),
+            Some((date, 8, 39))
+        );
+        for other in [
+            "3-8-w1.world",
+            "4008000000000000-8.world",
+            "400800000000000-8-w39.world",
+            "400800000000000A-8-w39.world",
+            "4008000000000000-08-w39.world",
+        ] {
+            assert_eq!(parse_world_name(other), None, "{other}");
+        }
+    }
+
     #[test]
     fn body_slugs_round_trip_for_every_kind_of_body() {
         for text in [

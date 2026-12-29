@@ -1,11 +1,10 @@
 # `map-generator`: the command line
 
-The composition root: wires the adapters into the engines' ports and
-parses the command line. Two commands: `system` draws a planetary system,
-`world` maps one of its planets (see [The `world` command](#the-world-command)).
-Run them from the workspace with `cargo run -q -p map-generator -- system …`,
-or install the binary with `cargo install --path crates/cli` and call
-`map-generator`:
+The composition root: wires the adapters into the engines' ports and parses the
+command line. Two commands: `system` draws a planetary system, `world` maps one
+of its planets (see [The `world` command](#the-world-command)). Run them from
+the workspace with `cargo run -q -p map-generator -- system …`, or install the
+binary with `cargo install --path crates/cli` and call `map-generator`:
 
 ```bash
 map-generator system [--seed N] [--present GYR] [--host-mass M]
@@ -25,11 +24,10 @@ map-generator system [--seed N] [--present GYR] [--host-mass M]
 | `--cross-section-style STYLE` | `textured` (default) or `schematic`: the look of the cross-sections |
 | `--body BODY --date GYR` | Print one body's keyframe at `GYR` (since the ZAMS) instead of the report; each needs the other. `BODY` is the last part of its designation (`b`, `c`… a planet, `A` the star; a moon is refused). `--explain` applies, `--cross-sections DIR` cuts that body at that date only, in `…-interior-<date bits>.svg` (16 hex digits), apart from the present's. A body's keyframe (the star's too) is cached under `--root` (`cache/<engine>/<id>/keyframes/`), none with a drawn seed; a date outside the star's life is refused. Example: `map-generator system --seed 7 --archetype earth-like=1 --root /tmp/mg --body b --date 2.5` |
 
-Without `--seed`, the root seed is drawn from the OS, the only random
-source of the program. It is printed on stderr
-(`map-generator: seed N drawn; rerun with --seed N`) and is in the JSON's
-`inputs.seed`: rerun with `--seed N` and the same other flags to get the
-same bytes.
+Without `--seed`, the root seed is drawn from the OS, the only random source of
+the program. It is printed on stderr (`map-generator: seed N drawn; rerun with
+--seed N`) and is in the JSON's `inputs.seed`: rerun with `--seed N` and the
+same other flags to get the same bytes.
 
 ## Output
 
@@ -71,20 +69,19 @@ a `classifier` field):
 
 ## Cross-sections
 
-`--cross-sections DIR` writes, next to the JSON on stdout (unchanged),
-the SVG cross-section of each body's interior layers at its present:
-`DIR/MGS-12345-A-0123abcd-interior.svg` for the star, then one per
-planet (`MGS-12345-b-0123abcd-interior.svg`…) and one per moon
-(`MGS-12345-b-I-0123abcd-interior.svg`…), creating `DIR` when
-missing. `0123abcd` stands for the first 8 hex digits of the system's
-id (the `system` field of `world`'s summary), so two systems with the
-same number write apart. A star
-without an interior profile gets no file. The files are written once
-the system is drawn and before the JSON or the explanation is made, so
-they are written with `--explain` too, and not when the draw fails.
-Existing files of the same name are overwritten; other files in `DIR`
-(the planets of an earlier, larger draw) are left as they are, and a
-write that fails part-way leaves the bodies written before it.
+`--cross-sections DIR` writes, next to the JSON on stdout (unchanged), the SVG
+cross-section of each body's interior layers at its present:
+`DIR/MGS-12345-A-0123abcd-interior.svg` for the star, then one per planet
+(`MGS-12345-b-0123abcd-interior.svg`…) and one per moon
+(`MGS-12345-b-I-0123abcd-interior.svg`…), creating `DIR` when missing.
+`0123abcd` stands for the first 8 hex digits of the system's id (the `system`
+field of `world`'s summary), so two systems with the same number write apart. A
+star without an interior profile gets no file. The files are written once the
+system is drawn and before the JSON or the explanation is made, so they are
+written with `--explain` too, and not when the draw fails. Existing files of the
+same name are overwritten; other files in `DIR` (the planets of an earlier,
+larger draw) are left as they are, and a write that fails part-way leaves the
+bodies written before it.
 
 ```bash
 map-generator system --seed 42 --cross-sections cuts > system.json
@@ -147,11 +144,11 @@ Its errors (`adapters.explain.*`) are listed in the
 
 ## The `world` command
 
-`world` draws a system with the same flags as `system`, builds the world
-of one of its planets at its present, or at `--date` (the same relief
-draw under the planet's state at that date, no drift yet, #314), and writes it
-to a directory: the world file and an equirectangular PNG of one field.
-Run it to look at a planet, or to fill the store's cache.
+`world` draws a system with the same flags as `system`, builds the world of one
+of its planets at its present, or at `--date` (the same relief draw under the
+planet's state at that date, no drift yet, #314), and writes it to a directory:
+the world file and an equirectangular PNG of one field. Run it to look at a
+planet, or to fill the store's cache.
 
 ```bash
 map-generator [--root PATH] [--cache-budget SIZE] world --body BODY --out DIR
@@ -218,7 +215,8 @@ a cache hit prints them as read back, never recomputed.
 A store under the old default (`map-generator-store` in the working
 directory) is not moved: pass `--root map-generator-store` or move it.
 
-It prints a JSON summary on stdout (`schema` 2: schema 1 had `keyframe`, the index of the present keyframe, where `date` is; made by `adapters`):
+It prints a JSON summary on stdout (`schema` 2: schema 1 had the present
+keyframe's index, `keyframe`, for `date`; made by `adapters`):
 
 | Field | Meaning |
 | --- | --- |

@@ -786,7 +786,7 @@ mod tests {
     /// a world made by hand (a flat `relief.height`) put under it in the
     /// cache with `notes`: a run then hits it without building a world.
     fn cached_world(store: &FsStore, request: &WorldRequest, notes: &[&str]) -> WorldKey {
-        cached_world_at(store, request, notes, Gyr(4.57))
+        cached_world_at(store, request, notes, timelines(false).unwrap()[0].present)
     }
 
     /// The planet of [`timelines`] at `date`, as `system::planet_at` would

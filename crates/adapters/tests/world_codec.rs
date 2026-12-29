@@ -129,7 +129,7 @@ fn a_world_round_trips_with_its_notes() {
 
 #[test]
 fn older_layouts_are_refused() {
-    for old in [b"MGWORLD1", b"MGWORLD2"] {
+    for old in [b"MGWORLD1", b"MGWORLD2", b"MGWORLD3"] {
         let mut bytes = encode(&sample(), &[]);
         bytes[..8].copy_from_slice(old);
         assert!(matches!(decode(&bytes), Err(CodecError::Magic)));
@@ -285,6 +285,17 @@ fn a_world_put_under_another_key_is_refused() {
     }
     assert!(!dir.path().join("cache").exists());
     WorldCache::put(&store, &good, &world).unwrap();
+}
+
+/// #314: the header's date is a finite number of Gyr.
+#[test]
+fn a_date_that_is_not_finite_is_refused() {
+    let at = 8 + 4 + 4 + 2 + designation().to_string().len();
+    for date in [f64::NAN, f64::INFINITY, f64::NEG_INFINITY] {
+        let mut bytes = encode(&sample(), &[]);
+        bytes[at..at + 8].copy_from_slice(&date.to_bits().to_le_bytes());
+        assert!(matches!(decode(&bytes), Err(CodecError::Invalid(_))));
+    }
 }
 
 #[test]
