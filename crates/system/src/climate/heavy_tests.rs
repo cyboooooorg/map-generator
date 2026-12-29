@@ -881,7 +881,7 @@ fn the_fixed_point_converges_until_the_nitrogen_frost_melts() {
         let mut body = ClimateBody::new(&at, Numerics::DEFAULT);
         let light = body.starlight(c.bond_albedo);
         let gases = c.air.partial_pressures();
-        let took = absorbed(light, &gases, at.heat_flux, None).0;
+        let took = absorbed(light, &gases, at.heat_flux).0;
         let sent = c.emissivity.get()
             * outgoing_longwave(
                 &gases,
@@ -1250,7 +1250,7 @@ fn doubling_the_nitrogen_warms_a_late_archean_earth_by_a_few_kelvin() {
     let mut cache = ColumnCache::default();
     let mut temperature = |n2: f64| {
         let gases = air(n2);
-        let take = absorbed(light, &gases.partial_pressures(), faint.heat_flux, None).0;
+        let take = absorbed(light, &gases.partial_pressures(), faint.heat_flux).0;
         let skin = skin(light);
         let mut excess = |t: f64| {
             let wet = Weights {
@@ -1985,7 +1985,7 @@ fn the_upper_air_census() {
                 "   pass {} move {:+.2e} K steps {} CO2 {:.6e} bar albedo {:.4} tropopause {:.4} bar {:.1} K cold {:.4} bar {:.1} K max dT {}",
                 r.pass,
                 r.surface_move,
-                r.steps,
+                r.evaluations,
                 r.co2_bar,
                 r.albedo,
                 tp.0,
@@ -1996,9 +1996,14 @@ fn the_upper_air_census() {
             );
             last = Some(r.upper.clone());
         };
-        let looped =
-            upper_loop_observed(&inputs, solved, crate::climate::RCE_PASS_CAP, &mut observe)
-                .expect("a finite climate");
+        let looped = upper_loop_observed(
+            &inputs,
+            solved,
+            crate::climate::RCE_PASS_CAP,
+            Profile::CLIMATE,
+            &mut observe,
+        )
+        .expect("a finite climate");
         let after = &looped.solved.settle;
         println!(
             "   end {:?} passes {} surface {:.2} -> {:.2} K CO2 {co2_before:.6e} -> {:.6e} bar",
@@ -2028,16 +2033,14 @@ fn the_upper_air_census() {
                 largest_pocket(upper),
             );
         }
-        if name.starts_with("#850") {
-            assert_ne!(looped.end, LoopEnd::Settled, "#850's case settled");
-            assert_eq!(after.temperature, before.temperature);
-        }
+        // #850's case included, which had no balance under its profile.
+        assert_eq!(looped.end, LoopEnd::Settled, "{name}");
     }
 }
 
 /// Definition: Titan's light, as multiples of its own, over which its
-/// loop did not settle: before #1496 from 1.10 to 1.19 (Wiki study 49
-/// § 9), then with its hydrogen from 1.19 to 1.5, the last tried, while
+/// loop once did not settle: before #1496 from 1.10 to 1.19 (Wiki study
+/// 49 § 9), then with its hydrogen from 1.19 to 1.5, the last tried, when
 /// each pass held the ground its last balance gave (#720).
 const CYCLING_TITAN_LIGHTS: [f64; 7] = [1.10, 1.13, 1.16, 1.19, 1.25, 1.35, 1.50];
 
@@ -2054,5 +2057,64 @@ fn a_warmer_titan_settles_under_its_upper_air() {
             looped.end, looped.passes, looped.solved.settle.temperature.0
         );
         assert_eq!(looped.end, LoopEnd::Settled, "light x {light}");
+    }
+}
+
+/// Definition: the reference grid of the loop's report on its grid,
+/// 160 levels a decade (#1310; Wiki study 83 § 9, eight times the
+/// climate's 20).
+const REFERENCE_LEVELS_PER_DECADE: f64 = 160.0;
+
+#[test]
+#[ignore = "heavy: the upper-air census's loops on the climate's grid and on 160 levels a decade"]
+fn the_loops_grid_against_160_levels() {
+    // #1310: the surface the loop sets on the climate's 20 levels a
+    // decade against 160, on the census's planets but #850's: −1.26 K on
+    // Titan, whose convective layer takes another depth, −0.33 K on Mars
+    // (Wiki study 83 § 9 measured −0.05 and −0.15 K before the haze's and
+    // the methane's fixes). The user kept 20 levels (2026-12-13), a
+    // documented departure. A regulated Earth holds 288 K on both grids:
+    // its CO₂ carries the difference. A report: it asserts only that both
+    // loops end on finite surfaces.
+    let planets: [(&str, ClimateInputs); 5] = [
+        ("Earth, no O2", earth()),
+        ("Earth, its O2", earth_with_o2(EARTH_DRY_AIR.o2, None)),
+        (
+            "Earth, its O2, 3300 K star",
+            earth_with_o2(EARTH_DRY_AIR.o2, Some(COOL_STARS[1])),
+        ),
+        ("Mars", mars()),
+        ("Titan", titan()),
+    ];
+    let fine = Profile::CLIMATE.on(REFERENCE_LEVELS_PER_DECADE);
+    for (name, inputs) in planets {
+        let solved = solve(&inputs, WARM_DRAW).expect("a census planet's climate");
+        let skin = solved.settle.temperature.0;
+        let on = |profile: Profile| {
+            let looped = upper_loop_observed(
+                &inputs,
+                solved,
+                crate::climate::RCE_PASS_CAP,
+                profile,
+                &mut |_| {},
+            )
+            .expect("a finite climate");
+            let settle = &looped.solved.settle;
+            (
+                settle.temperature.0,
+                settle.air.partial_pressures().co2,
+                looped.end,
+                looped.passes,
+            )
+        };
+        let (coarse, coarse_co2, coarse_end, coarse_passes) = on(Profile::CLIMATE);
+        let (reference, fine_co2, fine_end, fine_passes) = on(fine);
+        println!(
+            "{name}: skin {skin:.3} K; 20 levels {coarse:.3} K, CO2 {coarse_co2:.4e} bar \
+             ({coarse_end:?}, {coarse_passes} passes), 160 levels {reference:.3} K, CO2 \
+             {fine_co2:.4e} bar ({fine_end:?}, {fine_passes} passes); 20 - 160 = {:+.3} K",
+            coarse - reference
+        );
+        assert!(coarse.is_finite() && reference.is_finite(), "{name}");
     }
 }

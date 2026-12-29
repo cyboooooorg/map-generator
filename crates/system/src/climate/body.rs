@@ -179,13 +179,6 @@ pub(crate) struct ClimateBody<'a> {
     /// before settling, since the pass solving it (`under_light`) cleared
     /// it: the pass it belongs to is then not converged.
     pub collapse_capped: bool,
-    /// Whether the last climate ([`super::settle::climate_of`]) returned
-    /// its grey body where that is no balance under the upper profile:
-    /// the column sends out more than the surface absorbs there and one
-    /// solver tolerance under it (issue #850, Wiki study 82). A collapse
-    /// keeps the verdict of the CO₂ it returns, not of every one it
-    /// tried. The pass it belongs to is then not converged.
-    pub unbalanced: bool,
     /// The last balance the wet balance found on the climate's column,
     /// which seeds the next one ([`super::wet::first_balance`], #793);
     /// cleared at the start of each fixed point ([`super::settle::settle`]).
@@ -199,10 +192,11 @@ pub(crate) struct ClimateBody<'a> {
     /// temperature and the air ([`ClimateBody::longwave_slope`],
     /// [`ClimateBody::co_albedos`]): a repeat returns the same bits.
     linear: BTreeMap<LinearKey, Linear>,
-    /// The upper atmosphere's temperatures the balance reads, once a
-    /// loop has found them ([`ClimateBody::set_upper`]); `None`: the
-    /// column's own.
-    pub upper: Option<UpperProfile>,
+    /// The upper atmosphere's temperatures the slope of its outgoing flux
+    /// reads ([`ClimateBody::longwave_slope`]), once a loop has found them
+    /// ([`ClimateBody::set_upper`]); `None`: the column's own. No balance
+    /// reads them: the loop's equilibrium sets the surface.
+    upper: Option<UpperProfile>,
     /// The grid of the climate's column the balance being solved takes
     /// ([`ClimateBody::grid`] of its [`Path`]), which the wet balance
     /// reads.
@@ -252,7 +246,6 @@ impl<'a> ClimateBody<'a> {
             greenhouse: None,
             plateau: None,
             collapse_capped: false,
-            unbalanced: false,
             last_balance: None,
             columns: ColumnCache::default(),
             shortwave: ShortwaveCache::default(),
@@ -329,14 +322,11 @@ impl<'a> ClimateBody<'a> {
         }
     }
 
-    /// Sets the upper profile; what was found under the last one (the
-    /// slopes, the wet balance's seed, the maximum greenhouse) no longer
-    /// holds.
-    pub(crate) fn set_upper(&mut self, upper: Option<UpperProfile>) {
-        self.upper = upper;
+    /// Sets the upper profile; the slopes found under the last one no
+    /// longer hold.
+    pub(crate) fn set_upper(&mut self, upper: UpperProfile) {
+        self.upper = Some(upper);
         self.linear.clear();
-        self.last_balance = None;
-        self.greenhouse = None;
     }
 
     /// The exact annual insolation of its obliquity
@@ -378,7 +368,7 @@ impl<'a> ClimateBody<'a> {
         let light = self.starlight(Fraction::new(0.0).expect("zero is a fraction"));
         let dry = Weights { h2o: 0.0, ..*air }.partial_pressures();
         let light = self.intercepted(light, air);
-        let grey = equilibrium(absorbed(light, &dry, i.heat_flux, None));
+        let grey = equilibrium(absorbed(light, &dry, i.heat_flux));
         let gases = if self.wet() {
             with_vapour(air, grey.0, self.water_column())
         } else {
@@ -605,7 +595,8 @@ impl<'a> ClimateBody<'a> {
     /// [`with_vapour`] of its [`ClimateBody::water_column`], as the wet
     /// balance builds it), the air's own otherwise. The column's
     /// stratosphere sits at the [`skin`] of the light it absorbs free of
-    /// ice ([`ClimateBody::co_albedos`]). An airless surface sends out
+    /// ice ([`ClimateBody::co_albedos`]), or is the profile the upper
+    /// atmosphere's loop found ([`ClimateBody::set_upper`]). An airless surface sends out
     /// `ε σ T⁴`.
     pub(crate) fn longwave_slope(&mut self, t: Kelvin, air: &Weights) -> WattPerSquareMetreKelvin {
         WattPerSquareMetreKelvin(self.linear(t, air).slope)

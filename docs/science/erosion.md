@@ -21,7 +21,7 @@ carries (Davy & Lague 2009; Hergarten 2020b).
 The map runs that law on its own rivers (#635), for 2.5 million
 years: the time real rivers take to readjust to a change of their
 relief (Whipple 2001), not the much longer time they take to wear a
-range flat. Over that time an Earth-like world loses some 55 m of its
+range flat. Over that time an Earth-like world loses some 58 m of its
 land on average.
 Pits are cut open or filled, so the map holds fewer lakes, but its land
 stays much higher than Earth's: rivers alone, over a sourced time, do
@@ -194,15 +194,17 @@ The fit, on reference request 7's `earth-like` at its present keyframe
 `crates/regression/tests/erosion_census.rs` refits it and fails beyond
 1 %), in m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid
 water at Earth's gravity (the reference world's own factor
-$\rho_{\ell}\,g$ divided out), refitted at world engine 33, whose
-overflowing lakes pay their net evaporation (#1408), which leaves the
-rivers less water:
+$\rho_{\ell}\,g$ divided out), refitted at world engine 36 and system
+engine 117, whose reference world has Earth's day, and so another rain
+(#1533; the user's decision, 2026-12-28). The last fit, at world engine
+33, was made on the rain of a planet turning in 1.5 h, and gave 7.698,
+7.116 and $6.309 \times 10^{-4}$:
 
 | Cell | $K$ |
 | --- | --- |
-| 15 km | $7.698 \times 10^{-4}$ |
-| 60 km | $7.116 \times 10^{-4}$ |
-| 240 km | $6.309 \times 10^{-4}$ |
+| 15 km | $9.033 \times 10^{-4}$ |
+| 60 km | $7.493 \times 10^{-4}$ |
+| 240 km | $6.081 \times 10^{-4}$ |
 
 Between the sizes $\ln K$ is linear in the logarithm of the cell size;
 outside them the nearest end holds. This form is a calibration too: no
@@ -294,7 +296,7 @@ than its tolerance says; the errors above include it.
 **Breach passes.** The breach of the open depressions (In the app)
 repeats until no height changes, at most 16 times. On the erosion census
 (oracle seeds 1 to 16, `earth-like` and `super-earth` at 15 km, the 26
-worlds that erode, world engine 35) allowed 64 passes, the last pass
+worlds that erode, world engine 37) allowed 64 passes, the last pass
 that changed a height was the 4th to the 8th; 16 leaves a margin. It is
 a numerical budget: no source gives one, and the passes end on their
 own.
@@ -309,7 +311,7 @@ deposition under-relaxed since engine 25 (#1380), its overflowing
 lakes filled by their sediment since engine 28 (#1415), its
 overflowing depressions breached before its steps since engine 29
 (#1420), its overflowing lakes' net evaporation taken off their water
-since engine 33 (#1408), its breach cutting outlets only since engine 35
+since engine 33 (#1408), its breach cutting outlets only since engine 37
 (#1468). It runs on a
 world with a zonal climate, a sea, land and a water cycle, where water
 can be liquid at the surface (`can_be_liquid`) and the surface liquid
@@ -379,22 +381,22 @@ relief and the surface (drainage, lakes, layers) on it
   nothing is cut.
 
 What it does, on the oracle's seeds 1 to 16 at 15 km
-(`the_erosion_census`, tier 3, world engine 35), medians, shares of the
+(`the_erosion_census`, tier 3, world engine 37), medians, shares of the
 land:
 
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
-| Relief alone | 32.9 % | 21.7 % | 7.5 % | 8.5 % | 44.8 % |
-| Eroded | 34.6 % | 20.2 % | 6.6 % | 4.4 % | 42.1 % |
+| Relief alone | 32.9 % | 21.7 % | 7.5 % | 8.6 % | 45.2 % |
+| Eroded | 34.8 % | 20.0 % | 6.5 % | 4.5 % | 41.3 % |
 | Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | about 20 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
 study 84 on a 0.25° grid), its lakes HydroLAKES (Messager et al. 2016)
 and its closed basins Wang et al. (2018). The land of an `earth-like`
-loses 55 m on average (median; 36 to 84 m: the drop of its mean height
+loses 58 m on average (median; 39 to 81 m: the drop of its mean height
 above the sea, the sea level placed back included). The pass runs on 10
 of the 16 `super-earth` seeds, where the land's mean height drops by
-16 m in the median, 10 to 46 m: their rivers end mostly in closed
+18 m in the median, 11 to 51 m: their rivers end mostly in closed
 basins, whose floors the pass does not erode. On all 26 worlds the breach
 and each step remove rock on the whole; none adds any.
 `mars-like`, `venus-like`, `mercury-like` and `lava-world` have
@@ -451,7 +453,7 @@ pass does not run on them.
   95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins)).
   The connected sea's area jumps when a sill drowns, so some shares are
   reached by no level: the sea then takes the nearest area it can.
-  Measured at 15 km (world engine 35, oracle seeds 1 to 16, the worlds
+  Measured at 15 km (world engine 37, oracle seeds 1 to 16, the worlds
   that erode): an `earth-like` sea is within 0.01 points of its share; 7
   of the 10 `super-earth` seas are within a point, seeds 9 and 12 fall
   2.3 and 2.4 points short (12.1 % for 14.4 %, 17.7 % for 20.1 %), and
@@ -461,7 +463,7 @@ pass does not run on them.
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
-  grow (37 % to 73 % of the land on seed 7, world engine 35) while the
+  grow (37 % to 73 % of the land on seed 7, world engine 37) while the
   lakes shrink.
 - **The grid.** $K$ carries no correction for 15 to 60 km cells, which
   flatten slopes; none was found. Large rivers' profiles are the part

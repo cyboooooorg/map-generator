@@ -52,6 +52,16 @@ from 800 to 1,600 K, Gronoff et al. 2020, Table 2), a hydrogen atom moves at
 4.1 km/s: $\lambda \approx 7$. An oxygen atom, 16 times heavier, has
 $\lambda \approx 110$; a nitrogen molecule about 200.
 
+An air can be so thin that its ground itself lies above the exobase, as on
+the Moon: a molecule leaving the ground upward meets on average less than
+one other. With $N_i$ molecules of each gas over a unit of ground and
+$\sigma_i$ its collision diameter (Svehla 1962), that is
+$\sum_i N_i\,\pi\sigma_i^2 < 1$, the exobase of Gronoff et al. (2020,
+§§ 2.1.1.1 and 3.3.3): about $2\times10^{18}$ nitrogen molecules per square metre,
+$1.4\times10^{-12}$ bar under Titan's gravity. Such an exosphere neither
+convects nor holds a profile, and the generator computes none for it
+(`transport::collisionless`).
+
 ### Jeans escape: the fast tail
 
 The molecules at the exobase do not all move at the typical speed: a few,
@@ -508,9 +518,10 @@ Their near-black brown is a calibration with those maps as its target.
    atmospheric evolution", *Journal of Geophysical Research: Space
    Physics* 125, e2019JA027639,
    [doi:10.1029/2019JA027639](https://doi.org/10.1029/2019JA027639),
-   preprint [arXiv:2003.03231](https://arxiv.org/abs/2003.03231). Thermal
-   speed (eq. 1), Jeans flux (eq. 3–5), the Jeans parameter, the
-   hydrodynamic limit, exobase temperatures and $\lambda$ (Table 2).
+   preprint [arXiv:2003.03231](https://arxiv.org/abs/2003.03231). The
+   exobase (§§ 2.1.1.1 and 3.3.3), thermal speed (eq. 1), Jeans flux
+   (eq. 3–5), the Jeans parameter, the hydrodynamic limit, exobase
+   temperatures and $\lambda$ (Table 2).
 2. Zahnle, K. J. & Catling, D. C. 2017, "The cosmic shoreline: the
    evidence that escape determines which planets have atmospheres, and
    what this may mean for Proxima Centauri b", *The Astrophysical Journal*
@@ -617,6 +628,9 @@ Their near-black brown is a calibration with those maps as its target.
 27. Arney, G. et al. 2016, "The pale orange dot: the spectrum and
     habitability of hazy Archean Earth", *Astrobiology* 16, 873–899,
     [doi:10.1089/ast.2015.1422](https://doi.org/10.1089/ast.2015.1422).
+28. Svehla, R. A. 1962, *Estimated viscosities and thermal conductivities
+    of gases at high temperatures*, NASA Technical Report R-132: the
+    collision diameters (Table I).
 
 ## See also
 

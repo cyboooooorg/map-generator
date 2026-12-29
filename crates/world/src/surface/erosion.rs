@@ -28,7 +28,7 @@ pub(crate) const STEPS: usize = 10;
 /// depressions before the erosion (a numerical budget, not a physical
 /// value): each pass ends those the water balance finds open. On the
 /// erosion census (oracle seeds 1 to 16, `earth-like` and `super-earth`
-/// at 15 km, 26 eroded worlds, world engine 35, allowed 64 passes) the
+/// at 15 km, 26 eroded worlds, world engine 37, allowed 64 passes) the
 /// breach changed nothing after 4 to 8 passes; 16 leaves a margin. See
 /// `docs/science/erosion.md#calibrations`.
 const BREACH_PASSES: usize = 16;
@@ -69,9 +69,10 @@ const UNDER_RELAXATION: f64 = 0.5;
 /// land at [`EARTH_RATE`] on average at the start, at each size; checked
 /// by `crates/regression/tests/erosion_census.rs`. Slopes are gentler on
 /// coarser cells, and no correction of `K` for 15 to 60 km cells was
-/// found (study 84 § 4; the user's decision, 2026-12-14, #635). See
+/// found (study 84 § 4; the user's decision, 2026-12-14, #635). Refitted
+/// on the reference world with Earth's day (the user's, 2026-12-28, #1533). See
 /// `docs/science/erosion.md#calibrations`.
-const ERODIBILITY: [(f64, f64); 3] = [(15e3, 7.698e-4), (60e3, 7.116e-4), (240e3, 6.309e-4)];
+const ERODIBILITY: [(f64, f64); 3] = [(15e3, 9.033e-4), (60e3, 7.493e-4), (240e3, 6.081e-4)];
 
 /// The erodibility of a grid of cells of `cell` m ([`ERODIBILITY`]):
 /// linear in `ln K` against `ln cell` between the table's sizes, the end

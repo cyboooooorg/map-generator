@@ -591,7 +591,10 @@ radiative–convective equilibrium (RCE) gives. The equilibrium is solved in
 `science` (`radiation::rce`, `radiation::upper`, `radiation::column_sweep`,
 issue #852, Wiki study
 [46](https://github.com/cyboooooorg/map-generator/wiki/46-column-upper-atmosphere));
-the climate's loop that calls it is part 2 of #852.
+the climate's loop that calls it is part 2 of #852. Since Wiki study 83
+the equilibrium sets the surface temperature itself (`radiation::rce_free`,
+"The equilibrium with a free surface" below), and the climate's loop
+calls that one.
 
 - *The sweep* (`column_sweep`). Every level's up and down infrared flux
   comes from one upward and one downward pass per band and g-point,
@@ -639,9 +642,10 @@ the climate's loop that calls it is part 2 of #852.
     Its infrared absorption cools the same layers, with ethane's and
     acetylene's lines ("Titan's stratospheric coolers", below).
 - *The solve* (`rce`). Each level owns half of each layer around it.
-  Convection is Manabe & Wetherald's (1967) adjustment, `T = max(T
-  radiative, adiabat)` at a fixed surface temperature, the adiabat the
-  column's own continued without the skin. The Λ-iteration of study 40
+  Convection holds the ground's block on the adiabat, the column's own
+  continued without the skin ("The equilibrium with a free surface",
+  below; until Wiki study 83 it was Manabe & Wetherald's (1967)
+  adjustment at a fixed surface temperature). The Λ-iteration of study 40
   takes a step per level, mixed with its `ANDERSON_DEPTH` past steps
   (Anderson mixing, after Anderson 1965, not read; restarted when the
   gain grows) and capped at
@@ -665,14 +669,14 @@ the climate's loop that calls it is part 2 of #852.
     before #877). **The mean Earth has no stable pocket under its
     cloud.** Study 46's probe had one (+0.84 K at 0.78 bar)
     only because it left the clouds out of the sunlight; it is a
-    correction of § 9, made when the code was ported. Rule C stays for
-    the cases where a pocket remains. The other planets' pockets, measured again
-    with the
-    outer loop (Wiki study 49 §§ 4 and 5): seed 7's earth-like keeps
+    correction of § 9, made when the code was ported. Since Wiki study 83
+    the ground's block reaches the highest level on the adiabat, so an
+    equilibrium leaves no pocket and rule C's excess is zero. Before it,
+    with the loop of Wiki study 49 (§§ 4 and 5), seed 7's earth-like kept
     0.28 K at 0.854 bar and the fixture Earth 0.33 K at 0.615 bar,
     Titan 3 K (its largest gain at 0.44 to 0.70 bar) and the M-dwarf
-    Earth 2.2 K; the Earth with O₂ and Mars keep none (largest 0.00 K).
-    The regulated Earth at 0.96 and 0.97 au keeps 0.33 K at 1.049 bar
+    Earth 2.2 K; the Earth with O₂ and Mars kept none (largest 0.00 K).
+    The regulated Earth at 0.96 and 0.97 au kept 0.33 K at 1.049 bar
     after pass 2, and the dry Earth at 0.4 au 9.9e-3 K at 8.04 bar, in
     the equilibrium's own solution. The probe's M-dwarf Earth (5.41 K),
     Earth without O₂ (1.34 K) and Titan (3.04 K) are not the loop's;
@@ -733,18 +737,23 @@ the climate's loop that calls it is part 2 of #852.
   where the air first stops cooling. Study 46 § 5 says only "the
   profile's cold point"; the first local minimum is the probe's (§ 2,
   "numerical settings"), taken by the port in a fix of this branch.
-- *The loop's stop* (`system`'s outer loop, Wiki study 49 § 6, the user's
-  option "2f" of 2026-12-03). The loop settles when the balance lies within its
-  0.01 K of the ground the pass held and every level of the profile (the excess
-  under the tropopause, the temperature above it, read at the same $\sigma$; a
-  level that changed side of the tropopause between two passes is relaxed and
-  compared too, by the temperature each profile holds at that very level,
-  `UpperProfile::moves`) moves between two passes by at most
+- *The loop's stop* (`system`'s outer loop, Wiki study 49 § 6, the
+  user's option "2f" of 2026-12-03, and Wiki study 83, decision 5). The
+  loop settles when the surface moves under
+  $\max(0.01\ \mathrm{K}, \varepsilon_{T_s})$, $\varepsilon_{T_s}$ what
+  the pass's equilibrium resolves of its surface (its search's tolerance
+  over $|dN/dT_s|$ at its root, `FreeEquilibrium::surface_resolved_k`), on
+  a pass whose ground balances (`FreeEquilibrium::balanced`), a regulated
+  surface lies within the same of 288 K, and every level of the profile
+  (the excess under the tropopause, the temperature above it, read at the
+  same $\sigma$; a level that changed side of the tropopause between two
+  passes is compared too, by the temperature each profile holds at that
+  very level, `UpperProfile::moves`) moves between two passes by at most
 
   $$\max\left(\frac{\tau}{\max(\lambda_i, \Lambda_{floor})},\ 0.05\ \mathrm{K}\right)$$
 
-  with $\tau$ the pass's equilibrium tolerance (`TOLERANCE_SHARE` of its
-  outgoing flux at the start, floored) and $\lambda_i$ its Λ diagonal at
+  with $\tau$ the pass's held equilibrium's tolerance (`TOLERANCE_SHARE`
+  of its outgoing flux at the start, floored) and $\lambda_i$ its Λ diagonal at
   level $i$ at its last iterate, floored as a step divides by it
   (`LAMBDA_FLOOR_W_M2_K`). The first term is the step the solve declines
   to take where a level gains under $\tau$: what it resolves there
@@ -767,39 +776,99 @@ the climate's loop that calls it is part 2 of #852.
   true equilibrium lies there, and how far ε over- or under-states the
   equilibrium's error where Λ's off-diagonal terms are large, is not
   known. Measured with it in study 49 § 6, before Titan's haze by height
-  and methane's moist adiabat: the census settled the Earth without O₂ in
-  4 passes, Earth in 4, the M-dwarf Earth in 3, Mars in 4 and Titan in 5,
-  and seed 7 in 5.
-- *Where the loop runs and how it ends* (`system`'s `rce_loop`, Wiki study
-  49). It runs on every settled climate except an airless body, a runaway
-  that keeps its water, a surface above water's critical point (647.096 K,
-  `Source:` IAPWS R6-95) and a climate that did not converge: those end
-  `skipped`. Each pass relaxes the new equilibrium toward the last profile
-  by 0.7 (`RCE_RELAXATION`, `Calibration:` study 46 § 3: its Titan settled
-  in 4 passes at 0.7, 8 at 1 and 6 at 0.5; no source sets a relaxation), then
-  solves the balance again under it. The next pass holds the ground moved
-  by the same 0.7 of the way to that balance (#720). Held at the balance
-  itself, a Titan with its hydrogen under 1.19 times its light moved by
-  5.2 K on the first pass, 2.7 K past where it settles; its tropopause then
-  stayed in the low troposphere, and the ground swung by 7 K until no
-  balance was left. No light tried from there to 1.5 settled. The loop ends
-  `settled` (the stop above), `capped` after 30 passes (`RCE_PASS_CAP`,
-  `Calibration:` study 49 § 8: the slowest loop that settles took 23, 27 since #720;
-  "Calibrations of the equilibrium" below) or `failed` (the equilibrium finds
-  none, the balance under the profile does not converge or lands on its grey
-  body where that is no balance, the column sending out more there, and one
-  tolerance under it, than the surface absorbs (#850, Wiki study 82), no light
-  heats the air, as under a whole sulphuric deck, or the column never reaches
-  its skin on the first pass). Any end but `settled` and `skipped` restores the
-  climate found before the loop, so a planet the loop cannot settle keeps the
-  skin's temperature rather than a half-settled profile (a guard, not a
-  fix: #850 stays open). The passes and the end are recorded, for every end, as
-  `planet.climate.upper.passes` and `planet.climate.upper.end`. On a settled
-  end the state (temperate, runaway, snowball...) is derived again on the
-  climate the loop settles (`state_of`), the frozen branch keeps the CO₂ of the
-  branch solved (not the one its state would suggest), and the boil's verdict
-  reads the profile the loop settled on, so that no value is read on the skin's
-  column once the loop has run.
+  and methane's moist adiabat, on study 49's loop: the census settled the
+  Earth without O₂ in 4 passes, Earth in 4, the M-dwarf Earth in 3, Mars
+  in 4 and Titan in 5, and seed 7 in 5.
+- *Where the loop runs and how it ends* (`system`'s `rce_loop`, Wiki studies
+  49 and 83). It runs on every settled climate except a body without air or
+  whose ground lies above its exobase (`transport::collisionless`: a molecule
+  leaving the ground upward meets less than one other, so the air neither
+  convects nor has a profile, Gronoff et al. 2020, §§ 2.1.1.1 and 3.3.3;
+  #1374), a runaway that keeps its water, a surface above water's critical
+  point (647.096 K, `Source:` IAPWS R6-95) and a climate that did not
+  converge: those end `skipped`. The climate found before it, on the column
+  held at its skin, is its start. Each pass (study 83, decision 2, the
+  coupling "K2" with "K3" for the collapse):
+  - lights the current profile (the albedo and the heating,
+    `upper_light`), the air holding what the last surface leaves it;
+  - solves the equilibrium that sets the surface (`solve_rce_free`)
+    from the current profile, the vapour, N₂, CH₄ and Ar following each
+    surface its search tries (study 83 § 14, decision 1, extended from
+    the vapour to every gas that condenses at the ground by the user's
+    decision of 2026-12-28), its planet absorbing all the light its
+    haze's disc intercepts, plus the internal heat: the equilibrium lays
+    on its layers the light the stratosphere's methane and haze take, so
+    no share is taken off (#1331, Wiki study 87). Its surface is the new
+    $T_s$ and its profile the next one, with no relaxation;
+  - finds the air's CO₂ within the pass, each CO₂ tried an equilibrium
+    under the pass's light, heating and start. A regulated air (the
+    carbonate thermostat) starts from its own CO₂, then the skin's
+    thermostat retargeted on $288\ \mathrm{K} - (T_s - 288\ \mathrm{K})$
+    (half or twice the CO₂ where the skin does not reach that target),
+    then the secant in $\ln \mathrm{CO_2}$ until the root is bracketed and
+    the Illinois rule (`root_within`), within the thermostat's own range,
+    stopping at the first equilibrium whose surface lies within
+    $\max(0.01\ \mathrm{K}, \varepsilon_{T_s})$ of 288 K. A thermostat
+    followed by passes overshot on every regulated Earth of the census:
+    its first surfaces carried the start's water, about 0.6 K (study 83
+    § 14). Past a bound of its range the air keeps the bound's CO₂, and is
+    regulated again once the equilibrium's surface crosses 288 K: the
+    path the skin climate took is only the first one. A fixed amount of
+    CO₂ (an inventory's, a frozen branch's, a thermostat's most) is not
+    followed by passes either, its gain being over one (study 83 § 10):
+    each pass runs the collapse's bracketed search (`collapse_search`),
+    what the surface keeps being the CO₂ saturated at the equilibrium's
+    surface;
+  - rebuilds the settled climate at the pass's albedo and the settled
+    emissivity, that of the equilibrium's grey ground (Wiki study 86).
+    The slope of the outgoing flux with the surface's temperature, which
+    sets the contrast between the equator and the poles and so the ice,
+    is read on the column under the pass's profile.
+
+  The loop ends `settled` (the stop above), `capped` after 30 passes
+  (`RCE_PASS_CAP`, `Calibration:` "Calibrations of the equilibrium"
+  below) or failed, by its reason (#925): `failed-rce` where the
+  equilibrium finds none (a held solve of its search runs out of steps,
+  or the search out of evaluations),
+  `failed-collapse` where the collapse's search does not hold, and
+  `failed-light` where no light heats the air, as under a whole sulphuric
+  deck, or the column never reaches its skin on the first pass. Any end
+  but `settled` and `skipped` restores the climate found before the loop,
+  so a planet the loop cannot settle keeps the skin's temperature rather
+  than a half-settled profile. The passes and the end are recorded, for
+  every end, as `planet.climate.upper.passes` and
+  `planet.climate.upper.end`. On a settled end the state (temperate,
+  runaway, snowball...) is derived again on the climate the loop settles
+  (`state_of`), and the frozen branch keeps the CO₂ of the branch solved
+  (not the one its state would suggest). The boil's verdict reads the
+  column held at its skin, never the loop's profile: the moist limit is
+  the saturated troposphere's (Kasting 1988; study 83, decision 7,
+  #1326).
+
+  Measured on the oracle's 16 archetypes, seeds 1 to 16 (1,194 loops,
+  against the loop that balanced the ground under a relaxed profile):
+  722 settle, 366 are skipped (202 of them settled before, on airs under
+  1.2e-12 bar, within 0.08 K of the skin's temperature), 89 fail for want
+  of light, and 17 otherwise, 59 before. Three that settled no longer do.
+  The six planets of `the_upper_air_census` settle in 3 to 5 passes,
+  #850's 52 bar of CO₂ included, at 445.73 K. The reference Titan settles
+  at 90.46 K, 90.44 K before.
+
+  Limitations:
+  - *Two states of one Titan* (#1510). Under one light the loop can settle on
+    a shallow convective layer (its top at 0.79 of the surface's pressure) or
+    a deep one (0.22 to 0.40): under its own light Titan stands at 90.46 K on
+    the first or 91.67 K on the second, by the profile it starts from, and
+    raised by steps of 0.05 it falls from 100.4 K on the second at 1.30 to
+    97.1 K on the first at 1.35. Between the two, the ground's budget $N$
+    steps as the block changes depth, and a search can close its bracket on
+    the step: the loop then follows that equilibrium's profile, and settles
+    only on a later pass that balances. Which state a body takes follows from
+    its start, the skin's climate.
+  - *The most CO₂ of a thermostat* is still the maximum greenhouse of the
+    column held at its skin. A cool star's ocean world (0.229 bar at most)
+    stays at 285.04 K where the equilibrium would reach 288 K at 0.28 bar
+    (#1532).
 
 Earth at 288 K, its heating shaped by the sunlit hemisphere's beams
 (#954), its loop let settle (measured under `CLOUD_EMISSIVITY` 0.845, in
@@ -905,8 +974,10 @@ single column from 0.2 bar to 1 hPa (study 54 § 3).
 [83](https://github.com/cyboooooorg/map-generator/wiki/83-rce-sets-surface-temperature),
 the user's decisions of 2026-12-13 recorded in its § 12 and of
 2026-12-14 in its § 14; issues #757, #850 and #1310) solves the
-equilibrium that sets the surface temperature $T_s$ itself, beside
-`solve_rce`, which holds it. It is Manabe &
+equilibrium that sets the surface temperature $T_s$ itself; each
+evaluation of its search solves the equilibrium at a held surface, which
+`solve_rce` solved alone until Wiki study 83's PR 2b removed it.
+It is Manabe &
 Strickler's (1964) scheme as Wiki study 82 reads it (their § 2b), for
 the region that touches the ground: a convective region touching the ground
 changes by its radiative gains plus the ground's net gain (their eq. 4,
@@ -915,11 +986,15 @@ equilibrium (eq. 5b). The ground's block reaches the highest level at
 or under the ground's adiabat, as konrad's hard adjustment does (Kluft
 et al. 2019; the user's decision of 2026-12-15, Wiki study 83 § 17), so
 a convective region over a stable layer (eq. 5a) joins it rather than
-being fed by a floor (limitations below; #1365). The climate's loop does
-not call it yet: the engines are unchanged.
+being fed by a floor (limitations below; #1365). The climate's loop
+calls it ("Where the loop runs and how it ends", above);
+it takes any grid (`Profile::on`), for a report of what the climate's
+resolves (#1310): on 160 levels a decade against its 20, Titan's surface
+is 1.26 K warmer, near its other state's, Mars's 0.33 K, and the
+regulated Earths' CO₂ 7 to 14 % lower (`the_loops_grid_against_160_levels`).
 
 - *The ground's block closes its own energy (S1, study 83 §§ 2 and 9,
-  restricted by § 12).* Each step of `solve_rce`'s Λ-iteration (its
+  restricted by § 12).* Each step of `radiation::rce`'s Λ-iteration (its
   Anderson mixing, `STEP_CAP_K` and tolerance) is followed by a weighted
   isotonic fit that finds the ground's block. Each level's virtual
   surface temperature
@@ -970,28 +1045,28 @@ not call it yet: the engines are unchanged.
 
   $$N = F_{abs} - \sum_{i \ge 1} h_i - \tfrac12 (n_0 + n_1) + \sum_{i=1}^{k} g_i,$$
 
-  the light reaching the ground (what the planet absorbs, $F_{abs}$,
-  less the air levels' heating $h_i$, so the lower half of the lowest
-  layer's heating with it), the infrared of the ground's half of the
-  lowest layer ($n_i = F_\uparrow - F_\downarrow$ at level $i$, the
-  half the levels' gains leave it), and the gains of the block's air
-  levels, up to its top level $k$. By conservation $F_{abs} - OLR$ is
-  $N$ plus every other level's gain, exactly (the Earth test checks it
-  to 4e-14 W/m²); each of those gains is only under the held tolerance,
-  and their sum grows with the levels (+0.04 W/m² on the grey column
-  below at 20 levels a decade, +1.9 at 800, when cut-off blocks were
-  still pooled), so $N$ leaves them out. It stops when $|N|$ falls under
-  `TOLERANCE_SHARE` of the light absorbed (at least
-  `TOLERANCE_FLOOR_W_M2`). The first step is $N / (4 F_{abs} / T_s)$, a
-  grey body's $dOLR/dT_s$ where it sends out what it absorbs; it and
-  each step of the march (which follows its secant, the grey slope where
-  the secant does not fall) move $T_s$ at most `STEP_CAP_K`. It fails
-  (`RceFailure::NoSurfaceRoot`) after `SURFACE_EVALUATIONS`, or when the
-  bracket closes under `SURFACE_BRACKET_K` with $|N|$ still over the
-  tolerance (a step in $N$, no root). What it resolves of $T_s$ is the
-  tolerance over $|dN/dT_s|$, the slope of its last secant (study 83
-  decision 5). Stepping $T_s$ inside the Λ-iteration failed in the
-  probe: the block layout changed at almost every step (§ 9).
+  the light reaching the ground (what the planet absorbs, $F_{abs}$, less the
+  air levels' heating $h_i$, so the lower half of the lowest layer's heating
+  with it), the infrared of the ground's half of the lowest layer
+  ($n_i = F_\uparrow - F_\downarrow$ at level $i$, the half the levels' gains
+  leave it), and the gains of the block's air levels, up to its top level $k$.
+  By conservation $F_{abs} - OLR$ is $N$ plus every other level's gain,
+  exactly (the Earth test checks it to 4e-14 W/m²); each of those gains is
+  only under the held tolerance, and their sum grows with the levels (+0.04
+  W/m² on the grey column below at 20 levels a decade, +1.9 at 800, when
+  cut-off blocks were still pooled), so $N$ leaves them out. It stops when
+  $|N|$ falls under `TOLERANCE_SHARE` of the light absorbed (at least
+  `TOLERANCE_FLOOR_W_M2`). The first step is $N / (4 F_{abs} / T_s)$, a grey
+  body's $dOLR/dT_s$ where it sends out what it absorbs; it and each step of
+  the march (which follows its secant, the grey slope where the secant does
+  not fall) move $T_s$ at most `STEP_CAP_K`. It fails
+  (`RceFailure::NoSurfaceRoot`) after `SURFACE_EVALUATIONS`. When the bracket
+  closes under `SURFACE_BRACKET_K` with $|N|$ still over the tolerance (a step
+  in $N$, no root), it returns its last evaluation and says that it does not
+  balance (`FreeEquilibrium::balanced`). What it resolves of $T_s$ is the
+  tolerance over $|dN/dT_s|$, the slope of its last secant (study 83 decision
+  5). Stepping $T_s$ inside the Λ-iteration failed in the probe: the block
+  layout changed at almost every step (§ 9).
 - *Each held solve of a search starts from the search's start* (the
   user's decision of 2026-12-14, study 83 § 14): the profile the caller
   gives (`previous`, the last pass's) or, without one, the skin's
@@ -1019,8 +1094,8 @@ not call it yet: the engines are unchanged.
   levels a decade (study 83 § 14, the Earth without O₂), a step the
   search cannot cross. On the test's Earth at 20 levels, from 296 K
   with that surface's water held, $N$ jumps by 17.5 W/m² (−1.7 to
-  +15.8 W/m²) at its dew point, 291.75 K, and the search ends
-  `NoSurfaceRoot`; following $T_s$, it balances at 290.81 K.
+  +15.8 W/m²) at its dew point, 291.75 K, and the search closes there
+  without balancing; following $T_s$, it balances at 290.81 K.
 - *A grey ground* (#1369, Wiki study 86, the user's decisions of
   2026-12-17). `solve_rce_free` takes the ground's infrared emissivity
   $\varepsilon$, held within `LEAST_EMISSIVITY` to 1 as the skin balance
@@ -1044,22 +1119,19 @@ not call it yet: the engines are unchanged.
   (`ground_convective`): whether the ground's block holds a level of
   air. Since the block reaches the highest level on the adiabat, a
   stable layer on the ground under such a level counts too.
-- *No region is cut off from the ground* (`detached`, #1333, always
-  false). Until main b1fd6b97 a region over the ground's block was
-  flagged cut off when one of its levels sat on its floor, the ground's
-  adiabat, which then fed it (study 82's defect; the user's decisions
-  of 2026-12-14, study 83 § 13). The block now reaches the highest
-  level on the adiabat, so no level above it can sit there: the flag
-  stays in the result, false, and its detector is gone (study 83
-  § 17). Study 83's decision 3, which ended the climate's loop `Failed`
-  when the ground does not convect under a cut-off region (#850),
-  cannot fire under this rule and is superseded, the user's decision
-  of 2026-12-15; a boundary placed between levels (#1365) would bring
-  a detector back. The detector's criterion stays in `column`: Manabe
-  & Strickler (1964, § 2b) call a layer convective where its lapse rate
-  reaches the critical one, and study 83 § 2 reads it on the column's
-  levels, level $i + 1$ belonging to the convective region of level $i$
-  when
+- *No region is cut off from the ground* (#1365). Until main b1fd6b97 a region
+  over the ground's block was flagged cut off when one of its levels sat on
+  its floor, the ground's adiabat, which then fed it (study 82's defect; the
+  user's decisions of 2026-12-14, study 83 § 13). The block now reaches the
+  highest level on the adiabat, so no level above it can sit there, and the
+  flag and its detector are gone (study 83 § 17). Study 83's decision 3, which
+  ended the climate's loop `Failed` when the ground does not convect under a
+  cut-off region (#850), cannot fire under this rule and is superseded, the
+  user's decision of 2026-12-15; a boundary placed between levels (#1365)
+  would bring a detector back. The detector's criterion stays in `column`:
+  Manabe & Strickler (1964, § 2b) call a layer convective where its lapse rate
+  reaches the critical one, and study 83 § 2 reads it on the column's levels,
+  level $i + 1$ belonging to the convective region of level $i$ when
 
   $$T_{i+1} \le C_i(p_{i+1}) + \delta,$$
 
@@ -1088,9 +1160,10 @@ not call it yet: the engines are unchanged.
      the block lost the energy the fit pools and stalled at
      −0.0366 W/m² over 400 steps. Accepted by the user on 2026-12-13.
   4. A bracket that closes under `SURFACE_BRACKET_K` without balancing
-     the ground's block fails (`RceFailure::NoSurfaceRoot`), where the
-     probe returned its last evaluation: $N$ steps there, it has no
-     root. Accepted by the user on 2026-12-13.
+     the ground's block returns its last evaluation, as the probe did, but
+     says so (`FreeEquilibrium::balanced`): $N$ steps there, it has no
+     root. The user's decision of 2026-12-28, which replaces a failure
+     accepted on 2026-12-13.
   5. $N$ is the ground's block's budget above, where the probe took
      $F_{abs} - OLR$. The user's decision of 2026-12-13.
   6. Only the ground's block is pooled; the probe also pooled blocks
@@ -1100,7 +1173,7 @@ not call it yet: the engines are unchanged.
      the mesosphere's 235 to 265 K, so $T_v$ fell upward and the fit bent
      a layer that is stable against the dry lapse rate through its own
      temperatures. The user's decision of 2026-12-13; the cut-off
-     regions go to #1333.
+     regions went to #1333, superseded by #1365.
   7. The march steps at most `STEP_CAP_K`, where the probe took four
      times it (60 K): the largest march step the probe measured was
      7.4 K (#850 at 80 levels a decade, 439.23 to 431.84 K). The user's
@@ -1194,7 +1267,7 @@ ground's block to level 10. Then:
   starts both pairs end apart (0.061 K against 0.020 K resolved, and
   0.029 against 0.022 K).
 - *The dew point.* From 296 K with that surface's water held, the
-  search ends `NoSurfaceRoot` on the jump at the water's dew point;
+  search closes on the jump at the water's dew point, unbalanced;
   with the water following $T_s$ it crosses that dew point and
   balances under it.
 - *The continued adiabat.* The column's adiabat continued from each level of
@@ -1262,9 +1335,8 @@ Limitations:
   down to reflect; the tail's scattering part holds no downward flux, so
   neither the light the air scatters back down nor the cloud's is
   reflected there, a part only a column that sums every bin reaches
-  (hot ones, not the cold frosts this is for). `solve_rce`, the held
-  surface of the upper profile, keeps a black ground (the user's
-  decision of 2026-12-17, Wiki study 86).
+  (hot ones, not the cold frosts this is for). The climate's loop gives
+  the column the body's emissivity (Wiki study 86).
 - *Only the infrared follows the surface.* Within one search the light
   absorbed and the air's heating stay the caller's, set once per pass
   with the albedo, while the skin balance (`system`'s
@@ -1306,54 +1378,28 @@ port takes.
   in 16 ms, two give 1.14 W/m² and four are exact in 91 ms. The depth
   thresholds were checked on Earth's air only, not on the other
   planets.
-- **`RCE_RELAXATION` = 0.7, `RCE_PASS_CAP` = 30,
-  `RCE_PROFILE_TOLERANCE_K` = 0.05 K** (`system`'s `climate`, the outer
-  loop; doc comments there link this page). Fitted against study 46
-  § 3's loop probe, then against Wiki study 49's measurements
-  (§§ 4, 5, 6 and 8).
-  - The relaxation, 0.7: study 46's Titan settled in 4 passes at 0.7,
-    against 8 at 1 and 6 at 0.5 (§ 3). Today's, with its haze by height
-    and methane's moist adiabat, took 8 at 0.7 (study 49 § 8) then 9
-    under its haze's disc (#1402), 6 since #1451, and the relaxation was
-    not fitted again on it (#1471). Study 49 § 4 measured it on
-    seed 7 and the fixture Earth: the successive moves shrink by 0.76 to 0.87
-    per pass at 0.7, 0.78 to 0.87 at 0.5 and 0.60 to 0.81 at 1, so the
-    relaxation slows the slow mode without causing it; at 1 the loop
-    takes 5 and 7 passes against 9 and 9 then, 10 and 12 at 0.5. Titan
-    under 1 with the loop as now built was not measured again (study 49
-    § 7). A level that crosses the tropopause between two passes is
-    relaxed toward its own last temperature (issue #1496); it was pulled
-    toward the last tropopause's, about 12 K colder on Titan, and with the
-    methane's jump at the switch (above) this made every Titan under 1.10
-    to 1.19 times its light cycle. Both corrected, all of them settle, and
-    the reference Titan still in 6 passes, at 89.21 K (study 49
-    § 9). The same 0.7 weighs the ground's move since #720, taken over and
-    not fitted (the user's decision of 2026-12-27). With Titan's hydrogen,
-    over eleven lights from 1 to 1.5 times its own, 0.7 settles every loop
-    in 7 to 14 passes, 0.5 in 8 to 13, and 1 none of the six from 1.19 up.
-    The reference Titan settles in 9 passes. Searched and not found: a source
-    for a relaxation of an outer RCE loop (study 49 § 4, "The literature"; the
-    lagged-radiation stability of Pauluis & Emanuel 2004 is for time
-    integration and was not applied).
+- **`RCE_PASS_CAP` = 30, `RCE_PROFILE_TOLERANCE_K` = 0.05 K**
+  (`system`'s `climate`, the outer loop; doc comments there link this
+  page). Fitted on Wiki study 49's measurements (§§ 4, 5, 6 and 8), on
+  that study's loop, which relaxed each new profile, and from #720 the
+  ground, by 0.7 toward the last (`RCE_RELAXATION`, study 46 § 3). Since
+  study 83 the equilibrium sets the surface with its profile, and the
+  relaxation is gone (the user's decision of 2026-12-28): on
+  the census above, just before two last corrections of the loop, 0.7
+  settled two loops more of 1,194 for 36 % more passes, and
+  with or without it Titan settles under the 14 lights tried, 0.9 to 1.5
+  times its own (#1471).
   - The cap, 30: the user's choice on study 49 § 8's census (14
     archetypes, seeds 1 to 16, 959 distinct loops run up to 30 passes).
-    807 settle, the slowest in 23 passes, 4 still move at 30 and 148
-    fail. The first cap, 8, was kept on the few planets of study 49 § 6,
+    807 settled, the slowest in 23 passes, 4 still moved at 30 and 148
+    failed. The first cap, 8, was kept on the few planets of study 49 § 6,
     which took at most 6 passes: it dropped 14 loops of the 20 the old
-    rules gave up on, and Titan settled on its last pass. The census
-    predates the light a hazy disc intercepts (#1402), under which Titan
-    settled in 9 passes, past that first cap, and the corrections of
-    #1451 and #1496. It was run again for #720, on 16 archetypes (with the
-    Titan-like and Triton-like moons), seeds 1 to 16, up to 60 passes: of
-    1187 distinct loops, 873 settle, the slowest in 27 passes, and 2 still
-    move at 60. Without the damped ground 870 settle, the slowest in 26, and
-    4 still move. The damping loses none and settles three more, near 111 to
-    118 K; of the 858 loops matched that settle both ways, 13 end more than
-    0.02 K apart and none more than 0.12 K. It takes 12 % more passes.
+    rules gave up on. Since study 83, of the 722 loops that settle the
+    slowest takes 23 passes, and 4 still move at 30.
   - No stop on an oscillation. The loop used to end on two successive
     moves of the surface of opposite sign, the second no smaller. The
-    profile still relaxes under such moves: 6 of the 20 were given up
-    that way and settle in 6 to 18 passes (study 49 § 8). For 10 of the
+    profile still settles under such moves: 6 of the 20 were given up
+    that way and settled in 6 to 18 passes (study 49 § 8). For 10 of the
     20 the surface kept was more than 1 K from the one the loop settles
     on, 26 K at most.
   - Searched and not found, for both: a cap on the iterations or a stop
@@ -2406,7 +2452,8 @@ troposphere would hold it.
   which no longer stops on such moves (#1431), settled in 9 passes at
   89.14 K. Since the column keeps its parcel's methane above its trap
   (#1451), it settled in 6 passes at 89.21 K, and with its hydrogen (#720)
-  it settles in 9 at 90.44 K. Tomasko et al. 2008c found the
+  in 9 at 90.44 K; since the equilibrium sets the surface (Wiki study 83)
+  it settles in 5 at 90.46 K. Tomasko et al. 2008c found the
   day-averaged heating above the cooling by up to 0.5 K per Titan day near 5.5
   mbar at the Huygens site, carried away by the circulation, which the
   column does not hold.
@@ -4834,6 +4881,11 @@ on system engine 65 (#1229) and 68 (#999).
      Terrestrial Planets with Self-consistent Patchy Clouds", *Planet.
      Sci. J.* 4, 94, doi:10.3847/PSJ/acbf2d (read as
      arXiv:2210.10004v1: §§ 2.1 and 2.5).
+192. Gronoff, G. et al. 2020, "Atmospheric escape processes and planetary
+     atmospheric evolution", *Journal of Geophysical Research: Space
+     Physics* 125, e2019JA027639,
+     [doi:10.1029/2019JA027639](https://doi.org/10.1029/2019JA027639):
+     the exobase (§§ 2.1.1.1 and 3.3.3).
 
 ## See also
 

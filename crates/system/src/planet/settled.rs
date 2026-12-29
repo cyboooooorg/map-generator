@@ -33,7 +33,6 @@ use crate::climate::rce_loop::upper_loop;
 use crate::climate::record::{Climate, record, record_boils, record_hides_surface};
 use crate::climate::settle::Settle;
 use crate::climate::wet::boils;
-use science::radiation::upper::UpperProfile;
 use science::units::Bar;
 #[cfg(test)]
 use timeline::Provenance;
@@ -85,9 +84,6 @@ pub(super) struct Run {
     pub inputs: ClimateInputs,
     /// The settled state the solver found, which [`verdict`] reads.
     pub settle: Settle,
-    /// The upper profile the climate settled under ([`upper_loop`]),
-    /// which [`verdict`] reads; `None`: the column's own.
-    pub upper: Option<UpperProfile>,
 }
 
 /// The planet `trial` drawn from `seed` ([`draw`]), chained to its bare
@@ -310,19 +306,18 @@ pub(super) fn run(
 ) -> Result<Run, InteriorError> {
     let ground = surface_pass(formed, water, None, trace)?;
     let bare = bare_air(&ground, trace)?;
-    let (climate, inputs, settle, upper) = climate_of(&bare, rotation, draw, trace)?;
+    let (climate, inputs, settle) = climate_of(&bare, rotation, draw, trace)?;
     Ok(Run {
         bare,
         climate,
         inputs,
         settle,
-        upper,
     })
 }
 
 /// The run's verdict: [`boils`] of its settled state (its air, Bond
 /// albedo and emissivity, read from the solver's [`Settle`], not solved
-/// again, on the upper profile it settled under; a regulated climate is
+/// again, on the column held at its skin, #1326; a regulated climate is
 /// judged too), recorded ([`record_boils`]).
 ///
 /// # Errors
@@ -330,13 +325,7 @@ pub(super) fn run(
 /// The errors of the trace.
 pub(super) fn verdict(run: &Run, trace: &mut Trace) -> Result<Traced<bool>, InteriorError> {
     let s = &run.settle;
-    let verdict = boils(
-        &run.inputs,
-        &s.air,
-        s.bond_albedo,
-        s.emissivity,
-        run.upper.as_ref(),
-    );
+    let verdict = boils(&run.inputs, &s.air, s.bond_albedo, s.emissivity);
     record_boils(&run.climate, &run.bare, verdict, trace)
 }
 
@@ -375,8 +364,8 @@ pub(super) fn after_boil(
 
 /// The climate of `bare` under `rotation`: solved ([`solve`]), looped
 /// under its upper air ([`upper_loop`]) and recorded ([`record`]), with
-/// the inputs it was solved from, the settled state the solver found and
-/// the upper profile it settled under. `ClimateInputs::of` takes no SO2 frost: the volcanic
+/// the inputs it was solved from and the settled state the solver found.
+/// `ClimateInputs::of` takes no SO2 frost: the volcanic
 /// SO2 frost has no port (#678).
 ///
 /// # Errors
@@ -389,9 +378,9 @@ pub(crate) fn climate_of(
     rotation: &Rotation,
     draw: Leaf<f64>,
     trace: &mut Trace,
-) -> Result<(Climate, ClimateInputs, Settle, Option<UpperProfile>), InteriorError> {
+) -> Result<(Climate, ClimateInputs, Settle), InteriorError> {
     let inputs = ClimateInputs::of(bare, rotation, Bar(0.0))?.expect("a ground has a surface");
     let looped = upper_loop(&inputs, solve(&inputs, draw.0)?)?;
     let climate = record(&looped, &inputs, bare, rotation, draw, trace)?;
-    Ok((climate, inputs, looped.solved.settle, looped.upper))
+    Ok((climate, inputs, looped.solved.settle))
 }

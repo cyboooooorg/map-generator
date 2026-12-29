@@ -1,8 +1,10 @@
 //! Tier 1: the impact moon's draw and the spin it leaves.
 
 use super::*;
+use crate::ArchetypeId;
 use crate::planet::testing::{EARTH, reference_trial};
-use science::constants::{ASTRONOMICAL_UNIT, EARTH_MASS, SOLAR_MASS};
+use science::constants::{ASTRONOMICAL_UNIT, EARTH_MASS, MARS_SIDEREAL_DAY, SOLAR_MASS};
+use science::energy_balance::diffusion::EARTH_SIDEREAL_DAY;
 use science::units::{Degree, Gyr};
 use timeline::Origin;
 
@@ -339,4 +341,160 @@ fn same_seed_same_moon() {
         first.rotation_period.value().0.to_bits(),
         second.rotation_period.value().0.to_bits()
     );
+}
+
+/// The Moon's history run backward: with Earth's day now, a moon of the
+/// Moon's mass was born when the Earth turned in about 5.0 h (the low end of
+/// [`SPIN_OVER_CRITICAL`], today's angular momentum of the Earth and Moon),
+/// and `evolve` gives that day back.
+#[test]
+fn the_asked_day_of_an_earth_with_the_moon_is_the_day_it_ends_with() {
+    let planet = earth();
+    let now = TAU / EARTH_SIDEREAL_DAY.0;
+    let total = planet.momentum_now(now, MOON_RATIO, age()).unwrap();
+    let moon = Kilogram(MOON_RATIO * planet.mass.0);
+    let born = (total - planet.orbital(moon, planet.birth_axis())) / planet.inertia;
+    println!("born in {:.2} h", hours(born));
+    // Definition: 10 % on that spin, read off a range's end.
+    assert!((hours(born) / 5.0 - 1.0).abs() < 0.1, "{} h", hours(born));
+    let Outcome::Free { rate, .. } = evolve(MOON_RATIO, total, planet, age(), earth_reach()) else {
+        panic!("the Moon is kept");
+    };
+    assert!((rate / now - 1.0).abs() < 1e-9);
+}
+
+/// The planet asked as `archetype` (#1533) at `au` from the Sun, with
+/// Earth's structure for its mass and radius: its day and its moon.
+fn asked(archetype: &'static str, seed: u64, au: f64) -> (Spin, Option<ImpactMoon>, Trace) {
+    let mut trace = Trace::new();
+    let (mut trial, _) = reference_trial(&mut trace, &EARTH);
+    let id = ArchetypeId(Code::of(archetype));
+    let placed = archetype::placement(&id).unwrap();
+    trial.seed = Seed::new(seed);
+    trial.mass = trace
+        .leaf(Code::of("test.mass"), placed.mass.0, Provenance::Input)
+        .unwrap();
+    trial.archetype = Some(id);
+    trial.orbit.semi_major_axis = trace
+        .leaf(Code::of("test.a"), AstronomicalUnit(au), Provenance::Input)
+        .unwrap();
+    // The radius at Earth's density; the day does not read it.
+    let radius = EarthRadius(placed.mass.0.0.cbrt());
+    let primordial =
+        spin::rocky(Some(placed), trial.seed, &trial.mass, radius, &mut trace).unwrap();
+    let body = Body {
+        mass: &trial.mass,
+        radius,
+        moment_of_inertia: EARTH_MOMENT,
+        density: EARTH_DENSITY,
+        kind: TidalKind::Rocky,
+        from: Vec::new(),
+    };
+    let (spin, moon) = braked_by_moon(primordial, &body, &trial, &mut trace).unwrap();
+    (spin, moon, trace)
+}
+
+#[test]
+fn an_asked_planet_has_its_day_and_a_moon_that_can_have_left_it() {
+    // Definition: Mars's mean distance, 1.52 au (a test choice).
+    for (id, au, day) in [
+        ("earth-like", 1.0, EARTH_SIDEREAL_DAY),
+        ("mars-like", 1.52, MARS_SIDEREAL_DAY),
+    ] {
+        let radius = EarthRadius(
+            archetype::placement(&ArchetypeId(Code::of(id)))
+                .unwrap()
+                .mass
+                .0
+                .0
+                .cbrt(),
+        );
+        let (mut kept, mut dropped) = (Vec::new(), Vec::new());
+        for seed in 0..400 {
+            let (spin, moon, trace) = asked(id, seed, au);
+            assert_eq!(*spin.state.value(), SpinState::Free);
+            let published = Second::from(*spin.rotation_period.value());
+            assert!((published.0 - day.0).abs() < 1e-6, "{id}: {published:?}");
+            let node = trace.node(spin.rotation_period.node()).unwrap();
+            assert!(matches!(node.origin, Origin::Leaf(Provenance::Input)));
+            match (draw(Seed::new(seed), radius), moon) {
+                (Some(drawn), Some(moon)) => {
+                    // Still migrating outward: past the synchronous orbit.
+                    let host = SolarMass::from(EARTH_MASS).0
+                        * archetype::placement(&ArchetypeId(Code::of(id)))
+                            .unwrap()
+                            .mass
+                            .0
+                            .0;
+                    assert!(orbit::period(moon.axis, SolarMass(host)).0 > 1.1);
+                    kept.push(drawn.ratio);
+                }
+                (Some(drawn), None) => dropped.push(drawn.ratio),
+                (None, moon) => assert_eq!(moon, None),
+            }
+        }
+        // The kept ratios are one range holding the Moon's: a lighter moon
+        // fell, a heavier one needs a birth spin past break-up.
+        let low = kept.iter().copied().fold(f64::INFINITY, f64::min);
+        let high = kept.iter().copied().fold(0.0, f64::max);
+        println!(
+            "{id}: {} kept on {low}..{high}, {} dropped",
+            kept.len(),
+            dropped.len()
+        );
+        assert!(low < MOON_RATIO && MOON_RATIO < high);
+        assert!(dropped.iter().all(|&q| q < low || q > high));
+        assert!(dropped.iter().any(|&q| q < low) && dropped.iter().any(|&q| q > high));
+    }
+}
+
+#[test]
+fn the_star_locks_an_asked_earth_close_in() {
+    // Definition: 0.1 au from the Sun, where the star locks an Earth
+    // however fast it was born: it turns once per orbit, or as its
+    // resonance does, and a moon stays only under the star's bound.
+    let bound = max_moon_mass(
+        SOLAR_MASS,
+        EARTH_MASS,
+        Metre::from(EarthRadius(1.0)),
+        Metre::from(AstronomicalUnit(0.1)),
+        ROCKY_K2_OVER_Q,
+        Second::from(Year::from(Gyr(4.5673))),
+    );
+    for seed in 0..40 {
+        let (spin, moon, trace) = asked("earth-like", seed, 0.1);
+        assert_ne!(*spin.state.value(), SpinState::Free);
+        let node = trace.node(spin.rotation_period.node()).unwrap();
+        assert_eq!(node.code.as_str(), "system.tide.rotation-period");
+        assert!(moon.is_none_or(|moon| moon.mass.0 * EARTH_MASS.0 <= bound.0));
+    }
+}
+
+#[test]
+fn an_asked_earth_keeps_its_day_where_a_faster_birth_leaves_it() {
+    // Between the orbit where the star despins an Earth born with today's
+    // day and the one where it despins an Earth born at break-up, the asked
+    // day holds: a planet born faster has it now. 0.55 au is a test choice.
+    let mut trace = Trace::new();
+    let (mut trial, _) = reference_trial(&mut trace, &EARTH);
+    trial.orbit.semi_major_axis = trace
+        .leaf(
+            Code::of("test.a"),
+            AstronomicalUnit(0.55),
+            Provenance::Input,
+        )
+        .unwrap();
+    let tide = spin::Braked {
+        mass: &trial.mass,
+        radius: EarthRadius(1.0),
+        moment_of_inertia: Some(EARTH_MOMENT),
+        kind: TidalKind::Rocky,
+        from: Vec::new(),
+    };
+    let born_now = primordial(&mut trace);
+    let left = spin::tidal(born_now, &tide, &trial, &mut trace).unwrap();
+    assert_ne!(*left.state.value(), SpinState::Free);
+    let (spin, ..) = asked("earth-like", 1, 0.55);
+    assert_eq!(*spin.state.value(), SpinState::Free);
+    assert!((spin.rotation_period.value().0 * DAY.0 - EARTH_SIDEREAL_DAY.0).abs() < 1e-6);
 }

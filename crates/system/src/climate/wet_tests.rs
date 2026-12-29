@@ -3,7 +3,7 @@
 
 use super::ClimateInputs;
 use super::body::ClimateBody;
-use super::carbon::thermostat;
+use super::carbon::{THERMOSTAT_K, thermostat};
 use super::fixture::{earth, moved, titan};
 use super::settle::frozen_start;
 use super::wet::{Kept, boils, collapse_search, collapsed_climate, first_balance, wet_balance};
@@ -218,7 +218,7 @@ fn a_wet_methane_balance_is_its_own_airs() {
                 &mut body.columns,
             )
             .0
-            - absorbed(light, &air, inputs.heat_flux, None).0
+            - absorbed(light, &air, inputs.heat_flux).0
     };
     let (at, below) = (excess(t.0), excess(t.0 - TOLERANCE.0));
     assert!(
@@ -347,7 +347,6 @@ fn boils_earth(inputs: &ClimateInputs) -> bool {
         &EARTH_DRY_AIR.weights(),
         Fraction::new(EARTH_BOND).unwrap(),
         Fraction::new(1.0).unwrap(),
-        None,
     )
 }
 
@@ -360,7 +359,9 @@ fn with_ocean(mut inputs: ClimateInputs) -> ClimateInputs {
 
 #[test]
 fn earth_keeps_its_ocean_at_one_au() {
-    // An observation: Earth's oceans have not boiled.
+    // An observation: Earth's oceans have not boiled. The verdict reads
+    // the column held at its skin, whatever profile the climate settled
+    // under (#1326, Wiki study 83, decision 7).
     assert!(!boils_earth(&with_ocean(earth())));
 }
 
@@ -415,9 +416,9 @@ fn a_regulated_climate_with_a_wet_balance_does_not_boil() {
     let bond = Fraction::new(EARTH_BOND).unwrap();
     let black = Fraction::new(1.0).unwrap();
     let light = body.starlight(bond);
-    let (air, _, regulated) = thermostat(&mut body, light, &inputs.air, black);
+    let (air, _, regulated) = thermostat(&mut body, light, &inputs.air, black, THERMOSTAT_K);
     assert!(regulated, "{air:?}");
-    assert!(!boils(&inputs, &air, bond, black, None));
+    assert!(!boils(&inputs, &air, bond, black));
 }
 
 #[test]

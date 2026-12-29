@@ -1,16 +1,18 @@
-//! Tests of the upper atmosphere's radiative-convective equilibrium
-//! ([`solve_rce`]) on Earth's column (Wiki study 46 §§ 2, 4 and 9, study
-//! 54): its balance, its convective floor, its stratopause and lower
-//! stratosphere against RFMIP's global mean, the heat its cloud screen
-//! sends down, its warm start, its failures.
+//! Tests of the upper atmosphere's radiative-convective equilibrium on
+//! Earth's column held at 288 K (Wiki study 46 §§ 2, 4 and 9, study 54),
+//! solved by the held solve of the free surface's search
+//! ([`solve_held`], Wiki study 83): its balance, its convective floor,
+//! its stratopause and lower stratosphere against RFMIP's global mean,
+//! the heat its cloud screen sends down, its warm start, its failures.
 
 use std::sync::OnceLock;
 
 use super::*;
 use crate::constants::STANDARD_GRAVITY;
 use crate::orbit::EARTH_EQUILIBRIUM;
-use crate::radiation::column::{CLOUD_TOP_SHARE, skin_temperature};
+use crate::radiation::column::{CLOUD_TOP_SHARE, SweepWork, skin_temperature};
 use crate::radiation::ozone::EARTH_OZONE_COLUMN;
+use crate::radiation::rce_free::{Settled, solve_held};
 use crate::radiation::test_points::{EARTH_SURFACE_K, earth_heating, earth_upper_air};
 
 /// Earth's loop let settle: each pass starts from the last one's profile
@@ -23,8 +25,9 @@ fn settled() -> &'static (UpperProfile, Vec<usize>) {
         let mut profile = earth().profile.clone();
         let mut passes = Vec::new();
         loop {
-            let (next, iterations, _) =
+            let (solved, next) =
                 solve_earth(Some(&profile), MAX_ITERATIONS).expect("Earth's warm start converges");
+            let iterations = solved.iterations;
             passes.push(iterations);
             if iterations == 0 {
                 return (profile, passes);
@@ -110,8 +113,7 @@ struct Earth {
     gases: PartialPressures,
     skin: Kelvin,
     heating: Heating,
-    equilibrium: Equilibrium,
-    iterations: usize,
+    equilibrium: Settled,
     profile: UpperProfile,
 }
 
@@ -122,7 +124,7 @@ fn earth() -> &'static Earth {
         let gases = earth_upper_air(EARTH_SURFACE_K);
         let skin = skin_temperature(EARTH_EQUILIBRIUM);
         let heating = earth_heating(&gases, skin);
-        let mut equilibrium = Equilibrium::start(
+        let (equilibrium, profile) = solve_held(
             &gases,
             EARTH_OZONE_COLUMN,
             Kelvin(EARTH_SURFACE_K),
@@ -131,21 +133,16 @@ fn earth() -> &'static Earth {
             &heating,
             None,
             Profile::CLIMATE,
+            MAX_ITERATIONS,
         )
-        .expect("Earth has air");
-        let iterations = equilibrium
-            .run(MAX_ITERATIONS)
-            .expect("Earth's equilibrium converges");
-        let profile = equilibrium
-            .profile()
-            .expect("Earth's levels fall in pressure");
+        .expect("Earth's equilibrium converges");
+        let iterations = equilibrium.iterations;
         println!(
             "Earth: {iterations} iterations; {:.2} K at 0.1 bar, {:.2} K at 0.01 bar, {:.2} K at \
-             1 hPa (top level {:.3e} bar); tropopause {:?}, cold point {:?}",
+             1 hPa; tropopause {:?}, cold point {:?}",
             profile.at(0.1),
             profile.at(0.01),
             profile.at(ONE_HPA_BAR),
-            equilibrium.pressure_bar.last().copied().unwrap_or(0.0),
             profile.tropopause(),
             profile.cold_point(),
         );
@@ -154,19 +151,18 @@ fn earth() -> &'static Earth {
             skin,
             heating,
             equilibrium,
-            iterations,
             profile,
         }
     })
 }
 
-/// [`solve_rce_with`] on Earth's air, heating and climate column.
+/// [`solve_held`] on Earth's air, heating and climate column.
 fn solve_earth(
     previous: Option<&UpperProfile>,
     max_iterations: usize,
-) -> Result<(UpperProfile, usize, Vec<f64>), RceFailure> {
+) -> Result<(Settled, UpperProfile), RceFailure> {
     let earth = earth();
-    solve_rce_with(
+    solve_held(
         &earth.gases,
         EARTH_OZONE_COLUMN,
         Kelvin(EARTH_SURFACE_K),
@@ -246,7 +242,7 @@ fn the_converged_profile_balances_its_heating() {
 #[test]
 fn no_level_is_colder_than_the_adiabat() {
     let earth = earth();
-    let (_, adiabat) = column_temperatures(
+    let (pressure_bar, adiabat) = column_temperatures(
         &earth.gases,
         EARTH_SURFACE_K,
         0.0,
@@ -260,7 +256,7 @@ fn no_level_is_colder_than_the_adiabat() {
         assert!(t >= a, "level {i}: {t} K under the adiabat's {a} K");
     }
     let (tropopause, _) = earth.profile.tropopause();
-    for (p, a) in rce.pressure_bar.iter().zip(&adiabat) {
+    for (p, a) in pressure_bar.iter().zip(&adiabat) {
         if *p <= tropopause.0 {
             let t = earth.profile.at(*p);
             assert!(t >= a - 1e-9, "{p} bar: {t} K under {a} K");
@@ -304,22 +300,29 @@ fn earths_lower_stratosphere_is_rfmips_global_mean() {
 #[test]
 fn the_cloud_screen_sends_heat_down_to_the_air_under_it() {
     let earth = earth();
-    let cloudy = &earth.equilibrium;
-    let mut clear = Equilibrium::start(
-        &earth.gases,
-        EARTH_OZONE_COLUMN,
-        Kelvin(EARTH_SURFACE_K),
-        earth.skin,
-        STANDARD_GRAVITY,
-        &earth.heating,
-        None,
-        Profile::CLEAR,
-    )
-    .expect("Earth has air");
+    // Each sky's column at Earth's converged temperatures.
+    let at_equilibrium = |sky: Profile| {
+        let mut column = Equilibrium::start(
+            &earth.gases,
+            EARTH_OZONE_COLUMN,
+            Kelvin(EARTH_SURFACE_K),
+            earth.skin,
+            STANDARD_GRAVITY,
+            &earth.heating,
+            None,
+            sky,
+        )
+        .expect("Earth has air");
+        for (i, &t) in earth.equilibrium.temperature_k.iter().enumerate() {
+            column.set_temperature(i, t);
+        }
+        column
+    };
+    let (cloudy, clear) = (
+        at_equilibrium(Profile::CLIMATE),
+        at_equilibrium(Profile::CLEAR),
+    );
     assert_eq!(clear.pressure_bar, cloudy.pressure_bar);
-    for (i, &t) in cloudy.temperature_k.iter().enumerate() {
-        clear.set_temperature(i, t);
-    }
     let (with_screen, without) = (cloudy.fluxes(), clear.fluxes());
     // The infrared convergence of layer `j`, W/m².
     let gain = |f: &LevelFluxes, j: usize| (f.up[j] - f.down[j]) - (f.up[j + 1] - f.down[j + 1]);
@@ -341,14 +344,13 @@ fn the_cloud_screen_sends_heat_down_to_the_air_under_it() {
 #[test]
 fn a_warm_start_takes_fewer_iterations() {
     let earth = earth();
-    let (_, again, _) =
-        solve_earth(Some(&earth.profile), MAX_ITERATIONS).expect("Earth's warm start converges");
-    println!("from the skin {}, warm {again}", earth.iterations);
-    assert!(
-        again < earth.iterations,
-        "{again} against {}",
-        earth.iterations
-    );
+    let again = solve_earth(Some(&earth.profile), MAX_ITERATIONS)
+        .expect("Earth's warm start converges")
+        .0
+        .iterations;
+    let cold = earth.equilibrium.iterations;
+    println!("from the skin {cold}, warm {again}");
+    assert!(again < cold, "{again} against {cold}");
 }
 
 #[test]
@@ -356,7 +358,7 @@ fn a_capped_solve_says_it_did_not_converge() {
     let gases = earth_upper_air(EARTH_SURFACE_K);
     let skin = skin_temperature(EARTH_EQUILIBRIUM);
     let heating = earth_heating(&gases, skin);
-    let solved = solve_rce_with(
+    let solved = solve_held(
         &gases,
         EARTH_OZONE_COLUMN,
         Kelvin(EARTH_SURFACE_K),
@@ -366,11 +368,12 @@ fn a_capped_solve_says_it_did_not_converge() {
         None,
         Profile::CLIMATE,
         TOO_FEW_ITERATIONS,
-    );
+    )
+    .err();
     assert!(
         matches!(
             solved,
-            Err(RceFailure::NotConverged { iterations: TOO_FEW_ITERATIONS, residual_w_m2 })
+            Some(RceFailure::NotConverged { iterations: TOO_FEW_ITERATIONS, residual_w_m2 })
                 if residual_w_m2 > 0.0
         ),
         "{solved:?}"
@@ -386,7 +389,7 @@ fn a_heating_that_is_not_a_number_does_not_converge() {
     let mut heating = earth.heating.clone();
     let middle = heating.absorbed_w_m2.len() / 2;
     heating.absorbed_w_m2[middle] = f64::NAN;
-    let solved = solve_rce_with(
+    let solved = solve_held(
         &earth.gases,
         EARTH_OZONE_COLUMN,
         Kelvin(EARTH_SURFACE_K),
@@ -396,9 +399,10 @@ fn a_heating_that_is_not_a_number_does_not_converge() {
         None,
         Profile::CLIMATE,
         TOO_FEW_ITERATIONS,
-    );
+    )
+    .err();
     assert!(
-        matches!(solved, Err(RceFailure::NotConverged { .. })),
+        matches!(solved, Some(RceFailure::NotConverged { .. })),
         "{solved:?}"
     );
 }
@@ -416,7 +420,7 @@ fn a_column_with_a_flat_top_has_no_profile() {
         n2: FLAT_TOP_N2_BAR,
         ..PartialPressures::default()
     };
-    let solved = solve_rce(
+    let solved = solve_held(
         &gases,
         EARTH_OZONE_COLUMN,
         Kelvin(EARTH_SURFACE_K),
@@ -424,13 +428,16 @@ fn a_column_with_a_flat_top_has_no_profile() {
         STANDARD_GRAVITY,
         &Heating::default(),
         None,
-    );
-    assert_eq!(solved, Err(RceFailure::LevelsNotFalling));
+        Profile::CLIMATE,
+        MAX_ITERATIONS,
+    )
+    .err();
+    assert_eq!(solved, Some(RceFailure::LevelsNotFalling));
 }
 
 #[test]
 fn no_air_no_profile() {
-    let solved = solve_rce(
+    let solved = solve_held(
         &PartialPressures::default(),
         EARTH_OZONE_COLUMN,
         Kelvin(EARTH_SURFACE_K),
@@ -438,8 +445,11 @@ fn no_air_no_profile() {
         STANDARD_GRAVITY,
         &Heating::default(),
         None,
-    );
-    assert_eq!(solved, Err(RceFailure::NoAir));
+        Profile::CLIMATE,
+        MAX_ITERATIONS,
+    )
+    .err();
+    assert_eq!(solved, Some(RceFailure::NoAir));
 }
 
 /// Definition: a tolerance, W/m², for the resolution's test.
