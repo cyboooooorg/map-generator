@@ -171,9 +171,9 @@ fn record_period(
 /// from `seed.derive("spin")`: one 3-vector spin, its length (as a
 /// fraction of break-up, the drawn leaf `system.draw.break-up-fraction`)
 /// giving the period, recorded from it and the mass, its angle to the
-/// orbit normal the obliquity. An archetype's obliquity replaces the
-/// drawn one (`Provenance::Input`) after the draw, so asking it never
-/// shifts the period. The obliquity is a function of the seed alone,
+/// orbit normal the obliquity. An archetype's obliquity or rotation
+/// period replaces the drawn one (`Provenance::Input`), so asking one
+/// never shifts the other. The obliquity is a function of the seed alone,
 /// whatever the radius: the planet chain draws it from the formed radius
 /// and the draw from the final one, with the same stream.
 ///
@@ -192,7 +192,7 @@ pub(crate) fn rocky(
     radius: EarthRadius,
     trace: &mut Trace,
 ) -> Result<RockySpin, SystemError> {
-    let rotation_period = rocky_period(seed, mass, radius, trace)?;
+    let rotation_period = rocky_period(archetype, seed, mass, radius, trace)?;
     let (_, drawn_obliquity) = rocky_draw(&mut spin_stream(seed));
     let obliquity = record_obliquity(drawn_obliquity, archetype, trace)?;
     Ok(RockySpin {
@@ -204,7 +204,8 @@ pub(crate) fn rocky(
 /// The rocky law's rotation period of a planet of mass `mass` and radius
 /// `radius`, from `seed.derive("spin")`: [`rocky`]'s period, without its
 /// obliquity. The drawn break-up fraction is recorded as the leaf
-/// `system.draw.break-up-fraction`, the period from it and the mass. The
+/// `system.draw.break-up-fraction`, the period from it and the mass; an
+/// archetype's rotation period is recorded instead, an input leaf. The
 /// planet chain calls it with the formed radius, whether it draws the
 /// obliquity too ([`rocky`]) or reads the placement's.
 ///
@@ -212,11 +213,15 @@ pub(crate) fn rocky(
 ///
 /// The trace's.
 pub(crate) fn rocky_period(
+    archetype: Option<&ArchetypePlacement>,
     seed: Seed,
     mass: &Traced<EarthMass>,
     radius: EarthRadius,
     trace: &mut Trace,
 ) -> Result<Traced<Day>, SystemError> {
+    if let Some(asked) = archetype.and_then(|placed| placed.rotation_period) {
+        return Ok(trace.leaf(Code::of(codes::ROTATION_PERIOD), asked, Provenance::Input)?);
+    }
     let (fraction, _) = rocky_draw(&mut spin_stream(seed));
     record_period(fraction, break_up_rate(mass, radius), mass, trace)
 }
@@ -696,7 +701,7 @@ mod tests {
 
     #[test]
     fn an_archetype_obliquity_is_kept_as_input_without_moving_the_period() {
-        let id = ArchetypeId(Code::new("earth-like".to_string()).unwrap());
+        let id = ArchetypeId(Code::new("mercury-like".to_string()).unwrap());
         let archetype = placement(&id).unwrap();
         let mut trace = Trace::new();
         let mass = earth(&mut trace);
@@ -714,6 +719,20 @@ mod tests {
         assert_eq!(asked.rotation_period.value(), free.rotation_period.value());
         let node = trace.node(asked.obliquity.node()).unwrap();
         assert!(matches!(node.origin, Origin::Leaf(Provenance::Input)));
+    }
+
+    #[test]
+    fn an_archetype_day_is_an_input_and_keeps_the_obliquity() {
+        // Source: 23.9345 h and 24.6229 h (NASA Earth and Mars Fact Sheets).
+        for (id, hours) in [("earth-like", 23.9345), ("mars-like", 24.6229)] {
+            let archetype = placement(&ArchetypeId(Code::of(id))).unwrap();
+            let (spin, trace) = rocky_of(5, Some(archetype));
+            let day = spin.rotation_period;
+            assert!((day.value().0 * 24.0 - hours).abs() < 1e-4, "{id}: {day:?}");
+            assert_eq!(*spin.obliquity.value(), archetype.obliquity.unwrap());
+            let node = trace.node(day.node()).unwrap();
+            assert!(matches!(node.origin, Origin::Leaf(Provenance::Input)));
+        }
     }
 
     #[test]

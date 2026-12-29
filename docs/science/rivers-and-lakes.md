@@ -313,7 +313,8 @@ cell to the sea, each through at least two neighbours.
   with a discharge at 60 km (an `earth-like`, perennial ice on 11 % of
   its land), the ice gives 1.6 % of the water reaching the sea, and
   removing its runoff leaves the discharge of the ten largest mouths
-  unchanged (#1303): the departure is kept.
+  unchanged (#1303, measured before that world had Earth's day, #1533):
+  the departure is kept.
 - Study 80 offers to weight each share by a flow width, the length of
   the edge two cells share; the map keeps Freeman's own form, with no
   width (above). Measured at 128 and 256 cells a side (#1303):
@@ -396,8 +397,8 @@ cell to the sea, each through at least two neighbours.
   over 2.5 million years only: the pass breaches some pits and fills
   others with its sediment, overflowing lakes included (#1415). An
   `earth-like` keeps lakes on about 4.1 % of its land at 15 km since the
-  pass breaches the relief's open depressions (#1420; 8.5 % before the
-  pass, both at world engine 33; 5.6 % before the breach, 7.5 % when the
+  pass breaches the relief's open depressions (#1420; 8.6 % before the
+  pass, both at world engine 36; 5.6 % before the breach, 7.5 % when the
   overflowing lakes lost their sediment; the census's medians at world
   engines 28 and 27).
   HydroLAKES' 1.8 % of the land is a yardstick for the oracle's report,

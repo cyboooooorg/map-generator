@@ -9,6 +9,7 @@
 //! approximation (the star's share is at most 0.65 % of the spin at 1 au,
 //! study E1). The obliquity stays the primordial draw's.
 
+use crate::archetype;
 use crate::random::{log_uniform, uniform};
 use crate::spin::{self, RockySpin, ramp};
 use crate::{SystemError, Trial};
@@ -43,6 +44,9 @@ mod codes {
     pub(crate) const FELL: &str = "system.moons.impact-fell";
     /// The spin state of a planet whose impact moon escaped past the reach.
     pub(crate) const ESCAPED: &str = "system.moons.impact-escaped";
+    /// The rotation period at break-up, the fastest birth spin of a planet
+    /// asked with its own day.
+    pub(crate) const BREAK_UP_PERIOD: &str = "system.tide.break-up-period";
     /// The rotation period the impact moon leaves.
     pub(crate) const PERIOD: &str = "system.moons.impact-rotation-period";
 }
@@ -187,6 +191,30 @@ impl Planet {
         self.inertia * share * critical + self.orbital(moon, self.birth_axis())
     }
 
+    /// The angular momentum of the planet turning at `rate` with a moon of
+    /// mass ratio `ratio` born at its birth orbit and migrated over `age`;
+    /// `None` when no birth spin below break-up leaves that rate.
+    fn momentum_now(self, rate: f64, ratio: f64, age: Second) -> Option<f64> {
+        let moon = Kilogram(ratio * self.mass.0);
+        let birth = self.birth_axis();
+        let total = self.inertia * rate + self.orbital(moon, self.migrated(moon, age));
+        let born = (total - self.orbital(moon, birth)) / self.inertia;
+        (born < self.mean_motion(self.radius)).then_some(total)
+    }
+
+    /// The orbit a moon of `moon` born at its birth orbit migrates to over
+    /// `age` (`migrated_axis`, rocky `k2/Q`).
+    fn migrated(self, moon: Kilogram, age: Second) -> Metre {
+        migrated_axis(
+            self.birth_axis(),
+            ROCKY_K2_OVER_Q,
+            moon,
+            self.mass,
+            self.radius,
+            age,
+        )
+    }
+
     /// The moon's birth orbit, [`BIRTH_ROCHE_FACTOR`] fluid Roche limits.
     fn birth_axis(self) -> Metre {
         Metre(
@@ -231,14 +259,7 @@ fn evolve(ratio: f64, total: f64, planet: Planet, age: Second, reach: Metre) -> 
             rate: rate_at(birth),
         };
     }
-    let migrated = migrated_axis(
-        birth,
-        ROCKY_K2_OVER_Q,
-        moon,
-        planet.mass,
-        planet.radius,
-        age,
-    );
+    let migrated = planet.migrated(moon, age);
     let corotation = corotation_axis(total, planet.inertia, moon, planet.mass)
         .filter(|corotating| corotating.0 < migrated.0);
     let axis = corotation.unwrap_or(migrated);
@@ -277,6 +298,16 @@ fn evolve(ratio: f64, total: f64, planet: Planet, age: Second, reach: Metre) -> 
 ///   when no heavier than `max_moon_mass` (rocky `k2/Q`, the age); else
 ///   the spin is the star's `Free` one, or the corotating one unchanged.
 ///
+/// An archetype's asked day ([`crate::ArchetypePlacement::rotation_period`],
+/// `primordial`'s period then) is the day the planet has now, so no tide
+/// brakes it again (#1533). It holds when a planet born at break-up still
+/// turns at least that fast under the star's tides: a slower birth then
+/// left it. Otherwise the star's tides win, and the planet follows the
+/// rules above from break-up or its drawn moon's spin. Under an asked day the
+/// drawn moon is kept only when it can have left that day
+/// ([`Planet::momentum_now`] and [`evolve`]): born below break-up, faster
+/// than the moon's birth orbit, and still migrating within the reach.
+///
 /// The reach is [`PROGRADE_STABLE_HILL_FRACTION`] of the Hill radius on the
 /// planet's orbit round the star. The mass ratio derives from the massive
 /// draw and the body; the moon's state from the draws, the body, the
@@ -299,9 +330,6 @@ pub(crate) fn braked_by_moon(
         kind: body.kind,
         from: body.from.clone(),
     };
-    let Some(drawn) = draw(trial.seed, body.radius) else {
-        return Ok((spin::tidal(primordial, &tide, trial, trace)?, None));
-    };
     let mass = Kilogram::from(*body.mass.value());
     let planet = Planet {
         mass,
@@ -309,19 +337,57 @@ pub(crate) fn braked_by_moon(
         inertia: body.moment_of_inertia * mass.0 * Metre::from(body.radius).0.powi(2),
         density: body.density,
     };
+    let has_own_day = trial
+        .archetype
+        .as_ref()
+        .and_then(archetype::placement)
+        .is_some_and(|placed| placed.rotation_period.is_some());
+    // The spin of the asked day, when the star's tides let it be.
+    let mut asked = None;
+    let mut primordial = primordial;
+    if has_own_day {
+        let day = primordial.rotation_period;
+        let mut from = vec![body.mass.node()];
+        from.extend(&body.from);
+        let fastest = Day(TAU / planet.mean_motion(planet.radius) / DAY.0);
+        primordial.rotation_period =
+            trace.record(Code::of(codes::BREAK_UP_PERIOD), fastest, &from)?;
+        let left = spin::tidal(primordial, &tide, trial, trace)?;
+        if *left.state.value() == SpinState::Free && left.rotation_period.value().0 <= day.value().0
+        {
+            asked = Some(Spin {
+                rotation_period: day,
+                ..left
+            });
+        }
+    }
+    let Some(drawn) = draw(trial.seed, body.radius) else {
+        let spin = match asked {
+            Some(spin) => spin,
+            None => spin::tidal(primordial, &tide, trial, trace)?,
+        };
+        return Ok((spin, None));
+    };
     let age = Second::from(Year::from(*trial.age.value()));
     let star = Kilogram::from(*trial.host_mass.value());
     let axis = Metre::from(*trial.orbit.semi_major_axis.value());
     let eccentricity = trial.orbit.eccentricity.value().get();
     let reach =
         Metre(PROGRADE_STABLE_HILL_FRACTION * hill_radius(axis, eccentricity, mass, star).0);
-    let outcome = evolve(
-        drawn.ratio,
-        planet.momentum(drawn.spin, drawn.ratio),
-        planet,
-        age,
-        reach,
-    );
+    let outcome = if let Some(spin) = &asked {
+        let day = Second::from(*spin.rotation_period.value());
+        let outcome = planet
+            .momentum_now(TAU / day.0, drawn.ratio, age)
+            .map(|total| evolve(drawn.ratio, total, planet, age, reach));
+        match outcome {
+            Some(free @ Outcome::Free { .. }) => free,
+            // No history of this moon leaves the asked day.
+            _ => return Ok((spin.clone(), None)),
+        }
+    } else {
+        let total = planet.momentum(drawn.spin, drawn.ratio);
+        evolve(drawn.ratio, total, planet, age, reach)
+    };
 
     let leaf = |trace: &mut Trace, code, value| {
         let fraction = Fraction::new(value).expect("a draw of the impact stream is a fraction");
@@ -333,7 +399,10 @@ pub(crate) fn braked_by_moon(
     };
     let odds = leaf(trace, codes::ODDS_DRAW, drawn.odds)?;
     let massive = leaf(trace, codes::MASSIVE_DRAW, drawn.massive)?;
-    let spin_draw = leaf(trace, codes::SPIN_DRAW, drawn.spin)?;
+    let spin_from = match &asked {
+        Some(spin) => spin.rotation_period.node(),
+        None => leaf(trace, codes::SPIN_DRAW, drawn.spin)?,
+    };
     let mut ratio_from = vec![massive];
     ratio_from.extend(&body.from);
     let ratio = Fraction::new(drawn.ratio).expect("a mass ratio is a fraction");
@@ -348,7 +417,7 @@ pub(crate) fn braked_by_moon(
         trial.orbit.eccentricity.node(),
     ];
     from.extend(&body.from);
-    from.extend([odds, massive, spin_draw, ratio]);
+    from.extend([odds, massive, spin_from, ratio]);
     let (code, state, kept) = match outcome {
         Outcome::Fell { .. } => (codes::FELL, SpinState::Free, None),
         Outcome::Escaped { .. } => (codes::ESCAPED, SpinState::Free, None),
@@ -369,9 +438,6 @@ pub(crate) fn braked_by_moon(
         }
     };
     let state = trace.record(Code::of(code), state, &from)?;
-    let mut period_from = vec![state.node()];
-    period_from.extend(from);
-    let rotation_period = trace.record(Code::of(codes::PERIOD), period, &period_from)?;
     let moon = Kilogram(drawn.ratio * mass.0);
     let moon_at = |axis: Metre, axis_from: NodeId| ImpactMoon {
         mass: EarthMass::from(moon),
@@ -379,6 +445,12 @@ pub(crate) fn braked_by_moon(
         mass_from: ratio,
         axis_from,
     };
+    if let Some(spin) = asked {
+        return Ok((spin, kept.map(|axis| moon_at(axis, state.node()))));
+    }
+    let mut period_from = vec![state.node()];
+    period_from.extend(from);
+    let rotation_period = trace.record(Code::of(codes::PERIOD), period, &period_from)?;
 
     let moon_braked = RockySpin {
         rotation_period,

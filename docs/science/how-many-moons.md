@@ -486,6 +486,22 @@ because the moon decides the planet's day. The draws use the planet's
    tides leave (Barnes & O'Brien 2002, eq. 8, read with the rocky
    $k_2/Q$).
 
+An asked `earth-like` or `mars-like` has its body's measured day now
+([the asked day](tidal-locking.md#how-it-computes-them)), so its impact
+moon is judged by that day, not by a drawn $\omega_0$: the moon's orbit
+after its migration and the day give $L$, and $L$ gives the spin the
+planet was born with. The moon is kept only if that spin is below
+$\omega_\mathrm{cr}$ and faster than the moon's birth orbit, and if the
+moon still migrates inside the reach of step 4. A planet its star locks
+does not have the asked day, and follows steps 5 to 7. Round the Sun, at
+their own distances, that leaves $q$ from about 0.005 to 0.048 for the
+Earth and 0.0065 to 0.052 for Mars: a lighter moon brakes too little to
+leave a 24-hour day, a heavier one asks for a birth spin past break-up.
+With the Moon's $q$ the Earth is born with a day of 5.3 h. The other
+drawn moons are left out, so about an eighth of asked Earths and a
+twelfth of asked Mars have an impact moon, instead of half; the others
+may draw debris moons.
+
 ### How it computes a rocky planet's debris and captured moons
 
 A rocky planet that keeps no envelope (a mini-Neptune draws neither kind)
@@ -746,6 +762,9 @@ files, each with its source in
 - **Circular and equatorial at birth.** The impact moon starts with
   $e = 0$ and $i = 0$ (a disc accretes it, Kokubo et al. 2000), and the
   migration does not raise them.
+- **An asked Earth's birth spin is not drawn.** It is what today's day
+  and the moon need, 0.14 to 1 of the critical spin, not the 0.279 to
+  0.316 of a drawn planet (#1533).
 - **No evection.** The evection resonance, which can take angular momentum
   from the system (Rufu & Canup 2020; Ćuk et al. 2016), is not modelled:
   the draw takes the end state of the angular momentum, near 1

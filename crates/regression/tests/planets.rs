@@ -800,6 +800,18 @@ fn a_planet_at_a_date() {
         panic!("a_planet_at_a_date: {body} is not a planet");
     };
     assert_eq!(then.age.value().0, date.0, "a_planet_at_a_date: {body}");
+    // It is the asked earth-like: its day is Earth's at every date (#1533).
+    let day = closest
+        .trial
+        .archetype
+        .as_ref()
+        .and_then(archetype_placement)
+        .and_then(|placed| placed.rotation_period);
+    assert_eq!(
+        Some(*then.spin.rotation_period.value()),
+        day,
+        "a_planet_at_a_date: {body}"
+    );
     let flux = |sources: &timeline::StellarSources| sources.primary().flux.value().0;
     let got = flux(&then.sources) / flux(&closest.trial.sources);
     let expected = luminosity.0 / star.luminosity.value().0;
@@ -1417,7 +1429,7 @@ fn one_obliquity_node_per_surface_planet() {
 /// starts instead from the moon's period
 /// (`system.moons.impact-rotation-period`, its post-impact spin drawn on
 /// the planet's mass), kept as is when corotating, else braked by the
-/// star's tides.
+/// star's tides. An archetype's own day (#1533) is that one node, an input.
 fn the_chain_draws_the_rotation_once() {
     for (_, r, _, _, _) in planets().filter(|(.., state, _)| state.surface.is_some()) {
         let periods: Vec<NodeId> = (0..r.trace.len())
@@ -1467,6 +1479,33 @@ fn the_chain_draws_the_rotation_once() {
                         .iter()
                         .any(|&id| periods.contains(&id)
                             || code(id) == "system.tide.rotation-period"),
+                    "{}",
+                    name(r, placement)
+                );
+                continue;
+            }
+            // An archetype's own day is an input, published as asked while
+            // the star leaves the planet free (#1533).
+            let asked = placement
+                .trial
+                .archetype
+                .as_ref()
+                .and_then(archetype_placement)
+                .and_then(|placed| placed.rotation_period);
+            if let Some(day) = asked {
+                // A locked one takes the star's period, from break-up.
+                if *placement.spin.state.value() != SpinState::Free {
+                    continue;
+                }
+                assert_eq!(
+                    *placement.spin.rotation_period.value(),
+                    day,
+                    "{}",
+                    name(r, placement)
+                );
+                assert_eq!(
+                    r.trace.node(node).unwrap().origin,
+                    Origin::Leaf(Provenance::Input),
                     "{}",
                     name(r, placement)
                 );
@@ -2433,13 +2472,18 @@ fn the_diffusion_reads_the_surface_temperature() {
 /// pole of Earth, 44.5 K, which tier 1 pins as a check against NCC81
 /// (`science`'s `earth_annual_contrast_is_a_check`;
 /// `docs/science/energy-balance-climate.md`, "What it checks on
-/// Earth"). Here it is only the bound a faster spinner passes.
+/// Earth"). The earth-like reference, which has Earth's day, stays near it.
 const MODEL_EARTH_CONTRAST_K: f64 = 44.5;
+
+/// Definition: how far the earth-like reference's contrast may stray from
+/// the model's Earth's, 5 %: its air, albedo and light are its own (43.2 K
+/// at system engine 117).
+const EARTH_CONTRAST_TOLERANCE: f64 = 0.05;
 
 /// A regression net on the profile of the earth-like reference planet,
 /// not a check against a source: its annual contrast from the equator to
-/// the pole is positive and past the model's Earth's, since it spins
-/// faster than Earth; the bands' mean is its published temperature; and
+/// the pole is near the model's Earth's, whose day it has (#1533); the
+/// bands' mean is its published temperature; and
 /// its northern land is warmer in July than in January (step 3 starts at
 /// the June solstice, step 9 at the December one).
 fn the_earth_like_profile() {
@@ -2473,16 +2517,10 @@ fn the_earth_like_profile() {
         zonal.ice_edge.value(),
         zonal.ice_share.value().get(),
     );
-    // This planet spins at 0.062 d (the rocky law drew a spin near
-    // break-up) and the diffusion goes as the period squared: about
-    // (0.062)² ≈ 1/260 of Earth's, so little heat crosses the bands and
-    // the contrast is near the local radiative one, past Earth's. A
-    // planet that spins faster than Earth never has a smaller contrast,
-    // so that bound is what is asserted.
-    assert!(rotation < 1.0, "the reference spins faster than Earth");
-    assert!(contrast > 0.0, "contrast {contrast:.2} K");
+    // It has Earth's day (#1533), so the diffusion is about Earth's and so
+    // is the contrast; at 0.062 d, its drawn day before, it was past it.
     assert!(
-        contrast > MODEL_EARTH_CONTRAST_K,
+        (contrast / MODEL_EARTH_CONTRAST_K - 1.0).abs() < EARTH_CONTRAST_TOLERANCE,
         "contrast {contrast:.2} K"
     );
     let mean = (0..ZONAL_BANDS).map(annual).sum::<f64>() / ZONAL_BANDS as f64;
