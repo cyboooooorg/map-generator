@@ -34,8 +34,8 @@ pub struct SystemCommand {
     /// Print one body's keyframe at --date instead of the report: the last
     /// part of its designation, `b`, `c`… for the planets (a moon is not
     /// supported yet), `A` for the star. The system is read from the
-    /// store (--root) when its timelines are cached; a planet's keyframe
-    /// is cached there too.
+    /// store (--root) when its timelines are cached; the keyframe is
+    /// cached there too.
     #[arg(long, value_name = "BODY", requires = "date")]
     pub body: Option<String>,
     /// The date of --body's keyframe, in Gyr since the star formed: from

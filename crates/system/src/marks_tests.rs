@@ -199,3 +199,20 @@ fn the_present_joins_the_marked_dates_once_and_in_order() {
         dates(&[0.05, 0.1, 1.0, 5.0])
     );
 }
+
+/// Every star the tables give a life to has its marked dates: the draw
+/// builds them for every system (#1526), so a refusal here would refuse
+/// the system.
+#[test]
+fn every_star_with_a_life_has_its_marked_dates() {
+    for mass in [0.08, 0.1, 0.2, 0.5, 0.8, 1.2, 1.5, 2.5, 3.0, 6.0, 9.0, 20.0] {
+        for metallicity in [-1.0, -0.5, 0.0, 0.3, 0.5] {
+            let (m, z) = (SolarMass(mass), Dex(metallicity));
+            if life(m, z).is_err() {
+                continue;
+            }
+            let marks = marked_dates(m, z, KEYFRAME_THRESHOLDS);
+            assert!(marks.is_ok(), "{mass} M☉, [Fe/H] {metallicity}: {marks:?}");
+        }
+    }
+}
