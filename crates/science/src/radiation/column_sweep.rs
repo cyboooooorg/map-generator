@@ -133,8 +133,8 @@ pub(crate) struct Sweep {
 pub(crate) struct LevelFluxes {
     pub(crate) up: Vec<f64>,
     pub(crate) down: Vec<f64>,
-    /// The net flux upward, `F↑ − F↓`, in the middle of each layer in
-    /// `ln p`, where the levels' halves of it meet: a level's infrared
+    /// The net flux upward, `F↑ − F↓`, in the middle of each layer, half
+    /// of its optical depth, where the levels' halves of it meet: a level's infrared
     /// gain is what passes one middle and not the next
     /// ([`super::super::rce`]).
     pub(crate) middle: Vec<f64>,
@@ -144,7 +144,8 @@ pub(crate) struct LevelFluxes {
     /// The diagonal of the approximate Λ operator, W/m²/K: what each
     /// level's own emission grows by per kelvin, the half-layers around
     /// it (and the air above the top level) included, for the
-    /// equilibrium's iteration to divide by.
+    /// equilibrium's iteration to divide by. Between the middles of its
+    /// layers a level loses up to 1.5 times it, where they are thin.
     pub(crate) lambda: Vec<f64>,
 }
 

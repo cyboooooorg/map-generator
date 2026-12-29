@@ -56,8 +56,8 @@ const DEPTH_POWER: f64 = 8.0 / 7.0;
 const BOUNDARY_DEPTH: f64 = 1.0;
 
 /// Definition: the grey column's levels per decade of pressure, 50.
-/// The surface found strays from `T0` by −0.070, +0.005, +0.015,
-/// +0.058, +0.059 and −0.325 K on 20, 50, 100, 200, 400 and 800 levels a
+/// The surface found strays from `T0` by −0.073, +0.005, +0.014,
+/// +0.059, +0.060 and −0.325 K on 20, 50, 100, 200, 400 and 800 levels a
 /// decade, each held solve started from the search's start: each level of
 /// a held solve keeps a gain under its tolerance, a temperature error
 /// `tolerance / λ_i` that grows as the levels thin and, at 800, moves the
@@ -575,7 +575,7 @@ fn a_held_solve_ends_with_its_block_on_the_adiabat() {
 }
 
 /// Earth's equilibrium convects from its ground and does not pool its
-/// mesosphere: from 5.2e-4 bar up, where the ground's adiabat has reached
+/// mesosphere: from 5.8e-4 bar up, where the ground's adiabat has reached
 /// CO₂'s frost line, the virtual surface temperature `T_s T / A` falls
 /// upward through the mesosphere, the block the weighted fit of Wiki
 /// study 83 § 9 found there, but only the ground's block is pooled (study
@@ -653,7 +653,7 @@ fn earths_absorbed() -> WattPerSquareMetre {
 }
 
 /// Definition: a first guess of Earth's surface over its root (about
-/// 290.8 K), K, whose water at 77 % relative humidity
+/// 290.9 K), K, whose water at 77 % relative humidity
 /// ([`crate::surface::RELATIVE_HUMIDITY`]) has its dew point, about
 /// 291.7 K, over the root too.
 const WARM_GUESS_K: f64 = 296.0;
@@ -718,7 +718,7 @@ fn the_surface_found_does_not_depend_on_the_path() {
 /// under that water's dew point as saturated (no cold trap; Kopparapu et
 /// al. 2013): the ground's budget jumps there across zero, by 14 to
 /// 15.5 W/m² on 20 to 160 levels a decade (Wiki study 83 § 14, the Earth
-/// without O₂), 17.5 W/m² here at 20 levels (−1.7 to +15.8 W/m²), and the
+/// without O₂), to +16.0 W/m² here at 20 levels, and the
 /// search closes on that step, which it reports as unbalanced. Following
 /// the surface, the search crosses that dew point and balances.
 #[test]

@@ -2069,8 +2069,8 @@ const REFERENCE_LEVELS_PER_DECADE: f64 = 160.0;
 #[ignore = "heavy: the upper-air census's loops on the climate's grid and on 160 levels a decade"]
 fn the_loops_grid_against_160_levels() {
     // #1310: the surface the loop sets on the climate's 20 levels a
-    // decade against 160, on the census's planets but #850's: −1.26 K on
-    // Titan, whose convective layer takes another depth, −0.33 K on Mars
+    // decade against 160, on the census's planets but #850's: −0.05 K on
+    // Titan (−1.26 K before #1505), −0.22 K on Mars
     // (Wiki study 83 § 9 measured −0.05 and −0.15 K before the haze's and
     // the methane's fixes). The user kept 20 levels (2026-12-13), a
     // documented departure. A regulated Earth holds 288 K on both grids:

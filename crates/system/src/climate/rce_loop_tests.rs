@@ -86,14 +86,14 @@ fn a_titan_its_ground_used_to_escape_settles() {
 /// climate column's.
 const READ_LEVELS_PER_DECADE: f64 = 20.0;
 
-/// Definition: how many of them it reads from the ground up, to 0.3 bar on
-/// Titan: under its tropopause, where the temperature still falls.
-const READ_LEVELS: u32 = 14;
+/// Definition: how many of them it reads from the ground up, to 0.2 bar on
+/// Titan: under its cold point, 0.13 bar, where the temperature still falls.
+const READ_LEVELS: u32 = 18;
 
 /// Titan's upper troposphere cools evenly with height (#1505, Wiki study
 /// 107 § 3): over the ground's convective block, no level's fall in
 /// temperature is under half the one below it. The solve used to stop on a
-/// profile falling by 2.9 K and 0.3 K in turn, its ground 1.2 K too cold.
+/// profile falling by 2.9 K and 0.3 K in turn, its ground 1.3 K too cold.
 #[test]
 fn titans_upper_troposphere_cools_evenly() {
     let looped =

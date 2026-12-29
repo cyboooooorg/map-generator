@@ -58,14 +58,15 @@
 //! 1.5 W/m² off its own start's (false sign changes); with the gases held
 //! at one surface's (the pass's), the column turns saturated under their
 //! water's dew point and `N` jumps there by 14 to 15.5 W/m² on 20 to 160
-//! levels a decade (§ 14, the Earth without O₂), 17.5 W/m² on the tests'
-//! Earth at 20 levels (−1.7 to +15.8 W/m²).
+//! levels a decade (§ 14, the Earth without O₂), to +16.0 W/m² on the
+//! tests' Earth at 20 levels.
 //!
 //! *Two lags, kept* (the user's decisions of 2026-12-14). A held solve
 //! keeps its start's water aloft: from the skin's profile, whose cold trap
 //! sits at the skin (214 K on the tests' Earth, against 204 K once
 //! settled), the stratosphere holds about 1.8 times the water, `N` is
-//! 1.48 W/m² higher and the root 0.6 K warm (290.81 against 290.18 K).
+//! 1.48 W/m² higher and the root 0.6 K warm (290.81 against 290.18 K,
+//! before #1505).
 //! It is not a loose stop: a held stop a hundred times tighter leaves
 //! 0.597 K. Restarted from the last search's profile, as each pass of the
 //! climate's loop starts, the root settles in 2 to 3 searches (290.189 K;

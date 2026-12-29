@@ -642,23 +642,27 @@ calls that one.
     Its infrared absorption cools the same layers, with ethane's and
     acetylene's lines ("Titan's stratospheric coolers", below).
 - *The solve* (`rce`). Each level owns half of each layer around it: its
-  infrared gain is the net flux through the middle of the layer under it
-  less the one through the middle of the layer over it. A stream reaches
-  a middle through half of the layer's depth, a slab at the mean Planck
-  flux of that half. Until #1505 a level took the mean of the gains of its
-  two layers, and each layer sent out one mean Planck flux: both cancel an
-  error alternating from level to level, and the solve could stop on one.
-  The reference Titan did, its temperature falling by 2.9 K and 0.3 K in
-  turn over a ground 1.3 K too cold (Wiki study 107, section 3).
+  infrared gain is the net flux through the middle of the layer under it less
+  the one through the middle of the layer over it. A stream reaches a middle
+  through half of the layer's depth, a slab at the mean Planck flux of that
+  half; in the cloud's own layer, the screen hides what lies beyond it, on the
+  side of the middle it is on. The step still divides the gain by the diagonal
+  of the two layers' own emission: for this gain that diagonal is up to 1.5
+  times too small where the layers are thin, and exact where they are opaque
+  (derived), which changes the length of the steps and loosens what the solve
+  says it resolves, not the equilibrium. Until #1505 a level took the mean of
+  the gains of its two layers, and each layer sent out one mean Planck flux:
+  both cancel an error alternating from level to level, and the solve could
+  stop on one. The reference Titan did, its temperature falling by 2.9 K and
+  0.3 K in turn over a ground 1.3 K too cold (Wiki study 107, section 3).
   Convection holds the ground's block on the adiabat, the column's own
-  continued without the skin ("The equilibrium with a free surface",
-  below; until Wiki study 83 it was Manabe & Wetherald's (1967)
-  adjustment at a fixed surface temperature). The Λ-iteration of study 40
-  takes a step per level, mixed with its `ANDERSON_DEPTH` past steps
-  (Anderson mixing, after Anderson 1965, not read; restarted when the
-  gain grows) and capped at
-  `STEP_CAP_K`. A full Jacobian costs a sweep per level and a banded one
-  is wrong where the coupling is not local (study 46 § 2).
+  continued without the skin ("The equilibrium with a free surface", below;
+  until Wiki study 83 it was Manabe & Wetherald's (1967) adjustment at a fixed
+  surface temperature). The Λ-iteration of study 40 takes a step per level,
+  mixed with its `ANDERSON_DEPTH` past steps (Anderson mixing, after Anderson
+  1965, not read; restarted when the gain grows) and capped at `STEP_CAP_K`. A
+  full Jacobian costs a sweep per level and a banded one is wrong where the
+  coupling is not local (study 46 § 2).
 - *The tropopause and the pockets* (rule C, study 46 § 9, decided with
   the user on 2026-12-01). The tropopause is the base of the topmost
   unbroken radiative region. Above it the column takes the equilibrium's
@@ -673,8 +677,9 @@ calls that one.
     screen's back-radiation adds 7.6 to 9.7 W/m² of infrared to each
     level under it against a clear sky, but on the adiabat each of those
     levels still loses more to the infrared than the shaded Sun gives
-    it: the closest, 0.816 bar, is 0.34 W/m² short of a pocket (0.39
-    before #877). **The mean Earth has no stable pocket under its
+    it: the closest, 0.648 bar, is 0.62 W/m² short of a pocket since
+    #1505 (before it 0.816 bar, 0.34 W/m² short, 0.39 before #877).
+    **The mean Earth has no stable pocket under its
     cloud.** Study 46's probe had one (+0.84 K at 0.78 bar)
     only because it left the clouds out of the sunlight; it is a
     correction of § 9, made when the code was ported. Since Wiki study 83
@@ -853,79 +858,80 @@ calls that one.
   the saturated troposphere's (Kasting 1988; study 83, decision 7,
   #1326).
 
-  Measured on the oracle's 16 archetypes, seeds 1 to 16 (1,194 loops,
-  against the loop that balanced the ground under a relaxed profile):
+  Measured before #1505 on the oracle's 16 archetypes, seeds 1 to 16 (1,194
+  loops, against the loop that balanced the ground under a relaxed profile):
   722 settle, 366 are skipped (202 of them settled before, on airs under
-  1.2e-12 bar, within 0.08 K of the skin's temperature), 89 fail for want
-  of light, and 17 otherwise, 59 before. Three that settled no longer do.
-  The six planets of `the_upper_air_census` settle in 3 to 5 passes,
+  1.2e-12 bar, within 0.08 K of the skin's temperature), 89 fail for want of
+  light, and 17 otherwise, 59 before. Three that settled no longer do. The six
+  planets of `the_upper_air_census` settle in 3 to 5 passes,
   #850's 52 bar of CO₂ included, at 445.73 K. The reference Titan settles
   at 90.46 K, 90.44 K before, and 91.74 K since #1505.
 
   Limitations:
-  - *Two states of one Titan* (#1510). Under one light the loop can settle on
-    a shallow convective layer (its top at 0.89 of the surface's pressure) or
-    a deep one (0.22 to 0.32), by the profile it starts from. Under its own
-    light Titan has only the deep one, at 91.74 K: the shallow one it had
-    there, at 90.46 K, was the alternation of #1505. From 1.2 to 1.35 times
-    that light both stand: at 1.30, 100.4 K on the deep one and 97.1 K on the
-    shallow one. A grid of 80 levels a decade keeps both (100.5 and 97.9 K),
-    so they do not come from the grid. Between the two, the ground's budget $N$
-    steps as the block changes depth, and a search can close its bracket on
-    the step: the loop then follows that equilibrium's profile, and settles
-    only on a later pass that balances. Which state a body takes follows from
-    its start, the skin's climate.
+  - *Two states of one Titan* (#1510). Under one light the loop can settle on a
+    shallow convective layer (its top at 0.89 of the surface's pressure) or a
+    deep one (0.22 to 0.32), by the profile it starts from. Under its own light
+    Titan has only the deep one, at 91.74 K: the shallow one it had there, at
+    90.46 K, was the alternation of #1505. From 1.2 to 1.35 times that light
+    both stand: at 1.30, 100.4 K on the deep one and 97.1 K on the shallow one.
+    A grid of 80 levels a decade keeps both (100.5 and 97.9 K), so they do not
+    come from the grid, and raising the light can still cool the ground: 101.7
+    K at 1.35, 98.2 K at 1.40. Between the two, the ground's budget $N$ steps
+    as the block changes depth, and a search can close its bracket on the step:
+    the loop then follows that equilibrium's profile, and settles only on a
+    later pass that balances. Which state a body takes follows from its start,
+    the skin's climate.
   - *The most CO₂ of a thermostat* is still the maximum greenhouse of the
     column held at its skin. A cool star's ocean world (0.229 bar at most)
     stays at 285.04 K where the equilibrium would reach 288 K at 0.28 bar
     (#1532).
 
-Earth at 288 K, its heating shaped by the sunlit hemisphere's beams
-(#954), its loop let settle (measured under `CLOUD_EMISSIVITY` 0.845, in
-`science`'s test, which repeats the equilibrium from the
-last profile until one takes no step, not `system`'s loop): the solve
-from the skin column takes six iterations, then each repeat starts from
-the last one's profile and radiates its water, and the repeats take 4, 1
-and 0 iterations. `system`'s loop, with its own stop, settles Earth in 4
-passes (census). Against the global mean of RFMIP's 100 present-day
-sites (each site interpolated linearly in `ln p`, then weighted by its
-`profile_weight`; Pincus et al. 2016; study 46 § 10 at 1 hPa, Wiki
-study 54 § 1 below) and the U.S. Standard Atmosphere (AFGL
+Earth at 288 K, its heating shaped by the sunlit hemisphere's beams (#954), its
+loop let settle (measured under `CLOUD_EMISSIVITY` 0.845, in `science`'s test,
+which repeats the equilibrium from the last profile until one takes no step,
+not `system`'s loop): the solve from the skin column takes seven iterations
+(six before #1505), then each repeat starts from the last one's profile and
+radiates its water, and the repeats take 4, 1 and 0 iterations. `system`'s
+loop, with its own stop, settles Earth in 4 passes (census). Against the global
+mean of RFMIP's 100 present-day sites (each site interpolated linearly in `ln
+p`, then weighted by its `profile_weight`; Pincus et al. 2016; study 46 § 10 at
+1 hPa, Wiki study 54 § 1 below) and the U.S. Standard Atmosphere (AFGL
 `afglus.dat`), a 45° N profile:
 
 | Pressure (bar) | Settled (K) | First pass (K) | RFMIP global mean (K) | U.S. Standard (K) | Departure from RFMIP, settled (K) |
 | --- | --- | --- | --- | --- | --- |
-| 0.001 | 263.76 | 262.04 | 262.18 | 270.6 | +1.6 |
-| 0.010 | 227.63 | 225.17 | 228.49 | 227.9 | −0.9 |
-| 0.100 | 205.99 | 202.95 | 205.59 | 216.7 | +0.4 |
+| 0.001 | 263.77 | 261.94 | 262.18 | 270.6 | +1.6 |
+| 0.010 | 227.57 | 225.11 | 228.49 | 227.9 | −0.9 |
+| 0.100 | 205.56 | 202.82 | 205.59 | 216.7 | 0.0 |
 
-Settled, the tropopause is at 0.258 bar, 212.32 K, and the cold point
-at 0.1152 bar, 205.94 K (first pass: 213.00 K, and 202.92 K at
-0.1027 bar). Before PIFM's closure and the beams' total (issues #989
-and #727) the settled column gave 262.86, 226.43 and 205.33 K (Wiki
-study 59 § 6; first pass 261.13, 223.97 and 202.35 K); before O₂,
-CH₄ and ozone's lines entered the shortwave (#955), 262.17, 225.75 and
-203.86 K, the tropopause at 211.07 K and the cold point at 0.1027 bar,
-203.82 K (first pass 260.45, 223.32 and 201.06 K). Under
-diffuse light (before #954, Wiki study 56) the settled column gave
-262.58, 224.47 and 203.29 K, the tropopause at 210.91 K and the cold
-point at 203.26 K (first pass 260.80, 222.01 and 200.49 K). Before
-Earth's ozone took RFMIP's global-mean shape (#878, Wiki study 55), the
-first pass took seven iterations and the settled column gave 264.47,
-220.50 and 205.52 K, the tropopause at 211.97 K and the cold point at
-0.0915 bar, 205.47 K. The first
-pass radiates the skin's water, not its own profile's, and does not
-balance its heating (the balance test settles the loop first). Before
-the model Sun took TSIS-1's ultraviolet (#877), the first pass took six
-iterations and gave 275.32, 223.33 and 203.45 K, the tropopause at
-213.06 K and the cold point at 0.1027 bar, 203.44 K.
+Settled, the tropopause is at 0.258 bar, 211.90 K, and the cold point at 0.1152
+bar, 205.50 K (first pass: 212.07 K, and 202.78 K at 0.1027 bar). Before the
+levels' gains were taken between the middles of their layers (#1505) the
+settled column gave 263.76, 227.62 and 205.97 K, the tropopause at 212.30 K and
+the cold point at 205.89 K (first pass 262.03, 225.16 and 202.92 K). Before
+PIFM's closure and the beams' total (issues #989 and #727) the settled column
+gave 262.86, 226.43 and 205.33 K (Wiki study 59 § 6; first pass 261.13, 223.97
+and 202.35 K); before O₂, CH₄ and ozone's lines entered the shortwave (#955),
+262.17, 225.75 and 203.86 K, the tropopause at 211.07 K and the cold point at
+0.1027 bar, 203.82 K (first pass 260.45, 223.32 and 201.06 K). Under diffuse
+light (before #954, Wiki study 56) the settled column gave 262.58, 224.47 and
+203.29 K, the tropopause at 210.91 K and the cold point at 203.26 K (first pass
+260.80, 222.01 and 200.49 K). Before Earth's ozone took RFMIP's global-mean
+shape (#878, Wiki study 55), the first pass took seven iterations and the
+settled column gave 264.47, 220.50 and 205.52 K, the tropopause at 211.97 K and
+the cold point at 0.0915 bar, 205.47 K. The first pass radiates the skin's
+water, not its own profile's, and does not balance its heating (the balance
+test settles the loop first). Before the model Sun took TSIS-1's ultraviolet
+(#877), the first pass took six iterations and gave 275.32, 223.33 and 203.45
+K, the tropopause at 213.06 K and the cold point at 0.1027 bar, 203.44 K.
 
 The stratopause and the lower stratosphere are held to RFMIP's global
 mean (`STRATOPAUSE_WINDOW_K` and `LOWER_STRATOSPHERE_WINDOW_K` below).
 Read against the U.S. Standard, the lower stratosphere looked 11.2 K cold
 at 0.1 bar (accepted by the user on 2026-12-01 and 2026-12-02); RFMIP's
 global mean is 11.1 K colder than the 45° N profile there, and the
-settled column lies 0.4 K over it (0.3 K under before #989, 1.7 K
+settled column lies 0.03 K under it (0.4 K over before #1505, 0.3 K under
+before #989, 1.7 K
 under before #955, 2.3 K
 under diffuse light before issue #954; 0.1 K before #878; study 54 § 1;
 study 40's RFMIP
@@ -1000,8 +1006,8 @@ being fed by a floor (limitations below; #1365). The climate's loop
 calls it ("Where the loop runs and how it ends", above);
 it takes any grid (`Profile::on`), for a report of what the climate's
 resolves (#1310): on 160 levels a decade against its 20, Titan's surface
-is 1.26 K warmer, near its other state's, Mars's 0.33 K, and the
-regulated Earths' CO₂ 7 to 14 % lower (`the_loops_grid_against_160_levels`).
+is 0.05 K warmer (1.26 K before #1505), Mars's 0.22 K, and the regulated
+Earths' CO₂ 7 to 9 % lower (`the_loops_grid_against_160_levels`).
 
 - *The ground's block closes its own energy (S1, study 83 §§ 2 and 9,
   restricted by § 12).* Each step of `radiation::rce`'s Λ-iteration (its
@@ -1104,9 +1110,10 @@ regulated Earths' CO₂ 7 to 14 % lower (`the_loops_grid_against_160_levels`).
   cold trap, and $N$ jumps there by 14 to 15.5 W/m² on 20 to 160
   levels a decade (study 83 § 14, the Earth without O₂), a step the
   search cannot cross. On the test's Earth at 20 levels, from 296 K
-  with that surface's water held, $N$ jumps by 17.5 W/m² (−1.7 to
-  +15.8 W/m²) at its dew point, 291.75 K, and the search closes there
-  without balancing; following $T_s$, it balances at 290.81 K.
+  with that surface's water held, $N$ jumps to +16.0 W/m² (by 17.5 W/m²,
+  measured before #1505) at its dew point, 291.76 K, and the search
+  closes there without balancing; following $T_s$, it balances at
+  290.89 K.
 - *A grey ground* (#1369, Wiki study 86, the user's decisions of
   2026-12-17). `solve_rce_free` takes the ground's infrared emissivity
   $\varepsilon$, held within `LEAST_EMISSIVITY` to 1 as the skin balance
@@ -1120,7 +1127,8 @@ regulated Earths' CO₂ 7 to 14 % lower (`the_loops_grid_against_160_levels`).
   `rtrnmc` (Mlawer et al. 1997; Iacono et al. 2008) write it per g-point,
   CLM5 for its ground (Lawrence et al. 2018, eq. 2.4.12). The sweep
   therefore runs down first, then up. The ground's block budget $N$
-  takes it through $n_0 = \varepsilon (B(T_s) - F_\downarrow(0))$. At
+  takes it through $m_0$, whose upward streams start from this
+  $F_\uparrow(0)$. At
   $\varepsilon = 1$ the fluxes are a black ground's to the bit, so the
   held equilibrium and the engines do not move. Before it, the column's
   ground was black: in study 83 PR 2b's census, the 14 settled loops on
@@ -1245,17 +1253,17 @@ ground's block to level 10. Then:
 
 - *Earth's column* (`earth_upper_air` at each surface tried, its water
   at 77 % relative humidity; its heating on the skin column at 288 K,
-  absorbing `EARTH_Q` times the co-albedo 0.720, 245 W/m²): 290.814 K
+  absorbing `EARTH_Q` times the co-albedo 0.720, 245 W/m²): 290.890 K
   in 4 evaluations from 288 K and the skin's profile, the ground's
-  block (to level 12) balanced to −0.002 W/m² against 0.0245 (eq. 4),
-  $T_s$ resolved to 0.0103 K; every level over the ground's block is
+  block (to level 12) balanced to +0.002 W/m² against 0.0245 (eq. 4),
+  $T_s$ resolved to 0.0102 K; every level over the ground's block is
   radiative and balances alone within the tolerance (eq. 5b), the top
-  sends out what the planet
-  absorbs to +0.008 W/m², and $F_{abs} - OLR - N - \sum_{i>k} g_i$ is
+  sends out 0.12 W/m² more than the planet absorbs, the sum of what those
+  levels are left with, and $F_{abs} - OLR - N - \sum_{i>k} g_i$ is
   1e-14 W/m², conservation to rounding. Study 83 § 9's Earths land near
   288 K because the probe gave each the light its settled climate
   absorbs; the test absorbs `EARTH_Q` × 0.720 = 245 W/m², a sourced
-  co-albedo rather than a settled climate's, hence 290.8 K. Its water
+  co-albedo rather than a settled climate's, hence 290.9 K. Its water
   held at 288 K's and each held solve started from the last one's, the
   search found 289.700 K in 3 evaluations (11 Λ steps against 24).
 - *A floored run over a stable layer.* A deep grey column ($n = 2$,
@@ -1272,9 +1280,9 @@ ground's block to level 10. Then:
   kept $F_{abs} - OLR$ at −27.30 W/m² against $N$ = +14.35 W/m²:
   41.65 W/m² counted nowhere.
 - *The path.* From 288 and 296 K, either side of the root, the two
-  searches end within what each resolves (290.8141 and 290.8142 K), and
+  searches end within what each resolves (290.8904 and 290.8923 K), and
   so do the two started under the first one's settled profile, as a
-  pass after the first is (290.1786 and 290.1814 K). With chained
+  pass after the first is (290.1892 and 290.1905 K). With chained
   starts both pairs end apart (0.061 K against 0.020 K resolved, and
   0.029 against 0.022 K).
 - *The dew point.* From 296 K with that surface's water held, the
@@ -1296,7 +1304,7 @@ ground's block to level 10. Then:
   continued from its own base, warmer than the ground's, no level is on
   the adiabat. Earth's equilibrium convects from its ground and does
   not pool its mesosphere, although $T_v$ falls upward there from
-  5.2e-4 bar. A start whose top level is on the adiabat over warmer
+  5.8e-4 bar. A start whose top level is on the adiabat over warmer
   levels does not settle until the ground's block is on the adiabat.
 
 Limitations:
@@ -1304,8 +1312,8 @@ Limitations:
 - *The held tolerance limits fine grids.* Each level of a held solve
   keeps a gain under the tolerance, a temperature error
   $\tau / \lambda_i$ that grows as the levels thin. On the grey column
-  the surface strays from $T_0$ by −0.070, +0.005, +0.015, +0.058,
-  +0.059 and −0.325 K on 20, 50, 100, 200, 400 and 800 levels a decade;
+  the surface strays from $T_0$ by −0.073, +0.005, +0.014, +0.059,
+  +0.060 and −0.325 K on 20, 50, 100, 200, 400 and 800 levels a decade;
   at 800, the ground's block ends 2 levels off $\tau_{rc}$'s. Each held
   solve started from the last one's profile, they strayed by −0.077,
   −0.018, +0.006, −0.071, −0.059 and +0.264 K, the block 2 to 4 levels
@@ -1356,20 +1364,20 @@ Limitations:
   about 40 % per evaluation on Earth's column at 20 levels a decade
   (37.5 ms an `albedo::upper_shortwave` against 96 ms a held solve,
   release). Kept, the user's decision of 2026-12-14.
-- *A held solve keeps its start's water.* The column's water aloft is
-  set by its start's cold trap. From the skin's profile, whose cold trap
-  sits at the skin (214.4 K on the test's Earth, against 204.4 K under a
-  settled profile), the stratosphere holds about 1.8 times the water: at
-  290.5 K the settled start's air is 1 to 3 K warmer from 0.2 to 2e-4
-  bar, up to 5 K at the top level, $N$ is 1.48 W/m² higher from the
-  skin, and the root lands 0.6 K warm (290.81 against 290.18 K), sixty
-  times what the search resolves. It is not a loose stop: with the held
-  stop ten and a hundred times tighter the gap is 0.598 and 0.597 K.
-  Restarted from the last search's profile, as each pass of the
-  climate's loop starts from the last one's, the root settles in 2 to 3
+- *A held solve keeps its start's water.* The column's water aloft is set by
+  its start's cold trap. From the skin's profile, whose cold trap sits at the
+  skin (214.4 K on the test's Earth, against 204.4 K under a settled profile),
+  the stratosphere holds about 1.8 times the water: at 290.5 K the settled
+  start's air is 1 to 3 K warmer from 0.2 to 2e-4 bar, up to 5 K at the top
+  level, $N$ is 1.48 W/m² higher from the skin, and the root lands 0.6 K warm
+  (290.81 against 290.18 K), sixty times what the search resolves. It is not a
+  loose stop: with the held stop ten and a hundred times tighter the gap is
+  0.598 and 0.597 K. Restarted from the last search's profile, as each pass of
+  the climate's loop starts from the last one's, the root settles in 2 to 3
   searches, at 290.189 K (290.206 K with the held stop a hundred times
-  tighter). Kept, the user's decision of 2026-12-14: the loop's passes
-  make the water consistent. Measured by a probe never committed.
+  tighter). These were measured before #1505. Kept, the user's decision of
+  2026-12-14: the loop's passes make the water consistent. Measured by a probe
+  never committed.
 
 #### Calibrations of the equilibrium
 
@@ -1521,8 +1529,8 @@ port takes.
     departure from the standard atmosphere, 5 to 10 K. That scale is the
     lower stratosphere's, applied here at 1 hPa, where § 4 found the
     upper stratosphere right: it is a choice, not a measured error of
-    the column at 1 hPa. Earth's settled loop gives 263.76 K, 1.58 K
-    over the target, since #989 (its first pass 262.04 K; 262.86 K
+    the column at 1 hPa. Earth's settled loop gives 263.77 K, 1.59 K
+    over the target (its first pass 261.94 K; 263.76 K before #1505; 262.86 K
     before #989, 262.17 K before #955; 262.58 K under diffuse light,
     before #954; 264.47 K
     before #878 laid Earth's ozone in
@@ -1534,23 +1542,21 @@ port takes.
     field's, not the column's (Wiki study 52).
     Searched and not found: a stated accuracy for a single global-mean
     column's stratopause.
-  - `LOWER_STRATOSPHERE_WINDOW_K` = 3.5 (`rce_tests`): how far Earth's
-    0.1 bar may lie from RFMIP's global mean, 205.59 K (study 54 § 1).
-    Chosen on 2026-12-04 (the user left the value to the session): it
-    holds Earth on both loops with the largest change an open issue was
-    measured to bring, RFMIP's ozone shape of #878 (study 54 § 3), now in
-    the code (study 55 § 3, the 0.845 refit included). On the test's
-    loop, the heating fixed on the skin column: 205.99 K since #989
-    (0.40 K over; 203.86 K since #954, 203.29 K under diffuse light,
-    205.52 K before #878). On `system`'s loop, the heating recomputed
-    each pass, it was 203.15 K before #989 (2.44 K under; 202.49 K
-    under diffuse light), measured on #878's probe; the upper air
-    census's Earth (0.21 bar of O₂, its CO₂ under the thermostat) gives
-    206.52 K since #989, 205.84 K before. A reference off by the
-    11.1 K of the 45° N profile falls outside.
-    Searched and not found: a stated accuracy
-    for a single global-mean column's lower stratosphere (study 46 § 7's
-    5 to 10 K is an expectation, against the U.S. Standard).
+  - `LOWER_STRATOSPHERE_WINDOW_K` = 3.5 (`rce_tests`): how far Earth's 0.1 bar
+    may lie from RFMIP's global mean, 205.59 K (study 54 § 1). Chosen on
+    2026-12-04 (the user left the value to the session): it holds Earth on both
+    loops with the largest change an open issue was measured to bring, RFMIP's
+    ozone shape of #878 (study 54 § 3), now in the code (study 55 § 3, the
+    0.845 refit included). On the test's loop, the heating fixed on the skin
+    column: 205.56 K since #1505 (0.03 K under; 205.97 K before; 203.86 K since
+    #954, 203.29 K under diffuse light, 205.52 K before #878). On `system`'s
+    loop, the heating recomputed each pass, it was 203.15 K before #989 (2.44 K
+    under; 202.49 K under diffuse light), measured on #878's probe; the upper
+    air census's Earth (0.21 bar of O₂, its CO₂ under the thermostat) gives
+    206.52 K since #989, 205.84 K before. A reference off by the 11.1 K of the
+    45° N profile falls outside. Searched and not found: a stated accuracy for
+    a single global-mean column's lower stratosphere (study 46 § 7's 5 to 10 K
+    is an expectation, against the U.S. Standard).
 
 ### The shortwave half: the Bond albedo
 
@@ -3312,13 +3318,13 @@ plateau by 0.0056 W/m². The fact sheet's measured air (78.08 %, 20.95 %,
     there; the cloud's layer takes what the screen stops). The tail adds
     nothing to the Λ diagonal the equilibrium divides by.
   - *The lower stratosphere.* Earth's settled equilibrium is 0.9 K
-    under RFMIP's global mean at 0.01 bar (227.63 against 228.49 K),
+    under RFMIP's global mean at 0.01 bar (227.57 against 228.49 K),
     not asserted, within the spread of LBLRTM's own imbalance there
     (Wiki study 54); ozone's 45° N shape (+4.0 K) went with #878
     (study 55), the diffuse light's shape (+1.3 K) with #954 (study
     56), O₂, CH₄ and ozone's lines (+0.7 K) with #955, the layers'
     closure and the diffuse light's total (+1.2 K) with #989 (study
-    59). At 0.1 bar it lies 0.4 K over RFMIP's mean
+    59). At 0.1 bar it lies 0.03 K under RFMIP's mean
     on the test's loop, asserted; the
     11.2 K accepted on 2026-12-01 and 2026-12-02 were the 45° N
     reference's.

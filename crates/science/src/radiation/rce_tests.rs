@@ -52,9 +52,9 @@ const ONE_HPA_BAR: f64 = 1e-3;
 /// [`RFMIP_GLOBAL_1_HPA_K`], 5 K: the user's choice of 2026-12-01, on the
 /// scale of Wiki study 46 § 4's departure from the standard atmosphere in
 /// the lower stratosphere (5 to 10 K), kept when the target moved to
-/// RFMIP (2026-12-02). Earth's settled loop gives 263.76 K since #989
-/// (PIFM under the hemisphere's beams, Wiki study 59), 1.58 K over the
-/// target (its first pass, 262.04 K; 262.86 K before #989, 262.17 K
+/// RFMIP (2026-12-02). Earth's settled loop gives 263.77 K since #1505,
+/// 1.59 K over the target (its first pass, 261.94 K; 263.76 K since #989,
+/// PIFM under the hemisphere's beams, Wiki study 59; 262.86 K before #989, 262.17 K
 /// before #955; 262.58 K under
 /// diffuse light, Wiki study 56 § 3; 264.47 K before #878, on the U.S.
 /// Standard's 45° N ozone, Wiki study 55 § 3); two open errors remain:
@@ -83,7 +83,7 @@ const LOWER_STRATOSPHERE_BAR: f64 = 0.1;
 /// holds Earth on both loops with the largest change an open issue was
 /// measured to bring, RFMIP's ozone shape of #878, now in the code (Wiki
 /// study 55 § 3). On this test's loop (heating fixed on the skin
-/// column): 205.99 K settled since #989 (0.40 K over; 205.33 K before
+/// column): 205.56 K settled since #1505 (0.03 K under; 205.97 K before; 205.33 K before
 /// #989, 203.86 K before #955, 203.29 K under diffuse light, 205.52 K
 /// before #878). On `system`'s loop (heating recomputed each pass): the
 /// upper air census's Earth gives 206.52 K since #989 (205.84 K before;
@@ -288,7 +288,7 @@ const ALTERNATION_K: f64 = 1.0;
 /// out of balance, and its gains bring it back (#1505, Wiki study 107
 /// § 3): against the profile it was made from, each level it warms gains
 /// less and each one it cools gains more. A gain that averages its two
-/// layers cancels the alternation: Titan then settled 1.2 K too cold, on
+/// layers cancels the alternation: Titan then settled 1.3 K too cold, on
 /// steps of 2.9 K and 0.3 K in turn.
 #[test]
 fn an_alternating_profile_is_out_of_balance() {
