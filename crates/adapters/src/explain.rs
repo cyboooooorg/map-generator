@@ -125,16 +125,25 @@ fn explain_pointer(report: &Value, path: &str) -> Result<String, ExplainError> {
     }
 }
 
-/// Every graph of the report: its own and each keyframe's, of every
-/// timeline.
+/// Every graph a lookup by code searches: the report's own and the
+/// present keyframe's of every timeline. The other keyframes (the star's
+/// marked dates) repeat the codes, so a code would match one per date; a
+/// pointer still reaches any keyframe.
 fn graphs(report: &Value) -> Vec<CauseGraph> {
     let keyframes = report
         .get("timelines")
         .and_then(Value::as_array)
         .into_iter()
         .flatten()
-        .filter_map(|timeline| timeline.get("keyframes")?.as_array())
-        .flatten();
+        .flat_map(|timeline| {
+            let present = timeline.get("present");
+            timeline
+                .get("keyframes")
+                .and_then(Value::as_array)
+                .into_iter()
+                .flatten()
+                .filter(move |keyframe| keyframe.get("date") == present)
+        });
     graph_of(report)
         .into_iter()
         .chain(keyframes.filter_map(graph_of))

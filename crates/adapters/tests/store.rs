@@ -6,8 +6,8 @@ use std::time::Duration;
 
 use adapters::{FsStore, StoreError};
 use catalogue::{
-    CacheKey, CatalogueError, Engines, StoredSystem, SystemId, SystemRepository, TimelineCache,
-    WorldCache, WorldKey,
+    CacheKey, CatalogueError, Engines, KeyframeCache, KeyframeKey, StoredSystem, SystemId,
+    SystemRepository, TimelineCache, WorldCache, WorldKey,
 };
 use science::units::Gyr;
 use system::{ArchetypeId, BodyRequest, INPUTS_SCHEMA, Inputs, Request};
@@ -700,4 +700,146 @@ fn a_cached_timeline_must_hold_the_contract_and_its_engine() {
     let uses = fs::read(dir.path().join("cache/uses.json")).unwrap();
     assert_eq!(TimelineCache::get(&store, id, ENGINE).unwrap(), None);
     assert_eq!(fs::read(dir.path().join("cache/uses.json")).unwrap(), uses);
+}
+
+fn a_keyframe() -> Keyframe {
+    planet_timeline(ENGINE).keyframes[0].clone()
+}
+
+fn keyframe_key(keyframe: &Keyframe, engine: EngineVersion) -> KeyframeKey {
+    KeyframeKey {
+        system: stored_id(7),
+        body: "MGS 12345 b".parse().unwrap(),
+        date: keyframe.date().0.to_bits(),
+        engine,
+    }
+}
+
+fn keyframe_path(dir: &TempDir, key: &KeyframeKey) -> std::path::PathBuf {
+    dir.path()
+        .join(format!(
+            "cache/{}/{}/keyframes/MGS-12345-b",
+            key.engine.0, key.system
+        ))
+        .join(format!("{:016x}.json", key.date))
+}
+
+#[test]
+fn a_keyframe_is_read_back() {
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    let keyframe = a_keyframe();
+    let key = keyframe_key(&keyframe, ENGINE);
+    assert_eq!(KeyframeCache::get(&store, &key).unwrap(), None);
+    KeyframeCache::put(&store, &key, &keyframe).unwrap();
+    assert!(keyframe_path(&dir, &key).is_file());
+    assert_eq!(KeyframeCache::get(&store, &key).unwrap(), Some(keyframe));
+}
+
+#[test]
+fn a_keyframe_of_another_engine_is_a_miss() {
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    let keyframe = a_keyframe();
+    KeyframeCache::put(&store, &keyframe_key(&keyframe, ENGINE), &keyframe).unwrap();
+    let other = keyframe_key(&keyframe, EngineVersion(2));
+    assert_eq!(KeyframeCache::get(&store, &other).unwrap(), None);
+}
+
+#[test]
+fn a_damaged_keyframe_file_is_a_miss() {
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    let keyframe = a_keyframe();
+    let key = keyframe_key(&keyframe, ENGINE);
+    let path = keyframe_path(&dir, &key);
+    KeyframeCache::put(&store, &key, &keyframe).unwrap();
+    let good = fs::read(&path).unwrap();
+
+    // Truncated bytes.
+    fs::write(&path, &good[..good.len() / 2]).unwrap();
+    assert_eq!(KeyframeCache::get(&store, &key).unwrap(), None);
+
+    // A valid keyframe of another date than its name.
+    let mut other = serde_json::from_slice::<serde_json::Value>(&good).unwrap();
+    other["date"] = serde_json::json!(1.0);
+    fs::write(&path, serde_json::to_vec(&other).unwrap()).unwrap();
+    assert_eq!(KeyframeCache::get(&store, &key).unwrap(), None);
+
+    // A keyframe that fails `validate`: a state id missing from the graph.
+    let mut broken = serde_json::from_slice::<serde_json::Value>(&good).unwrap();
+    broken["causes"] = serde_json::json!({ "nodes": [] });
+    let text = serde_json::to_vec(&broken).unwrap();
+    let parsed = serde_json::from_slice::<Keyframe>(&text).expect("the shape still parses");
+    assert!(parsed.validate().is_err());
+    fs::write(&path, text).unwrap();
+    assert_eq!(KeyframeCache::get(&store, &key).unwrap(), None);
+
+    // A put replaces the damage.
+    KeyframeCache::put(&store, &key, &keyframe).unwrap();
+    assert_eq!(
+        KeyframeCache::get(&store, &key).unwrap(),
+        Some(keyframe.clone())
+    );
+
+    // A put under another date's key is refused.
+    let wrong = KeyframeKey { date: 0, ..key };
+    assert!(matches!(
+        KeyframeCache::put(&store, &wrong, &keyframe),
+        Err(StoreError::KeyMismatch)
+    ));
+}
+
+#[test]
+fn evict_removes_keyframes_of_another_engine() {
+    let dir = TempDir::new().unwrap();
+    let store = store(&dir);
+    SystemRepository::put(&store, &stored(7)).unwrap();
+    let keyframe = a_keyframe();
+    let (old, current) = (
+        keyframe_key(&keyframe, ENGINE),
+        keyframe_key(&keyframe, EngineVersion(2)),
+    );
+    KeyframeCache::put(&store, &old, &keyframe).unwrap();
+    KeyframeCache::put(&store, &current, &keyframe).unwrap();
+    let gone = store.evict(engines(EngineVersion(2))).unwrap();
+    assert_eq!(gone, vec![CacheKey::Keyframe(old.clone())]);
+    assert!(!keyframe_path(&dir, &old).exists());
+    assert!(keyframe_path(&dir, &current).is_file());
+    assert_eq!(
+        KeyframeCache::get(&store, &current).unwrap(),
+        Some(keyframe)
+    );
+}
+
+#[test]
+fn eviction_drops_least_recently_used_keyframes_and_those_of_removed_systems() {
+    let dir = TempDir::new().unwrap();
+    let keyframe = a_keyframe();
+    let key = keyframe_key(&keyframe, ENGINE);
+    let size = serde_json::to_vec(&keyframe).unwrap().len() as u64;
+    let other = KeyframeKey {
+        date: 1,
+        ..key.clone()
+    };
+    // A second entry, written by hand (its date does not matter to eviction).
+    let store = FsStore::new(dir.path().to_path_buf(), size);
+    SystemRepository::put(&store, &stored(7)).unwrap();
+    KeyframeCache::put(&store, &key, &keyframe).unwrap();
+    fs::write(
+        keyframe_path(&dir, &other),
+        serde_json::to_vec(&keyframe).unwrap(),
+    )
+    .unwrap();
+    // `key` was used last: the other one goes.
+    KeyframeCache::get(&store, &key).unwrap();
+    let gone = store.evict(engines(ENGINE)).unwrap();
+    assert_eq!(gone, vec![CacheKey::Keyframe(other)]);
+    assert!(keyframe_path(&dir, &key).is_file());
+
+    // The system's inputs are removed: its keyframes go.
+    fs::remove_dir_all(dir.path().join("systems")).unwrap();
+    let gone = store.evict(engines(ENGINE)).unwrap();
+    assert_eq!(gone, vec![CacheKey::Keyframe(key.clone())]);
+    assert!(!dir.path().join("cache/1").exists());
 }

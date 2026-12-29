@@ -36,7 +36,7 @@ pub fn dispatch(cli: &Cli) -> Run {
         Command::System(command) => match command.system.root_seed() {
             Ok(root) => Run {
                 drawn_seed: root.drawn.then_some(root.seed),
-                output: system::run(command, root.seed),
+                output: system::run(command, &cli.global, root),
             },
             Err(error) => Run {
                 drawn_seed: None,

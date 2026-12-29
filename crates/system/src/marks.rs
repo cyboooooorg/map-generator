@@ -1,7 +1,8 @@
 //! The marked dates of a star (#1526): the dates of its main sequence at
 //! which its light has moved past a threshold since the last one. They
-//! are the dates at which a body's state may be asked and kept; between
-//! two of them a reader interpolates.
+//! are the dates of the star's keyframes, one each (plus the present's);
+//! a body may be asked at any date of its star's life (`planet_at`), the
+//! marked dates being where the star's light has moved.
 //!
 //! Four quantities are watched, each proportional to what a planet on a
 //! kept orbit receives: the bolometric luminosity
@@ -120,17 +121,25 @@ struct Light {
 /// # Errors
 ///
 /// `SystemError::Stellar` for a mass or a metallicity outside the tables.
+/// `SystemError::ThresholdOutOfRange` for a threshold that is NaN, zero or
+/// negative (the first of flux, xuv, chord, fluence); infinity is allowed
+/// and watches nothing.
 pub fn marked_dates(
     mass: SolarMass,
     metallicity: Dex,
     thresholds: Thresholds,
 ) -> Result<Vec<Gyr>, SystemError> {
-    debug_assert!(
-        thresholds.flux > 0.0
-            && thresholds.xuv > 0.0
-            && thresholds.chord > 0.0
-            && thresholds.fluence > 0.0
-    );
+    for (threshold, value) in [
+        ("flux", thresholds.flux),
+        ("xuv", thresholds.xuv),
+        ("chord", thresholds.chord),
+        ("fluence", thresholds.fluence),
+    ] {
+        // Infinity is allowed: it never marks (the `NEVER` of the tests).
+        if value.is_nan() || value <= 0.0 {
+            return Err(SystemError::ThresholdOutOfRange { threshold });
+        }
+    }
     let life = life(mass, metallicity)?;
     let (zams, end) = (life.zams.0, life.end.age().0);
     let high_energy = history(mass, metallicity, Gyr(end))?;
@@ -223,6 +232,16 @@ pub fn marked_dates(
         marks.push(Gyr(end));
     }
     Ok(marks)
+}
+
+/// The star's keyframe dates: `marked` and `present`, increasing, the
+/// present once (it replaces a marked date equal to it bit for bit) and
+/// wherever it falls, also outside the marked dates.
+pub(crate) fn with_present(mut marked: Vec<Gyr>, present: Gyr) -> Vec<Gyr> {
+    marked.retain(|date| date.0.to_bits() != present.0.to_bits());
+    marked.push(present);
+    marked.sort_by(|a, b| a.0.total_cmp(&b.0));
+    marked
 }
 
 #[cfg(test)]

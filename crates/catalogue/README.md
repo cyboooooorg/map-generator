@@ -1,7 +1,7 @@
 # `catalogue`: inputs and caches
 
 Stores the inputs of each system, the only source of truth, and caches
-everything regenerated from them (timelines, worlds) with
+everything regenerated from them (timelines, keyframes, worlds) with
 the eviction policy. A cache is invalidated by the engine version, never
 migrated; only the inputs carry a schema version.
 
@@ -45,6 +45,9 @@ migration notice); a repository refuses an unknown inputs schema
 - `SystemRepository`: `put` and `get` of stored systems. `put` replaces
   what the id held: store new inputs under the id `resolve` returns.
 - `TimelineCache`: the timelines of a system for an engine version.
+- `KeyframeCache`: one body's keyframe at a date by `KeyframeKey`
+  (system, body, the date's bits `Gyr.0.to_bits()`, system engine
+  version): an exact key, no rounding.
 - `WorldCache`: a world by `WorldKey` (system, body, keyframe index, grid
   `n` after the cap, system engine version, world engine version). It
   has an associated `World` type because this crate cannot name
