@@ -655,6 +655,7 @@ refitted), share of the land and area-weighted mean depth:
 | ETOPO 2022 | 9.6 %, 115 m | 12.1 %, 103 m |
 | `earth-like`, full depth | 10.3 %, 512 m | 14.1 %, 531 m |
 | `earth-like`, a quarter | 9.0 %, 112 m | 12.5 %, 116 m |
+| `earth-like`, world engine 41 | not measured | 12.6 %, 112 m |
 
 **Why a factor.** On Earth sediment fills the closed basins: the Tarim
 holds 1.36 million km³ of solid rock (Métivier & Gaudemer 1997). Laid
@@ -676,8 +677,8 @@ basins are oceans without water, not the closed basins of a continent,
 and the factor would raise them into a plateau. The land of the
 `super-earth` of seed 11, with a sea on 3 % of it, rose by 580 m on
 average. The user kept those worlds out (2026-12-29): the hollows of the
-`super-earth` seeds that erode stay 795 m deep at 15 km (median, world
-engine 37). Worlds without plates, whose crusts are Mars's, dry worlds
+`super-earth` seeds that erode stay 789 m deep at 15 km (median, world
+engine 41). Worlds without plates, whose crusts are Mars's, dry worlds
 and seas of other liquids are left out too.
 
 **Limits.** The bound is sharp: two worlds with 58 % and 60 % of sea are

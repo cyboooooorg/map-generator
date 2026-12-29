@@ -21,7 +21,7 @@ carries (Davy & Lague 2009; Hergarten 2020b).
 The map runs that law on its own rivers (#635), for 2.5 million
 years: the time real rivers take to readjust to a change of their
 relief (Whipple 2001), not the much longer time they take to wear a
-range flat. Over that time an Earth-like world loses some 58 m of its
+range flat. Over that time an Earth-like world loses some 63 m of its
 land on average.
 Pits are cut open or filled, so the map holds fewer lakes, but its land
 stays much higher than Earth's: rivers alone, over a sourced time, do
@@ -383,24 +383,24 @@ relief and the surface (drainage, lakes, layers) on it
   nothing is cut.
 
 What it does, on the oracle's seeds 1 to 16 at 15 km
-(`the_erosion_census`, tier 3, world engine 37), medians, shares of the
+(`the_erosion_census`, tier 3, world engine 41), medians, shares of the
 land:
 
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
-| Relief alone | 32.9 % | 21.7 % | 7.5 % | 8.6 % | 45.2 % |
-| Eroded | 34.8 % | 20.0 % | 6.5 % | 4.5 % | 41.3 % |
+| Relief alone | 30.8 % | 21.9 % | 7.5 % | 8.7 % | 45.1 % |
+| Eroded | 32.5 % | 20.4 % | 6.6 % | 3.5 % | 39.9 % |
 | Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | about 20 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
 study 84 on a 0.25° grid), its lakes HydroLAKES (Messager et al. 2016)
 and its closed basins Wang et al. (2018). The land of an `earth-like`
-loses 58 m on average (median; 39 to 81 m: the drop of its mean height
+loses 63 m on average (median; 42 to 87 m: the drop of its mean height
 above the sea, the sea level placed back included). The pass runs on 10
 of the 16 `super-earth` seeds, where the land's mean height drops by
-18 m in the median, 8 to 51 m: their rivers end mostly in closed
+20 m in the median, 7 to 53 m: their rivers end mostly in closed
 basins, whose floors the pass does not erode. On all 26 worlds the breach
-and each step remove rock on the whole; none adds any.
+and each step remove rock on the whole; none adds any (world engine 37).
 `mars-like`, `venus-like`, `mercury-like` and `lava-world` have
 no sea or no liquid water at the surface, and `ocean-world` no land: the
 pass does not run on them.
@@ -430,8 +430,10 @@ pass does not run on them.
   steps model. A real outlet wears down over millions of years while
   sediment fills its lake (García-Castellanos 2006), and nothing bounds
   the cut by the river's power or the rock's strength: the deepest on
-  the census's `earth-like` worlds is 9.9 km at 15 km. The rock cut is
-  removed, not laid down downstream.
+  the census's `earth-like` worlds is 6.8 km at 15 km (9.9 km before the
+  closed hollows were raised; probe of world engine 37, study
+  [106](https://github.com/cyboooooorg/map-generator/wiki/106-depth-of-the-closed-basins),
+  § 4). The rock cut is removed, not laid down downstream.
 - **The deposition's cap.** A cell keeps at most the sediment that
   reaches it. FastScape has no such cap; without it the deposition
   $G\,Q_s\,\bar p/Q$ grows without bound where the runoff, so $Q$,
@@ -470,7 +472,7 @@ pass does not run on them.
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
-  grow (37 % to 75 % of the land on seed 7, world engine 37) while the
+  grow (37 % to 74 % of the land on seed 7, world engine 41) while the
   lakes shrink.
 - **The grid.** $K$ carries no correction for 15 to 60 km cells, which
   flatten slopes; none was found. Large rivers' profiles are the part
