@@ -58,7 +58,8 @@ const GIANT_RADIOGENIC: Watt = Watt(0.0);
 /// `body` it is and the response its heat takes ([`body_tidal_kind`]),
 /// to 0, or, for the inner moon of a 2:1 pair, to the eccentricity whose
 /// tide is the pair's heat ([`Trial::resonance`]), larger or smaller than
-/// the drawn one, so that its orbit and its heat agree.
+/// the drawn one, so that its orbit and its heat agree (below the cap; a
+/// second steam loss keeps the first one's orbit and heat).
 ///
 /// `None` for the others, which keep theirs: a planet, a rocky planet's
 /// moon (a small rigid body, far stiffer than these `k2/Q`), an asked moon

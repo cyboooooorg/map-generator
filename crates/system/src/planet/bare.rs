@@ -191,7 +191,7 @@ pub(super) struct Surfaced {
     /// reads them so that the volatiles keep their mass.
     before: (Trial, Drawn),
     /// The trial and composition after the steam's first loss.
-    after: (Trial, Drawn),
+    pub after: (Trial, Drawn),
     /// The body of `after`.
     body: Body,
     /// The heat of `after`.

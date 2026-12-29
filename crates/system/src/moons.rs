@@ -293,7 +293,7 @@ pub(crate) const SPACING: (f64, f64) = (10.0, 28.0);
 /// 0.01, log-uniform, anchored on the forced ones of today: Ganymede
 /// 0.0013, Io 0.0041, Europa 0.009 (JPL mean elements; decision 9 of
 /// #1296). The tides then damp it (#1520).
-pub(crate) const FORCED_ECCENTRICITY: (f64, f64) = (0.001, 0.01);
+pub(crate) const STARTING_ECCENTRICITY: (f64, f64) = (0.001, 0.01);
 
 /// Calibration: the eccentricity a dominant moon starts on, uniform up to
 /// 0.03, anchored on Titan's 0.0288 of today (JPL; decision 9 of #1296).
@@ -679,7 +679,7 @@ impl Layout {
             let e = if dominant == Some(k) {
                 DOMINANT_ECCENTRICITY * u
             } else {
-                let (lo, hi) = FORCED_ECCENTRICITY;
+                let (lo, hi) = STARTING_ECCENTRICITY;
                 (lo.ln() + (hi / lo).ln() * u).exp()
             };
             let mass = EarthMass(self.mass.0 * disc.ratio * share * self.kept);

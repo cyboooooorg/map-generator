@@ -649,8 +649,8 @@ files, each with its source in
 2. **Its orbit.** Its mass, its axis in giant radii and its eccentricity
    are uniform in the archetype's ranges, taken from the moon's present
    values (JPL, NASA fact sheets); Titan's mass is fixed, since the weight
-   of its air hangs on it. The eccentricity is pinned, so the tidal heat
-   reads it, not a resonance.
+   of its air hangs on it. The eccentricity is pinned: no tide damps it,
+   and the heat is the larger of its tide and its pair's, if it has one.
 3. **The drawn moon it replaces.** An asked moon takes the place of the
    drawn moon closest to its axis, or is added when the giant drew none.
    The drawn moon's mass is lost with it, not shared again, and the trace

@@ -1343,17 +1343,17 @@ e^2 = e_r^2 + \max(0,\, e_0^2 - e_r^2)\; e^{-2t/\tau_e}
 $$
 
 (the last $e$ is the exponential's), where $e_r$ is the eccentricity whose
-tide is the pair's heat $\dot E$ above, 0 for a moon that is the inner
-member of no pair. It is at most $2^{2/3} - 1 = 0.587$, where the moon
-would reach its partner's orbit. Its orbit and its heat then agree: the
-state publishes $e$, and the heat is its tide. Before, every moon kept its drawn
-eccentricity: of 236 moons above 0.05 Earth radii (96 systems), 171 would
-have lost it before the age of their system, only 42 of them fed by a
-resonance. One icy moon gave off 797 W/m² (Io, about 2.5) on an orbit that
-would be round in 700 years, in a system of 7.6 Gyr. An asked moon keeps
-its archetype's eccentricity and the larger of its tide and its pair's
-heat, as Io dissipates faster than its resonance resupplies (Lainey et al.
-2009). Since system engine 121, over 309 moons of giants (the same 96
+tide is the pair's heat $\dot E$ above, 0 for a moon that is the inner member
+of no pair. It is at most $2^{2/3} - 1 = 0.587$, where the moon would reach
+its partner's orbit. Below that cap its orbit and its heat agree: the state
+publishes $e$, and the heat is its tide. Before, every moon kept its drawn
+eccentricity: of 236 moons above 0.05 Earth radii (96 systems), 171 had a
+$\tau_e$ shorter than the age of their system, and only 42 of these a
+resonance heat above their own tide. One icy moon gave off 797 W/m² (Io, about
+2.5) on an orbit that would be round in 700 years, in a system of 7.6 Gyr. An
+asked moon keeps its archetype's eccentricity and the larger of its tide and
+its pair's heat, as Io dissipates faster than its resonance resupplies (Lainey
+et al. 2009). Since system engine 121, over 309 moons of giants (the same 96
 systems), the largest heat flux went from 1990 to 106 W/m², the moons above
 2.5 W/m² from 54 to 30, and the icy moons above 270 K from 11 to 5. The 57
 whose eccentricity a resonance raised have 0.009 at the median and 0.13 at
@@ -2562,16 +2562,19 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
 - **The host pulls the inner moon alone.** The outer moon's torque is left
   out, against the astrometry, and the lock is not fitted on the pair
   (about 380 GW for Enceladus if it were, derived, Wiki study 100).
-- **Drawn moons end rounder than Uranus's.** The tides are the only thing
-  that changes a drawn eccentricity: no past resonance, no neighbour pumps
-  it again, and the outer moon of a pair keeps none. Uranus's regular moons
-  still have 0.0012 to 0.0039 (Gomes & Correia 2024, table 1), though tides
-  are expected to damp Ariel's in $10^7$ to $10^8$ years (their
-  introduction; source 206). The heat missed is small: Ariel's tide gives
-  0.1 mW/m² with the model's $k_2/Q$ (derived). The orbit's axis is not
-  moved as it rounds (by $e^2$ of itself, at most 0.1 %), and $\tau_e$ is
-  today's. The range the drawn eccentricities start on is a calibration on
-  today's moons, not on moons just formed.
+- **Drawn moons end rounder than Uranus's.** The tides are the only thing that
+  changes a drawn eccentricity: no past resonance, no neighbour pumps it
+  again, and the outer moon of a pair keeps none. Uranus's regular moons still
+  have 0.0012 to 0.0039 (Gomes & Correia 2024, table 1; source 206). The
+  model's icy $k_2/Q$, set on Europa, is also some 70 times the $2.04 \times
+  10^{-5}$ they adopt for Ariel, for which they assume a $Q$ of 500: they damp
+  Ariel's eccentricity in 0.26 Gyr and leave Titania's and Oberon's as they
+  are over the age of the Solar System, where the model takes 4 Myr, 0.5 and
+  3.5 Gyr (derived). The heat missed is small: Ariel's tide gives 0.1 mW/m²
+  with the model's $k_2/Q$ (derived). The orbit's axis is not moved as it
+  rounds (by $e^2$ of itself, at most 0.1 %), and $\tau_e$ is today's. The
+  range the drawn eccentricities start on is a calibration on today's moons,
+  not on moons just formed.
 - **A drawn moon's spin reads its drawn eccentricity.** A resonance can
   hold a moon past 0.06, where the capture law, read for planets round a
   star, starts to allow 3:2 (6 of 309 moons, 0.13 at most): the moon stays
@@ -3484,9 +3487,10 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
 206. Gomes, S. R. A. & Correia, A. C. M. 2024, "Dynamical evolution of the
      Uranian satellite system I. From the 5/3 Ariel-Umbriel mean motion
      resonance to the present", preprint
-     [arXiv:2403.17896](https://arxiv.org/abs/2403.17896) (introduction and
-     table 1 read). The eccentricities of Uranus's regular moons, and the
-     time tides are expected to take to damp Ariel's.
+     [arXiv:2403.17896](https://arxiv.org/abs/2403.17896) (introduction, table
+     1 and the section on eccentricity damping read). The eccentricities of
+     Uranus's regular moons, and the time tides are expected to take to damp
+     Ariel's.
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in

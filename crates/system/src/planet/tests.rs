@@ -644,6 +644,17 @@ fn only_a_giants_drawn_moon_is_rounded() {
     let forced = left(&held, &mut trace).unwrap();
     assert!((forced / 0.2 - 1.0).abs() < 1e-9, "{forced}");
 
+    // Definition: a heat past any orbit's stops where the moon would reach
+    // its partner's, at the 2:1 commensurability.
+    let endless = trace.leaf(
+        Code::of("test.pair"),
+        science::units::Watt(1e40),
+        Provenance::Imposed,
+    );
+    held.resonance = Some(endless.unwrap());
+    let capped = left(&held, &mut trace).unwrap();
+    assert!((capped - (4.0_f64.cbrt() - 1.0)).abs() < 1e-9, "{capped}");
+
     t.archetype = Some(ArchetypeId(Code::of("io-like")));
     assert_eq!(left(&t, &mut trace), None);
 }
