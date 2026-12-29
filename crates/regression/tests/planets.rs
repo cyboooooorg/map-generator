@@ -11,6 +11,7 @@
 use std::collections::BTreeSet;
 use std::f64::consts::TAU;
 
+use regression::files::{files_under, keyframe_files};
 use regression::{
     LoggedRead, Reference, canonical, digest, present_digest, reference_requests, reference_world,
     references, world_digest,
@@ -33,9 +34,9 @@ use science::water::TRIPLE_POINT_PRESSURE;
 use serde_json::{Value, json};
 use system::planet::{ALBEDO_TOLERANCE_K, Chain, STAGNANT_AGE_SHARE, is_giant, model};
 use system::{
-    ArchetypeId, Drawn, ENGINE_VERSION, KEYFRAME_THRESHOLDS, Placement, Request, SystemError,
-    archetype_composition, archetype_placement, draw_with, generate_with, marked_dates, planet_at,
-    star_at,
+    ArchetypeId, Drawn, ENGINE_VERSION, Generated, Inputs, KEYFRAME_THRESHOLDS, Placement, Request,
+    SystemError, archetype_composition, archetype_placement, draw_with, generate_with,
+    marked_dates, planet_at, star_at,
 };
 use timeline::fixtures::earth_like_fixture;
 use timeline::{
@@ -147,6 +148,7 @@ fn the_reference_planets() {
     the_earth_like_water_cycle();
     two_export_widths_agree();
     a_planet_at_a_date();
+    a_body_at_a_date();
     the_star_has_a_keyframe_per_marked_date(references());
     // Last: any change of output moves it, so the contracts above fail
     // first when one breaks.
@@ -3026,5 +3028,114 @@ fn the_earth_like_water_cycle() {
         clamps.iter().any(|c| c == "rotation"),
         spin < earth_spin,
         "a {spin} s spin against Earth's {earth_spin} s: clamps {clamps:?}"
+    );
+}
+
+/// A body at a date (#1526), on reference 7 and clones of its draw (no
+/// draw of its own): a planet's keyframe is computed once and then served
+/// by the cache (`draw` is not called again), the star's is computed and
+/// never cached, a drawn seed stores nothing, and a moon, a missing body
+/// or a date outside the star's life leave no keyframe file. Then
+/// `map-generator system --body --date` prints and cuts it (one draw of
+/// its own: the command draws).
+fn a_body_at_a_date() {
+    let r = &references()[EARTH_LIKE_REFERENCE];
+    let star = &r.timelines[0];
+    let date = star
+        .keyframes
+        .iter()
+        .map(Keyframe::date)
+        .find(|date| *date != star.present)
+        .expect("a_body_at_a_date: the star has a marked date besides the present");
+    let calls = std::cell::Cell::new(0);
+    let draw = |_: &Inputs| {
+        calls.set(calls.get() + 1);
+        Ok::<_, SystemError>(Generated {
+            drawn: r.drawn.clone(),
+            trace: r.trace.clone(),
+            timelines: r.timelines.clone(),
+        })
+    };
+    let store = |root: &tempfile::TempDir| {
+        adapters::FsStore::new(root.path().to_path_buf(), catalogue::DEFAULT_BUDGET)
+    };
+    let root = tempfile::tempdir().unwrap();
+    let first = adapters::body_at(&store(&root), &r.inputs, "b", date, true, draw).unwrap();
+    let second = adapters::body_at(&store(&root), &r.inputs, "b", date, true, draw).unwrap();
+    assert_eq!(calls.get(), 1, "a_body_at_a_date: the second call is a hit");
+    assert_eq!(first, second, "a_body_at_a_date");
+    assert_eq!(first.2.date(), date, "a_body_at_a_date");
+    assert_eq!(keyframe_files(root.path()), 1, "a_body_at_a_date");
+    // The star: computed, never cached.
+    let (_, designation, keyframe) =
+        adapters::body_at(&store(&root), &r.inputs, "A", date, true, draw).unwrap();
+    assert_eq!(designation.body, BodyPath::Star, "a_body_at_a_date");
+    assert_eq!(keyframe.date(), date, "a_body_at_a_date");
+    assert_eq!(keyframe_files(root.path()), 1, "a_body_at_a_date");
+    // Refusals leave no new file.
+    for body in ["b I", "z"] {
+        let refused =
+            adapters::body_at(&store(&root), &r.inputs, body, date, true, draw).unwrap_err();
+        assert!(
+            matches!(
+                refused,
+                adapters::BodyAtError::System(SystemError::NotAPlanet { .. })
+            ),
+            "a_body_at_a_date: {body}: {refused}"
+        );
+    }
+    for outside in [Gyr(-1.0), Gyr(1e3)] {
+        let refused =
+            adapters::body_at(&store(&root), &r.inputs, "b", outside, true, draw).unwrap_err();
+        assert!(
+            matches!(
+                refused,
+                adapters::BodyAtError::System(SystemError::Stellar(_))
+            ),
+            "a_body_at_a_date: {outside:?}: {refused}"
+        );
+    }
+    assert_eq!(keyframe_files(root.path()), 1, "a_body_at_a_date");
+    // A drawn seed (keep = false) stores nothing.
+    let drawn_root = tempfile::tempdir().unwrap();
+    adapters::body_at(&store(&drawn_root), &r.inputs, "A", date, false, draw).unwrap();
+    assert!(
+        files_under(drawn_root.path()).is_empty(),
+        "a_body_at_a_date: a drawn seed stored a file"
+    );
+    // The command, with reference 7's own flags.
+    let (root, cuts) = (tempfile::tempdir().unwrap(), tempfile::tempdir().unwrap());
+    let date_text = date.0.to_string();
+    let argv = [
+        "map-generator",
+        "system",
+        "--seed",
+        "7",
+        "--metallicity",
+        "0",
+        "--archetype",
+        "earth-like=1",
+        "--root",
+        root.path().to_str().unwrap(),
+        "--body",
+        "b",
+        "--date",
+        &date_text,
+        "--cross-sections",
+        cuts.path().to_str().unwrap(),
+    ];
+    let run = map_generator::dispatch(
+        &<map_generator::args::Cli as clap::Parser>::try_parse_from(argv).unwrap(),
+    );
+    let printed: Keyframe = serde_json::from_str(&run.output.unwrap()).unwrap();
+    assert_eq!(printed.date(), date, "a_body_at_a_date: the command");
+    let cut = files_under(cuts.path());
+    assert_eq!(cut.len(), 1, "a_body_at_a_date: the command's cut");
+    let name = cut[0].file_name().unwrap().to_str().unwrap();
+    assert!(name.contains("-b-"), "a_body_at_a_date: {name:?}");
+    assert_eq!(
+        keyframe_files(root.path()),
+        1,
+        "a_body_at_a_date: the command"
     );
 }

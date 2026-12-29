@@ -212,14 +212,18 @@ contract and missing there shows its contract code.
 store's `cache/` (a `WorldRefusal`, with the `adapters.world.*` codes),
 resolve the system (stored or not), take its timelines from the cache or
 from `producer` (called on a miss only), store the inputs and caches when
-`request.store` is set, build the world with
-`world::build` or read it from the cache, export it, then evict. The
-export comes before the eviction, and an eviction that fails is reported
-in `WorldRun::eviction_error` without failing the run. `WorldRun` is the
+`request.store` is set, build the world with `world::build` or read it
+from the cache, export it, then evict (an eviction that fails is
+reported in `WorldRun::eviction_error` without failing the run). `WorldRun` is the
 typed result; the CLI prints `WorldRun::summary(field)`, a `WorldSummary`
 whose `schema` is `WORLD_SUMMARY_SCHEMA`. `WorldRunError` carries the
 producer's `SystemError`, a `PresentError` (no keyframe at the present)
 and the store, build, codec and export errors.
+
+`body_at(&FsStore, &Inputs, body, date, keep, draw)` is what
+`system --body --date` runs: a planet's keyframe at a date, cached under
+`cache/<engine>/<id>/keyframes/` (`draw` is not called on a hit); the
+star's is computed each time. `BodyAtError` keeps its cause's code.
 
 ## Cause trees
 

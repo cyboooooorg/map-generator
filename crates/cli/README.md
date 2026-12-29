@@ -10,7 +10,7 @@ or install the binary with `cargo install --path crates/cli` and call
 ```bash
 map-generator system [--seed N] [--present GYR] [--host-mass M]
     [--metallicity DEX] [--archetype ID=COUNT ...] [--explain PATH]
-    [--cross-sections DIR] [--cross-section-style STYLE]
+    [--cross-sections DIR] [--cross-section-style STYLE] [--body B --date GYR]
 ```
 
 | Flag | Meaning |
@@ -23,6 +23,7 @@ map-generator system [--seed N] [--present GYR] [--host-mass M]
 | `--explain PATH` | Explain one value of the draw: a JSON pointer or a cause code (see below) |
 | `--cross-sections DIR` | Also write the SVG cross-section of each body (see [Cross-sections](#cross-sections)) |
 | `--cross-section-style STYLE` | `textured` (default) or `schematic`: the look of the cross-sections |
+| `--body BODY --date GYR` | Print one body's keyframe at `GYR` (since the star formed) instead of the report; each needs the other. `BODY` is the last part of its designation (`b`, `c`… a planet, `A` the star; a moon is refused). `--explain` applies to it, `--cross-sections DIR` cuts that body at that date only. A planet's keyframe is cached under `--root` (`cache/<engine>/<id>/keyframes/`), none with a drawn seed; a date outside the star's life is refused. Example: `map-generator system --seed 7 --archetype earth-like=1 --root /tmp/mg --body b --date 2.5` |
 
 Without `--seed`, the root seed is drawn from the OS, the only random
 source of the program. It is printed on stderr

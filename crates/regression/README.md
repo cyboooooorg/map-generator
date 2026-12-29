@@ -154,6 +154,11 @@ the report's shape and `--explain`. Reference 1's planets are giants
 only, but it solves its moons' climates (#1296): each test generates it
 (about 2.5 s in debug, #1296) rather than read `references()`, which
 would cost each test's process the eight systems.
+The `body_at` checks (#1526) are in `tests/planets.rs`
+(`a_body_at_a_date`: reference 7 and clones of its draw, no draw of its
+own, ending with the command, which draws once); here only the refusal of a
+bad body and the parsing of `--body`/`--date`, which draw nothing.
+`src/files.rs` reads the files a test left under a temp root.
 
 `src/oracle/` and `tests/world_census.rs` hold the oracle (#865, tier
 3). The module has the statistics (weighted quantiles, quartiles), the

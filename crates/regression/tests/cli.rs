@@ -19,14 +19,17 @@
 
 use std::sync::OnceLock;
 
-use adapters::{ExplainError, REPORT_SCHEMA, SystemReport, explain, report};
+use adapters::{
+    BodyAtError, ExplainError, FsStore, REPORT_SCHEMA, SystemReport, WorldRefusal, body_at,
+    explain, report,
+};
 use clap::Parser;
 use map_generator::args::{Cli, Command};
 use map_generator::{dispatch, error::CliError};
 use regression::reference_requests;
 use science::units::Gyr;
 use serde_json::Value;
-use system::{ArchetypeId, Inputs};
+use system::{ArchetypeId, Generated, Inputs, SystemError};
 use timeline::{BodyPath, BodyState, Code, Seed, TracedFields};
 
 /// The flags that give reference 1's inputs.
@@ -284,5 +287,40 @@ fn unknown_paths_are_not_found() {
     for path in ["/planets/99/mass", "system.draw.nothing"] {
         let error = explain(reference_one_json(), path).unwrap_err();
         assert!(matches!(error, ExplainError::NotFound { .. }), "{path}");
+    }
+}
+
+// A body at a date (#1526): the cache, drawn-seed, star and refusal checks
+// and the end-to-end command live in `planets.rs`, on the shared reference 7.
+
+fn seven() -> Inputs {
+    reference_requests().swap_remove(6)
+}
+
+#[test]
+fn a_body_that_is_no_body_part_is_refused_before_any_draw() {
+    let root = tempfile::tempdir().unwrap();
+    let refused = body_at(
+        &FsStore::new(root.path().to_path_buf(), catalogue::DEFAULT_BUDGET),
+        &seven(),
+        "not a body",
+        Gyr(1.0),
+        true,
+        |_| -> Result<Generated, SystemError> { panic!("drawn before the refusal") },
+    )
+    .unwrap_err();
+    assert!(matches!(
+        refused,
+        BodyAtError::Refused(WorldRefusal::InvalidBody(_))
+    ));
+    assert_eq!(regression::files::entries(root.path()), 0);
+}
+
+#[test]
+fn body_and_date_go_together() {
+    for extra in [["--body", "b"], ["--date", "1"]] {
+        let mut argv = vec!["map-generator", "system", "--seed", "1"];
+        argv.extend(extra);
+        assert!(Cli::try_parse_from(argv).is_err(), "{extra:?}");
     }
 }
