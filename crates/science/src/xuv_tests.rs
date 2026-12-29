@@ -291,3 +291,39 @@ fn a_star_with_a_corona_sends_no_balmer_light() {
         .unwrap();
     assert_eq!((e.present_ratio, e.integrated.0), (0.0, 0.0));
 }
+
+/// Definition: dates compared with the whole life, evenly spaced from the
+/// ZAMS to the end of the main sequence.
+const BOUNDARY_DATES: u32 = 8;
+
+#[test]
+fn the_corona_boundaries_at_a_date_are_those_of_the_whole_life() {
+    for mass in [1.59, 2.0] {
+        let (mass, feh) = (SolarMass(mass), Dex(0.0));
+        let life = life(mass, feh).unwrap();
+        let (zams, end) = (life.zams.0, life.end.age().0);
+        let whole = history(mass, feh, Gyr(end)).unwrap();
+        // A boundary is bisected to the f64 resolution of its age
+        // (`BISECTION_STEPS`), whatever the sampling that brackets it.
+        let tolerance = f64::EPSILON * end;
+        for i in 1..=BOUNDARY_DATES {
+            let date = zams + (end - zams) * f64::from(i) / f64::from(BOUNDARY_DATES);
+            let partial = history(mass, feh, Gyr(date)).unwrap();
+            let clipped: Vec<(f64, f64)> = whole
+                .corona
+                .iter()
+                .map(|&(a, b)| (a, b.min(date)))
+                .filter(|&(a, b)| a < b)
+                .collect();
+            let shown = format!(
+                "{mass:?} at {date}: {:?} against {clipped:?}",
+                partial.corona
+            );
+            assert_eq!(partial.corona.len(), clipped.len(), "{shown}");
+            for (p, c) in partial.corona.iter().zip(&clipped) {
+                assert!((p.0 - c.0).abs() <= tolerance, "{shown}");
+                assert!((p.1 - c.1).abs() <= tolerance, "{shown}");
+            }
+        }
+    }
+}
