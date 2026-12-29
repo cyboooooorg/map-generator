@@ -97,9 +97,9 @@ elevations themselves are left unaltered" (p. 3).
 Filling is not the only way to drain a pit. Breaching cuts its outlet
 down instead, and hybrids do both (Lindsay 2016; Soille 2004a, at the
 least total change of height). The drainage only fills: the heights it
-reads already went through the erosion, which breaches the depressions
-whose lakes overflow ([how depressions
-end](erosion.md#how-depressions-end), #1420).
+reads already went through the erosion, which cuts the outlets of the
+depressions whose lakes overflow ([how depressions
+end](erosion.md#how-depressions-end), #1420, #1468).
 
 ### Runoff
 
@@ -203,8 +203,9 @@ T1, #603; world engines 21 to 23, 27, 33 and 34), in `world::relief::sea_mask`,
 - **sea**: the largest connected set, by area, of the cells at or
   under the waterline, through the grid's neighbours (eight, seven at
   the cube's corners), a tie going to the set with the lowest cell
-  index (`relief.sea`). The other sets are land for the drainage and
-  for the climate;
+  index (`relief.sea`). After the erosion, it is the set that holds the
+  largest area of the sea before it (#1468). The other sets are land
+  for the drainage and for the climate;
 
 - **fill**: Barnes et al. (2014b)'s priority-flood from the sea, no
   $\varepsilon$; the depressions (land filled above its height) are the
@@ -396,9 +397,9 @@ cell to the sea, each through at least two neighbours.
   ([how rivers wear the land down](erosion.md#in-the-app), #635), but
   over 2.5 million years only: the pass breaches some pits and fills
   others with its sediment, overflowing lakes included (#1415). An
-  `earth-like` keeps lakes on about 4.1 % of its land at 15 km since the
-  pass breaches the relief's open depressions (#1420; 8.6 % before the
-  pass, both at world engine 36; 5.6 % before the breach, 7.5 % when the
+  `earth-like` keeps lakes on about 4.5 % of its land at 15 km since the
+  pass breaches the relief's open depressions (#1420, #1468; 8.6 % before
+  the pass, both at world engine 37; 5.6 % before the breach, 7.5 % when the
   overflowing lakes lost their sediment; the census's medians at world
   engines 28 and 27).
   HydroLAKES' 1.8 % of the land is a yardstick for the oracle's report,
@@ -436,6 +437,9 @@ cell to the sea, each through at least two neighbours.
 - Study [95](https://github.com/cyboooooorg/map-generator/wiki/95-sea-level-and-detached-basins)
   of the Wiki, "The sea level, the detached basins and the liquids other than
   water": whose area the ocean share is (#773).
+- Study [104](https://github.com/cyboooooorg/map-generator/wiki/104-rock-of-the-breach-and-closed-basins)
+  of the Wiki, "The rock of the breach, and the depth of the closed
+  basins": the breach that only cuts (#1468).
 - Barnes, R., Callaghan, K. L., Wickert, A. D. (2020). Computing water
   flow through complex landscapes – Part 2: Finding hierarchies in
   depressions and morphological segmentations. *Earth Surface Dynamics*

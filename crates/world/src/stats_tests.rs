@@ -91,15 +91,30 @@ fn connected_quantile_handles_the_ends_ties_and_a_pit_apart() {
     // Every cell of a one-cell face touches all but the opposite face.
     let grid = Grid::new(1);
     let v = [3.0, -1.0, 2.0, 5.0, 0.0, 4.0];
-    assert_eq!(connected_quantile(&grid, &v, 0.0), -1.0);
-    assert_eq!(connected_quantile(&grid, &v, 1.0), 5.0);
+    assert_eq!(connected_quantile(&grid, &v, 0.0, None), -1.0);
+    assert_eq!(connected_quantile(&grid, &v, 1.0, None), 5.0);
     // Equal cells go under together: the set jumps from none to all.
-    assert_eq!(connected_quantile(&grid, &[7.0; 6], 0.2), 7.0);
+    assert_eq!(connected_quantile(&grid, &[7.0; 6], 0.2, None), 7.0);
     // Faces 0 and 1 are opposite: one face covers a sixth, the pit at 1
     // adds nothing, and the sill at 2 joins both into a half.
     let v = [0.0, 1.0, 2.0, 3.0, 3.0, 3.0];
-    assert_eq!(connected_quantile(&grid, &v, 0.3), 0.0);
-    assert_eq!(connected_quantile(&grid, &v, 0.4), 2.0);
+    assert_eq!(connected_quantile(&grid, &v, 0.3, None), 0.0);
+    assert_eq!(connected_quantile(&grid, &v, 0.4, None), 2.0);
+}
+
+#[test]
+fn connected_quantile_follows_the_set_that_holds_the_cells_given() {
+    // Faces 0 and 1 are opposite, apart until the sill at 2 drowns and
+    // makes a half. Face 1 is the lower: alone it is the first sixth.
+    let grid = Grid::new(1);
+    let v = [1.0, 0.0, 2.0, 3.0, 3.0, 3.0];
+    let held = [1, 0, 0, 0, 0, 0];
+    assert_eq!(connected_quantile(&grid, &v, 0.1, None), 0.0);
+    assert_eq!(connected_quantile(&grid, &v, 0.1, Some(&held)), 1.0);
+    assert_eq!(connected_quantile(&grid, &v, 0.3, Some(&held)), 1.0);
+    // Joined to cells it did not hold, it is still followed.
+    assert_eq!(connected_quantile(&grid, &v, 0.4, Some(&held)), 2.0);
+    assert_eq!(connected_quantile(&grid, &v, 1.0, Some(&held)), 3.0);
 }
 
 #[test]
