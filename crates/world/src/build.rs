@@ -388,6 +388,8 @@ fn climate_outcome(
         unreachable!("the relief stores its height as f32 and its sea mask as u8")
     };
     let (steps, rain) = steps_and_rain(&forcing, grid, radius, height, sea);
+    // Not in the erosion's first climate, which reads the land only.
+    let steps = steps.with_currents(&climate::currents(&forcing, grid, radius, sea));
     let seasons = climate::seasons(&steps, year);
     let (mut fields, mut notes, seasons) = match seasons
         .and_then(|seasons| Ok((climate::fields(&seasons, &forcing, grid, sea)?, seasons)))

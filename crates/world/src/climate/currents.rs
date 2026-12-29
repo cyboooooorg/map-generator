@@ -1,0 +1,271 @@
+//! The warm and cold sides of the oceans on the map: the anomaly of
+//! [`science::energy_balance::gyre`] on every sea cell, from its place
+//! between the two continents that close its parallel.
+
+use rayon::prelude::*;
+use science::energy_balance::gyre::{REACH, anomaly};
+use science::units::{Metre, Radian};
+use science::water::TRIPLE_POINT_TEMPERATURE;
+use timeline::{SEASON_STEPS, ZONAL_BANDS};
+
+use super::wind::{Ring, sample_angle};
+use super::{Forcing, band_value};
+use crate::grid::Grid;
+
+/// Definition: the least area of a land that bounds an ocean, 3 million
+/// km², the one the law was fitted with (study 110, § 2): Earth's
+/// continents, without its islands.
+const CONTINENT_AREA: f64 = 3e12;
+
+/// Definition: the least width of an ocean, 2000 km, the one the law was
+/// fitted with (study 110, § 2).
+const OCEAN_WIDTH: Metre = Metre(2e6);
+
+/// Definition: the rows of the table the law is computed on, one every
+/// half degree from the south pole (row 0) to the north pole. The law is
+/// smooth: the cells read the table linearly, which costs far less than
+/// the law on each cell.
+const ROWS: usize = 361;
+
+/// Definition: the columns of the table, one every half degree from
+/// longitude 0.
+const COLUMNS: usize = 720;
+
+/// Definition: the angle between two rows or columns of the table, half a
+/// degree.
+const STEP: f64 = std::f64::consts::PI / (ROWS - 1) as f64;
+
+/// The latitude of the table's row `row`, rad.
+fn latitude_of(row: usize) -> f64 {
+    row as f64 * STEP - std::f64::consts::FRAC_PI_2
+}
+
+/// The sea between two continents along a parallel: `count` samples of
+/// its ring from `first`, islands included.
+struct Ocean {
+    first: usize,
+    count: usize,
+    /// Whether it opens, poleward, on the westerlies: without them the
+    /// winds turn no gyre in it.
+    gyre: bool,
+}
+
+/// One parallel: its ring's samples and its oceans. `open` when no
+/// continent crosses it.
+struct Row {
+    ring: Option<Ring>,
+    open: bool,
+    oceans: Vec<Ocean>,
+}
+
+/// The land cells of `grid` in a connected land of at least
+/// [`CONTINENT_AREA`].
+fn continents(grid: &Grid, radius: Metre, sea: &[u8]) -> Vec<bool> {
+    let least = CONTINENT_AREA / (radius.0 * radius.0);
+    let mut seen: Vec<bool> = sea.iter().map(|&s| s == 1).collect();
+    let mut continent = vec![false; sea.len()];
+    for start in 0..sea.len() {
+        if seen[start] {
+            continue;
+        }
+        seen[start] = true;
+        let mut land = vec![start];
+        let mut next = 0;
+        while next < land.len() {
+            for k in grid.neighbours(land[next]) {
+                if !seen[k] {
+                    seen[k] = true;
+                    land.push(k);
+                }
+            }
+            next += 1;
+        }
+        if land.iter().map(|&k| grid.area(k)).sum::<f64>() >= least {
+            for k in land {
+                continent[k] = true;
+            }
+        }
+    }
+    continent
+}
+
+/// The table's row `row` and its oceans, their `gyre` not known yet.
+fn read_row(grid: &Grid, radius: Metre, continent: &[bool], row: usize) -> Row {
+    let nearest = (row as f64 * STEP / sample_angle(grid)).round() as usize;
+    let Some(ring) = Ring::new(grid, nearest) else {
+        return Row {
+            ring: None,
+            open: true,
+            oceans: Vec::new(),
+        };
+    };
+    let m = ring.cells.len();
+    let walls: Vec<usize> = (0..m).filter(|&j| continent[ring.cells[j]]).collect();
+    let oceans = (0..walls.len())
+        .map(|i| {
+            let next = if i + 1 < walls.len() {
+                walls[i + 1]
+            } else {
+                walls[0] + m
+            };
+            Ocean {
+                first: walls[i] + 1,
+                count: next - walls[i] - 1,
+                gyre: false,
+            }
+        })
+        .filter(|o| o.count as f64 * ring.arc * radius.0 >= OCEAN_WIDTH.0)
+        .collect();
+    Row {
+        open: walls.is_empty(),
+        ring: Some(ring),
+        oceans,
+    }
+}
+
+/// Whether `ocean`, on a ring of longitude step `step`, meets along the
+/// meridians a sea of `poleward` that reaches the westerlies.
+fn opens_on(ocean: &Ocean, step: f64, poleward: &Row) -> bool {
+    let Some(ring) = &poleward.ring else {
+        return poleward.open;
+    };
+    let turn = std::f64::consts::TAU;
+    let (a, b) = (
+        ocean.first as f64 * step,
+        (ocean.first + ocean.count) as f64 * step,
+    );
+    poleward.open
+        || poleward.oceans.iter().filter(|o| o.gyre).any(|o| {
+            let (c, d) = (
+                o.first as f64 * ring.step,
+                (o.first + o.count) as f64 * ring.step,
+            );
+            [-turn, 0.0, turn]
+                .iter()
+                .any(|shift| a < d + shift && c + shift < b)
+        })
+}
+
+/// The anomaly of every cell, K: 0 on land, on a parallel no continent
+/// crosses, in a sea too narrow or closed short of the westerlies, on a
+/// world without a water cycle or under another liquid than water.
+///
+/// The law of each parallel is averaged along the meridian over [`REACH`]
+/// on each side, but for the continents'; the continents' tips would
+/// otherwise cut the sea along a parallel.
+///
+/// `dT/dφ` is that of the sea's yearly mean, held at the freezing point
+/// where it is colder: the water under the ice has no gradient.
+pub(crate) fn currents(forcing: &Forcing, grid: &Grid, radius: Metre, sea: &[u8]) -> Vec<f32> {
+    let cells = grid.cell_count();
+    let Some(water) = forcing.water.as_ref().filter(|_| !forcing.other_sea) else {
+        return vec![0.0; cells];
+    };
+    let edge = water.hadley_edge();
+    let continent = continents(grid, radius, sea);
+    let mut rows: Vec<Row> = (0..ROWS)
+        .into_par_iter()
+        .map(|r| read_row(grid, radius, &continent, r))
+        .collect();
+    // From each pole to the equator: an ocean's poleward row is known.
+    let last = ROWS - 1;
+    for i in 1..=last / 2 {
+        for (r, poleward) in [(i, i - 1), (last - i, last - i + 1)] {
+            let past = latitude_of(r).abs() >= edge.0;
+            let step = rows[r].ring.as_ref().map_or(0.0, |ring| ring.step);
+            for o in 0..rows[r].oceans.len() {
+                rows[r].oceans[o].gyre =
+                    past || opens_on(&rows[r].oceans[o], step, &rows[poleward]);
+            }
+        }
+    }
+    let year: [f64; ZONAL_BANDS] = std::array::from_fn(|b| {
+        (0..SEASON_STEPS)
+            .map(|s| forcing.profile.sea(b, s).0)
+            .sum::<f64>()
+            / SEASON_STEPS as f64
+    });
+    let at = |latitude: f64| band_value(&year, latitude.sin()).max(TRIPLE_POINT_TEMPERATURE.0);
+    // The law on the table; NaN on a continent, where it has no value.
+    let law: Vec<Vec<f64>> = (0..ROWS)
+        .into_par_iter()
+        .map(|r| {
+            let latitude = latitude_of(r);
+            let slope = at(latitude + REACH.0) - at(latitude - REACH.0);
+            // Definition: the centred difference over twice the reach.
+            let gradient = slope * latitude.signum() / (2.0 * REACH.0);
+            let Some(ring) = &rows[r].ring else {
+                return vec![0.0; COLUMNS];
+            };
+            let m = ring.cells.len();
+            (0..COLUMNS)
+                .map(|c| {
+                    let j = (c as f64 * STEP / ring.step).round() as usize % m;
+                    if continent[ring.cells[j]] {
+                        return f64::NAN;
+                    }
+                    rows[r]
+                        .oceans
+                        .iter()
+                        .filter(|o| o.gyre)
+                        .find_map(|o| {
+                            let from = (j + m - o.first % m) % m;
+                            (from < o.count).then(|| (from as f64 + 0.5) / o.count as f64)
+                        })
+                        .map_or(0.0, |across| {
+                            anomaly(gradient, Radian(latitude.abs()), edge, across)
+                        })
+                })
+                .collect()
+        })
+        .collect();
+    let side = (REACH.0 / STEP).round() as usize;
+    let table: Vec<Vec<f64>> = (0..ROWS)
+        .into_par_iter()
+        .map(|r| {
+            let window = &law[r.saturating_sub(side)..=(r + side).min(last)];
+            (0..COLUMNS)
+                .map(|c| mean(window.iter().map(|row| (row[c], 1.0))))
+                .collect()
+        })
+        .collect();
+    (0..cells)
+        .into_par_iter()
+        .map(|k| {
+            if sea[k] != 1 {
+                return 0.0;
+            }
+            let p = grid.point(k);
+            let y = (p[2].clamp(-1.0, 1.0).asin() + std::f64::consts::FRAC_PI_2) / STEP;
+            let x = p[1].atan2(p[0]).rem_euclid(std::f64::consts::TAU) / STEP;
+            let (r, c) = ((y as usize).min(last - 1), x as usize);
+            let (v, u) = (y - r as f64, x - c as f64);
+            let (west, east) = (c % COLUMNS, (c + 1) % COLUMNS);
+            let value = mean(
+                [
+                    (table[r][west], (1.0 - u) * (1.0 - v)),
+                    (table[r][east], u * (1.0 - v)),
+                    (table[r + 1][west], (1.0 - u) * v),
+                    (table[r + 1][east], u * v),
+                ]
+                .into_iter(),
+            );
+            if value.is_nan() { 0.0 } else { value as f32 }
+        })
+        .collect()
+}
+
+/// The mean of `(value, weight)` pairs without the NaN values; NaN when
+/// no weight is left.
+fn mean(values: impl Iterator<Item = (f64, f64)>) -> f64 {
+    let (sum, weight) = values
+        .filter(|(value, _)| !value.is_nan())
+        .fold((0.0, 0.0), |(s, w), (value, weight)| {
+            (s + value * weight, w + weight)
+        });
+    sum / weight
+}
+
+#[cfg(test)]
+#[path = "currents_tests.rs"]
+mod tests;

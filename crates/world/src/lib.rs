@@ -101,8 +101,9 @@ use timeline::WorldEngine;
 /// after the erosion in the basin it was in (#1468); 39 names a world by
 /// the date of its state instead of its keyframe's index, in the world
 /// file's header too, so that a world exists at a date other than the
-/// present (#314): the fields are unchanged.
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(39);
+/// present (#314): the fields are unchanged; 41 cools one side of the
+/// oceans and warms the other, as the gyres do (#319, #321).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(41);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it
