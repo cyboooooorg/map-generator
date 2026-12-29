@@ -202,24 +202,23 @@ contract and missing there shows its contract code.
 
 ## The world use case
 
-`run_world(&FsStore, &Inputs, &WorldRequest, producer)` is `map-generator world`
-at its present: refuse a bad body, width or `out` under the store's `cache/` (a
-`WorldRefusal`, with the `adapters.world.*` codes), resolve the system (stored
-or not), take its timelines from the cache or from `producer` (called on a miss
-only), store the inputs and caches when `request.store` is set, build the world
-with `world::build` or read it from the cache, export it, then evict (an
-eviction that fails is reported in `WorldRun::eviction_error` without failing
-the run). `WorldRun` is the typed result; the CLI prints
+`run_world(&FsStore, &Inputs, &WorldRequest, date, producer, at)` is what
+`map-generator world` runs: refuse a bad body, width or `out` under the store's
+`cache/` (a `WorldRefusal`, with the `adapters.world.*` codes), resolve the
+system (stored or not), take its timelines from the cache or from `producer`
+(called on a miss only), store the inputs and caches when `request.store` is
+set, build the world with `world::build` or read it from the cache, export it,
+then evict (an eviction that fails is reported in `WorldRun::eviction_error`
+without failing the run). `WorldRun` is the typed result; the CLI prints
 `WorldRun::summary(field)`, a `WorldSummary` whose `schema` is
 `WORLD_SUMMARY_SCHEMA`. `WorldRunError` carries the producer's `SystemError`, a
 `PresentError` (no keyframe at the present) and the store, build, codec and
 export errors.
 
-`run_world_at(…, date, producer, at)` is the same at a date (`world --date`;
-`run_world` is the present's): the body's keyframe at another date than the
-present comes from the keyframe cache or from `at` (`system::planet_at`, on a
-miss only; cached when `request.store`), and the world built from it is keyed by
-that date. `at`'s error is the producer's.
+For a `date` other than the timeline's present (`world --date`; `None` is the
+present), the body's keyframe comes from the keyframe cache or from `at`
+(`system::planet_at`, on a miss only; cached when `request.store`), and the
+world built from it is keyed by that date. `at`'s error is the producer's.
 
 `body_at(&FsStore, &Inputs, body, date, keep, draw)` is what
 `system --body --date` runs: a body's keyframe at a date, the star's too,

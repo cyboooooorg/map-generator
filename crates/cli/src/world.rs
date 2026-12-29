@@ -1,4 +1,4 @@
-//! The `world` command: parses the flags, runs `adapters::run_world_at` with
+//! The `world` command: parses the flags, runs `adapters::run_world` with
 //! the real system engine and prints its summary as JSON. The use case
 //! itself (store, caches, build, export, eviction) lives in `adapters`.
 
@@ -142,7 +142,7 @@ pub fn parse_field(text: &str) -> Result<FieldId, String> {
 ///
 /// # Errors
 ///
-/// Those of `adapters::run_world_at`, and a summary that cannot be written as JSON.
+/// Those of `adapters::run_world`, and a summary that cannot be written as JSON.
 pub fn command(
     command: &WorldCommand,
     global: &GlobalArgs,
@@ -160,7 +160,7 @@ pub fn command(
     // One draw serves the timelines and the keyframe at a date.
     let drawn = RefCell::new(None);
     let draw = |inputs: &system::Inputs| system::generate_with(inputs, system::planet::Chain);
-    let done = adapters::run_world_at(
+    let done = adapters::run_world(
         &global.store(),
         &command.system.inputs(root.seed),
         &request,

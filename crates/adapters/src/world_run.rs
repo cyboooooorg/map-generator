@@ -1,7 +1,6 @@
 //! The world use case: stored inputs to a cached world and its export.
 //!
-//! [`run_at`] (exported as `run_world_at`; [`run`], `run_world`, is the
-//! present's) resolves the system, takes its timelines from the cache or
+//! [`run_at`] (exported as `run_world`) resolves the system, takes its timelines from the cache or
 //! from an injected producer (so it is tested without running the system
 //! engine), builds the world with [`world::build`] or reads it from the
 //! cache, stores what the caller asked to store, exports the world file
@@ -246,26 +245,6 @@ pub fn refuse_in_cache(store: &FsStore, out: &Path) -> Result<(), WorldRefusal> 
     Ok(())
 }
 
-/// [`run_at`] at the body's present.
-///
-/// # Errors
-///
-/// Those of [`run_at`].
-pub fn run<E>(
-    store: &FsStore,
-    inputs: &Inputs,
-    request: &WorldRequest,
-    timelines: impl FnOnce(&Inputs) -> Result<Vec<Timeline>, E>,
-) -> Result<WorldRun, WorldRunError>
-where
-    SystemError: From<E>,
-{
-    let never = |_: &Inputs, _: Designation, _: Gyr| -> Result<Keyframe, E> {
-        unreachable!("no date is asked")
-    };
-    run_at(store, inputs, request, None, timelines, never)
-}
-
 /// Builds (or loads) the world of `request.body` at `date` (its present
 /// when `None`, #314), then
 /// exports it, then evicts the caches: an eviction that fails is reported
@@ -448,6 +427,22 @@ mod tests {
     use super::*;
 
     const WIDTH: u32 = 64;
+
+    /// [`run_at`] at the body's present.
+    fn run<E>(
+        store: &FsStore,
+        inputs: &Inputs,
+        request: &WorldRequest,
+        timelines: impl FnOnce(&Inputs) -> Result<Vec<Timeline>, E>,
+    ) -> Result<WorldRun, WorldRunError>
+    where
+        SystemError: From<E>,
+    {
+        let never = |_: &Inputs, _: Designation, _: Gyr| -> Result<Keyframe, E> {
+            unreachable!("no date is asked")
+        };
+        run_at(store, inputs, request, None, timelines, never)
+    }
 
     fn inputs() -> Inputs {
         Inputs {
@@ -669,7 +664,7 @@ mod tests {
         let codes: Vec<&str> = stored.0.fields().map(|(id, _)| id.0.as_str()).collect();
         assert_eq!(codes, [HEIGHT, SEA, surface::BIOME, LIQUID]);
         // A cache hit says it too.
-        let again = super::run(
+        let again = self::run(
             &store,
             &inputs(),
             &request,
@@ -743,7 +738,7 @@ mod tests {
                 miss.notes
             );
         }
-        let hit = super::run(
+        let hit = self::run(
             &store,
             &inputs(),
             &request,
