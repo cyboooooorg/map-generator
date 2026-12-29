@@ -395,10 +395,10 @@ called from the moisture pass of
   well: Held & Hou give a square-root widening, Kaspi & Showman find less.
   The 15–70° clamp on the Hadley edge is a calibration.
 - **No cold currents.** The Atacama owes part of its dryness to the cold
-  Peruvian Current. The app has no ocean currents: its large-scale
-  temperature anomaly stands in for them as noise. A rule would need a
-  sourced magnitude and width of the cooling, and the ocean basins found
-  row by row (`docs/backlog.md`).
+  Peruvian Current. The map cools that side of the sea
+  ([ocean currents](ocean-currents.md)), but the air over the coast and
+  the rain do not read it yet
+  ([#320](https://github.com/cyboooooorg/map-generator/issues/320)).
 - **The rain is calibrated, not derived.** Study 44 replaces the scale:
   the global rain is the engine's evaporation, fitted on Earth's
   80 W m⁻² ($A_E$ = 122.1 W m⁻²), and its zonal pattern is the moist

@@ -17,7 +17,7 @@ mod stripes;
 
 use crate::fields::{Field, Storage, Values};
 use crate::grid::Grid;
-use crate::stats::{area_mean, connected_fill, connected_quantile, held_areas};
+use crate::stats::{area_mean, connected_fill, connected_quantile, connected_sets, held_areas};
 use science::relief::spectrum::HEIGHT_RANGE;
 use science::units::{Fraction, Kilometre};
 use std::error::Error;
@@ -95,27 +95,8 @@ pub fn sea_mask(grid: &Grid, heights: &[f32], ocean_share: Option<Fraction>) -> 
 /// ([`move_sea`]).
 fn connected_sea(grid: &Grid, heights: &[f32], held: Option<&[u8]>) -> Vec<u8> {
     let areas = held_areas(grid, held);
-    let n = grid.cell_count();
-    let mut sea = vec![0; n];
-    let under = |k: usize| heights[k] <= 0.0;
-    let mut seen = vec![false; n];
     let mut largest: (f64, Vec<usize>) = (0.0, Vec::new());
-    for start in 0..n {
-        if !under(start) || seen[start] {
-            continue;
-        }
-        seen[start] = true;
-        let mut set = vec![start];
-        let mut i = 0;
-        while i < set.len() {
-            for j in grid.neighbours(set[i]) {
-                if under(j) && !seen[j] {
-                    seen[j] = true;
-                    set.push(j);
-                }
-            }
-            i += 1;
-        }
+    for set in connected_sets(grid, |k| heights[k] <= 0.0) {
         let area: f64 = set.iter().map(|&k| areas[k]).sum();
         // Strictly larger: the first set found, holding the lowest index,
         // keeps a tie.
@@ -123,6 +104,7 @@ fn connected_sea(grid: &Grid, heights: &[f32], held: Option<&[u8]>) -> Vec<u8> {
             largest = (area, set);
         }
     }
+    let mut sea = vec![0; grid.cell_count()];
     for k in largest.1 {
         sea[k] = 1;
     }

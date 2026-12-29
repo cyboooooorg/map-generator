@@ -163,9 +163,9 @@ the rest solved again) keep one factor of their own.
 A body with no zonal profile (no surface, locked, out of the EBM's domain) is
 `ClimateError::NoZonalProfile`, and the world holds its relief only.
 
-`climate::steps` lays the twelve step temperatures on every cell, the one place
-a cell's temperature is computed: the band rows read linearly in `x = sin(lat)`
-(`band_value`), a sea cell takes the sea row, a land cell `T_sea + (T_land -
+`climate::steps` lays the twelve step temperatures on every cell: the band rows
+read linearly in `x = sin(lat)` (`band_value`), a sea cell takes the sea row, plus
+the anomaly of its ocean's side (`currents`), a land cell `T_sea + (T_land -
 T_sea) w/<w>` (`coast_factors`: the coast weight at the distance to the nearest
 sea cell over the band's land mean, no cap), then `T -= Gamma_s h` (from the
 mean height under a sea that is not water, #773). `climate::sea_distance` is
