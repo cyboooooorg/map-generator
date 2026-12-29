@@ -223,6 +223,15 @@ pub struct ArchetypeComposition {
 /// earth-like planet's envelope, none.
 const EARTH_ENVELOPE_FRACTION: f64 = 0.0;
 
+/// Calibration: the methane an asked Titan aims at, over the methane seen
+/// on Titan ([`TITAN_METHANE_SEEN`]), the user's choice of 2026-12-29
+/// (#1550). At 1, under ice its haze's fallout darkens, the air of 12
+/// asked Titans of 32 (seeds 1 to 32) holds the whole stock and their seas
+/// are gone; 1.3 is the smallest tenth that leaves all 32 theirs. Not a
+/// measurement: see "Calibration of `TITAN_STOCK_FACTOR`" in
+/// `docs/science/planet-atmospheres.md`.
+pub(crate) const TITAN_STOCK_FACTOR: f64 = 1.3;
+
 /// The orbit band of an archetype.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub enum Band {
@@ -1009,7 +1018,8 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
         // and Lyman α per unit of light, so the shoreline's share and the
         // photolysis, and draws its flux in a band. So its CH4 aims at the
         // methane seen on Titan (`TITAN_METHANE_SEEN`), the factor 1 being
-        // the inventory it replaces. Its CO2 stays drawn.
+        // the inventory it replaces, times `TITAN_STOCK_FACTOR`, so that
+        // the warmest keep their seas (#1550). Its CO2 stays drawn.
         // Its surface pressure is aimed at Titan's
         // (`TITAN_SURFACE_PRESSURE`, #1441, Wiki study 103) by moving its
         // NH3, not its N2: its nitrogen is the ammonia its interior
@@ -1028,7 +1038,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
             n2: Some(1.0),
             nh3: Some(1.0),
             ch4: Some(1.0),
-            methane_stock: Some(TITAN_METHANE_SEEN),
+            methane_stock: Some(Bar(TITAN_METHANE_SEEN.0 * TITAN_STOCK_FACTOR)),
             targets: &[AirTarget {
                 quantity: AirQuantity::Pressure,
                 value: TITAN_SURFACE_PRESSURE,
@@ -1306,9 +1316,11 @@ mod tests {
                 moves: &[Gas::Nh3],
             }]
         );
-        // #1372: it alone aims at a methane stock, Titan's.
+        // #1372, #1550: it alone aims at a methane stock, Titan's times
+        // the calibrated factor.
         for (name, c) in &COMPOSITIONS {
-            let stock = (*name == "titan-like").then_some(TITAN_METHANE_SEEN);
+            let stock =
+                (*name == "titan-like").then_some(Bar(TITAN_METHANE_SEEN.0 * TITAN_STOCK_FACTOR));
             assert_eq!(c.methane_stock, stock, "{name}");
         }
         // Study 74: each target's factors are ones the archetype sets.

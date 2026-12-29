@@ -423,5 +423,6 @@ use timeline::EngineVersion;
 /// 123: #1550 (Wiki study 107 § 4): the organic fallout of a methane haze
 /// darkens the water ice under it, from 0.6 to 0.2 with the haze's
 /// strength. The reference Titan goes from 91.74 to 94.66 K; an iced body
-/// without haze does not move.
+/// without haze does not move. The asked Titan aims at 1.3 times the methane
+/// seen on Titan, so that the warmest keep their seas.
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(123);

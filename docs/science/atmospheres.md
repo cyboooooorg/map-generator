@@ -467,8 +467,9 @@ Their near-black brown is a calibration with those maps as its target.
   air needs an interior reservoir: its lakes cannot sustain the
   atmosphere against photolysis over geologic time (Lorenz et al. 2008
   [17]) and episodic outgassing from methane clathrate resupplies it
-  (Tobie, Lunine & Sotin 2006 [18]). `titan-like` aims at the stock seen on
-  Titan, 0.0567 bar left in the air by the photolysis: the air solves the
+  (Tobie, Lunine & Sotin 2006 [18]). `titan-like` aims at 1.3
+  times the stock seen on Titan, 0.0738 bar for 0.0567 left in the air by
+  the photolysis (the factor keeps the seas of the warmest, #1550): the air solves the
   methane it outgasses backwards for it (#1372, see
   [planet-atmospheres.md](planet-atmospheres.md)), a calibration with
   Titan as its target. The photolysis still decides what the air then
