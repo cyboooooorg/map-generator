@@ -12,7 +12,7 @@ use world::FieldId;
 use crate::{WorldRun, field_labels};
 
 /// The version of the world summary's shape.
-pub const WORLD_SUMMARY_SCHEMA: u32 = 1;
+pub const WORLD_SUMMARY_SCHEMA: u32 = 2;
 
 /// The JSON summary of a world run.
 #[derive(Serialize, Debug)]
@@ -21,7 +21,9 @@ pub struct WorldSummary {
     schema: u32,
     system: SystemId,
     body: Designation,
-    keyframe: u32,
+    /// The date of the state the world shows, Gyr since the star formed:
+    /// the present's or the one asked.
+    date: f64,
     /// The grid's subdivision count.
     grid: u32,
     /// The system engine the timeline comes from.
@@ -56,7 +58,7 @@ impl WorldRun {
             schema: WORLD_SUMMARY_SCHEMA,
             system: self.system,
             body: self.key.body,
-            keyframe: self.key.keyframe,
+            date: f64::from_bits(self.key.date),
             grid: self.key.grid,
             engine: self.key.engine,
             world_engine: self.key.world,
@@ -89,7 +91,7 @@ mod tests {
             key: WorldKey {
                 system,
                 body: "MGS 12345 b".parse().unwrap(),
-                keyframe: 2,
+                date: 2.0_f64.to_bits(),
                 grid: 8,
                 engine: EngineVersion(3),
                 world: WorldEngine(4),
@@ -118,10 +120,10 @@ mod tests {
             keys,
             [
                 "body",
+                "date",
                 "engine",
                 "evicted",
                 "grid",
-                "keyframe",
                 "labels",
                 "notes",
                 "png",

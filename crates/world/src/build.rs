@@ -86,8 +86,9 @@ impl From<WorldError> for BuildError {
     }
 }
 
-/// Builds the world of `state`, keyframe `keyframe` of `body`'s timeline
-/// (made by system engine `engine`, drawn with `seed`), on `grid`: the
+/// Builds the world of `state`, `body`'s state at its own date (`state.age`:
+/// the present's keyframe or a date asked, #314; made by system engine
+/// `engine`, drawn with `seed`), on `grid`: the
 /// relief eroded by its rivers ([`eroded_relief`]: a first climate runs
 /// on the relief for the erosion), then the climate and surface fields
 /// of `climate_outcome` on the eroded relief;
@@ -109,7 +110,6 @@ pub fn build(
     seed: Seed,
     grid: Grid,
     body: Designation,
-    keyframe: u32,
     engine: EngineVersion,
 ) -> Result<(World, Vec<Note>), BuildError> {
     let forcing = Forcing::read(state);
@@ -129,7 +129,7 @@ pub fn build(
             .map(|surface| (surface, relief.cones.as_slice())),
     )?;
     notes.extend(said);
-    let mut world = World::new(grid, body, keyframe, engine, ENGINE_VERSION);
+    let mut world = World::new(grid, body, *state.age.value(), engine, ENGINE_VERSION);
     world.insert(FieldId(Code::of(HEIGHT)), relief.height)?;
     world.insert(FieldId(Code::of(SEA)), relief.sea)?;
     for (id, field) in climate {

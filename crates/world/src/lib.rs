@@ -98,9 +98,12 @@ use timeline::WorldEngine;
 /// engine 117, which has Earth's day (#1533); 37 only cuts the outlets of
 /// the overflowing depressions before the erosion's steps, down to the pit
 /// or the base level, raises no floor, and keeps the sea placed back
-/// after the erosion in the basin it was in (#1468); 38 lays out the
-/// climates of system engine 121 (#1505), its own code unchanged.
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(38);
+/// after the erosion in the basin it was in (#1468); 39 names a world by
+/// the date of its state instead of its keyframe's index, in the world
+/// file's header too, so that a world exists at a date other than the
+/// present (#314): the fields are unchanged; 40 lays out the climates of
+/// system engine 121 (#1505), its own code unchanged.
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(40);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

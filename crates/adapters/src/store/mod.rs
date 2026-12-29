@@ -5,7 +5,7 @@
 //! <root>/systems/<id>/inputs.json
 //! <root>/cache/<engine>/<id>/timelines.json
 //! <root>/cache/<engine>/<id>/keyframes/<slug>/<date bits, 16 hex digits>.json
-//! <root>/cache/<engine>/<id>/worlds/<slug>/<keyframe>-<grid>-w<world>.world
+//! <root>/cache/<engine>/<id>/worlds/<slug>/<date bits, 16 hex digits>-<grid>-w<world>.world
 //! <root>/cache/uses.json
 //! <root>/cache/CACHEDIR.TAG
 //! ```
@@ -466,7 +466,7 @@ impl FsStore {
                         continue;
                     };
                     for file in read_dir_or_empty(&slug_dir)? {
-                        let Some((keyframe, grid, world)) =
+                        let Some((date, grid, world)) =
                             file.file_name().to_str().and_then(paths::parse_world_name)
                         else {
                             continue;
@@ -474,7 +474,7 @@ impl FsStore {
                         let key = WorldKey {
                             system,
                             body,
-                            keyframe,
+                            date,
                             grid,
                             engine,
                             world: WorldEngine(world),
@@ -623,7 +623,7 @@ impl Eviction {
 /// Whether `world` is the one `key` names.
 fn world_matches(key: &WorldKey, world: &world::World) -> bool {
     world.body() == &key.body
-        && world.keyframe() == key.keyframe
+        && world.date().0.to_bits() == key.date
         && world.grid().n() == key.grid
         && world.engine() == key.engine
         && world.world_engine() == key.world
