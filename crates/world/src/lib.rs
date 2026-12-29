@@ -102,8 +102,11 @@ use timeline::WorldEngine;
 /// the date of its state instead of its keyframe's index, in the world
 /// file's header too, so that a world exists at a date other than the
 /// present (#314): the fields are unchanged; 40 lays out the climates of
-/// system engine 121 (#1505), its own code unchanged; 43 reads the
-/// plates' speeds (their sinking edges and their geometry) on a fixed
+/// system engine 121 (#1505), its own code unchanged; 41 leaves the
+/// hollows of the land a quarter of their depth, before the erosion, on a
+/// plate world whose sea can cover its thin crust, and refits the
+/// erodibility table on the reference world's new relief (#1433); 43 reads
+/// the plates' speeds (their sinking edges and their geometry) on a fixed
 /// grid of 128 cells a side instead of the world's own, so that a body's
 /// plates move the same way at every cell size (#314, study 109).
 pub const ENGINE_VERSION: WorldEngine = WorldEngine(43);

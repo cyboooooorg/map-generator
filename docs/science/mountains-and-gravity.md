@@ -244,7 +244,12 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
    points (NIST). Its level is the one at which the largest connected
    set holds that volume, or the nearest volume where none holds it, as
    when a sill drowns (`stats::connected_fill`, #773).
-9. **Range.** Heights are stored in metres over ±25 km (Olympus Mons, the
+9. **Closed hollows.** On a plate world whose water sea can cover its
+   whole thin crust, 59 % of the sphere, every hollow of the land keeps a
+   quarter of its depth under its spill level, with its outline ([depth of the closed hollows](#depth-of-the-closed-hollows),
+   a calibration, #1433). The hollows are apart from the sea, which
+   keeps its cells and its level.
+10. **Range.** Heights are stored in metres over ±25 km (Olympus Mons, the
    tallest known relief, stands almost 22 km; Plescia 2004), a step
    under a metre. The legacy `tanh` compression is gone.
 
@@ -560,10 +565,10 @@ target first.
 
 | Measure | Target | Measured | Missing process |
 | --- | --- | --- | --- |
-| Land under 500 m | 45-75 % (56 %) | 27.9 % | erosion and sedimentation |
-| Land above 2 km | 4-15 % (10.85 %) | 20.2 % | erosion |
-| Land above 4 km | 0.5-4 % (1.77 %) | 7.4 % | erosion |
-| Sea floor deeper than 6 km | under 3 % (1.02 %) | 17.5 % | sea-floor age-depth |
+| Land under 500 m | 45-75 % (56 %) | 27.3 % | erosion and sedimentation |
+| Land above 2 km | 4-15 % (10.85 %) | 19.8 % | erosion |
+| Land above 4 km | 0.5-4 % (1.77 %) | 7.2 % | erosion |
+| Sea floor deeper than 6 km | under 3 % (1.02 %) | 17.6 % | sea-floor age-depth |
 
 - **Lowlands and high land.** Coastal plains, deltas and basins pile up
   near sea level because erosion carries the relief down and
@@ -584,19 +589,20 @@ target first.
   broke Earth's H (0.36-0.41 against 0.479), see the study's
   `topography.md`.
 - **Closed depressions.** The continental noise makes closed hollows
-  hundreds of metres deep: on the oracle's `earth-like` worlds it alone
-  fills 21.7 % of the land at 356 m on average at 15 km, and 11.9 % at
+  hundreds of metres deep: before any correction, on the oracle's
+  `earth-like` worlds (world engine 37), it alone fills 21.7 % of the land at 356 m on average at 15 km, and 11.9 % at
   257 m at 60 km; ETOPO 2022 on the same grids, 12.1 % at 103 m
   and 9.6 % at 115 m (study
   [92](https://github.com/cyboooooorg/map-generator/wiki/92-breaching-the-reliefs-open-depressions),
   §§ 2 and 3). The erosion cuts the outlets of the ones whose lakes overflow
   ([how depressions end](erosion.md#how-depressions-end), #1420, #1468).
-  The hollows left on an `earth-like` are over 4 times deeper than
-  Earth's at 60 km: 512 m against 115 m. Before #1468, about
+  Uncorrected, those left after the erosion were over 4 times deeper
+  than Earth's at 60 km: 512 m against 115 m (world engine 37). About
   60 % of their volume lay on ocean floor enclosed by the continents, the
   rest about 250 m deep on the noise (study
   [104](https://github.com/cyboooooorg/map-generator/wiki/104-rock-of-the-breach-and-closed-basins),
-  §§ 4 and 5, #1433).
+  § 5). On these worlds the drawn hollows now keep a quarter of their
+  depth, before the erosion ([below](#depth-of-the-closed-hollows), #1433).
 - **Mars.** The southern highlands are one hemispheric province; the
   area quantile of a noise places the thick crust in several (#844). Its
   share and H are asserted in tier 3 (below). A dry world has no step
@@ -604,7 +610,7 @@ target first.
 
 Asserted and met, in tier 2 on the reference planets: the connected
 sea's share, equal to the ocean share (#773), over 70 % of the sea floor deeper than 1 km
-(83 %) and Earth's H within 0.08 of 0.479 (0.434) on reference 7's
+(83 %) and Earth's H within 0.08 of 0.479 (0.444) on reference 7's
 `earth-like`; over 80 % within 1 km of the mean, the band scaled to the
 planet's gravity by the relief scale, on the dry, solid, episodic
 reference 5 b (99 % within 1.2 km); every reference relief within the
@@ -632,6 +638,53 @@ noise and the continental margins carry it. The fit was dropped and
 `COLLISION_SIGMA` stays at 350 km (the table was measured before the
 noise's cutoff was dropped, with the cutoff on; the seeds' land above 2 km
 without it is 24-29 % at 350 km).
+
+#### Depth of the closed hollows
+
+On a plate world whose ocean share, of water, is 59 % of the sphere or
+more, each hollow of the drawn land keeps 0.25 of its depth under its spill level,
+before the erosion (`relief::hollows`, #1433). The factor is a calibration on ETOPO 2022's
+depressions, measured on the same grids by the same fill (study
+[106](https://github.com/cyboooooorg/map-generator/wiki/106-depth-of-the-closed-basins)),
+the user's choice (2026-12-29). Medians of the oracle's seeds 1 to 16
+after the erosion (a probe of world engine 37, before the erodibility was
+refitted), share of the land and area-weighted mean depth:
+
+| | 60 km | 15 km |
+| --- | --- | --- |
+| ETOPO 2022 | 9.6 %, 115 m | 12.1 %, 103 m |
+| `earth-like`, full depth | 10.3 %, 512 m | 14.1 %, 531 m |
+| `earth-like`, a quarter | 9.0 %, 112 m | 12.5 %, 116 m |
+| `earth-like`, world engine 41 | not measured | 12.6 %, 112 m |
+
+**Why a factor.** On Earth sediment fills the closed basins: the Tarim
+holds 1.36 million km³ of solid rock (Métivier & Gaudemer 1997). Laid
+in the map's hollows with the Tarim's supply, the sediment halved their area
+at 60 km (5.0 % of the land): every hollow got the same years, while
+Earth's are of all ages. The ocean floor enclosed by the continents,
+made thick crust, left the hollows about twice too deep. Lowering the
+continents' noise would leave its measured spectrum, which the factor
+keeps: H is 0.444 on reference 7's `earth-like`, against 0.434 at full
+depth.
+
+**Searched and not found:** a law for the depth of a closed basin with
+its age, its climate or the planet's gravity; the sediment volume of
+Earth's closed basins together.
+
+**Which worlds.** 59 % is what Earth's thin crust covers (one less
+Cogley's 1984 share, above). Under it the sea leaves ocean floor dry: its
+basins are oceans without water, not the closed basins of a continent,
+and the factor would raise them into a plateau. The land of the
+`super-earth` of seed 11, with a sea on 3 % of it, rose by 580 m on
+average. The user kept those worlds out (2026-12-29): the hollows of the
+`super-earth` seeds that erode stay 789 m deep at 15 km (median, world
+engine 41). Worlds without plates, whose crusts are Mars's, dry worlds
+and seas of other liquids are left out too.
+
+**Limits.** The bound is sharp: two worlds with 58 % and 60 % of sea are
+treated apart. The rock that fills the hollows is not taken from
+anywhere: it is a choice of the drawn relief, not a flux. The craters of
+these worlds lose their depth with the other hollows.
 
 #### The legacy generator
 
@@ -833,7 +886,9 @@ without it is 24-29 % at 350 km).
     closed depressions on the map's grid, and the relief's. Study
     [104](https://github.com/cyboooooorg/map-generator/wiki/104-rock-of-the-breach-and-closed-basins),
     "The rock of the breach, and the depth of the closed basins" (#1468,
-    #1433): the hollows left after the erosion, by the crust under them.
+    #1433): the hollows left after the erosion, by the crust under them. Study
+    [106](https://github.com/cyboooooorg/map-generator/wiki/106-depth-of-the-closed-basins),
+    "The depth of the closed basins" (#1433): the rules compared.
 32. Campbell, I. H. & Taylor, S. R. 1983, "No water, no granites - no
     oceans, no continents", *Geophysical Research Letters* 10,
     1061–1064,
@@ -853,6 +908,12 @@ without it is 24-29 % at 350 km).
     WebBook*, SRD 69, [doi:10.18434/T4D303](https://doi.org/10.18434/T4D303):
     the densities of liquid methane (after Setzmann & Wagner 1991) and
     nitrogen (after Span et al. 2000) at their triple points.
+36. Métivier, F. & Gaudemer, Y. 1997, "Mass transfer between eastern
+    Tien Shan and adjacent basins (central Asia): constraints on
+    regional tectonics and topography", *Geophysical Journal
+    International* 128, 1–17,
+    [doi:10.1111/j.1365-246X.1997.tb04068.x](https://doi.org/10.1111/j.1365-246X.1997.tb04068.x)
+    (its abstract): the solid volume of the Tarim's Cenozoic sediment.
 
 ## See also
 

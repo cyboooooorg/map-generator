@@ -19,6 +19,7 @@ use crate::climate::ClimateError;
 
 pub(crate) use basins::{discharge_scale, lake_cells, lakes};
 pub use biomes::{BIOME, BIOMES, biome_code, biome_from_code, biomes};
+pub(crate) use drainage::{Around, fill};
 pub use drainage::{Drainage, FREEMAN_EXPONENT};
 pub use erosion::erodibility;
 pub(crate) use erosion::{Water, erode, fit};
