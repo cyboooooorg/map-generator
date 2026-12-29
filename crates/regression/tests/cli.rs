@@ -63,7 +63,7 @@ fn reference_one_json() -> &'static Value {
 // The report.
 
 #[test]
-fn every_timeline_has_one_keyframe_at_the_present() {
+fn a_body_has_a_keyframe_at_the_present_and_the_star_one_per_marked_date() {
     let report = report_one();
     assert!(!report.planets.is_empty(), "reference 1 draws a planet");
     // The star, the planets, then the giants' moons (#1296).
@@ -74,13 +74,14 @@ fn every_timeline_has_one_keyframe_at_the_present() {
             .all(|t| matches!(t.body.body, BodyPath::Moon { .. }))
     );
     assert!(matches!(
-        report.timelines[0].keyframes[0].state(),
+        report.timelines[0].present_keyframe().unwrap().1.state(),
         BodyState::Star(_)
     ));
+    assert!(report.timelines[0].keyframes.len() > 1);
     for (timeline, planet) in report.timelines[1..].iter().zip(&report.planets) {
         assert_eq!(timeline.body, planet.designation);
     }
-    for timeline in &report.timelines {
+    for timeline in &report.timelines[1..] {
         assert_eq!(timeline.keyframes.len(), 1);
         assert_eq!(timeline.keyframes[0].date(), timeline.present);
     }
@@ -106,8 +107,8 @@ fn every_node_is_in_its_graph() {
     for planet in &mut report.planets {
         planet.for_each_node(&mut |id| assert!((id.get() as usize) < len));
     }
-    for timeline in &report.timelines {
-        timeline.keyframes[0].validate().unwrap();
+    for keyframe in report.timelines.iter().flat_map(|t| &t.keyframes) {
+        keyframe.validate().unwrap();
     }
 }
 

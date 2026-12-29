@@ -31,7 +31,7 @@ pub use archetype::{
     ArchetypeId, composition as archetype_composition, placement as archetype_placement,
 };
 pub use draw::{Drawn, draw_with};
-pub use engine::{Generated, generate, generate_with, planet_at};
+pub use engine::{Generated, generate, generate_with, planet_at, star_at};
 pub use error::SystemError;
 pub use families::Family;
 pub use inputs::{BodyRequest, INPUTS_SCHEMA, Inputs, Request, SystemRequest};
@@ -403,4 +403,8 @@ use timeline::EngineVersion;
 /// its star locks it, and keeps only an impact moon that can have left that
 /// day: its climate moves, and with it its water, air and moons. No drawn
 /// planet moves.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(117);
+/// 120: #1526: the star's timeline holds a keyframe per marked date
+/// (`marked_dates`, `KEYFRAME_THRESHOLDS`) besides the present's, each
+/// built by `star_at`, so the system's trace holds their nodes after the
+/// planet model's. No drawn value moves.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(120);

@@ -33,8 +33,9 @@ use science::water::TRIPLE_POINT_PRESSURE;
 use serde_json::{Value, json};
 use system::planet::{ALBEDO_TOLERANCE_K, Chain, STAGNANT_AGE_SHARE, is_giant, model};
 use system::{
-    ArchetypeId, Drawn, ENGINE_VERSION, Placement, Request, SystemError, archetype_composition,
-    archetype_placement, draw_with, generate_with, planet_at,
+    ArchetypeId, Drawn, ENGINE_VERSION, KEYFRAME_THRESHOLDS, Placement, Request, SystemError,
+    archetype_composition, archetype_placement, draw_with, generate_with, marked_dates, planet_at,
+    star_at,
 };
 use timeline::fixtures::earth_like_fixture;
 use timeline::{
@@ -146,6 +147,7 @@ fn the_reference_planets() {
     the_earth_like_water_cycle();
     two_export_widths_agree();
     a_planet_at_a_date();
+    the_star_has_a_keyframe_per_marked_date(references());
     // Last: any change of output moves it, so the contracts above fail
     // first when one breaks.
     golden_digests();
@@ -759,6 +761,61 @@ fn pinning_the_drawn_host_keeps_every_draw() {
 /// of two luminosities, 1e-12: the roundings of the products between.
 const FLUX_RATIO_TOLERANCE: f64 = 1e-12;
 
+/// The star's timeline holds a keyframe per marked date plus the present's (#1526).
+fn the_star_has_a_keyframe_per_marked_date(references: &[Reference]) {
+    for reference in references {
+        let star = &reference.timelines[0];
+        let BodyState::Star(state) = star.present_keyframe().unwrap().1.state() else {
+            panic!()
+        };
+        let mut expected = marked_dates(
+            *state.mass.value(),
+            *state.metallicity.value(),
+            KEYFRAME_THRESHOLDS,
+        )
+        .unwrap();
+        expected.retain(|date| date.0.to_bits() != star.present.0.to_bits());
+        expected.push(star.present);
+        expected.sort_by(|a, b| a.0.total_cmp(&b.0));
+        let dates: Vec<Gyr> = star.keyframes.iter().map(Keyframe::date).collect();
+        assert_eq!(dates, expected);
+        // A keyframe's state holds the node ids of its own graph: compare values.
+        let drawn = &reference.drawn.star;
+        assert_eq!(state.luminosity.value(), drawn.luminosity.value());
+        assert_eq!(state.radius.value(), drawn.radius.value());
+        assert_eq!(
+            state.effective_temperature.value(),
+            drawn.effective_temperature.value()
+        );
+        // `star_at` and the draw's keyframes are one path.
+        let middle = &star.keyframes[star.keyframes.len() / 2];
+        let again = star_at(&reference.drawn, &reference.trace, middle.date()).unwrap();
+        let (BodyState::Star(a), BodyState::Star(b)) = (again.state(), middle.state()) else {
+            panic!()
+        };
+        assert_eq!(a.luminosity.value(), b.luminosity.value());
+        assert_eq!(a.radius.value(), b.radius.value());
+        for (date, error) in [(-1.0, "BeforeZams"), (1e3, "AfterTams")] {
+            let refused = star_at(&reference.drawn, &reference.trace, Gyr(date)).unwrap_err();
+            assert!(
+                matches!(refused, SystemError::Stellar(_)),
+                "{error}: {refused:?}"
+            );
+        }
+        assert_eq!(
+            star_at(&reference.drawn, &reference.trace, Gyr(f64::NAN)).unwrap_err(),
+            SystemError::NotANumber { input: "date" }
+        );
+        assert!(star.keyframes.iter().all(
+            |k| matches!(k.state(), BodyState::Star(s) if s.interior.is_some() == state.interior.is_some())
+        ));
+        for timeline in &reference.timelines[1..] {
+            assert_eq!(timeline.keyframes.len(), 1);
+            assert_eq!(timeline.keyframes[0].date(), timeline.present);
+        }
+    }
+}
+
 /// A planet at another date (#1526, `system::planet_at`), on the
 /// earth-like reference. At the present, every planet is its present
 /// keyframe, value for value (`regression::canonical`: without node
@@ -973,7 +1030,10 @@ fn the_timelines_follow_the_draw() {
         assert_eq!(star.body, r.drawn.designation, "{who}");
         assert_eq!(star.seed, r.drawn.seed, "{who}");
         assert!(
-            matches!(star.keyframes[0].state(), BodyState::Star(_)),
+            matches!(
+                star.present_keyframe().unwrap().1.state(),
+                BodyState::Star(_)
+            ),
             "{who}: the first timeline is not the star's"
         );
         for (i, p) in r.drawn.placements.iter().chain(&r.drawn.moons).enumerate() {
@@ -990,9 +1050,13 @@ fn the_timelines_follow_the_draw() {
             let body = timeline.body.to_string();
             assert_eq!(timeline.engine, ENGINE_VERSION, "{body}");
             assert_eq!(timeline.present, present, "{body}");
-            assert_eq!(timeline.keyframes.len(), 1, "{body}");
-            assert_eq!(timeline.keyframes[0].date(), present, "{body}");
-            timeline.keyframes[0].validate().unwrap();
+            assert!(timeline.present_keyframe().is_some(), "{body}");
+            for keyframe in &timeline.keyframes {
+                keyframe.validate().unwrap();
+            }
+        }
+        for timeline in &r.timelines[1..] {
+            assert_eq!(timeline.keyframes.len(), 1, "{}", timeline.body);
         }
     }
 }

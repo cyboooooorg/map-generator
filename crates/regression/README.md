@@ -30,7 +30,8 @@ without the moons: the same star mass and temperature, and each planet's
 trial mass, orbit and radius, as `generate_with`'s (#1391)), `generate`'s
 timelines
 as `adapters::run_world` reads them (one per
-body, star first, body seeds, one keyframe at the present), every
+body, star first, body seeds, one keyframe at the present, the star's
+one per marked date too), every
 placement modelled with a
 valid state, unique trial seeds, reference 7's asked `earth-like` placed
 with a surface (the archetype's promise), the obliquity the chain read
@@ -45,7 +46,11 @@ date (`a_planet_at_a_date`, #1526, on reference 7): `system::planet_at`
 at the present gives every planet's present keyframe value for value; at
 an earlier date the closest planet's flux follows the star's luminosity
 (`science::stellar`) and a planet with an envelope has its spin braked
-up to that date; the star, a moon and an unplaced planet are refused.
+up to that date; the star, a moon and an unplaced planet are refused. The
+star has a keyframe per marked date
+(`the_star_has_a_keyframe_per_marked_date`, issue 1526): `marked_dates`
+plus the present, `system::star_at` giving the same values and refusing
+a date outside its main sequence.
 
 The digests live in `data/engine-digests.csv`, each line with its engine
 version (#1177): `system`, one digest per reference system over its drawn
