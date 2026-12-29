@@ -1783,20 +1783,22 @@ ocean as well. Callisto stays too bright (#560).
 resonance's heat keeps the N₂ and CH₄ its interior brings up in its air:
 over 96 systems drawn (free seeds 1 to 64, `mercury-like` 1 to 32, system
 engine 124), 3 of 402 moons have 195 to 348 bar of them over an ocean whose
-surface is at 311 to 392 K. Two sinks are left out, a departure:
+surface is at 311 to 392 K. Beyond the share a deep ocean already withholds
+(`released_under_ocean`, 2 to 17 % here), two sinks are not computed, a
+departure:
 
 - **Solution.** With the Henry constants of the NIST Chemistry WebBook
   (0.0014 mol/(kg bar) for CH₄ and 0.00065 for N₂ at 298 K), an ocean at
-  equilibrium with its air would hold 10 to 36 % of either gas, and 150 to
-  310 bar would be left. The low end extrapolates the law of temperature
-  past its data.
+  equilibrium with its air would hold 11 to 39 % of the CH₄ and 7 to 23 % of
+  the N₂, and 150 to 310 bar would be left. The low end extrapolates the law
+  of temperature past its data.
 - **Clathrates.** Under these pressures methane clathrate melts at 289 to
   295 K (Levi, Sasselov and Podolak 2014, eq. 12), below the three
   surfaces. At depth they are not excluded for the coolest of the three.
 
 Nor is the methane of a frozen moon capped at its clathrate's dissociation
-pressure: Titan keeps its methane in the air over ice far colder than that
-limit.
+pressure: Titan keeps 0.05 bar of methane in the air over ice at 94 K, far
+more than that pressure would allow.
 
 **Cold trap** (`cold_trap`). A gas whose triple point lies above the
 body's equilibrium temperature frosts onto the ground until its partial
