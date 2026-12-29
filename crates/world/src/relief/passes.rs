@@ -292,18 +292,7 @@ fn displaced(p: [f64; 3], angle: f64) -> [f64; 3] {
 /// times [`relief_scale`], not centred.
 pub(crate) fn continent_noise(grid: &Grid, seed: Seed, forcing: &Forcing) -> (Vec<f32>, Vec<bool>) {
     let h = hurst(forcing.analogue);
-    let spectrum = Spectrum {
-        hurst: h,
-        octaves: octaves(forcing.radius, Metre(cell_length(grid, forcing.radius)))
-            .expect("Forcing::read refuses a radius of zero"),
-        base_frequency: BASE_FREQUENCY,
-    };
-    let octs = Octaves::new(seed, &spectrum);
-    let unit: Vec<f32> = (0..grid.cell_count())
-        .map(|k| octs.fbm(grid.point(k)) as f32)
-        .collect();
-    let share = continental_share(forcing.analogue).get();
-    let cut = area_quantile(grid, &unit, 1.0 - share);
+    let (octs, unit, cut) = crust_line(grid, seed, forcing);
     let mask: Vec<bool> = unit.iter().map(|&v| v > cut).collect();
     let line = f64::from(cut);
     if forcing.ocean_share.is_none() {
@@ -333,6 +322,33 @@ pub(crate) fn continent_noise(grid: &Grid, seed: Seed, forcing: &Forcing) -> (Ve
         })
         .collect();
     (noise, mask)
+}
+
+/// The octaves of the continents' noise on `grid`, its value per cell
+/// and the crust line: the area quantile that leaves
+/// [`continental_share`] of the surface above it.
+fn crust_line(grid: &Grid, seed: Seed, forcing: &Forcing) -> (Octaves, Vec<f32>, f32) {
+    let spectrum = Spectrum {
+        hurst: hurst(forcing.analogue),
+        octaves: octaves(forcing.radius, Metre(cell_length(grid, forcing.radius)))
+            .expect("Forcing::read refuses a radius of zero"),
+        base_frequency: BASE_FREQUENCY,
+    };
+    let octs = Octaves::new(seed, &spectrum);
+    let unit: Vec<f32> = (0..grid.cell_count())
+        .map(|k| octs.fbm(grid.point(k)) as f32)
+        .collect();
+    let share = continental_share(forcing.analogue).get();
+    let cut = area_quantile(grid, &unit, 1.0 - share);
+    (octs, unit, cut)
+}
+
+/// Whether the crust of each cell of `grid` is continental: the mask of
+/// [`continents`] without its heights, for the grid the plates' speeds
+/// are read on. Uses the seed `body.derive("relief.continents")`.
+pub(crate) fn continental_crust(grid: &Grid, body: Seed, forcing: &Forcing) -> Vec<bool> {
+    let (_, unit, cut) = crust_line(grid, body.derive("relief.continents"), forcing);
+    unit.iter().map(|&v| v > cut).collect()
 }
 
 /// The mean step, in metres, between the thick and the thin crust that

@@ -27,7 +27,23 @@ fn hemisphere(grid: &Grid) -> Vec<bool> {
 }
 
 fn draw(grid: &Grid, seed: u64) -> PlateMap {
-    PlateMap::draw(grid, Seed::new(seed), &hemisphere(grid))
+    PlateMap::draw(
+        grid,
+        Seed::new(seed),
+        &hemisphere(grid),
+        &hemisphere(&speed_grid()),
+    )
+}
+
+#[test]
+fn a_plate_moves_the_same_way_at_every_cell_size() {
+    // Read on the world's grid, the speeds differed with it (study 109,
+    // section 5): they are read on the fixed grid.
+    for seed in 1..=4 {
+        let coarse = draw(&Grid::new(12), seed);
+        let fine = draw(&Grid::new(40), seed);
+        assert_eq!(coarse.motion(), fine.motion(), "seed {seed}");
+    }
 }
 
 #[test]
@@ -62,8 +78,10 @@ fn plates_cover_the_sphere_with_varied_sizes() {
 #[test]
 fn plates_move_at_their_rms_speeds() {
     // Zahirovic et al. 2015: each plate's RMS surface speed within
-    // PLATE_RMS_SPEED, slab pull speeding up some of them.
-    let grid = Grid::new(24);
+    // PLATE_RMS_SPEED, slab pull speeding up some of them. On the grid
+    // the speeds are read on: another grid's cells give each plate a
+    // slightly different area, so an RMS a little off.
+    let grid = speed_grid();
     let map = draw(&grid, 5);
     let mut sum = vec![(0.0f64, 0.0f64); map.count()];
     for (k, &plate) in map.plate().iter().enumerate() {
