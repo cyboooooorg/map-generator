@@ -66,10 +66,10 @@ the body seed (no shared stream):
 1. `continents` (`relief.continents`): fractal noise of the analogue's
    Hurst exponent, the crust line (area quantile of the thick-crust
    share), Airy's step between the crusts, the continental slope.
-2. Plates (`relief.plates`, plate worlds only): `PlateMap::draw` and
-   `PlateMap::relief` add trenches, arcs, rifts and ridges by boundary
-   strength levels; `raise_orogens` lifts continental columns to the
-   Andean plateau's or the collision range's elevation. Without plates,
+2. Plates (`relief.plates`, plate worlds only): `PlateMap::draw` (speeds
+   read on a fixed 128-cell grid) and `PlateMap::relief` add trenches,
+   arcs, rifts and ridges by strength levels; `raise_orogens` lifts
+   continental columns to the plateau's or the range's elevation. Without plates,
    `highlands` (`relief.mountains` / `highlands`) takes their place.
 3. `mountains` (`relief.mountains`): ridged noise weighted by the
    orogeny, bounded at `MOUNTAIN_RELIEF`.

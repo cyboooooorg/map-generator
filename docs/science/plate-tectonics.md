@@ -283,7 +283,9 @@ in `science::relief`, the pass in `world::relief`.
 2. **Speeds.** From 2.6 cm/yr for a plate with no sinking edge to 7.9
    cm/yr for one sinking along a quarter of its boundary or more, the
    median RMS speeds of Zahirovic et al. (2015) over 200 Myr of
-   reconstructions.
+   reconstructions. The sinking edges and each plate's geometry are read
+   on a grid of 128 cells a side (`SPEED_GRID`), whatever the world's
+   grid, so that a body's plates move the same way at every cell size.
 3. **Strength levels and distances.** Each boundary cell has a strength
    in $[0, 1]$ from its convergence (or its spreading rate), rounded to
    one of `RELIEF_LEVELS` = 4 levels. For each kind and each level, a
@@ -476,12 +478,8 @@ section 9), not coded:
   with its own plate boundaries;
 - up to 300 Myr either side of the present, half a supercontinent
   cycle;
-- plate speeds read on a grid of a fixed size, at the present too.
-  Today they are read on the world's own grid and depend on its cell
-  size: a plate's speed differs by up to 0.79 cm/yr between 120 km and
-  30 km cells (study 109, section 5), which a drift would turn into
-  thousands of kilometres. This will change the present's worlds a
-  little, since the relief's strength follows the speeds;
+- plate speeds read on a grid of a fixed size, at the present too
+  (done, see the speed grid below);
 - the present's continents carried rigidly, so it cannot gather them
   into a supercontinent;
 - only while the planet has plates at the present and at the date.
@@ -502,6 +500,14 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
 - **Strength levels** (`RELIEF_LEVELS` = 4) and **reach-limited
   distances** (3 sigmas) are discretisations (`Definition:`), not
   physics.
+- **The speed grid.** A plate's speed is read on a grid of 128 cells a
+  side (about 78 km on Earth), a `Definition:`. Read on the world's own
+  grid, it differed by up to 0.79 cm/yr between 120 km and 30 km cells
+  (study 109, section 5), which a drift would turn into thousands of
+  kilometres. The speeds do not converge as the cells shrink, so no size
+  is the right one: the legacy took 256 for its drift, which costs about
+  0.2 s more per world. The plates' outlines and the relief of their
+  boundaries stay on the world's grid.
 - **The speed ramp.** Between no sinking edge and a quarter of the
   boundary sinking, how the speed rises is a calibration; Zahirovic et
   al.'s 4.4 cm/yr for plates sinking along less than a quarter is its
