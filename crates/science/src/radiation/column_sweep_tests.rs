@@ -363,12 +363,17 @@ fn a_grey_ground_reflects_what_comes_down() {
     assert_kirchhoff("hot wet", &black, &grey, e);
 }
 
-/// Definition: a column of four layers for the screen's tests, one stream:
-/// its layers' transmissions, its levels' Planck fluxes, W/m², falling
-/// upward, the transmission of the air above, and the screen's layer.
+/// Definition: the transmissions of the four layers of the screen's test
+/// column, one stream.
 const SCREENED_LAYERS: [f64; 4] = [0.3, 0.5, 0.6, 0.8];
+
+/// Definition: its levels' Planck fluxes, W/m², falling upward.
 const SCREENED_PLANCK: [f64; 5] = [400.0, 330.0, 260.0, 200.0, 150.0];
+
+/// Definition: the transmission of the air above it.
 const SCREENED_ABOVE: f64 = 0.9;
+
+/// Definition: the layer that holds its screen.
 const SCREEN_LAYER: usize = 1;
 
 /// The fluxes of one stream through `layers`, its levels at `planck`, over
