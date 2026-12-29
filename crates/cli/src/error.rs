@@ -4,8 +4,8 @@
 use std::fmt;
 
 use adapters::{
-    CodecError, CrossSectionError, ExplainError, ExportError, PresentError, ReportError,
-    StoreError, WorldRefusal, WorldRunError,
+    BodyAtError, CodecError, CrossSectionError, ExplainError, ExportError, PresentError,
+    ReportError, StoreError, WorldRefusal, WorldRunError,
 };
 use system::SystemError;
 use timeline::ContractError;
@@ -167,6 +167,23 @@ impl From<WorldRunError> for CliError {
             WorldRunError::Codec(error) => Self::Codec(error),
             WorldRunError::Export(error) => Self::Export(error),
         }
+    }
+}
+
+/// Each use-case failure keeps its own variant, so its code is unchanged.
+impl From<BodyAtError> for CliError {
+    fn from(error: BodyAtError) -> Self {
+        match error {
+            BodyAtError::Refused(error) => Self::Refused(error),
+            BodyAtError::System(error) => Self::System(error),
+            BodyAtError::Store(error) => Self::Store(error),
+        }
+    }
+}
+
+impl From<WorldRefusal> for CliError {
+    fn from(error: WorldRefusal) -> Self {
+        Self::Refused(error)
     }
 }
 

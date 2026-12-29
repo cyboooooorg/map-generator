@@ -61,8 +61,9 @@ pub struct SystemReport {
     pub family: &'static str,
     /// One per body, `system::generate`'s output: the star, then the
     /// planets closest first, then the giants' moons grouped by planet,
-    /// each planet's closest first. Each has one keyframe, the present,
-    /// with its own cause graph.
+    /// each planet's closest first. A planet or a moon has one keyframe,
+    /// the present; the star has one per marked date plus the present's
+    /// (#1526). Each keyframe has its own cause graph.
     pub timelines: Vec<Timeline>,
     /// What the draw decided of each planet, in the order of the planets'
     /// timelines (`timelines[1..=planets.len()]`); the moons have no

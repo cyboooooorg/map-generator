@@ -47,6 +47,16 @@ cargo run -q -p map-generator -- system --seed 1 \
   --explain /timelines/1/keyframes/0/state/planet/orbit/period
 ```
 
+`map-generator system --body <body> --date <Gyr>` prints one body (`A` the
+star, `b`, `c`… the planets) at a date of its star's life, in Gyr since the
+ZAMS, instead of the report; with a given `--seed` it keeps the keyframe
+in the store, so a second call does not draw again:
+
+```bash
+cargo run -q -p map-generator -- system --seed 7 --archetype earth-like=1 \
+  --body b --date 2.5
+```
+
 `map-generator world` builds the world of one planet of that system (the
 relief, its sea mask, the temperature statistics and the sea ice), writes
 a world file and an equirectangular PNG to `--out`, and keeps the

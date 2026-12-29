@@ -30,7 +30,8 @@ without the moons: the same star mass and temperature, and each planet's
 trial mass, orbit and radius, as `generate_with`'s (#1391)), `generate`'s
 timelines
 as `adapters::run_world` reads them (one per
-body, star first, body seeds, one keyframe at the present), every
+body, star first, body seeds, one keyframe at the present, the star's
+one per marked date too), every
 placement modelled with a
 valid state, unique trial seeds, reference 7's asked `earth-like` placed
 with a surface (the archetype's promise), the obliquity the chain read
@@ -45,15 +46,23 @@ date (`a_planet_at_a_date`, #1526, on reference 7): `system::planet_at`
 at the present gives every planet's present keyframe value for value; at
 an earlier date the closest planet's flux follows the star's luminosity
 (`science::stellar`) and a planet with an envelope has its spin braked
-up to that date; the star, a moon and an unplaced planet are refused.
+up to that date; the star, a moon and an unplaced planet are refused. The
+star has a keyframe per marked date
+(`the_star_has_a_keyframe_per_marked_date`, issue 1526): `marked_dates`
+plus the present, `system::star_at` giving the same values and refusing
+a date outside its main sequence.
 
 The digests live in `data/engine-digests.csv`, each line with its engine
 version (#1177): `system`, one digest per reference system over its drawn
 values and every keyframe state (canonical JSON, reals to 9 digits, no
-node ids), and `world`, the encoded bytes of the world `world::build`
-lays for the first reference planet under plate tectonics and a sea, on a
-240 km grid (the one world tier 2 builds, an exception the user granted
-on 2026-12-10). The check fails on any change of output, and prints the
+node ids), the earth-like reference's (7th) digest also folding in the
+state of its first planet at the star's first marked date besides the
+present (`system::planet_at`, which the present's keyframes do not run, and
+whose keyframes the cache keeps keyed on the engine version alone), and
+`world`, the encoded bytes of the world `world::build` lays for the first
+reference planet under plate tectonics and a sea, on a 240 km grid (the
+one world tier 2 builds, an exception the user granted on 2026-12-10).
+The check fails on any change of output, and prints the
 lines to paste. `mise run engine:digests` (in `mise run ci` and CI)
 compares the file with `origin/main`'s and fails when a digest changed
 without its engine version raised (a system bump also covers the world
@@ -149,6 +158,11 @@ the report's shape and `--explain`. Reference 1's planets are giants
 only, but it solves its moons' climates (#1296): each test generates it
 (about 2.5 s in debug, #1296) rather than read `references()`, which
 would cost each test's process the eight systems.
+The `body_at` checks (#1526) are in `tests/planets.rs`
+(`a_body_at_a_date`: reference 7 and clones of its draw, no draw of its
+own, ending with the command, which draws once); here only the refusal of a
+bad body and the parsing of `--body`/`--date`, which draw nothing.
+`src/files.rs` reads the files a test left under a temp root.
 
 `src/oracle/` and `tests/world_census.rs` hold the oracle (#865, tier
 3). The module has the statistics (weighted quantiles, quartiles), the

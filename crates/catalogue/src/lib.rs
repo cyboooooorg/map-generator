@@ -2,7 +2,7 @@
 //! truth) and caches what is regenerated from them (timelines, worlds),
 //! with the eviction policy.
 //!
-//! Owns the `SystemRepository`, `TimelineCache` and `WorldCache` ports; a
+//! Owns the `SystemRepository`, `TimelineCache`, `KeyframeCache` and `WorldCache` ports; a
 //! cache is invalidated by the engine version, never migrated.
 
 mod evict;
@@ -12,7 +12,9 @@ mod stored;
 
 pub use evict::{CacheEntry, CacheKey, DEFAULT_BUDGET, Engines, evict};
 pub use id::{CatalogueError, SystemId};
-pub use ports::{SystemRepository, TimelineCache, WorldCache, WorldKey};
+pub use ports::{
+    KeyframeCache, KeyframeKey, SystemRepository, TimelineCache, WorldCache, WorldKey,
+};
 pub use stored::{StoredSystem, resolve};
 
 #[cfg(test)]

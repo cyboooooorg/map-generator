@@ -99,7 +99,7 @@ use timeline::WorldEngine;
 /// the overflowing depressions before the erosion's steps, down to the pit
 /// or the base level, raises no floor, and keeps the sea placed back
 /// after the erosion in the basin it was in (#1468); 38 lays out the
-/// climates of system engine 119 (#1505), its own code unchanged.
+/// climates of system engine 121 (#1505), its own code unchanged.
 pub const ENGINE_VERSION: WorldEngine = WorldEngine(38);
 
 /// Every field code [`build()`] can store: a world holds a subset of

@@ -5,6 +5,7 @@ use std::fs;
 
 use adapters::{CrossSectionError, CrossSectionStyle, cross_section_svg, write_cross_section};
 use catalogue::SystemId;
+use science::units::Gyr;
 use science::units::{Kilogram, Metre};
 use tempfile::TempDir;
 use timeline::fixtures::leaf;
@@ -372,7 +373,7 @@ fn the_schematic_style_has_no_defs_and_the_current_fills() {
 fn the_file_is_named_after_the_body_under_a_created_directory() {
     let dir = TempDir::new().unwrap();
     let out = dir.path().join("cuts").join("deep");
-    let path = write_cross_section(&out, system(), &planet(), &earth_like(), STYLE).unwrap();
+    let path = write_cross_section(&out, system(), &planet(), &earth_like(), STYLE, None).unwrap();
     assert_eq!(path, out.join("MGS-12345-b-01234567-interior.svg"));
     let written = fs::read_to_string(&path).unwrap();
     assert_eq!(
@@ -384,6 +385,24 @@ fn the_file_is_named_after_the_body_under_a_created_directory() {
         1,
         "no staging file left"
     );
+    // A dated cut keeps the present's file.
+    let dated = write_cross_section(
+        &out,
+        system(),
+        &planet(),
+        &earth_like(),
+        STYLE,
+        Some(Gyr(2.5)),
+    )
+    .unwrap();
+    assert_eq!(
+        dated,
+        out.join(format!(
+            "MGS-12345-b-01234567-interior-{:016x}.svg",
+            2.5_f64.to_bits()
+        ))
+    );
+    assert!(path.exists());
 }
 
 #[test]
@@ -391,7 +410,8 @@ fn an_unwritable_directory_fails_with_the_io_code() {
     let dir = TempDir::new().unwrap();
     let file = dir.path().join("a-file");
     fs::write(&file, b"x").unwrap();
-    let error = write_cross_section(&file, system(), &planet(), &earth_like(), STYLE).unwrap_err();
+    let error =
+        write_cross_section(&file, system(), &planet(), &earth_like(), STYLE, None).unwrap_err();
     assert!(
         error.to_string().starts_with("adapters.cross-section.io: "),
         "{error}"
@@ -402,7 +422,7 @@ fn an_unwritable_directory_fails_with_the_io_code() {
 fn a_failing_profile_writes_nothing() {
     let dir = TempDir::new().unwrap();
     let out = dir.path().join("cuts");
-    write_cross_section(&out, system(), &planet(), &profile(&[]), STYLE).unwrap_err();
+    write_cross_section(&out, system(), &planet(), &profile(&[]), STYLE, None).unwrap_err();
     assert!(!out.exists());
 }
 
