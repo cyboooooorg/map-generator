@@ -403,4 +403,10 @@ use timeline::EngineVersion;
 /// its star locks it, and keeps only an impact moon that can have left that
 /// day: its climate moves, and with it its water, air and moons. No drawn
 /// planet moves.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(117);
+/// 118: #1505 (Wiki study 107 § 3): the radiative-convective equilibrium
+/// takes each level's infrared gain between the middles of the layers
+/// around it, where it took the mean of the two layers' and could stop on
+/// a profile alternating from level to level. The reference Titan goes
+/// from 90.46 to 91.74 K; every climate its upper air's loop solves may
+/// move.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(118);

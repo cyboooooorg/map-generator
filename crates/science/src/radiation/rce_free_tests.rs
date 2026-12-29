@@ -128,7 +128,8 @@ fn eq30(x: f64, big_x: f64) -> f64 {
 /// swept as the climate's column is: each layer's transmission
 /// `e^(−D Δτ)` and mean Planck flux `½ (σT_j⁴ + σT_(j+1)⁴)`, the ground
 /// black at level 0's temperature, the air above the top level one
-/// isothermal layer. `depth` is each level's `Dτ`.
+/// isothermal layer; the net flux in each layer's middle through a half
+/// of its depth at that half's mean Planck flux. `depth` is each level's `Dτ`.
 struct Grey {
     depth: Vec<f64>,
     temperature: Vec<f64>,
@@ -150,10 +151,14 @@ impl Radiator for Grey {
             v.clear();
             v.resize(n + 1, 0.0);
         }
+        out.middle.clear();
+        out.middle.resize(n, 0.0);
         let through = |j: usize| (self.depth[j + 1] - self.depth[j]).exp();
         out.up[0] = planck(0);
         for j in 0..n {
             let (t, mid) = (through(j), 0.5 * (planck(j) + planck(j + 1)));
+            let (half, lower) = (t.sqrt(), 0.5 * (planck(j) + mid));
+            out.middle[j] += out.up[j] * half + lower * (1.0 - half);
             out.up[j + 1] = out.up[j] * t + mid * (1.0 - t);
             out.lambda[j] += 0.5 * dplanck(j) * (1.0 - t);
             out.lambda[j + 1] += 0.5 * dplanck(j + 1) * (1.0 - t);
@@ -164,6 +169,8 @@ impl Radiator for Grey {
         out.lambda[n] += 2.0 * dplanck(n) * (1.0 - above);
         for j in (0..n).rev() {
             let (t, mid) = (through(j), 0.5 * (planck(j) + planck(j + 1)));
+            let (half, upper) = (t.sqrt(), 0.5 * (mid + planck(j + 1)));
+            out.middle[j] -= out.down[j + 1] * half + upper * (1.0 - half);
             out.down[j] = out.down[j + 1] * t + mid * (1.0 - t);
         }
     }

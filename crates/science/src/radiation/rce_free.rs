@@ -367,24 +367,19 @@ fn floored_top(temperature_k: &[f64], adiabat_k: &[f64]) -> usize {
 /// eq. 4): the ground's own net gain plus the summed gains `block_gain_w_m2`
 /// of its block's air levels. The ground takes the light the air's levels
 /// do not, `absorbed_w_m2` less their heating `heat_w_m2` (so the lower
-/// half of the lowest layer's heating too), and the infrared of its half
-/// of the lowest layer, `−½ (net₀ + net₁)` with `net = F↑ − F↓` (the
-/// half-layer the levels' gains leave it, as [`gains`] shares them).
+/// half of the lowest layer's heating too), and loses the infrared that
+/// passes the middle of the lowest layer ([`LevelFluxes::middle`]), the
+/// half under it being the ground's, as [`gains`] shares the layers.
 fn ground_budget(
     absorbed_w_m2: f64,
     heat_w_m2: &[f64],
     fluxes: &LevelFluxes,
     block_gain_w_m2: &[f64],
 ) -> f64 {
-    let net = |i: usize| fluxes.up[i] - fluxes.down[i];
     let light = absorbed_w_m2 - heat_w_m2[1..].iter().sum::<f64>();
     // A column of the ground alone sends its infrared out.
-    let infrared = if fluxes.up.len() > 1 {
-        -0.5 * (net(0) + net(1))
-    } else {
-        -fluxes.outgoing
-    };
-    light + infrared + block_gain_w_m2.iter().sum::<f64>()
+    let lost = fluxes.middle.first().unwrap_or(&fluxes.outgoing);
+    light - lost + block_gain_w_m2.iter().sum::<f64>()
 }
 
 /// Pool-adjacent-violators: the weighted isotonic fit of `tv` (one value

@@ -82,6 +82,43 @@ fn a_titan_its_ground_used_to_escape_settles() {
     assert_eq!(looped.end, LoopEnd::Settled, "{looped:?}");
 }
 
+/// Definition: the levels a decade of pressure the test below reads, the
+/// climate column's.
+const READ_LEVELS_PER_DECADE: f64 = 20.0;
+
+/// Definition: how many of them it reads from the ground up, to 0.3 bar on
+/// Titan: under its tropopause, where the temperature still falls.
+const READ_LEVELS: u32 = 14;
+
+/// Titan's upper troposphere cools evenly with height (#1505, Wiki study
+/// 107 § 3): over the ground's convective block, no level's fall in
+/// temperature is under half the one below it. The solve used to stop on a
+/// profile falling by 2.9 K and 0.3 K in turn, its ground 1.2 K too cold.
+#[test]
+fn titans_upper_troposphere_cools_evenly() {
+    let looped =
+        upper_loop(&titan(), solve(&titan(), WARM_DRAW).unwrap()).expect("a finite climate");
+    assert_eq!(looped.end, LoopEnd::Settled, "{looped:?}");
+    let upper = looped.upper.expect("an upper air");
+    let surface = upper.surface().0;
+    // The excess over the adiabat is 0 in the block: `at` reads the levels
+    // over it.
+    let t: Vec<f64> = (0..READ_LEVELS)
+        .map(|i| surface * 10f64.powf(-f64::from(i) / READ_LEVELS_PER_DECADE))
+        .filter(|&p| upper.reaches_tropopause(p, surface))
+        .map(|p| upper.at(p))
+        .collect();
+    let falls: Vec<f64> = t.windows(2).map(|w| w[0] - w[1]).collect();
+    println!(
+        "{:?}, falls {falls:.2?} K",
+        looped.solved.settle.temperature
+    );
+    assert!(falls.len() > 1, "{falls:?}");
+    for pair in falls.windows(2) {
+        assert!(pair[1] > 0.5 * pair[0], "{falls:?}");
+    }
+}
+
 /// Definition: a light, a tenth of Earth's, that leaves a planet without
 /// CO₂ far under the thermostat's target.
 const DIM_FLUX: f64 = 0.1;

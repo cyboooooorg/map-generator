@@ -641,7 +641,15 @@ calls that one.
     absorbs, and the equilibrium sees the stratosphere's main heater.
     Its infrared absorption cools the same layers, with ethane's and
     acetylene's lines ("Titan's stratospheric coolers", below).
-- *The solve* (`rce`). Each level owns half of each layer around it.
+- *The solve* (`rce`). Each level owns half of each layer around it: its
+  infrared gain is the net flux through the middle of the layer under it
+  less the one through the middle of the layer over it. A stream reaches
+  a middle through half of the layer's depth, a slab at the mean Planck
+  flux of that half. Until #1505 a level took the mean of the gains of its
+  two layers, and each layer sent out one mean Planck flux: both cancel an
+  error alternating from level to level, and the solve could stop on one.
+  The reference Titan did, its temperature falling by 2.9 K and 0.3 K in
+  turn over a ground 1.3 K too cold (Wiki study 107, section 3).
   Convection holds the ground's block on the adiabat, the column's own
   continued without the skin ("The equilibrium with a free surface",
   below; until Wiki study 83 it was Manabe & Wetherald's (1967)
@@ -852,15 +860,17 @@ calls that one.
   of light, and 17 otherwise, 59 before. Three that settled no longer do.
   The six planets of `the_upper_air_census` settle in 3 to 5 passes,
   #850's 52 bar of CO₂ included, at 445.73 K. The reference Titan settles
-  at 90.46 K, 90.44 K before.
+  at 90.46 K, 90.44 K before, and 91.74 K since #1505.
 
   Limitations:
   - *Two states of one Titan* (#1510). Under one light the loop can settle on
-    a shallow convective layer (its top at 0.79 of the surface's pressure) or
-    a deep one (0.22 to 0.40): under its own light Titan stands at 90.46 K on
-    the first or 91.67 K on the second, by the profile it starts from, and
-    raised by steps of 0.05 it falls from 100.4 K on the second at 1.30 to
-    97.1 K on the first at 1.35. Between the two, the ground's budget $N$
+    a shallow convective layer (its top at 0.89 of the surface's pressure) or
+    a deep one (0.22 to 0.32), by the profile it starts from. Under its own
+    light Titan has only the deep one, at 91.74 K: the shallow one it had
+    there, at 90.46 K, was the alternation of #1505. From 1.2 to 1.35 times
+    that light both stand: at 1.30, 100.4 K on the deep one and 97.1 K on the
+    shallow one. A grid of 80 levels a decade keeps both (100.5 and 97.9 K),
+    so they do not come from the grid. Between the two, the ground's budget $N$
     steps as the block changes depth, and a search can close its bracket on
     the step: the loop then follows that equilibrium's profile, and settles
     only on a later pass that balances. Which state a body takes follows from
@@ -1043,13 +1053,14 @@ regulated Earths' CO₂ 7 to 14 % lower (`the_loops_grid_against_160_levels`).
   taken literally, each evaluation a held solve at the surface $T_s$ it
   tries:
 
-  $$N = F_{abs} - \sum_{i \ge 1} h_i - \tfrac12 (n_0 + n_1) + \sum_{i=1}^{k} g_i,$$
+  $$N = F_{abs} - \sum_{i \ge 1} h_i - m_0 + \sum_{i=1}^{k} g_i,$$
 
   the light reaching the ground (what the planet absorbs, $F_{abs}$, less the
   air levels' heating $h_i$, so the lower half of the lowest layer's heating
-  with it), the infrared of the ground's half of the lowest layer
-  ($n_i = F_\uparrow - F_\downarrow$ at level $i$, the half the levels' gains
-  leave it), and the gains of the block's air levels, up to its top level $k$.
+  with it), the infrared that leaves the ground's half of the lowest layer
+  ($m_0 = F_\uparrow - F_\downarrow$ in that layer's middle, the half the
+  levels' gains leave it), and the gains of the block's air levels, up to its
+  top level $k$.
   By conservation $F_{abs} - OLR$ is $N$ plus every other level's gain,
   exactly (the Earth test checks it to 4e-14 W/m²); each of those gains is
   only under the held tolerance, and their sum grows with the levels (+0.04
@@ -2453,7 +2464,8 @@ troposphere would hold it.
   89.14 K. Since the column keeps its parcel's methane above its trap
   (#1451), it settled in 6 passes at 89.21 K, and with its hydrogen (#720)
   in 9 at 90.44 K; since the equilibrium sets the surface (Wiki study 83)
-  it settles in 5 at 90.46 K. Tomasko et al. 2008c found the
+  it settles in 5 at 90.46 K, and at 91.74 K since a level's gain is taken
+  between the middles of its layers (#1505). Tomasko et al. 2008c found the
   day-averaged heating above the cooling by up to 0.5 K per Titan day near 5.5
   mbar at the Huygens site, carried away by the circulation, which the
   column does not hold.

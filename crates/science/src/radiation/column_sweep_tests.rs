@@ -226,6 +226,7 @@ fn the_tail_at_every_level_is_beyond_s() {
         let mut out = LevelFluxes {
             up: vec![0.0; n + 1],
             down: vec![0.0; n + 1],
+            middle: vec![0.0; n],
             ..LevelFluxes::default()
         };
         let mut work = SweepWork::new();

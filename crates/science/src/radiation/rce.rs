@@ -240,24 +240,26 @@ impl Equilibrium {
     }
 }
 
-/// Each level's gain, W/m², into `gain`: half the infrared convergence
-/// of each layer around it (the top level all that of the air above it)
-/// plus its heating `heat_w_m2` (one per level, the ground first); none
-/// at the ground, whose temperature is held (the probe's `gains`).
+/// Each level's gain, W/m², into `gain`: the infrared convergence between
+/// the middles of the two layers around it ([`LevelFluxes::middle`]; the
+/// top level's up to space) plus its heating `heat_w_m2` (one per level,
+/// the ground first); none at the ground, whose temperature is held.
+///
+/// Until #1505 it took half the convergence of each layer around it, as
+/// the probe's `gains`. That mean cancels an error alternating from level
+/// to level, as each layer's mean Planck flux does, so the solve could
+/// stop on one (Wiki study 107 § 3).
 pub(super) fn gains(fluxes: &LevelFluxes, heat_w_m2: &[f64], gain: &mut Vec<f64>) {
     let n = heat_w_m2.len() - 1;
     gain.clear();
     gain.resize(n + 1, 0.0);
-    let net = |i: usize| fluxes.up[i] - fluxes.down[i];
-    let layer = |j: usize| net(j) - net(j + 1);
     for (i, (g, heat)) in gain.iter_mut().zip(heat_w_m2).enumerate().skip(1) {
-        let mut v = 0.5 * layer(i - 1);
-        if i < n {
-            v += 0.5 * layer(i);
+        let above = if i < n {
+            fluxes.middle[i]
         } else {
-            v += net(n) - fluxes.outgoing;
-        }
-        *g = v + heat;
+            fluxes.outgoing
+        };
+        *g = fluxes.middle[i - 1] - above + heat;
     }
 }
 
