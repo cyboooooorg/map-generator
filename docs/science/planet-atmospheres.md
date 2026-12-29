@@ -3917,6 +3917,14 @@ two steps between settled climates, from about 62 to 74 K and over about
 (its near-infrared absorption) makes it bistable there, whatever the
 phase change.
 
+On the rewrite's column, a Titan under 0.1 bar of nitrogen crosses its
+methane sea's freezing point without a step while its ice is clean
+(0.6). Under its haze's fallout (0.2, #1550) it takes one, as its
+methane frost (0.75) melts off a much darker ground: 74.59 to 75.17 K,
+with the Bond albedo falling from 0.392 to 0.346, at 0.804 of Titan's
+light. A grid with steps of 0.004 % of that light still shows it, so it
+is not the sweep's resolution; every climate on both sides settles.
+
 The rewrite's climate does not smooth that step away: across nitrogen's
 triple point its sweep jumps from the frost to the liquid. It is a
 bistability, as the runaway edge's step is (#523): the nitrogen frost
