@@ -1,11 +1,10 @@
 # `map-generator`: the command line
 
-The composition root: wires the adapters into the engines' ports and
-parses the command line. Two commands: `system` draws a planetary system,
-`world` maps one of its planets (see [The `world` command](#the-world-command)).
-Run them from the workspace with `cargo run -q -p map-generator -- system …`,
-or install the binary with `cargo install --path crates/cli` and call
-`map-generator`:
+The composition root: wires the adapters into the engines' ports and parses the
+command line. Two commands: `system` draws a planetary system, `world` maps one
+of its planets (see [The `world` command](#the-world-command)). Run them from
+the workspace with `cargo run -q -p map-generator -- system …`, or install the
+binary with `cargo install --path crates/cli` and call `map-generator`:
 
 ```bash
 map-generator system [--seed N] [--present GYR] [--host-mass M]
@@ -25,11 +24,10 @@ map-generator system [--seed N] [--present GYR] [--host-mass M]
 | `--cross-section-style STYLE` | `textured` (default) or `schematic`: the look of the cross-sections |
 | `--body BODY --date GYR` | Print one body's keyframe at `GYR` (since the ZAMS) instead of the report; each needs the other. `BODY` is the last part of its designation (`b`, `c`… a planet, `A` the star; a moon is refused). `--explain` applies, `--cross-sections DIR` cuts that body at that date only, in `…-interior-<date bits>.svg` (16 hex digits), apart from the present's. A body's keyframe (the star's too) is cached under `--root` (`cache/<engine>/<id>/keyframes/`), none with a drawn seed; a date outside the star's life is refused. Example: `map-generator system --seed 7 --archetype earth-like=1 --root /tmp/mg --body b --date 2.5` |
 
-Without `--seed`, the root seed is drawn from the OS, the only random
-source of the program. It is printed on stderr
-(`map-generator: seed N drawn; rerun with --seed N`) and is in the JSON's
-`inputs.seed`: rerun with `--seed N` and the same other flags to get the
-same bytes.
+Without `--seed`, the root seed is drawn from the OS, the only random source of
+the program. It is printed on stderr (`map-generator: seed N drawn; rerun with
+--seed N`) and is in the JSON's `inputs.seed`: rerun with `--seed N` and the
+same other flags to get the same bytes.
 
 ## Output
 
@@ -71,20 +69,19 @@ a `classifier` field):
 
 ## Cross-sections
 
-`--cross-sections DIR` writes, next to the JSON on stdout (unchanged),
-the SVG cross-section of each body's interior layers at its present:
-`DIR/MGS-12345-A-0123abcd-interior.svg` for the star, then one per
-planet (`MGS-12345-b-0123abcd-interior.svg`…) and one per moon
-(`MGS-12345-b-I-0123abcd-interior.svg`…), creating `DIR` when
-missing. `0123abcd` stands for the first 8 hex digits of the system's
-id (the `system` field of `world`'s summary), so two systems with the
-same number write apart. A star
-without an interior profile gets no file. The files are written once
-the system is drawn and before the JSON or the explanation is made, so
-they are written with `--explain` too, and not when the draw fails.
-Existing files of the same name are overwritten; other files in `DIR`
-(the planets of an earlier, larger draw) are left as they are, and a
-write that fails part-way leaves the bodies written before it.
+`--cross-sections DIR` writes, next to the JSON on stdout (unchanged), the SVG
+cross-section of each body's interior layers at its present:
+`DIR/MGS-12345-A-0123abcd-interior.svg` for the star, then one per planet
+(`MGS-12345-b-0123abcd-interior.svg`…) and one per moon
+(`MGS-12345-b-I-0123abcd-interior.svg`…), creating `DIR` when missing.
+`0123abcd` stands for the first 8 hex digits of the system's id (the `system`
+field of `world`'s summary), so two systems with the same number write apart. A
+star without an interior profile gets no file. The files are written once the
+system is drawn and before the JSON or the explanation is made, so they are
+written with `--explain` too, and not when the draw fails. Existing files of the
+same name are overwritten; other files in `DIR` (the planets of an earlier,
+larger draw) are left as they are, and a write that fails part-way leaves the
+bodies written before it.
 
 ```bash
 map-generator system --seed 42 --cross-sections cuts > system.json
@@ -147,22 +144,24 @@ Its errors (`adapters.explain.*`) are listed in the
 
 ## The `world` command
 
-`world` draws a system with the same flags as `system`, builds the world
-of one of its planets at its present (the relief so far), and writes it
-to a directory: the world file and an equirectangular PNG of one field.
-Run it to look at a planet, or to fill the store's cache.
+`world` draws a system with the same flags as `system`, builds the world of one
+of its planets at its present, or at `--date` (the same relief draw under the
+planet's state at that date, no drift yet, #314), and writes it to a directory:
+the world file and an equirectangular PNG of one field. Run it to look at a
+planet, or to fill the store's cache.
 
 ```bash
 map-generator [--root PATH] [--cache-budget SIZE] world --body BODY --out DIR
     [--seed N] [--present GYR] [--host-mass M] [--metallicity DEX]
-    [--archetype ID=COUNT ...] [--cell-km KM] [--field CODE] [--width PIXELS]
+    [--archetype ID=COUNT ...] [--date GYR] [--cell-km KM] [--field CODE] [--width PIXELS]
     [--biome-style STYLE]
 ```
 
 | Flag | Meaning |
 | --- | --- |
 | `--body BODY` | Required. The last part of the body's designation: `b`, `c`… for the planets in order from the star, `"b I"`, `"b II"`… for the moons of planet `b`, `A` for the star |
-| `--out DIR` | Required. Where the world file and the PNG are written, as `<body>-<id8>-n<grid>-<keyframe>.world` and `<body>-<id8>-n<grid>-<keyframe>-<field>.png` (`MGS-99401-c-0123abcd-n64-0.world`; `<id8>`: the first 8 hex digits of `system`, `<grid>`: `grid`): another `--cell-km` or another system does not replace an earlier export. Never under `<root>/cache` |
+| `--out DIR` | Required. Where the world file and the PNG are written, as `<body>-<id8>-n<grid>-<date>.world` and `<body>-<id8>-n<grid>-<date>-<field>.png` (`MGS-99401-c-0123abcd-n64-401247ae147ae148.world`; `<id8>`: the first 8 hex digits of `system`, `<grid>`: `grid`, `<date>`: the 16 hex digits of the bits of `date`): another `--cell-km`, another `--date` or another system does not replace an earlier export. Never under `<root>/cache` |
+| `--date GYR` | The date of the world, in Gyr since the star formed, from the ZAMS to the end of the star's main sequence, instead of the present. The planet is computed at that date as by `system --body BODY --date GYR` and, with a given `--seed`, its keyframe is kept in the store. A moon is refused at a date other than the present (#1527) |
 | `--cell-km KM` | The grid's cell size in km, finite and above 0. Default 15 |
 | `--field CODE` | The field to project: `relief.height` (default), `relief.sea` (the sea mask: the largest connected liquid under the waterline), `climate.temperature.mean`, `climate.temperature.warmest`, `climate.temperature.coldest` (K), `climate.sea-ice` (0 or 1), or `climate.precipitation.mean`, `climate.precipitation.wettest`, `climate.precipitation.driest` (kg m⁻² s⁻¹), `climate.precipitation.summer-mean`, `.summer-driest`, `.summer-wettest`, `.winter-driest`, `.winter-wettest` (the half-years, same unit), `climate.summer` (0 or 1), `climate.warm-season` (days above 10 °C), `climate.koppen` (Köppen-Geiger class, 1-30, 0 on the sea), `surface.liquid` (the liquid of the sea and the lakes: 0 land, 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava), `surface.material` (0 water, 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand), `surface.snow-season` (days of snow cover), `surface.vegetation` (cover, 0-1), `surface.biome` (the named biome, 0-21; see `docs/science/biomes.md`) or `hydrology.discharge` (the mean river discharge through each land cell, m³ s⁻¹, 0 on the sea; see `docs/science/rivers-and-lakes.md`). The surface fields exist only for a body with a surface (the liquid only, without a zonal climate; the snow season needs a water cycle, the vegetation also a modern biosphere; the discharge a water cycle, a sea and liquid water at the surface). The climate fields exist only for a body with a zonal climate; the precipitation fields and the class only when its keyframe also carries a water cycle; the half-year fields and the class also need the temperatures in range. The summary of `climate.koppen` also carries a `labels` array, `[value, "Af"]`, naming each class; `surface.material`, `surface.liquid` and `surface.biome` (the English names) carry one too |
 | `--width PIXELS` | The PNG width, even, 2 to 16384 (about 2 GiB of memory at the top); the height is half. Default 2048 |
@@ -216,14 +215,15 @@ a cache hit prints them as read back, never recomputed.
 A store under the old default (`map-generator-store` in the working
 directory) is not moved: pass `--root map-generator-store` or move it.
 
-It prints a JSON summary on stdout (`schema` 1, made by `adapters`):
+It prints a JSON summary on stdout (`schema` 2: schema 1 had the present
+keyframe's index, `keyframe`, for `date`; made by `adapters`):
 
 | Field | Meaning |
 | --- | --- |
 | `schema` | The version of this summary's shape (`adapters::WORLD_SUMMARY_SCHEMA`), raised when a field changes or goes |
 | `system` | The system's id (16 hex digits): the stored system's for these inputs, else the id it gets once stored; a drawn seed is not stored, rerun with its `--seed` to store it under this id |
 | `body` | The full designation |
-| `keyframe` | The index of the present keyframe in the body's timeline |
+| `date` | The date of the state the world shows, Gyr since the star formed: the present, or `--date` |
 | `grid` | The grid's subdivision count |
 | `engine`, `world_engine` | The system engine and map generator versions |
 | `timelines_cached`, `world_cached` | Whether each came from the cache |

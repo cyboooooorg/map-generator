@@ -228,7 +228,13 @@ fn the_fifteen_fields_insert_into_a_world() {
     let six = stored(&st, &f, &grid, &sea).unwrap();
     let body = Designation::star(SystemNumber::new(12_345).unwrap());
     let cells = grid.cell_count();
-    let mut world = World::new(grid, body, 0, EngineVersion(1), WorldEngine(3));
+    let mut world = World::new(
+        grid,
+        body,
+        science::units::Gyr(0.0),
+        EngineVersion(1),
+        WorldEngine(3),
+    );
     let rain = Rain::from_fn(cells, |s, _| (s + 1) as f32 * 1e-6);
     let wet = wetness(&rain);
     let summer = &seasons(&st, Day(365.25)).unwrap().summer;

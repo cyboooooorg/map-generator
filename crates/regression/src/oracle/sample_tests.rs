@@ -44,7 +44,13 @@ fn six_cells(fields: &[(&'static str, Values)]) -> (Grid, World) {
     use timeline::{Designation, EngineVersion, SystemNumber, WorldEngine};
     let body = Designation::star(SystemNumber::new(12_345).unwrap());
     let grid = Grid::new(1);
-    let mut world = World::new(grid.clone(), body, 0, EngineVersion(1), WorldEngine(1));
+    let mut world = World::new(
+        grid.clone(),
+        body,
+        science::units::Gyr(0.0),
+        EngineVersion(1),
+        WorldEngine(1),
+    );
     for (code, values) in fields {
         let field = world::Field {
             categorical: matches!(values, Values::U8(_)),
