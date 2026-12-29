@@ -80,6 +80,9 @@
 //!   `k2/Q` set on its innermost regular moon (Jupiter's when that moon
 //!   is an asked member of a Laplace chain, #1395), recorded only round a
 //!   giant with such a pair.
+//! - **Rounding** (#1520). The eccentricity drawn here is the one a moon
+//!   starts on; its planet chain damps it over the age
+//!   (`planet::heat::eccentricity_left`), and the state publishes that.
 //!
 //! A rocky planet keeps the impact moon its chain left it
 //! ([`crate::impact`]); one with a surface (no envelope kept) may have
@@ -422,7 +425,7 @@ pub(crate) const REMNANT_FIRST_ORBIT_RADII: (f64, f64) = (2.0, 4.0);
 pub(crate) const ICE_LINE: (f64, Kelvin, i32) = (11.0, Kelvin(110.0), 4);
 
 /// Definition: a resonant pair's period ratio, 2:1.
-const RESONANT_RATIO: f64 = 2.0;
+pub(crate) const RESONANT_RATIO: f64 = 2.0;
 
 /// Definition: a full turn, the perihelion longitude is uniform in
 /// `[0°, 360°)`.

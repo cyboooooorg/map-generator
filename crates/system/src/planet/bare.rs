@@ -24,7 +24,7 @@ use super::draws::Drawn;
 use super::draws::draw;
 use super::enveloped::{Body, Exposed};
 use super::escape::escaped;
-use super::heat::heat;
+use super::heat::{eccentricity_left, heat};
 use super::interior::{Interior, InteriorError, interior};
 use super::regime::regime;
 use super::volcanism::volcanism;
@@ -234,13 +234,16 @@ pub(super) fn formed(
         giant: matches!(body, Body::Giant(_)),
     };
     let boiled = boiled_off(trial, drawn, body, trace)?;
-    let escaped = escaped(&boiled.trial, &boiled.drawn, boiled.body, trace)?;
+    let mut escaped = escaped(&boiled.trial, &boiled.drawn, boiled.body, trace)?;
     let kept = escaped.drawn.envelope_fraction;
     let remnant_core = trace.record(
         Code::of(codes::REMNANT_CORE),
         giant && kept.value().get() < MIN_ENVELOPE,
         &[trial.mass.node(), kept.node()],
     )?;
+    if let Some(left) = eccentricity_left(&escaped.trial, &escaped.body, &kept, trace)? {
+        escaped.trial.orbit.eccentricity = left;
+    }
     let heat = heat(
         &escaped.trial,
         &escaped.body,

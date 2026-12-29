@@ -1330,13 +1330,29 @@ the whole chain, so that a moon's heat depends on its own orbit and its
 outer neighbour's, not on the moons further out or on any drawn
 eccentricity. The outermost moon of a chain gets none.
 
-A moon's heat today is the larger of that equilibrium and its own tide
-at its drawn eccentricity (`Trial::resonance`, read by the planet
-chain's heat): the eccentricity is drawn, not evolved, and a moon
-dissipating more than the equilibrium is caught on its way down, as Io
-dissipates faster than its resonance resupplies (Lainey et al. 2009),
-while one dissipating less would have its eccentricity pumped up until
-it reaches the equilibrium.
+**A moon no resonance feeds goes round, and cools.** The tide that heats
+a moon takes its energy from its orbit, and rounds it in the time
+$\tau_e = \frac{2}{21}\frac{Q}{k_2}\frac{m}{M}\left(\frac{a}{R}\right)^5
+\frac{1}{n}$ ([tidal-locking.md](tidal-locking.md), "Tides round the orbit
+too"; `science::tides::circularisation_time`). A drawn moon of a giant
+starts on its drawn eccentricity $e_0$ and is left, at the age $t$ of its
+system (#1520, `planet::heat::eccentricity_left`), with
+
+$$
+e^2 = e_r^2 + \max(0,\, e_0^2 - e_r^2)\; e^{-2t/\tau_e}
+$$
+
+(the last $e$ is the exponential's), where $e_r$ is the eccentricity whose
+tide is the pair's heat $\dot E$ above, 0 for a moon that is the inner
+member of no pair. Its orbit and its heat then agree: the state publishes
+$e$, and the heat is its tide. Before, every moon kept its drawn
+eccentricity: of 236 moons above 0.05 Earth radii (96 systems), 171 would
+have lost it before the age of their system, only 42 of them fed by a
+resonance. One icy moon gave off 797 W/m² (Io, about 2.5) on an orbit that
+would be round in 700 years, in a system of 7.6 Gyr. An asked moon keeps
+its archetype's eccentricity and the larger of its tide and its pair's
+heat, as Io dissipates faster than its resonance resupplies (Lainey et al.
+2009).
 
 The host's $k_2/Q$ is not one value per planet but follows from
 resonance locking (Fuller, Luan & Quataert 2016,
@@ -2540,14 +2556,22 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
 - **The host pulls the inner moon alone.** The outer moon's torque is left
   out, against the astrometry, and the lock is not fitted on the pair
   (about 380 GW for Enceladus if it were, derived, Wiki study 100).
+- **Drawn moons end rounder than Uranus's.** The tides are the only thing
+  that changes a drawn eccentricity: no past resonance, no neighbour pumps
+  it again, and the outer moon of a pair keeps none. Uranus's regular moons
+  still have 0.0012 to 0.0039 (Gomes & Correia 2024, table 1), though tides
+  are expected to damp Ariel's in $10^7$ to $10^8$ years (their
+  introduction; source 206). The heat missed is small: Ariel's tide gives
+  0.1 mW/m² with the model's $k_2/Q$ (derived). The orbit's axis is not moved as it rounds (by $e^2$ of
+  itself, at most 0.1 %), and $\tau_e$ is today's.
 - **Resonances are drawn, not captured.** Which drawn neighbours are
   locked comes from the disc's draw, with no history of their migration,
   and only 2:1 resonances are looked for (not Mimas–Tethys's 4:2 or
   Titan–Hyperion's 4:3). An asked moon's partner is not placed in the
   system, and an asked moon links to no drawn neighbour. Each pair's
-  heat goes wholly to its inner moon, and a moon dissipates the larger
-  of that and its own tide at its drawn eccentricity, rather than an
-  eccentricity evolved to equilibrium; a pair member that the Roche
+  heat goes wholly to its inner moon, held at the equilibrium
+  whatever the system's age, though a wide pair of a young system may not
+  have reached it; a pair member that the Roche
   limit or the tides remove later still heats its partner. The host's
   $k_2/Q$ comes from the moon in its innermost slot alone, read before
   the Roche limit and the tidal bound can remove it, as the pair members
@@ -3444,6 +3468,12 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
 205. Wiki study 102, [One k2/Q for every icy
      body](https://github.com/cyboooooorg/map-generator/wiki/102-icy-tidal-response)
      (#1494): the sources compared, the calibration and what it moves.
+206. Gomes, S. R. A. & Correia, A. C. M. 2024, "Dynamical evolution of the
+     Uranian satellite system I. From the 5/3 Ariel-Umbriel mean motion
+     resonance to the present", preprint
+     [arXiv:2403.17896](https://arxiv.org/abs/2403.17896) (introduction and
+     table 1 read). The eccentricities of Uranus's regular moons, and the
+     time tides are expected to take to damp Ariel's.
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in

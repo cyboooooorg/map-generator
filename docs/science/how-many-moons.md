@@ -344,7 +344,10 @@ and equilibrium temperature. The disc's draws use the planet's
      5.2 AU keeps moons up to about $10^8$ Earth masses, and loses none.
    - Eccentricities: log-uniform from 0.001 to 0.01 among other moons
      (Ganymede 0.0013, Io 0.0041, Europa 0.009, JPL), uniform up to 0.03
-     for a dominant moon (Titan 0.0288). The perihelion longitude is
+     for a dominant moon (Titan 0.0288). They are the orbits the moons
+     start on: the tides then damp them over the system's age, down to 0 or
+     to the one a resonance forces
+     ([planet interiors](planet-interiors.md#the-heat-inside)). The perihelion longitude is
      uniform over a full turn.
    - A regular moon orbits in its planet's equator: its inclination to the
      planet's orbit is the planet's obliquity.

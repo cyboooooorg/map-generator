@@ -484,3 +484,28 @@ fn a_heavier_outer_moon_takes_more_heat() {
     let free = torque(SATURN.1, SATURN_K2_OVER_Q, &enceladus()) * (n0 - heavy.mean_motion());
     assert!(heat > real && heat < free, "{real} < {heat} < {free}");
 }
+
+#[test]
+fn the_tide_that_rounds_an_orbit_is_the_tide_that_heats() {
+    // At constant angular momentum an eccentric orbit holds e² G M m / (2a)
+    // more than the round one, and e² falls twice as fast as e.
+    let (host, io) = (JUPITER.0, io());
+    let radius = Metre(1.8e6);
+    let k2_over_q = 6e-3;
+    let time = circularisation_time(host, io.mass, radius, io.semi_major_axis, k2_over_q);
+    let power = crate::heat::tidal(host, radius, io.semi_major_axis, 1.0, k2_over_q);
+    let energy = GRAVITATIONAL_CONSTANT * host.0 * io.mass.0 / io.semi_major_axis.0;
+    assert!((power.0 * time.0 / energy - 1.0).abs() < 1e-12);
+}
+
+#[test]
+fn an_eccentricity_decays_to_the_forced_one_and_no_further() {
+    let left = |forced, age| damped_eccentricity(0.01, forced, Second(1.0), Second(age));
+    assert_eq!(left(0.0, 0.0), 0.01);
+    assert!((left(0.0, 1.0) / (0.01 / std::f64::consts::E) - 1.0).abs() < 1e-12);
+    assert_eq!(left(0.0, 1e6), 0.0);
+    assert!(left(0.004, 1.0) > 0.004);
+    assert_eq!(left(0.004, 1e6), 0.004);
+    // A resonance holds a rounder orbit up.
+    assert_eq!(left(0.02, 0.0), 0.02);
+}

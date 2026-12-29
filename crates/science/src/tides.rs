@@ -62,6 +62,36 @@ pub fn max_moon_mass(
     )
 }
 
+/// The time in which the tides a `host` raises on a synchronous body of
+/// `mass`, `radius` and `k2_over_q`, on an orbit of semi-major axis
+/// `axis`, divide its eccentricity by e: `(4/63) Q' (m/M) (a/R)^5 / n`
+/// with `Q' = 3 Q / (2 k2)`, so `(2/21) (Q/k2) (m/M) (a/R)^5 / n`.
+///
+/// Source: Goldreich & Soter 1966 (Icarus 5, 375), as written by Jackson,
+/// Greenberg & Barnes 2008 (ApJ 678, 1396, eq. 4, the planetary term; read
+/// in arXiv:0801.0716). It is the time [`crate::heat::tidal`] takes to
+/// radiate `e² G M m / a`: one tide, one `k2/Q`.
+pub fn circularisation_time(
+    host: Kilogram,
+    mass: Kilogram,
+    radius: Metre,
+    axis: Metre,
+    k2_over_q: f64,
+) -> Second {
+    let n = (GRAVITATIONAL_CONSTANT * host.0 / axis.0.powi(3)).sqrt();
+    Second(2.0 / 21.0 / k2_over_q * (mass.0 / host.0) * (axis.0 / radius.0).powi(5) / n)
+}
+
+/// The eccentricity left after `age` of the `drawn` one, damped in the
+/// `circularisation` time towards the one a resonance forces (`forced`, 0
+/// without a resonance): the heat goes as `e²`, so `e² - forced²` decays
+/// as `exp(-2 t / τ)`. Never under `forced`: a resonance holds it there
+/// whatever the age, as its heat is held at its equilibrium.
+pub fn damped_eccentricity(drawn: f64, forced: f64, circularisation: Second, age: Second) -> f64 {
+    let free = (drawn * drawn - forced * forced).max(0.0);
+    (forced * forced + free * (-2.0 * age.0 / circularisation.0).exp()).sqrt()
+}
+
 /// The orbit a moon of mass `moon` has migrated out to after `time` from
 /// `start`, round a planet of mass `planet` and `radius` with `k2_over_q`
 /// (constant-Q tides, Goldreich 1966; Murray & Dermott 1999 §4.9):

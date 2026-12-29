@@ -7,9 +7,11 @@ use super::enveloped::Body;
 use super::interior::Water;
 use super::interior::{Interior, InteriorError};
 use crate::Trial;
+use crate::moons::RESONANT_RATIO;
 use science::constants::ASTRONOMICAL_UNIT;
 use science::heat::{Rock, TidalKind, k2_over_q, radiogenic, secular, tidal};
-use science::units::{Dex, Fraction, Kilogram, Metre, Watt};
+use science::tides::{circularisation_time, damped_eccentricity};
+use science::units::{Dex, Fraction, Kilogram, Metre, Second, Watt, Year};
 use timeline::{Code, Heat, NodeId, Trace, Traced};
 
 /// Calibration: least share of the mass in hydrogen and helium that makes
@@ -50,6 +52,79 @@ pub(crate) fn body_tidal_kind(body: &Body, envelope: f64) -> TidalKind {
 /// of the Fortney et al. 2007 tables, its secular heat, already includes
 /// whatever its interior radiates (one model for the radius and the heat).
 const GIANT_RADIOGENIC: Watt = Watt(0.0);
+
+/// The eccentricity the tides leave a giant's drawn moon at the age of
+/// `trial` ([`damped_eccentricity`], #1520): its drawn one damped, on the
+/// `body` it is and the response its heat takes ([`body_tidal_kind`]),
+/// down to 0, or, for the inner moon of a 2:1 pair, to the eccentricity
+/// whose tide is the pair's heat ([`Trial::resonance`]), so that its orbit
+/// and its heat agree.
+///
+/// `None` for the others, which keep theirs: a planet, a rocky planet's
+/// moon (a small rigid body, far stiffer than these `k2/Q`), an asked moon
+/// (its archetype gives its orbit) and a round orbit.
+///
+/// # Errors
+///
+/// The errors of the trace.
+pub(crate) fn eccentricity_left(
+    trial: &Trial,
+    body: &Body,
+    envelope: &Traced<Fraction>,
+    trace: &mut Trace,
+) -> Result<Option<Traced<Fraction>>, InteriorError> {
+    let orbit = &trial.orbit;
+    let drawn = orbit.eccentricity.value().get();
+    // Every giant's moon, and no other body, is chondritic (#1354).
+    if trial.chondritic.is_none() || trial.archetype.is_some() || drawn <= 0.0 {
+        return Ok(None);
+    }
+    let bulk = body.bulk();
+    let host = Kilogram::from(*trial.host_mass.value());
+    let radius = Metre::from(*bulk.radius.value());
+    let axis = Metre(orbit.semi_major_axis.value().0 * ASTRONOMICAL_UNIT.0);
+    let k2_over_q = k2_over_q(body_tidal_kind(body, envelope.value().get()));
+    let forced = trial.resonance.as_ref().map_or(0.0, |pair| {
+        // The tide goes as e²: `tidal` at e = 1 is its coefficient.
+        let coefficient = tidal(host, radius, axis, 1.0, k2_over_q);
+        // Definition: at most the eccentricity at which the moon reaches
+        // its partner's orbit, 2^(2/3) times its axis.
+        (pair.value().0 / coefficient.0)
+            .sqrt()
+            .min(RESONANT_RATIO.powf(2.0 / 3.0) - 1.0)
+    });
+    let left = damped_eccentricity(
+        drawn,
+        forced,
+        circularisation_time(
+            host,
+            Kilogram::from(*bulk.mass.value()),
+            radius,
+            axis,
+            k2_over_q,
+        ),
+        Second::from(Year::from(*trial.age.value())),
+    );
+    let mut from = vec![
+        orbit.eccentricity.node(),
+        trial.age.node(),
+        trial.host_mass.node(),
+        bulk.mass.node(),
+        bulk.radius.node(),
+        orbit.semi_major_axis.node(),
+        envelope.node(),
+    ];
+    if let Body::Rocky(interior) | Body::MiniNeptune { core: interior, .. } = body {
+        from.push(interior.composition.water_fraction.node());
+    }
+    from.extend(trial.resonance.as_ref().map(Traced::node));
+    let left = Fraction::new(left).expect("an eccentricity between the drawn and the forced one");
+    Ok(Some(trace.record(
+        Code::of(codes::ECCENTRICITY_DAMPED),
+        left,
+        &from,
+    )?))
+}
 
 /// The heat sources of the planet at the age of the trial.
 ///

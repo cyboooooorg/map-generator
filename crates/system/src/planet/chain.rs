@@ -42,7 +42,7 @@ use science::units::{
 use science::volatiles::{AMMONIA_FACTOR_MAX, ICE_NH3};
 use science::water::boiling_temperature;
 use timeline::{
-    Bulk, Code, Composition, Gas, IceShell, InteriorProfile, Layer, LiquidKind, NodeId,
+    Bulk, Code, Composition, Gas, IceShell, InteriorProfile, Layer, LiquidKind, NodeId, Orbit,
     PlanetClass, PlanetState, Provenance, RadialSamples, Spin, SpinState, StellarSources, Surface,
     SurfaceLiquid, TargetOutcome, Trace, Traced, ZonalClimate,
 };
@@ -597,7 +597,16 @@ pub(super) fn state_of(
     Ok(PlanetState {
         sources: trial.sources.clone(),
         age: trial.age,
-        orbit: trial.orbit.clone(),
+        // The eccentricity the tides left a giant's drawn moon (#1520); the
+        // chain damps no planet's.
+        orbit: Orbit {
+            eccentricity: if trial.heliocentric.is_some() {
+                bare.trial.orbit.eccentricity
+            } else {
+                trial.orbit.eccentricity
+            },
+            ..trial.orbit.clone()
+        },
         // The year round the star: a planet's orbital period, a moon's
         // planet's.
         year: trial.star_orbit().period,

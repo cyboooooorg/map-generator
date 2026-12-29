@@ -410,4 +410,9 @@ use timeline::EngineVersion;
 /// uranus-like turn backwards (177.36° and 97.77°, their mirror images 2.6°
 /// and 82.2° before), so the orbits and fates of their moons move. No drawn
 /// planet moves.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(118);
+/// 121: #1520: the tides damp the eccentricity of a giant's drawn moon over
+/// the system's age, down to the one its 2:1 pair's heat holds: moons no
+/// resonance feeds lose a tidal heat that could not last, and with it
+/// their thaw, their air and their volcanoes. No planet and no asked moon
+/// moves.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(121);

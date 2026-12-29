@@ -1126,6 +1126,56 @@ fn moons_with_no_pair_record_no_resonance() {
     assert_eq!(count_of(&trace, "system.moons.chondritic"), moons.len());
 }
 
+/// The first moon of [`jupiter_moons`], its published state, its cause
+/// code of the eccentricity and the tide its published orbit raises in it,
+/// W. That moon forms inside the ice line: it is rocky.
+fn innermost_and_its_tide(resonant: bool) -> (Placement, PlanetState, String, f64) {
+    let (mut moons, mut trace) = jupiter_moons(resonant, &[]);
+    let inner = moons.swap_remove(0);
+    let state = crate::planet::model(&inner, &mut trace).unwrap();
+    assert!(state.composition.water_fraction.value().get() < 0.1);
+    let orbit = &state.orbit;
+    let tide = science::heat::tidal(
+        Kilogram::from(*inner.trial.host_mass.value()),
+        Metre::from(*state.bulk.radius.value()),
+        Metre::from(*orbit.semi_major_axis.value()),
+        orbit.eccentricity.value().get(),
+        science::heat::ROCKY_K2_OVER_Q,
+    );
+    let node = trace.node(orbit.eccentricity.node()).unwrap();
+    let code = node.code.as_str().to_owned();
+    (inner, state, code, tide.0)
+}
+
+/// #1520: a resonance holds the inner moon of a pair on the orbit whose
+/// tide is the pair's heat, the one it publishes.
+#[test]
+fn a_pairs_inner_moon_orbits_as_its_heat_asks() {
+    let (inner, state, code, tide) = innermost_and_its_tide(true);
+    assert_eq!(code, "planet.orbit.eccentricity-damped");
+    let pair = inner.trial.resonance.unwrap().value().0;
+    assert!((tide / pair - 1.0).abs() < 1e-3, "{tide} {pair}");
+    let published = state.heat.tidal.value().0;
+    assert!((published / tide - 1.0).abs() < 1e-3, "{published} {tide}");
+}
+
+/// #1520: the tides rounded long ago the orbit of a moon close to its
+/// giant that no resonance feeds, and its tide went with it; its trial
+/// keeps the drawn eccentricity.
+#[test]
+fn a_lone_moon_close_to_its_giant_goes_round() {
+    let (inner, state, code, tide) = innermost_and_its_tide(false);
+    assert_eq!(code, "planet.orbit.eccentricity-damped");
+    let drawn = inner.trial.orbit.eccentricity.value().get();
+    let left = state.orbit.eccentricity.value().get();
+    assert!(left < 1e-3 * drawn, "{left} of {drawn}");
+    let published = state.heat.tidal.value().0;
+    assert!(
+        (published - tide).abs() <= 1e-9 * tide,
+        "{published} {tide}"
+    );
+}
+
 /// An asked Europa brings its Ganymede: its trial carries the pair's heat;
 /// the partner is not placed.
 #[test]
