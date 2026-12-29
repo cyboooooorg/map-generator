@@ -183,6 +183,20 @@ run = [
   "[ -f crates/regression/data/world-census.txt ] || { echo 'world census: no reference in this checkout'; exit 0; }; cargo run -q -p guardrails -- world-census target/world-census.txt crates/regression/data/world-census.txt \"$WORLD_CENSUS_TOLERANCE\"",
 ]
 
+[tasks."test:heavy:system"]
+description = "Tier 3 for a pull request that touches the system engine (or science): the full run but the heavy tests that build no world from a drawn system (the oracle stays); same lock, class and reports as `test:heavy` (#1454)"
+usage = 'arg "[nextest_args]..." var=#true'
+# Everything but the world-only tests (world fixtures, no system): a new
+# heavy test runs in both wrappers until it is classified here.
+run = "mise run test:heavy -- -E 'not (package(world) | binary_id(adapters::relief_previews))' ${usage_nextest_args:-}"
+
+[tasks."test:heavy:world"]
+description = "Tier 3 for a pull request that touches the world engine only: the full run but the heavy tests that only draw systems (the oracle stays); same lock, class and reports as `test:heavy` (#1454)"
+usage = 'arg "[nextest_args]..." var=#true'
+# Everything but the system-only tests: the system crate's, the censuses
+# and CLI tests that draw systems and build no world.
+run = "mise run test:heavy -- -E 'not (package(system) | binary(spin_census) | binary(moons_census) | binary(escape_census) | binary(keyframe_thresholds) | binary_id(regression::cli) | binary_id(map-generator::system) | test(the_mars_like_snowfall_census) | test(the_ice_reach_census))' ${usage_nextest_args:-}"
+
 [tasks."test:heavy:gate"]
 description = "Hold the last oracle measure (target/generation-time.csv) to the reference's margin; run it after a `test:heavy` on main with the other sessions idle, before retaking the reference (#1454)"
 run = "cargo run -q -p guardrails -- generation-time target/generation-time.csv crates/regression/data/generation-time.csv \"$GENERATION_TIME_MARGIN\""
