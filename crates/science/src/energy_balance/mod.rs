@@ -12,6 +12,7 @@ pub mod annual;
 pub mod diffusion;
 #[cfg(test)]
 pub(crate) mod earth_tests;
+pub mod gyre;
 pub mod insolation;
 pub mod moisture;
 pub mod orography;

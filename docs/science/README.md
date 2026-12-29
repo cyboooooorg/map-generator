@@ -49,6 +49,7 @@ wants to understand it, and link back to those studies.
 - [How does axial tilt make climate zones and
   seasons?](axial-tilt-climate.md)
 - [Why is one side of a mountain range dry?](rain-shadows.md)
+- [Why is one side of an ocean warmer than the other?](ocean-currents.md)
 - [What climate class is it, on a year that is not Earth's?](climate-classes.md)
 - [What covers the ground: rock, soil, ice, snow or
   plants?](surface-layers.md)
