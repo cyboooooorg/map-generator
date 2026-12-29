@@ -4,7 +4,8 @@
 //! `ocean_fraction`, `ice_line_share`, `frost_cover`, and the ground of
 //! `shortwave_budget`). The cloud cover stays out of [`Cover`]: the
 //! caller builds [`crate::radiation::albedo::Underneath`] from
-//! [`ground_albedo`], `radiation::clouds::cloud_cover` and
+//! [`ground_albedo`] (with `radiation::veils::methane_haze`),
+//! `radiation::clouds::cloud_cover` and
 //! `radiation::veils::sulphuric_deck`.
 
 use crate::classes::BASIN_OCEANS;
@@ -52,11 +53,11 @@ pub const ICE_ALBEDO: f64 = 0.6;
 /// Calibration: the albedo of water ice under the organic fallout of a
 /// whole methane haze, 0.2 (the user's choice, 2026-12-29, #1550): the
 /// middle of the whole surfaces of the published Titan models, 0.15
-/// (Lefèvre et al. 2026, Table 3), 0.2 (Han et al. 2025) and 0.3 (Charnay
+/// (Lefèvre et al. 2026, Table 3), 0.2 (Han & Lora 2025) and 0.3 (Charnay
 /// et al. 2015). Searched and not found: a measured bolometric albedo of
-/// Titan's whole surface, and a law of the fallout's cover (Wiki study
-/// 107, section 4; `docs/science/planet-atmospheres.md`, "Calibration of
-/// `FALLOUT_ALBEDO`").
+/// Titan's whole surface (Wiki study 107, section 4). Not studied: a law
+/// of the fallout's cover (`docs/science/planet-atmospheres.md`,
+/// "Calibration of `FALLOUT_ALBEDO`").
 pub const FALLOUT_ALBEDO: f64 = 0.2;
 
 /// Calibration: the albedo of the N2, CH4 and CO2 frosts, 0.75, fitted on

@@ -870,19 +870,21 @@ calls that one.
 
   Limitations:
   - *Two states of one Titan* (#1510), measured over its clean ice, before
-    #1550. Under one light the loop can settle on a
-    shallow convective layer (its top at 0.89 of the surface's pressure) or a
-    deep one (0.22 to 0.32), by the profile it starts from. Under its own light
-    Titan has only the deep one, at 91.74 K: the shallow one it had there, at
-    90.46 K, was the alternation of #1505. From 1.2 to 1.35 times that light
-    both stand: at 1.30, 100.4 K on the deep one and 97.1 K on the shallow one.
-    A grid of 80 levels a decade keeps both (100.5 and 97.9 K), so they do not
-    come from the grid, and raising the light can still cool the ground: 101.7
-    K at 1.35, 98.2 K at 1.40. Between the two, the ground's budget $N$ steps
-    as the block changes depth, and a search can close its bracket on the step:
-    the loop then follows that equilibrium's profile, and settles only on a
-    later pass that balances. Which state a body takes follows from its start,
-    the skin's climate.
+    #1550. Over the ground of 0.2, on 80 levels a decade, Titan's own light
+    gives one state and 1.3 times it two, 101.6 and 104.6 K (Wiki study
+    107, section 3, before #1505). Over clean ice, under one light the loop can
+    settle on a shallow convective layer (its top at 0.89 of the surface's
+    pressure) or a deep one (0.22 to 0.32), by the profile it starts from.
+    Under its own light Titan has only the deep one, at 91.74 K: the shallow
+    one it had there, at 90.46 K, was the alternation of #1505. From 1.2 to
+    1.35 times that light both stand: at 1.30, 100.4 K on the deep one and 97.1
+    K on the shallow one. A grid of 80 levels a decade keeps both (100.5 and
+    97.9 K), so they do not come from the grid, and raising the light can still
+    cool the ground: 101.7 K at 1.35, 98.2 K at 1.40. Between the two, the
+    ground's budget $N$ steps as the block changes depth, and a search can
+    close its bracket on the step: the loop then follows that equilibrium's
+    profile, and settles only on a later pass that balances. Which state a body
+    takes follows from its start, the skin's climate.
   - *The most CO₂ of a thermostat* is still the maximum greenhouse of the
     column held at its skin. A cool star's ocean world (0.229 bar at most)
     stays at 285.04 K where the equilibrium would reach 288 K at 0.28 bar
@@ -2537,8 +2539,8 @@ constant at Titan (15.2 W/m²) and albedo (0.265), the column absorbs
 (2.80 ± 0.11) × 10¹⁴ W. This checks the arithmetic of the books, not the
 limb, which is theirs. With this model's own light (14.86 W/m², 1361 over
 9.57² AU), Huygens's temperatures and the albedo the engine gives over
-them (0.279, Wiki study 87 § 10.7), the column absorbs 3.3 to 3.9 % less
-than it sends out (it was 15 %).
+them (0.279, Wiki study 87 § 10.7, over clean ice, before #1550), the column
+absorbs 3.3 to 3.9 % less than it sends out (it was 15 %).
 
 Earlier passages of this page that count 2.711 W/m² absorbed (an albedo
 of 0.270) predate this light. Titan's radius is 2574.76 km (JPL Solar
@@ -3821,9 +3823,10 @@ a literature check of every number and citation (the full audit is in the
   as 0.27 under the legacy Rayleigh law. Since issue #750 the haze is
   laid by height with DISR's measured optics ("Titan's haze by height"
   above), so no constant of it is fitted on the albedo and the refit of
-  issue #656 is closed: Titan's Bond albedo comes out at 0.251 against
-  Li et al.'s 0.265 ± 0.03. Titan's ground still has no sourced
-  broadband albedo (study 24, Wiki page `24-surface-cover-audit`; the
+  issue #656 is closed: Titan's Bond albedo comes out at 0.251 over a
+  ground of 0.122, against Li et al.'s 0.265 ± 0.03. Titan's ground still
+  has no measured broadband albedo: its 0.2 is a calibration,
+  `FALLOUT_ALBEDO` (study 24, Wiki page `24-surface-cover-audit`; the
   Huygens spectra are local and spectral).
 - **Citations** are corrected where they were wrong: the DOIs of Meador &
   Weaver 1980, Haus et al. 2016 and Li et al. 2011; the sections of

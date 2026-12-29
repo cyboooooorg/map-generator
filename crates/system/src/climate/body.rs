@@ -438,9 +438,9 @@ impl<'a> ClimateBody<'a> {
     /// What lies under its air at `t` under `air` with `ice` on its
     /// ground: the ground's albedo ([`ground_albedo`] of its [`cover`]:
     /// its [`Sea`] when it is wet, none otherwise, its frost, the ice, under
-    /// its air's pressure and the fallout of its [`methane_haze`]), the water clouds ([`cloud_cover`] of its
-    /// vapour) and the sulphuric deck ([`sulphuric_deck`] of its SO₂'s
-    /// partial pressure).
+    /// its air's pressure and the fallout of its [`methane_haze`]), the
+    /// water clouds ([`cloud_cover`] of its vapour) and the sulphuric deck
+    /// ([`sulphuric_deck`] of its SO₂'s partial pressure).
     pub(crate) fn underneath(&mut self, t: Kelvin, air: &Weights, ice: Ice) -> Underneath {
         let sea = if self.wet() {
             self.inputs.sea

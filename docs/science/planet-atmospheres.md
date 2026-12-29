@@ -2221,7 +2221,7 @@ K, 1.26 and 1.27 bar). Since #1441 it also aims its pressure at 1.467
 bar by scaling NH₃: the eight kept 1.466 to 1.468 bar at 87.2 to 92.1 K
 with 0.0202 to 0.0409 bar of methane in the air; since the equilibrium
 sets the surface (Wiki study 83), 1.465 to 1.470 bar at 87.2 to 93.6 K
-with 0.0203 to 0.0490 bar. The drawn icy moons
+with 0.0203 to 0.0490 bar (before #1505 and #1550). The drawn icy moons
 take their N₂ from ammonia, whose share goes from 0.120 to 0.224 (about
 ×1.86): Callisto-like 0.025 to 0.735 bar on main, 0.047 to 1.370 bar
 here; Ganymede-like 0.105 to 3.575 bar, 0.193 to 6.669 bar; the
@@ -3080,7 +3080,8 @@ than the polar seas.
 The asked Titan (`titan-like`), which pins its N₂ factor at 1 and aims
 at Titan's methane stock and surface pressure (see
 [atmospheres.md](atmospheres.md)), comes out at 87.2 to 93.6 K and 1.465
-to 1.470 bar on seeds 1 to 8, drawn in its system, against Titan's 93.7
+to 1.470 bar on seeds 1 to 8 (measured before #1505 and #1550), drawn in
+its system, against Titan's 93.7
 K and 1.47 bar. Legacy's, at Saturn's orbit with `n2 = 0.82` (seeds 1 to
 40 of `archetype_census`), came out at 92.4 to 94.5 K (mean 93.69 K,
 median 93.75 K), 1.31 to 1.61 bar (median 1.48 bar) and 5.5 to 5.9 %
@@ -3272,7 +3273,8 @@ disc, and the climate and the albedo are solved together as a fixed point
 the column absorbs at). The disc is split, planet-wide, into open ocean
 (0.06), bare land (0.25 under an air, the regolith's 0.11 on an airless
 body, shielded from space weathering by `1 - exp(-p / 1e-4 bar)`), water
-ice and snow (0.6; since #796, from the planet's own annual energy
+ice and snow (0.6, down to 0.2 under a methane haze, see "Calibration
+of `FALLOUT_ALBEDO`"; since #796, from the planet's own annual energy
 balance profile for a rapid rotator, [How warm is each
 latitude?](energy-balance-climate.md), and from the ice line at -5 °C
 and the equator-to-pole contrast of an Earth-like planet,
@@ -3280,8 +3282,6 @@ and the equator-to-pole contrast of an Earth-like planet,
 body's water reaches as ice sheets, at the coldest end: see "The ice
 reach" below), weighted by the
 light it receives, not by its area (see "Ice weighted by sunlight"),
-down to 0.2 under a methane haze (see "Calibration of
-`FALLOUT_ALBEDO`"),
 frosts of N₂, CH₄ and
 CO₂ (0.75, the share `frost / 0.02 bar` of the disc, all frosts together)
 and of volcanic SO₂ (0.63, its part of that share). What the air adds over
@@ -3565,15 +3565,27 @@ a whole methane haze drops on it. The ice's albedo goes linearly from
 `ICE_ALBEDO` to it with the haze's strength (`veils::methane_haze`, 0 to
 1: near 1 on Titan, 0 on Earth). It is the middle of the whole surfaces
 the published Titan models take: 0.15 (Lefèvre et al. 2026, Table 3), 0.2
-(Han et al. 2025) and 0.3 (Charnay et al. 2015), which are choices, not
-measurements. Searched and not found: a measured bolometric albedo of
-Titan's whole surface, and a law of the fallout's cover ([Wiki study
+(Han & Lora 2025, § 2) and 0.3 (Charnay et al. 2015), which are choices,
+not measurements. Searched and not found: a measured bolometric albedo of
+Titan's whole surface ([Wiki study
 107](https://github.com/cyboooooorg/map-generator/wiki/107-titan-cold-bias),
-section 4). Clean ice left the reference Titan at 91.74 K; it settles at
-94.66 K, 1.8 K over its measured 92.9 K. Limitations: the ice darkens
-at once, whatever its age; and on a frozen hazy planet warm enough for
-snow, fresh snow would bury the fallout, which the law does not see. Bare
-land, the ocean and the frosts keep their albedos.
+section 4). Not studied: a law of the fallout's cover. Clean ice left the
+reference Titan at 91.74 K; it settles at 94.66 K, 1.0 K over Huygens's
+93.65 K and 1.8 K over Titan's area mean, about 92.9 K, which study 107
+(section 2) derives from the brightness temperatures of Jennings et al.
+2011. Bare land, the ocean and the frosts keep their albedos. Limitations:
+
+- The ice follows the haze of the present air, not the fallout already
+  laid: it darkens at once, whatever its age, and brightens at once when
+  the methane freezes out or the CO₂ outgrows it. A warmer surface holds
+  more methane, so a thicker haze and a darker ice, a feedback in the
+  range where a methane sweep already showed two climates (measured before
+  this law, below).
+- On a frozen hazy planet warm enough for snow, fresh snow would bury the
+  fallout, which the law does not see.
+- Under a whole haze the ice, 0.2, is darker than bare land, 0.25: on a
+  body with little open sea (under about 26 % of its disc, derived)
+  growing ice warms the ground instead of cooling it.
 
 **Calibration of `FROST_ALBEDO`** (0.75, kept, flagged by study 24).
 Fitted on Pluto, 0.72 ± 0.07, with Triton's gap stated in the doc
@@ -3629,11 +3641,11 @@ phase. Disc-wide fits through the methane windows give 0.108 ± 0.009 at
 These are spectral and local; a broadband value would need the
 spectrum of the light that reaches Titan's ground, which the model does
 not compute. The model's Titan is an ocean under ice, whose ground takes
-the calibrated 0.2 of `FALLOUT_ALBEDO` since #1550 (0.6 before). The haze refit of #656 is closed
-by issue #750: the haze is no longer a slab with a fitted reflectance
+the calibrated 0.2 of `FALLOUT_ALBEDO` since #1550 (0.6 before). The haze
+refit of #656 is closed by issue #750: the haze is no longer a slab with a fitted reflectance
 and absorption but Titan's haze laid by height with DISR's measured
 optics ([radiative-transfer.md](radiative-transfer.md#the-haze-by-height)),
-which gives Titan a Bond albedo of 0.251 against Li et al.'s
+which gives Titan a Bond albedo of 0.251 over a ground of 0.122, against Li et al.'s
 0.265 ± 0.03 with no constant fitted on it.
 
 **The air's absorption of starlight** is described in
@@ -4188,8 +4200,8 @@ chance (`snowball`), run by the chain step `planet::settled`.
 `science::surface::liquids`
 holds the surface liquid and the frosts. The cloud cover stays out of
 `Cover`: the caller builds `Underneath { ground, clouds, deck }` from
-`ground_albedo`, `radiation::clouds::cloud_cover` and
-`veils::sulphuric_deck`. `system::planet::volcanism` holds the
+`ground_albedo` (with `veils::methane_haze`),
+`radiation::clouds::cloud_cover` and `veils::sulphuric_deck`. `system::planet::volcanism` holds the
 volcanic intensity.
 
 Calibration targets of the rewrite's climate solver (2d-3a), on the
@@ -6266,8 +6278,8 @@ NIST's 0.1169 bar as a cross-check), under which no liquid methane is
 stable; it took the 1 bar until part 4, when
 Titans drawn with 0.6 to 1 bar kept lakes but were classed ice worlds.
 It keeps a cold body with a trace of methane over its ice under a thin
-air an ice world. Titan has 1.4643 bar in the model, on its chain's own air
-(92.39 K).
+air an ice world. Titan has 1.471 bar in the model, on its chain's own air
+(94.66 K).
 
 The case of issue #492 (4.78 M⊕, 12 % water, an M9V star at 0.018 AU)
 is a `steam-world`: over 1e5 bar of steam over a surface at 1468.00 K,
@@ -6676,7 +6688,8 @@ another paper, from memory) is said where it is used.
   doi:10.5670/oceanog.2010.51, Table 1, the volume and area of Earth's
   ocean (read).
 - Charnay et al. 2013, doi:10.1002/jgrd.50808.
-- Charnay et al. 2015, arXiv:1504.03404, Titan's dunes (model section
+- Charnay et al. 2015, *Nature Geosci.* 8, 362, doi:10.1038/ngeo2406,
+  arXiv:1504.03404, Titan's dunes (model section
   read).
 - Charnay, Forget, Tobie, Sotin and Wordsworth 2014, "Titan's past and
   future: 3D modeling of a pure nitrogen atmosphere and geological
@@ -6833,7 +6846,8 @@ another paper, from memory) is said where it is used.
   the steam over a magma ocean (abstract read).
 - Hamano et al. 2015, doi:10.1088/0004-637X/806/2/216.
 - Hapke 1981, *JGR* 86, 3039.
-- Han et al. 2025, the Titan Atmospheric Model (model section read).
+- Han and Lora 2025, *Planet. Sci. J.*, accepted, arXiv:2506.23477, the
+  Titan Atmospheric Model's surface albedo (§ 2 read).
 - Haqq-Misra, Kopparapu, Batalha, Harman and Kasting 2016, *ApJ* 827,
   120, doi:10.3847/0004-637X/827/2/120, limit cycles near the outer
   edge of the habitable zone (cited for the departure of #729; title
@@ -6883,6 +6897,8 @@ another paper, from memory) is said where it is used.
   read).
 - Javaux 2019, *Nature* 572, 451, doi:10.1038/s41586-019-1436-4, the
   earliest traces of life, a review (abstract read).
+- Jennings et al. 2011, *ApJL* 737, L15,
+  doi:10.1088/2041-8205/737/1/L15, Titan's surface temperatures (read).
 - Jin et al. 2004, *Geophys. Res. Lett.* 31(22), doi:10.1029/2004GL021180,
   ocean surface albedo (abstract read).
 - Jochum et al. 1983, a silicate Earth K/U of about 12 000 (as Marty

@@ -489,7 +489,8 @@ Their near-black brown is a calibration with those maps as its target.
   flux of its giant. The search on the ammonia makes up for that escape:
   on those seeds it keeps 1.466 to 1.468 bar of air, against Titan's
   1.47 bar (Huygens HASI, Fulchignoni et al. 2005), while its
-  temperature still varies, from 87.2 to 92.1 K. Other seeds or other
+  temperature still varies, from 87.2 to 92.1 K (measured before #1505
+  and #1550). Other seeds or other
   hosts may leave that range.
 - **The greenhouse is a number per type.** It does not come from the
   pressure or the gases: a world asked for at 92 bar with a `terran`
