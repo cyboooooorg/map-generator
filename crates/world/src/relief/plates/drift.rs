@@ -186,6 +186,7 @@ fn rotation_at(stages: &[Vec<[f64; 3]>], plate: usize, t: f64) -> [f64; 3] {
 
 type Matrix = [[f64; 3]; 3];
 
+/// Definition: the rotation by no angle, the identity matrix.
 const IDENTITY: Matrix = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
 
 /// Per plate, the rotation carrying it from where it lies today to
