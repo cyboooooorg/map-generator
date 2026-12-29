@@ -1,4 +1,7 @@
 use super::*;
+use crate::fixtures::{mars_relief_fixture, relief_body};
+use science::constants::{EARTH_MEAN_RADIUS, STANDARD_GRAVITY};
+use timeline::{TectonicRegime, Trace};
 
 #[test]
 fn a_hollow_keeps_a_quarter_of_its_depth_and_its_outline() {
@@ -46,4 +49,24 @@ fn a_hollow_keeps_a_quarter_of_its_depth_and_its_outline() {
     for k in (0..n).filter(|&k| k != upper && k != lower) {
         assert_eq!(h[k], before[k], "cell {k}");
     }
+}
+
+#[test]
+fn only_a_plate_world_whose_sea_can_cover_its_thin_crust_is_calibrated() {
+    // Earth's thin crust covers 0.59 of it (Cogley 1984).
+    let mut trace = Trace::new();
+    let mut plates = |share| {
+        let state = relief_body(
+            &mut trace,
+            TectonicRegime::Plates,
+            EARTH_MEAN_RADIUS,
+            STANDARD_GRAVITY.0,
+            share,
+        );
+        calibrated(&Forcing::read(&state).unwrap())
+    };
+    assert!(plates(Some(0.71)) && plates(Some(0.60)));
+    assert!(!plates(Some(0.58)) && !plates(Some(0.03)) && !plates(None));
+    let stagnant = mars_relief_fixture(&mut trace, Some(0.71));
+    assert!(!calibrated(&Forcing::read(&stagnant).unwrap()));
 }

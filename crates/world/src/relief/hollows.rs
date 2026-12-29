@@ -1,5 +1,9 @@
 //! The depth of the hollows the noise leaves on land, brought to Earth's.
 
+use science::relief::crust::continental_share;
+use science::relief::spectrum::Analogue;
+
+use super::Forcing;
 use crate::grid::Grid;
 use crate::surface::{Around, fill};
 
@@ -13,6 +17,17 @@ use crate::surface::{Around, fill};
 /// 2026-12-29, #1433). See
 /// `docs/science/mountains-and-gravity.md#depth-of-the-closed-hollows`.
 const KEPT_DEPTH: f32 = 0.25;
+
+/// Whether [`KEPT_DEPTH`] holds on the world of `forcing`: one with
+/// Earth's crusts whose water sea can cover the whole thin crust, as
+/// Earth's does. Under that share bare ocean floor is land, and a hollow
+/// of it is an ocean basin, not a closed basin of a continent (the
+/// user's choice, 2026-12-29, #1433).
+pub(super) fn calibrated(forcing: &Forcing) -> bool {
+    let thin = 1.0 - continental_share(Analogue::Earth).get();
+    forcing.analogue == Analogue::Earth
+        && forcing.ocean_share.is_some_and(|share| share.get() >= thin)
+}
 
 /// Leaves every hollow of the land of `height` [`KEPT_DEPTH`] of its
 /// depth under its spill level, its outline kept. The cells outside the
