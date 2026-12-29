@@ -713,7 +713,7 @@ fn aimed_methane(
     // own nodes.
     let mut from = rule_from.to_vec();
     from.extend([goal.node(), shoreline.node()]);
-    // The age is among the rule's nodes too.
+    // `lyman_nodes` cites the age too: once is enough.
     from.retain(|n| *n != trial.age.node());
     from.extend(lyman_nodes(trial));
     Ok(trace.record(Code::of(codes::AIR_OUTGASSED_CH4), outgassed, &from)?)

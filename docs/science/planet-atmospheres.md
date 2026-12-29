@@ -1696,25 +1696,28 @@ A body younger than the reference Titan has not brought up all its methane
 yet: the methane its regime lets out is multiplied by
 `min(1, age / 4.567 Gyr)` (`METHANE_RELEASE_TIME`), so that it comes at
 Titan's mean rate until Titan's age. Before, a moon of 0.83 Gyr got the
-whole of it, 5.5 times faster than Titan, and the star had no time to
-destroy it: over 96 systems drawn (free seeds 1 to 64, `mercury-like`
+whole of it, 5.5 times faster than Titan and faster than its star
+destroyed it: over 96 systems drawn (free seeds 1 to 64, `mercury-like`
 1 to 32), 13 drawn moons had a sea of hydrocarbons, 85 m to 24 km deep
 over the whole moon, against about a metre on Titan, and 10 of them were
 0.2 to 2.3 Gyr old. With the rule, four of these ten keep a sea of
 hydrocarbons, 9 to 642 m deep, five get one of nitrogen, 12 to 359 m
 deep, since without methane they cool and their N₂ condenses, and one has
 none. In all, nine moons change by more than 1 K, one of which loses its
-ocean of water (277 to 234 K), and no planet does. Three seas are left:
-two on moons past 1 W/m² of heat, which take the heat pipe's share
-(#1033), and one on a moon that gets a fifth of Titan's light.
+ocean of water (277 to 234 K). No planet's climate moves: 78 of the 173
+with a surface release less methane and keep the same stock. The other three of the 13
+seas stay: two on moons past 1 W/m² of heat, which take the heat pipe's
+share (#1033; one, 3.27 Gyr old, goes from 24 to 17 km), and one on a
+moon of 5.4 Gyr that gets a fifth of Titan's light.
 
 A **declared calibration**, chosen with the user: `4.567 Gyr` is the age
 of the reference Titan the pulse is fitted on, and no source was found
 for the release of a body of another age. Departures:
 
-- Titan's own methane came in episodes, the last one 0.5 to 1 Gyr ago
-  (Tobie et al. 2006, as quoted by Charnay et al. 2014, arXiv:1407.1791;
-  not read), not at a constant rate.
+- Titan's own methane did not come at a constant rate: it is at most
+  470 Myr old (Mandt et al. 2012), and came in episodes that started 0.5
+  to 1 Gyr ago (Tobie et al. 2006, as quoted by Charnay et al. 2014,
+  arXiv:1407.1791; not read), so that Titan may have lacked methane before.
 - The share of a stagnant lid stands for a melting that is early and
   stops (*Outgassing* above), where this rule spreads the release. That
   picture is a rocky mantle's, and this methane comes from the ice.
@@ -1722,7 +1725,9 @@ for the release of a body of another age. Departures:
   methane over a longer time.
 - Only the methane follows the age: a young moon has all its nitrogen
   (#1565). Charnay et al. 2014 find liquid nitrogen on a Titan without
-  methane too, but 0.5 to 1 m of it past 70° of latitude.
+  methane too: 0.5 to 1 m of it, in winter, past 70° of latitude for a
+  surface albedo of 0.2 to 0.3, and permanent polar seas of up to 0.75
+  bar for 0.4 to 0.5, at about 9 m over the globe per 0.1 bar.
 - An asked `titan-like` still solves its methane for Titan's stock,
   whatever its age.
 

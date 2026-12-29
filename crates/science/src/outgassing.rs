@@ -86,7 +86,7 @@ pub const SEAFLOOR_STEEPNESS: f64 = 4.1;
 /// `photochemistry::METHANE_PULSE_SHARE` is fitted on: a younger body has
 /// released its methane at Titan's mean rate. The user's choice (#1555):
 /// no source was found for the release of a body of another age. Titan's
-/// own came in episodes, the last one 0.5 to 1 Gyr ago (Tobie et al. 2006,
+/// own came in episodes that started 0.5 to 1 Gyr ago (Tobie et al. 2006,
 /// doi:10.1038/nature04497, as quoted by Charnay et al. 2014,
 /// arXiv:1407.1791; not read). See *Methane of a young body* on the page
 /// `docs/science/planet-atmospheres.md`.
