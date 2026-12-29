@@ -279,6 +279,15 @@ Before opening a pull request, at the end of the branch:
 
 Rules that follow from it:
 
+- A session never sits idle on a test run or on an approval. It first
+  takes independent work, on its own branch from `main`. It stacks (a
+  branch from the waiting pull request's branch, the one exception to
+  step 1) only when the next step depends on that pull request, within
+  its own track, and on one unmerged pull request at most. The stacked
+  pull request has the waiting branch as its base (GitHub moves it to
+  `main` when that one is merged), says "stacked on #N" in its
+  description, is never merged before #N, and runs its heavy tests only
+  once #N is merged. Never stack on another session's pull request.
 - `develop` is rewritten at every cycle: never base a branch on it, never
   commit to it directly.
 - Branches are merged into `develop` locally, with `git merge` and a push
