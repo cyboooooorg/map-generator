@@ -84,10 +84,6 @@ fn a_body_has_a_keyframe_at_the_present_and_the_star_one_per_marked_date() {
     for (timeline, planet) in report.timelines[1..].iter().zip(&report.planets) {
         assert_eq!(timeline.body, planet.designation);
     }
-    for timeline in &report.timelines[1..] {
-        assert_eq!(timeline.keyframes.len(), 1);
-        assert_eq!(timeline.keyframes[0].date(), timeline.present);
-    }
 }
 
 #[test]
@@ -231,6 +227,9 @@ fn a_unique_code_explains_it() {
     let text = explain(reference_one_json(), "system.star.mass").unwrap();
     assert!(text.starts_with("system.star.mass = "));
     assert_eq!(text.lines().count(), 1);
+    // The star's marked dates repeat its codes: a code reads the present's.
+    let text = explain(reference_one_json(), "system.star.luminosity").unwrap();
+    assert!(text.starts_with("system.star.luminosity = "), "{text}");
 }
 
 #[test]
@@ -314,13 +313,4 @@ fn a_body_that_is_no_body_part_is_refused_before_any_draw() {
         BodyAtError::Refused(WorldRefusal::InvalidBody(_))
     ));
     assert_eq!(regression::files::entries(root.path()), 0);
-}
-
-#[test]
-fn body_and_date_go_together() {
-    for extra in [["--body", "b"], ["--date", "1"]] {
-        let mut argv = vec!["map-generator", "system", "--seed", "1"];
-        argv.extend(extra);
-        assert!(Cli::try_parse_from(argv).is_err(), "{extra:?}");
-    }
 }

@@ -55,10 +55,14 @@ a date outside its main sequence.
 The digests live in `data/engine-digests.csv`, each line with its engine
 version (#1177): `system`, one digest per reference system over its drawn
 values and every keyframe state (canonical JSON, reals to 9 digits, no
-node ids), and `world`, the encoded bytes of the world `world::build`
-lays for the first reference planet under plate tectonics and a sea, on a
-240 km grid (the one world tier 2 builds, an exception the user granted
-on 2026-12-10). The check fails on any change of output, and prints the
+node ids), the earth-like reference's (7th) digest also folding in the
+state of its first planet at the star's first marked date besides the
+present (`system::planet_at`, which the present's keyframes do not run, and
+whose keyframes the cache keeps keyed on the engine version alone), and
+`world`, the encoded bytes of the world `world::build` lays for the first
+reference planet under plate tectonics and a sea, on a 240 km grid (the
+one world tier 2 builds, an exception the user granted on 2026-12-10).
+The check fails on any change of output, and prints the
 lines to paste. `mise run engine:digests` (in `mise run ci` and CI)
 compares the file with `origin/main`'s and fails when a digest changed
 without its engine version raised (a system bump also covers the world

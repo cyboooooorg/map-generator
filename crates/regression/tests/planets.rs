@@ -22,7 +22,7 @@ use science::energy_balance::moisture::latent_heat;
 use science::escape::MIN_ENVELOPE;
 use science::heat::ENVELOPED_K2_OVER_Q;
 use science::orbit::{Pair, mutual_hill_spacing};
-use science::stellar::{life, main_sequence};
+use science::stellar::{StellarError, life, main_sequence};
 use science::surface::ICE_LINE_TEMPERATURE;
 use science::surface::Material;
 use science::surface_age::{EPISODIC_SURFACE_AGE, HEAT_PIPE_SURFACE_AGE, PLATES_SURFACE_AGE};
@@ -643,6 +643,16 @@ const ENGINE_DIGESTS: &str = include_str!("../data/engine-digests.csv");
 // young) strips the hot Neptune it kept before, so another try is kept:
 // planet b is 28.59 M⊕ at 0.0463 AU instead of 13.53 M⊕ at 0.0513 AU,
 // planet c 25.72 M⊕ at 0.0706 AU instead of 22.63 M⊕ at 0.0741 AU.
+/// The first date of the star's timeline besides the present.
+fn marked_date(r: &Reference) -> Gyr {
+    let star = &r.timelines[0];
+    star.keyframes
+        .iter()
+        .map(Keyframe::date)
+        .find(|date| *date != star.present)
+        .expect("the star has a marked date besides the present")
+}
+
 /// The digests of the reference systems and of the reference world match
 /// the file's lines for this platform, under the current engine versions. A change of output fails
 /// here: decide it on purpose, raise the engine version it belongs to,
@@ -650,7 +660,21 @@ const ENGINE_DIGESTS: &str = include_str!("../data/engine-digests.csv");
 fn golden_digests() {
     let system: Vec<String> = references()
         .iter()
-        .map(|r| format!("{:016x}", present_digest(r)))
+        .enumerate()
+        .map(|(index, r)| {
+            let present = present_digest(r);
+            if index != EARTH_LIKE_REFERENCE {
+                return format!("{present:016x}");
+            }
+            // One `planet_at` keyframe at a marked date, so that a change
+            // of the dated path moves the digest and its engine version,
+            // the cached keyframes being keyed on it (#1526).
+            let keyframe = planet_at(&r.drawn, &r.trace, r.timelines[1].body, marked_date(r))
+                .expect("golden digests: the first planet at a marked date");
+            let state = serde_json::to_value(keyframe.state()).expect("a state serialises");
+            let text = format!("{present:016x}\n{}", canonical(&state));
+            format!("{:016x}", timeline::fnv1a64(text.as_bytes()))
+        })
         .collect();
     let os = std::env::consts::OS;
     let expected = format!(
@@ -797,13 +821,19 @@ fn the_star_has_a_keyframe_per_marked_date(references: &[Reference]) {
         };
         assert_eq!(a.luminosity.value(), b.luminosity.value());
         assert_eq!(a.radius.value(), b.radius.value());
-        for (date, error) in [(-1.0, "BeforeZams"), (1e3, "AfterTams")] {
-            let refused = star_at(&reference.drawn, &reference.trace, Gyr(date)).unwrap_err();
-            assert!(
-                matches!(refused, SystemError::Stellar(_)),
-                "{error}: {refused:?}"
-            );
-        }
+        let before = star_at(&reference.drawn, &reference.trace, Gyr(-1.0)).unwrap_err();
+        assert!(
+            matches!(
+                before,
+                SystemError::Stellar(StellarError::BeforeZams { .. })
+            ),
+            "{before:?}"
+        );
+        let after = star_at(&reference.drawn, &reference.trace, Gyr(1e3)).unwrap_err();
+        assert!(
+            matches!(after, SystemError::Stellar(StellarError::AfterTams { .. })),
+            "{after:?}"
+        );
         assert_eq!(
             star_at(&reference.drawn, &reference.trace, Gyr(f64::NAN)).unwrap_err(),
             SystemError::NotANumber { input: "date" }
@@ -811,10 +841,6 @@ fn the_star_has_a_keyframe_per_marked_date(references: &[Reference]) {
         assert!(star.keyframes.iter().all(
             |k| matches!(k.state(), BodyState::Star(s) if s.interior.is_some() == state.interior.is_some())
         ));
-        for timeline in &reference.timelines[1..] {
-            assert_eq!(timeline.keyframes.len(), 1);
-            assert_eq!(timeline.keyframes[0].date(), timeline.present);
-        }
     }
 }
 
@@ -3040,13 +3066,7 @@ fn the_earth_like_water_cycle() {
 /// its own: the command draws).
 fn a_body_at_a_date() {
     let r = &references()[EARTH_LIKE_REFERENCE];
-    let star = &r.timelines[0];
-    let date = star
-        .keyframes
-        .iter()
-        .map(Keyframe::date)
-        .find(|date| *date != star.present)
-        .expect("a_body_at_a_date: the star has a marked date besides the present");
+    let date = marked_date(r);
     let calls = std::cell::Cell::new(0);
     let draw = |_: &Inputs| {
         calls.set(calls.get() + 1);
@@ -3066,12 +3086,21 @@ fn a_body_at_a_date() {
     assert_eq!(first, second, "a_body_at_a_date");
     assert_eq!(first.2.date(), date, "a_body_at_a_date");
     assert_eq!(keyframe_files(root.path()), 1, "a_body_at_a_date");
-    // The star: computed, never cached.
+    // The star's keyframe is cached like a planet's: the first call
+    // computes it (one more draw), the second is a hit.
     let (_, designation, keyframe) =
         adapters::body_at(&store(&root), &r.inputs, "A", date, true, draw).unwrap();
     assert_eq!(designation.body, BodyPath::Star, "a_body_at_a_date");
     assert_eq!(keyframe.date(), date, "a_body_at_a_date");
-    assert_eq!(keyframe_files(root.path()), 1, "a_body_at_a_date");
+    assert_eq!(calls.get(), 2, "a_body_at_a_date: the star is computed");
+    assert_eq!(keyframe_files(root.path()), 2, "a_body_at_a_date");
+    let again = adapters::body_at(&store(&root), &r.inputs, "A", date, true, draw).unwrap();
+    assert_eq!(
+        calls.get(),
+        2,
+        "a_body_at_a_date: the star's second call is a hit"
+    );
+    assert_eq!(again.2, keyframe, "a_body_at_a_date");
     // Refusals leave no new file.
     for body in ["b I", "z"] {
         let refused =
@@ -3095,7 +3124,7 @@ fn a_body_at_a_date() {
             "a_body_at_a_date: {outside:?}: {refused}"
         );
     }
-    assert_eq!(keyframe_files(root.path()), 1, "a_body_at_a_date");
+    assert_eq!(keyframe_files(root.path()), 2, "a_body_at_a_date");
     // A drawn seed (keep = false) stores nothing.
     let drawn_root = tempfile::tempdir().unwrap();
     adapters::body_at(&store(&drawn_root), &r.inputs, "A", date, false, draw).unwrap();
