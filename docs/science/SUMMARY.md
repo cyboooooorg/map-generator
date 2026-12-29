@@ -38,6 +38,7 @@
 - [How cold is a mountaintop, and how far inland do the seasons grow?](surface-temperature.md)
 - [Where does the rain fall, and how much?](precipitation.md)
 - [Why is one side of a mountain range dry?](rain-shadows.md)
+- [Why is one side of an ocean warmer than the other?](ocean-currents.md)
 - [What climate class is it, on a year that is not Earth's?](climate-classes.md)
 - [What covers the ground: rock, soil, ice, snow or plants?](surface-layers.md)
 - [How does water find its way to the sea?](rivers-and-lakes.md)

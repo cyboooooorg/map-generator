@@ -10,6 +10,7 @@
 //! forcings: it never feeds anything back into the system engine.
 
 mod band;
+mod currents;
 mod fields;
 mod rain;
 mod seasons;
@@ -45,6 +46,7 @@ pub(crate) use steps::{Steps, sea_distance, steps};
 pub use band::band_value;
 #[cfg(not(any(test, feature = "testing")))]
 pub(crate) use band::band_value;
+pub(crate) use currents::currents;
 pub(crate) use terrain::local_rise;
 pub(crate) use wind::upwind;
 

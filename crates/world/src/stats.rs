@@ -135,6 +135,33 @@ pub fn connected_fill(grid: &Grid, values: &[f32], depth: f64) -> f32 {
     unreachable!("the last group returns")
 }
 
+/// The connected sets of the cells `inside` holds for, through the grid's
+/// neighbours, in the order of their lowest cell, which comes first.
+pub(crate) fn connected_sets(
+    grid: &Grid,
+    inside: impl Fn(usize) -> bool,
+) -> impl Iterator<Item = Vec<usize>> {
+    let mut seen = vec![false; grid.cell_count()];
+    (0..grid.cell_count()).filter_map(move |start| {
+        if seen[start] || !inside(start) {
+            return None;
+        }
+        seen[start] = true;
+        let mut set = vec![start];
+        let mut next = 0;
+        while next < set.len() {
+            for k in grid.neighbours(set[next]) {
+                if !seen[k] && inside(k) {
+                    seen[k] = true;
+                    set.push(k);
+                }
+            }
+            next += 1;
+        }
+        Some(set)
+    })
+}
+
 /// The area each cell counts for when sets are ranked: its own on the
 /// cells of `held` (every cell without one), 0 elsewhere.
 ///
