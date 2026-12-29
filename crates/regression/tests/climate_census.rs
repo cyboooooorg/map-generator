@@ -1019,7 +1019,6 @@ fn the_biome_census() {
                     timeline.seed,
                     grid.clone(),
                     timeline.body,
-                    0,
                     system::ENGINE_VERSION,
                 ) else {
                     continue;

@@ -391,7 +391,7 @@ fn world_key(system: SystemId, world: WorldEngine) -> WorldKey {
     WorldKey {
         system,
         body: designation(),
-        keyframe: 0,
+        date: 0,
         grid: 1,
         engine: ENGINE,
         world,

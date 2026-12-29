@@ -429,7 +429,7 @@ fn every_cell_has_the_biome_of_its_layers() {
         let mut map = world::World::new(
             Grid::new(CHECK_GRID),
             body,
-            0,
+            science::units::Gyr(0.0),
             ENGINE_VERSION,
             world::ENGINE_VERSION,
         );

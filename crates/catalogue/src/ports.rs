@@ -11,7 +11,10 @@ use crate::{StoredSystem, SystemId};
 pub struct WorldKey {
     pub system: SystemId,
     pub body: Designation,
-    pub keyframe: u32,
+    /// The bits of the date of the state the world is built from
+    /// (`Gyr.0.to_bits()`), as [`KeyframeKey::date`]: the present's or a
+    /// date asked (#314).
+    pub date: u64,
     pub grid: u32,
     /// The system engine of the timeline the world is built from.
     pub engine: EngineVersion,

@@ -20,7 +20,13 @@ fn sample() -> World {
     let grid = Grid::new(4);
     let cells = grid.cell_count();
     let body = Designation::planet(SystemNumber::new(10_001).unwrap(), 1).unwrap();
-    let mut world = World::new(grid, body, 3, EngineVersion(1), WorldEngine(1));
+    let mut world = World::new(
+        grid,
+        body,
+        science::units::Gyr(3.0),
+        EngineVersion(1),
+        WorldEngine(1),
+    );
     let heights = (0..cells)
         .map(|k| if k < cells / 2 { -1000.0 } else { 1000.0 })
         .collect();
@@ -50,11 +56,11 @@ fn writes_the_world_and_the_png() {
     .unwrap();
     assert_eq!(
         exported.world.file_name().unwrap().to_str().unwrap(),
-        "MGS-10001-c-01234567-n4-3.world"
+        "MGS-10001-c-01234567-n4-4008000000000000.world"
     );
     assert_eq!(
         exported.png.file_name().unwrap().to_str().unwrap(),
-        "MGS-10001-c-01234567-n4-3-relief.height.png"
+        "MGS-10001-c-01234567-n4-4008000000000000-relief.height.png"
     );
     assert_eq!(
         decode(&fs::read(&exported.world).unwrap()).unwrap(),
@@ -142,7 +148,7 @@ fn two_grids_of_the_same_body_write_two_worlds() {
     let mut fine = World::new(
         Grid::new(5),
         *coarse.body(),
-        3,
+        coarse.date(),
         EngineVersion(1),
         WorldEngine(1),
     );
