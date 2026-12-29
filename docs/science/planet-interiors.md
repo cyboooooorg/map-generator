@@ -2562,19 +2562,19 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
 - **The host pulls the inner moon alone.** The outer moon's torque is left
   out, against the astrometry, and the lock is not fitted on the pair
   (about 380 GW for Enceladus if it were, derived, Wiki study 100).
-- **Drawn moons end rounder than Uranus's.** The tides are the only thing that
-  changes a drawn eccentricity: no past resonance, no neighbour pumps it
-  again, and the outer moon of a pair keeps none. Uranus's regular moons still
-  have 0.0012 to 0.0039 (Gomes & Correia 2024, table 1; source 206). The
-  model's icy $k_2/Q$, set on Europa, is also some 70 times the $2.04 \times
-  10^{-5}$ they adopt for Ariel, for which they assume a $Q$ of 500: they damp
-  Ariel's eccentricity in 0.26 Gyr and leave Titania's and Oberon's as they
-  are over the age of the Solar System, where the model takes 4 Myr, 0.5 and
-  3.5 Gyr (derived). The heat missed is small: Ariel's tide gives 0.1 mW/m²
-  with the model's $k_2/Q$ (derived). The orbit's axis is not moved as it
-  rounds (by $e^2$ of itself, at most 0.1 %), and $\tau_e$ is today's. The
-  range the drawn eccentricities start on is a calibration on today's moons,
-  not on moons just formed.
+- **Drawn moons end on rounder orbits than Uranus's.** The tides are the only
+  thing that changes a drawn eccentricity: no past resonance, no neighbour
+  pumps it again, and the outer moon of a pair keeps none. Uranus's regular
+  moons still have 0.0012 to 0.0039 (Gomes & Correia 2024, table 1; source
+  206). The model's icy $k_2/Q$, set on Europa, is also some 70 times the
+  $2.04 \times 10^{-5}$ they adopt for Ariel, for which they assume a $Q$ of
+  500: they damp Ariel's eccentricity in 0.26 Gyr and leave Titania's and
+  Oberon's as they are over the age of the Solar System, where the model takes
+  4 Myr, 0.5 and 3.5 Gyr (derived). The heat missed is small: Ariel's tide
+  gives 0.1 mW/m² with the model's $k_2/Q$ (derived). The orbit's axis is not
+  moved as it rounds (by $e^2$ of itself, at most 0.1 %), and $\tau_e$ is
+  today's. The range the drawn eccentricities start on is a calibration on
+  today's moons, not on moons just formed.
 - **A drawn moon's spin reads its drawn eccentricity.** A resonance can
   hold a moon past 0.06, where the capture law, read for planets round a
   star, starts to allow 3:2 (6 of 309 moons, 0.13 at most): the moon stays
@@ -2626,22 +2626,25 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
     65 Myr, so it was raised recently (Downey & Nimmo 2025, within about 350
     Myr; Petricca et al. 2025), by an event still debated. It would take a
     $k_2/Q$ of at most 0.001 to keep it for the age of the Solar System. The
-    model has no such event: with Titan's value a drawn icy moon that no
-    resonance feeds would go round and lose that heat (above).
-  - It is at odds with the ocean the model gives Titan. Petricca et al. put
+    model has no such event: with Titan's value the orbit of a drawn icy moon
+    that no resonance feeds would go round, and the moon would lose that heat
+    (above).
+  - It fits badly with the ocean the model gives Titan. Petricca et al. put
     most of the heat, about 3.5 TW, in high-pressure ice close to melting;
     under an ocean their models reach an $\mathrm{Im}(k_2)$ of 0.050 at most.
-    Whether Titan has an ocean is disputed (Goossens et al. 2024 keep one). At
-    0.135 the model's asked Titans would keep 2.7 to 28 km of ice over their
-    ocean, two of the eight venting (#1494).
+    Whether Titan has an ocean is disputed: Goossens et al. 2024, as they
+    quote it, keeps one, and Downey & Nimmo assume one. At 0.135 the model's
+    asked Titans would keep 2.7 to 28 km of ice over their ocean, two of the
+    eight venting (#1494).
   - The viscosity of that ice is not known well enough for a law. Petricca et
-    al. need about $10^{12}$ Pa s. The measurements, made at high stress and
-    extrapolated, or drawn from diffusion, do not agree: $10^{12}$ to
-    $10^{14}$ Pa s for ice VI (Sotin et al. 1985, as extrapolated by Ahrens et
-    al., source 208), or, for solid ice VI at 270 K, some $10^{17}$ Pa s with
-    grains of 0.1 mm and $10^{21}$ with grains of 1 cm (Noguchi & Okuchi 2020,
-    figure 6; source 209). No law measured for partly melted high-pressure ice
-    was found.
+    al. need about $10^{12}$ Pa s. The measurements do not agree: $10^{12}$ to
+    $10^{14}$ Pa s for ice VI measured at high stress (Sotin et al. 1985, as
+    extrapolated by Ahrens et al., source 208), against, for solid ice VI from
+    its diffusion, some $10^{16}$ to $10^{17}$ Pa s with grains of 0.1 mm and
+    $10^{20}$ to $10^{21}$ with grains of 1 cm, at 300 and 270 K (Noguchi &
+    Okuchi 2020, figure 6; source 209), who take 1 to 10 mm, the grains of the
+    Earth's ice sheets, as a guide. No law measured for partly melted
+    high-pressure ice was found.
 - **Cryovolcanism** is drawn on the volcanic zones of the silicate
   volcanism, their noise, provinces and cones, with fresh ice in place of
   lava: no eruption rate, reservoir or cryomagma composition is computed,
@@ -3513,11 +3516,12 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      dissipation](https://github.com/cyboooooorg/map-generator/wiki/108-titan-tidal-dissipation)
      (#1512): the measurements of Titan's tide and of high-pressure ice, and
      why the model keeps one icy $k_2/Q$.
-208. Ahrens, C. et al., "Physical Chemistry and Thermal Evolution of Ices
-     at Ganymede", chapter 2.6, author manuscript, [NTRS
+208. Ahrens, C. et al., "Physical Chemistry and Thermal Evolution of Ices at
+     Ganymede", chapter 2.6, author manuscript, [NTRS
      20210014758](https://ntrs.nasa.gov/citations/20210014758) (the section on
-     viscosity read): the measurements of Sotin et al. 1985 and Durham et al.
-     1996 on ice VI, extrapolated to the stresses of convection.
+     viscosity read): the measurements of Sotin et al. 1985 on ice VI,
+     extrapolated to the stresses of convection, and the higher viscosities of
+     Durham et al. 1996.
 209. Noguchi, N. & Okuchi, T. 2020, "Rheological property of H2O ice VI
      inferred from its self-diffusion: Implications for the mantle dynamics of
      large icy bodies", *Icarus* 335, 113401,
