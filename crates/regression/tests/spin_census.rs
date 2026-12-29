@@ -65,7 +65,8 @@ fn an_asked_lava_world_is_one() {
 }
 
 /// The class and spin state of the close-in rocky archetypes on seeds 1
-/// to 16: what the star's tides leave them (#604), against their
+/// to 16: what the star's tides leave them (#604), or the spin their
+/// archetype asks (`mercury-like`, `venus-like`, #1535), against their
 /// orbit. Printed, not asserted: the class changes against the engine
 /// before #604 are read by comparing this report with the same run on
 /// `main`.

@@ -156,6 +156,38 @@ pub const DAY: Second = Second(86_400.0);
 /// [`crate::energy_balance::diffusion::EARTH_SIDEREAL_DAY`].
 pub const MARS_SIDEREAL_DAY: Second = Second(24.6229 * 3600.0);
 
+/// Source: Venus's rotation period against the stars, 5832.6 h (NASA Venus
+/// Fact Sheet, nssdc.gsfc.nasa.gov/planetary/factsheet/venusfact.html,
+/// "Sidereal rotation period", read 2026-12-29). The sheet's minus sign is
+/// the retrograde sense, which the obliquity, 177.36°, carries.
+pub const VENUS_SIDEREAL_DAY: Second = Second(5832.6 * 3600.0);
+
+/// Source: Jupiter's rotation period against the stars, 9.9250 h, System III
+/// (1965.0) (NASA Jupiter Fact Sheet,
+/// nssdc.gsfc.nasa.gov/planetary/factsheet/jupiterfact.html, read
+/// 2026-12-29).
+pub const JUPITER_SIDEREAL_DAY: Second = Second(9.9250 * 3600.0);
+
+/// Source: the rotation period of Saturn's interior, 10 h 33 min 38 s
+/// (+1 min 52 s, -1 min 19 s), from the waves its oscillations raise in the
+/// C ring (Mankovich et al. 2019, ApJ 871, 1, arXiv:1805.10286v2,
+/// abstract), "significantly faster" than the radio periods; the NASA fact
+/// sheet keeps the radio one, 10.656 h (the user's choice, #1535).
+pub const SATURN_SIDEREAL_DAY: Second = Second((10.0 * 60.0 + 33.0) * 60.0 + 38.0);
+
+/// Source: Uranus's rotation period, 17.247864 ± 0.000010 h, from its
+/// aurorae followed over 2011-2022 (Lamy et al. 2025, Nature Astronomy,
+/// doi:10.1038/s41550-025-02492-z, abstract); Voyager 2's was
+/// 17.24 ± 0.01 h. Its sense is retrograde, which the obliquity, 97.77°,
+/// carries.
+pub const URANUS_SIDEREAL_DAY: Second = Second(17.247864 * 3600.0);
+
+/// Source: Neptune's rotation period against the stars, 16.11 h, Voyager
+/// 2's radio one (NASA Neptune Fact Sheet,
+/// nssdc.gsfc.nasa.gov/planetary/factsheet/neptunefact.html, read
+/// 2026-12-29).
+pub const NEPTUNE_SIDEREAL_DAY: Second = Second(16.11 * 3600.0);
+
 /// Definition: days in a Julian year (IAU).
 pub const JULIAN_YEAR_DAYS: f64 = 365.25;
 

@@ -231,7 +231,8 @@ generates no giant-atmosphere world yet: that world kind is track T3
 reads from evolution tables (`science::giants`) instead of the power law
 of step 1, and the spin of step 2, which it draws as a fraction of the
 break-up rate (`system::spin`), then braked by the star's tides to a
-pseudo-synchronous rate at most, never locked.*
+pseudo-synchronous rate at most, never locked; an asked giant of the Solar
+System takes its measured day instead (#1535).*
 
 ### What you see
 

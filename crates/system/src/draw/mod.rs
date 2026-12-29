@@ -111,7 +111,8 @@ pub fn draw_with(
 /// spin its climate read (the formed radius's, braked by the tides,
 /// [`KeptChain::spin`]); the rest is drawn here from the final radius
 /// ([`spin::spin`]), an enveloped planet's then braked by the tides
-/// ([`spin::tidal`]) at the mass and radius its chain kept, cited with
+/// ([`spin::tidal`]), unless its archetype's own day holds
+/// ([`spin::asked_day`]), at the mass and radius its chain kept, cited with
 /// what made it enveloped. Only the chain has a rocky planet's structure:
 /// one placed without a chain is refused, `SpinWithoutChain` (the tests'
 /// chain-less classifiers leave it untided, [`spin::untided`]).
@@ -155,7 +156,11 @@ pub(crate) fn placed_spin(
         kind: TidalKind::Enveloped,
         from,
     };
-    spin::tidal(primordial, &body, trial, trace)
+    let (primordial, asked) = spin::asked_day(primordial, &body, trial, trace)?;
+    match asked {
+        Some(spin) => Ok(spin),
+        None => spin::tidal(primordial, &body, trial, trace),
+    }
 }
 
 /// The star, the family and the placed planets sorted by semi-major axis,

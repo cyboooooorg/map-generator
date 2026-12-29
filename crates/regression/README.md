@@ -220,8 +220,12 @@ archetype, on the CPU time summed over the cases both files have. It
 only reports the ratios; `mise run test:heavy:gate` holds the same
 measure to the margin `GENERATION_TIME_MARGIN`.
 
-A pull request does not retake the reference, and its `test:heavy` needs
-no quiet window (#1454). Measured on an Apple M1 Pro, 2026-12-23, on
+A pull request does not retake the reference, and its heavy run needs
+no quiet window (#1454). The run is scoped to the engine the pull request
+touches: `mise run test:heavy:system` or `mise run test:heavy:world`
+(the oracle runs in both), none when no present state and no world
+changes, the full `test:heavy` for both engines and once a day on `main`
+with the reference retake. Measured on an Apple M1 Pro, 2026-12-23, on
 70c8d50c:
 
 - A heavy run makes another session's tier 1 fail its 10 s per-test cap

@@ -9,7 +9,6 @@
 //! approximation (the star's share is at most 0.65 % of the spin at 1 au,
 //! study E1). The obliquity stays the primordial draw's.
 
-use crate::archetype;
 use crate::random::{log_uniform, uniform};
 use crate::spin::{self, RockySpin, ramp};
 use crate::{SystemError, Trial};
@@ -44,9 +43,6 @@ mod codes {
     pub(crate) const FELL: &str = "system.moons.impact-fell";
     /// The spin state of a planet whose impact moon escaped past the reach.
     pub(crate) const ESCAPED: &str = "system.moons.impact-escaped";
-    /// The rotation period at break-up, the fastest birth spin of a planet
-    /// asked with its own day.
-    pub(crate) const BREAK_UP_PERIOD: &str = "system.tide.break-up-period";
     /// The rotation period the impact moon leaves.
     pub(crate) const PERIOD: &str = "system.moons.impact-rotation-period";
 }
@@ -298,11 +294,9 @@ fn evolve(ratio: f64, total: f64, planet: Planet, age: Second, reach: Metre) -> 
 ///   when no heavier than `max_moon_mass` (rocky `k2/Q`, the age); else
 ///   the spin is the star's `Free` one, or the corotating one unchanged.
 ///
-/// An archetype's asked day ([`crate::ArchetypePlacement::rotation_period`],
-/// `primordial`'s period then) is the day the planet has now, so no tide
-/// brakes it again (#1533). It holds when a planet born at break-up still
-/// turns at least that fast under the star's tides: a slower birth then
-/// left it. Otherwise the star's tides win, and the planet follows the
+/// An archetype's asked day is the day the planet has now, so no tide
+/// brakes it again ([`spin::asked_day`], #1533). Where the star's tides do
+/// not let it be, the planet follows the
 /// rules above from break-up or its drawn moon's spin. Under an asked day the
 /// drawn moon is kept only when it can have left that day
 /// ([`Planet::momentum_now`] and [`evolve`]): born below break-up, faster
@@ -337,30 +331,8 @@ pub(crate) fn braked_by_moon(
         inertia: body.moment_of_inertia * mass.0 * Metre::from(body.radius).0.powi(2),
         density: body.density,
     };
-    let has_own_day = trial
-        .archetype
-        .as_ref()
-        .and_then(archetype::placement)
-        .is_some_and(|placed| placed.rotation_period.is_some());
     // The spin of the asked day, when the star's tides let it be.
-    let mut asked = None;
-    let mut primordial = primordial;
-    if has_own_day {
-        let day = primordial.rotation_period;
-        let mut from = vec![body.mass.node()];
-        from.extend(&body.from);
-        let fastest = Day(TAU / planet.mean_motion(planet.radius) / DAY.0);
-        primordial.rotation_period =
-            trace.record(Code::of(codes::BREAK_UP_PERIOD), fastest, &from)?;
-        let left = spin::tidal(primordial, &tide, trial, trace)?;
-        if *left.state.value() == SpinState::Free && left.rotation_period.value().0 <= day.value().0
-        {
-            asked = Some(Spin {
-                rotation_period: day,
-                ..left
-            });
-        }
-    }
+    let (primordial, asked) = spin::asked_day(primordial, &tide, trial, trace)?;
     let Some(drawn) = draw(trial.seed, body.radius) else {
         let spin = match asked {
             Some(spin) => spin,

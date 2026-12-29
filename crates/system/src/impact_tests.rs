@@ -2,6 +2,7 @@
 
 use super::*;
 use crate::ArchetypeId;
+use crate::archetype;
 use crate::planet::testing::{EARTH, reference_trial};
 use science::constants::{ASTRONOMICAL_UNIT, EARTH_MASS, MARS_SIDEREAL_DAY, SOLAR_MASS};
 use science::energy_balance::diffusion::EARTH_SIDEREAL_DAY;
@@ -497,4 +498,75 @@ fn an_asked_earth_keeps_its_day_where_a_faster_birth_leaves_it() {
     let (spin, ..) = asked("earth-like", 1, 0.55);
     assert_eq!(*spin.state.value(), SpinState::Free);
     assert!((spin.rotation_period.value().0 * DAY.0 - EARTH_SIDEREAL_DAY.0).abs() < 1e-6);
+}
+
+#[test]
+fn an_asked_venus_turns_backwards_in_243_days_without_an_impact_moon() {
+    // Venus's mean distance, 0.723 au (a test choice). No moon born outside
+    // the Roche limit can migrate out from a planet that turns so slowly.
+    let mut drawn = 0;
+    for seed in 0..400 {
+        let (spin, moon, _) = asked("venus-like", seed, 0.723);
+        assert_eq!(*spin.state.value(), SpinState::Free);
+        assert!((spin.rotation_period.value().0 * 24.0 - 5832.6).abs() < 1e-6);
+        assert!(spin.obliquity.value().0 > 90.0);
+        assert_eq!(moon, None, "seed {seed}");
+        drawn += usize::from(draw(Seed::new(seed), EarthRadius(0.95)).is_some());
+    }
+    assert!(drawn > 100, "{drawn} impact moons drawn");
+}
+
+#[test]
+fn an_asked_mercury_turns_three_times_in_two_orbits() {
+    // The band's orbits round the Sun, and one far out, where the star's
+    // tides would leave a drawn spin free.
+    for au in [0.37, 0.41, 1.0] {
+        for seed in 0..40 {
+            let (spin, _, trace) = asked("mercury-like", seed, au);
+            assert_eq!(
+                *spin.state.value(),
+                SpinState::Resonant { spin: 3, orbit: 2 }
+            );
+            let state = trace.node(spin.state.node()).unwrap();
+            assert!(matches!(state.origin, Origin::Leaf(Provenance::Imposed)));
+        }
+    }
+}
+
+/// The spin the draw places on an asked `archetype` of `mass` and `radius`
+/// at `au` from the Sun, and its trace.
+fn placed_giant(archetype: &'static str, mass: f64, radius: f64, au: f64) -> (Spin, Trace) {
+    let mut trace = Trace::new();
+    let (mut trial, _) = reference_trial(&mut trace, &EARTH);
+    let id = ArchetypeId(Code::of(archetype));
+    let placed = archetype::placement(&id);
+    trial.archetype = Some(id);
+    trial.mass = trace
+        .leaf(Code::of("test.mass"), EarthMass(mass), Provenance::Input)
+        .unwrap();
+    trial.orbit.semi_major_axis = trace
+        .leaf(Code::of("test.a"), AstronomicalUnit(au), Provenance::Input)
+        .unwrap();
+    let class = timeline::PlanetClass::GasGiant;
+    let radius = EarthRadius(radius);
+    let spin = crate::draw::placed_spin(class, &trial, radius, placed, None, &mut trace).unwrap();
+    (spin, trace)
+}
+
+#[test]
+fn an_asked_giant_has_its_day_unless_the_star_despins_it() {
+    // Definition: test choices. Saturn's mass and distance, at its radius
+    // and at a young one of 1.2 Jupiter radii, whose fluid break-up is
+    // slower than its day: no tide takes the day from it.
+    for radius in [9.4, 13.4] {
+        let (spin, trace) = placed_giant("saturn-like", 95.0, radius, 9.5);
+        assert!((spin.rotation_period.value().0 * 24.0 - 10.5606).abs() < 1e-4);
+        let node = trace.node(spin.rotation_period.node()).unwrap();
+        assert!(matches!(node.origin, Origin::Leaf(Provenance::Input)));
+    }
+    // At 0.02 au the Sun despins a Jupiter however fast it was born.
+    let (spin, trace) = placed_giant("jupiter-like", 317.8, 11.2, 0.02);
+    assert!(spin.rotation_period.value().0 * 24.0 > 9.925);
+    let node = trace.node(spin.rotation_period.node()).unwrap();
+    assert_eq!(node.code.as_str(), "system.tide.rotation-period");
 }

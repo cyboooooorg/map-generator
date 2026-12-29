@@ -403,6 +403,13 @@ use timeline::EngineVersion;
 /// its star locks it, and keeps only an impact moon that can have left that
 /// day: its climate moves, and with it its water, air and moons. No drawn
 /// planet moves.
+/// 118: #1535: the other asked Solar System planets take their body's
+/// measured spin: a venus-like, jupiter-like, saturn-like, uranus-like or
+/// neptune-like its day (5832.6, 9.925, 10.561, 17.248 and 16.11 h), as in
+/// 117, and a mercury-like the 3:2 resonance. The venus-like and the
+/// uranus-like turn backwards (177.36° and 97.77°, their mirror images 2.6°
+/// and 82.2° before), so the orbits and fates of their moons move. No drawn
+/// planet moves.
 /// 120: #1526: the star's timeline holds a keyframe per marked date
 /// (`marked_dates`, `KEYFRAME_THRESHOLDS`) besides the present's, each
 /// built by `star_at` on a clone of the system's trace, which so stays the
