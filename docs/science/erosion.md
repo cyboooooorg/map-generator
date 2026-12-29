@@ -21,7 +21,7 @@ carries (Davy & Lague 2009; Hergarten 2020b).
 The map runs that law on its own rivers (#635), for 2.5 million
 years: the time real rivers take to readjust to a change of their
 relief (Whipple 2001), not the much longer time they take to wear a
-range flat. Over that time an Earth-like world loses some 58 m of its
+range flat. Over that time an Earth-like world loses some 63 m of its
 land on average.
 Pits are cut open or filled, so the map holds fewer lakes, but its land
 stays much higher than Earth's: rivers alone, over a sourced time, do
@@ -197,17 +197,16 @@ The fit, on reference request 7's `earth-like` at its present keyframe
 `crates/regression/tests/erosion_census.rs` refits it and fails beyond
 1 %), in m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid
 water at Earth's gravity (the reference world's own factor
-$\rho_{\ell}\,g$ divided out), refitted at world engine 36 and system
-engine 117, whose reference world has Earth's day, and so another rain
-(#1533; the user's decision, 2026-12-28). The last fit, at world engine
-33, was made on the rain of a planet turning in 1.5 h, and gave 7.698,
-7.116 and $6.309 \times 10^{-4}$:
+$\rho_{\ell}\,g$ divided out), refitted at world engine 41 and system
+engine 121, whose closed hollows keep a quarter of their depth (#1433).
+The last fit, at world engine 36, gave 9.033, 7.493 and
+$6.081 \times 10^{-4}$:
 
 | Cell | $K$ |
 | --- | --- |
-| 15 km | $9.033 \times 10^{-4}$ |
-| 60 km | $7.493 \times 10^{-4}$ |
-| 240 km | $6.081 \times 10^{-4}$ |
+| 15 km | $1.032 \times 10^{-3}$ |
+| 60 km | $7.771 \times 10^{-4}$ |
+| 240 km | $6.143 \times 10^{-4}$ |
 
 Between the sizes $\ln K$ is linear in the logarithm of the cell size;
 outside them the nearest end holds. This form is a calibration too: no
@@ -384,24 +383,24 @@ relief and the surface (drainage, lakes, layers) on it
   nothing is cut.
 
 What it does, on the oracle's seeds 1 to 16 at 15 km
-(`the_erosion_census`, tier 3, world engine 37), medians, shares of the
+(`the_erosion_census`, tier 3, world engine 41), medians, shares of the
 land:
 
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
-| Relief alone | 32.9 % | 21.7 % | 7.5 % | 8.6 % | 45.2 % |
-| Eroded | 34.8 % | 20.0 % | 6.5 % | 4.5 % | 41.3 % |
+| Relief alone | 30.8 % | 21.9 % | 7.5 % | 8.7 % | 45.1 % |
+| Eroded | 32.5 % | 20.4 % | 6.6 % | 3.5 % | 39.9 % |
 | Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | about 20 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
 study 84 on a 0.25° grid), its lakes HydroLAKES (Messager et al. 2016)
 and its closed basins Wang et al. (2018). The land of an `earth-like`
-loses 58 m on average (median; 39 to 81 m: the drop of its mean height
+loses 63 m on average (median; 42 to 87 m: the drop of its mean height
 above the sea, the sea level placed back included). The pass runs on 10
 of the 16 `super-earth` seeds, where the land's mean height drops by
-18 m in the median, 8 to 51 m: their rivers end mostly in closed
+20 m in the median, 7 to 53 m: their rivers end mostly in closed
 basins, whose floors the pass does not erode. On all 26 worlds the breach
-and each step remove rock on the whole; none adds any.
+and each step remove rock on the whole; none adds any (world engine 37).
 `mars-like`, `venus-like`, `mercury-like` and `lava-world` have
 no sea or no liquid water at the surface, and `ocean-world` no land: the
 pass does not run on them.
@@ -420,18 +419,21 @@ pass does not run on them.
 - **Lakes and closed basins.** Fewer than before, still more than on
   Earth; their water balance, not the erosion, decides the rest
   ([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)).
-  The closed depressions' floors cover about ETOPO's share of the land
-  but are over 4 times deeper at 60 km (512 m against 115 m, medians of
-  seeds 1 to 16; study 104, § 5): patches of ocean floor enclosed by
-  land, and the continents' noise, make them (#1433).
+  On a world like Earth the closed depressions now cover about ETOPO's
+  share of the land at about its depth ([depth of the closed
+  hollows](mountains-and-gravity.md#depth-of-the-closed-hollows), #1433).
+  On the `super-earth` seeds that erode, whose sea leaves ocean floor
+  dry, they stay hundreds of metres deep.
 - **The breach.** The outlets of the open depressions are cut at once,
   before the steps, all the way to the pit or the base level: this
   stands for the outlet erosion of a basin's history, not a process the
   steps model. A real outlet wears down over millions of years while
   sediment fills its lake (García-Castellanos 2006), and nothing bounds
   the cut by the river's power or the rock's strength: the deepest on
-  the census's `earth-like` worlds is 9.9 km at 15 km. The rock cut is
-  removed, not laid down downstream.
+  the census's `earth-like` worlds is 6.8 km at 15 km (9.9 km before the
+  closed hollows were raised; probe of world engine 37, study
+  [106](https://github.com/cyboooooorg/map-generator/wiki/106-depth-of-the-closed-basins),
+  § 4). The rock cut is removed, not laid down downstream.
 - **The deposition's cap.** A cell keeps at most the sediment that
   reaches it. FastScape has no such cap; without it the deposition
   $G\,Q_s\,\bar p/Q$ grows without bound where the runoff, so $Q$,
@@ -470,7 +472,7 @@ pass does not run on them.
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
-  grow (37 % to 75 % of the land on seed 7, world engine 37) while the
+  grow (37 % to 74 % of the land on seed 7, world engine 41) while the
   lakes shrink.
 - **The grid.** $K$ carries no correction for 15 to 60 km cells, which
   flatten slopes; none was found. Large rivers' profiles are the part
@@ -510,6 +512,8 @@ pass does not run on them.
 - Study [104](https://github.com/cyboooooorg/map-generator/wiki/104-rock-of-the-breach-and-closed-basins)
   of the Wiki, "The rock of the breach, and the depth of the closed
   basins": the breach that only cuts (#1468).
+- Study [106](https://github.com/cyboooooorg/map-generator/wiki/106-depth-of-the-closed-basins)
+  (the depth of the closed hollows and the deepest cut with it).
 - Armitage, J. J. (2019). *Earth Surface Dynamics* 7, 67-75.
   [doi:10.5194/esurf-7-67-2019](https://doi.org/10.5194/esurf-7-67-2019).
 - Baldwin, J. A., Whipple, K. X., Tucker, G. E. (2003). *Journal of
