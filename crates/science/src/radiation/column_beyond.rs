@@ -468,6 +468,13 @@ pub(super) fn level_fluxes(
         let above_cloud = column.cloud.is_some_and(|c| i > c.layer);
         *up += left_out + if above_cloud { screened } else { light };
     }
+    // In the cloud's own layer, the middle lies over the screen or under it.
+    for (j, middle) in out.middle.iter_mut().enumerate() {
+        let above_cloud = column
+            .cloud
+            .is_some_and(|c| j > c.layer || (j == c.layer && c.up <= 0.5));
+        *middle += left_out + if above_cloud { screened } else { light };
+    }
     top + screened
 }
 

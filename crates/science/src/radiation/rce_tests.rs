@@ -52,9 +52,9 @@ const ONE_HPA_BAR: f64 = 1e-3;
 /// [`RFMIP_GLOBAL_1_HPA_K`], 5 K: the user's choice of 2026-12-01, on the
 /// scale of Wiki study 46 § 4's departure from the standard atmosphere in
 /// the lower stratosphere (5 to 10 K), kept when the target moved to
-/// RFMIP (2026-12-02). Earth's settled loop gives 263.76 K since #989
-/// (PIFM under the hemisphere's beams, Wiki study 59), 1.58 K over the
-/// target (its first pass, 262.04 K; 262.86 K before #989, 262.17 K
+/// RFMIP (2026-12-02). Earth's settled loop gives 263.77 K since #1505,
+/// 1.59 K over the target (its first pass, 261.94 K; 263.76 K since #989,
+/// PIFM under the hemisphere's beams, Wiki study 59; 262.86 K before #989, 262.17 K
 /// before #955; 262.58 K under
 /// diffuse light, Wiki study 56 § 3; 264.47 K before #878, on the U.S.
 /// Standard's 45° N ozone, Wiki study 55 § 3); two open errors remain:
@@ -83,7 +83,7 @@ const LOWER_STRATOSPHERE_BAR: f64 = 0.1;
 /// holds Earth on both loops with the largest change an open issue was
 /// measured to bring, RFMIP's ozone shape of #878, now in the code (Wiki
 /// study 55 § 3). On this test's loop (heating fixed on the skin
-/// column): 205.99 K settled since #989 (0.40 K over; 205.33 K before
+/// column): 205.56 K settled since #1505 (0.03 K under; 205.97 K before; 205.33 K before
 /// #989, 203.86 K before #955, 203.29 K under diffuse light, 205.52 K
 /// before #878). On `system`'s loop (heating recomputed each pass): the
 /// upper air census's Earth gives 206.52 K since #989 (205.84 K before;
@@ -213,20 +213,16 @@ fn the_converged_profile_balances_its_heating() {
     let mut fluxes = LevelFluxes::default();
     sweep.fluxes(&mut SweepWork::new(), &mut fluxes);
     let heat_w_m2 = per_level(&on_layers(&earth.heating, &pressure_bar));
+    let mut gain = Vec::new();
+    gains(&fluxes, &heat_w_m2, &mut gain);
     let n = pressure_bar.len() - 1;
-    let net = |i: usize| fluxes.up[i] - fluxes.down[i];
     let tolerance = TOLERANCE_SHARE * fluxes.outgoing;
     let surface_bar = pressure_bar[0];
     let mut checked = 0;
     for i in (1..=n).filter(|&i| profile.reaches_tropopause(pressure_bar[i], surface_bar)) {
         // Radiative equilibrium: each level's half-layers gain from the
         // infrared what the star heats them by.
-        let infrared = if i < n {
-            0.5 * (net(i - 1) - net(i + 1))
-        } else {
-            0.5 * (net(n - 1) - net(n)) + net(n) - fluxes.outgoing
-        };
-        let gain = infrared + heat_w_m2[i];
+        let gain = gain[i];
         assert!(
             gain.abs() < tolerance,
             "level {i} at {} bar: {gain} W/m² against {tolerance}",
@@ -282,6 +278,60 @@ fn earths_lower_stratosphere_is_rfmips_global_mean() {
         (t - RFMIP_GLOBAL_0_1_BAR_K).abs() <= LOWER_STRATOSPHERE_WINDOW_K,
         "{t} K at 0.1 bar against {RFMIP_GLOBAL_0_1_BAR_K} K"
     );
+}
+
+/// Definition: how far the alternating test moves each level, K, 1: well
+/// over the solve's tolerance, well under a step's cap.
+const ALTERNATION_K: f64 = 1.0;
+
+/// A profile whose temperatures alternate from one level to the next is
+/// out of balance, and its gains bring it back (#1505, Wiki study 107
+/// § 3): against the profile it was made from, each level it warms gains
+/// less and each one it cools gains more. A gain that averages its two
+/// layers cancels the alternation: Titan then settled 1.3 K too cold, on
+/// steps of 2.9 K and 0.3 K in turn.
+#[test]
+fn an_alternating_profile_is_out_of_balance() {
+    let earth = earth();
+    let mut column = Equilibrium::start(
+        &earth.gases,
+        EARTH_OZONE_COLUMN,
+        Kelvin(EARTH_SURFACE_K),
+        earth.skin,
+        STANDARD_GRAVITY,
+        &earth.heating,
+        Some(&earth.profile),
+        Profile::CLIMATE,
+    )
+    .expect("Earth has air");
+    let mut gain = Vec::new();
+    gains(&column.fluxes(), &column.heat_w_m2, &mut gain);
+    let level = gain.clone();
+    let shift = |i: usize| {
+        if i.is_multiple_of(2) {
+            ALTERNATION_K
+        } else {
+            -ALTERNATION_K
+        }
+    };
+    for i in 1..level.len() {
+        let t = column.temperature_k[i] + shift(i);
+        column.set_temperature(i, t);
+    }
+    gains(&column.fluxes(), &column.heat_w_m2, &mut gain);
+    for i in 1..level.len() {
+        let change = gain[i] - level[i];
+        println!(
+            "level {i} at {:.5} bar, {:+} K: {change:+.5} W/m²",
+            column.pressure_bar[i],
+            shift(i)
+        );
+        assert!(
+            change * shift(i) < 0.0,
+            "level {i} moved by {:+} K gains {change:+} W/m²",
+            shift(i)
+        );
+    }
 }
 
 /// The cloud screen sends heat down to the air under it: at Earth's
