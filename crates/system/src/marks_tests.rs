@@ -155,3 +155,25 @@ fn the_energy_emitted_marks_a_bounded_number_of_dates() {
         }
     }
 }
+
+#[test]
+fn a_threshold_that_is_not_positive_is_refused() {
+    for (name, bad) in [
+        ("flux", 0.0),
+        ("xuv", -0.1),
+        ("chord", f64::NAN),
+        ("fluence", -f64::INFINITY),
+    ] {
+        let mut thresholds = KEYFRAME_THRESHOLDS;
+        match name {
+            "flux" => thresholds.flux = bad,
+            "xuv" => thresholds.xuv = bad,
+            "chord" => thresholds.chord = bad,
+            _ => thresholds.fluence = bad,
+        }
+        assert_eq!(
+            marked_dates(SolarMass(1.0), Dex(0.0), thresholds),
+            Err(SystemError::ThresholdOutOfRange { threshold: name })
+        );
+    }
+}

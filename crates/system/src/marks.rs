@@ -120,17 +120,25 @@ struct Light {
 /// # Errors
 ///
 /// `SystemError::Stellar` for a mass or a metallicity outside the tables.
+/// `SystemError::ThresholdOutOfRange` for a threshold that is NaN, zero or
+/// negative (the first of flux, xuv, chord, fluence); infinity is allowed
+/// and watches nothing.
 pub fn marked_dates(
     mass: SolarMass,
     metallicity: Dex,
     thresholds: Thresholds,
 ) -> Result<Vec<Gyr>, SystemError> {
-    debug_assert!(
-        thresholds.flux > 0.0
-            && thresholds.xuv > 0.0
-            && thresholds.chord > 0.0
-            && thresholds.fluence > 0.0
-    );
+    for (threshold, value) in [
+        ("flux", thresholds.flux),
+        ("xuv", thresholds.xuv),
+        ("chord", thresholds.chord),
+        ("fluence", thresholds.fluence),
+    ] {
+        // Infinity is allowed: it never marks (the `NEVER` of the tests).
+        if value.is_nan() || value <= 0.0 {
+            return Err(SystemError::ThresholdOutOfRange { threshold });
+        }
+    }
     let life = life(mass, metallicity)?;
     let (zams, end) = (life.zams.0, life.end.age().0);
     let high_energy = history(mass, metallicity, Gyr(end))?;

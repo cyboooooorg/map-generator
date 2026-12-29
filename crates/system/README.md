@@ -242,6 +242,7 @@ that carries a `ContractError` or a `science` error shows that error's own code.
 | `system.chain-adopted-twice` | | A kept chain adopted into the trace twice |
 | `system.chain-never-adopted` | | A kept chain reached the model unadopted, or `planet_at` on a placement whose classifier kept no chain |
 | `system.not-a-planet` | `body` | A body asked at a date (`planet_at`) is not a planet of the draw: the star, a moon (#1527) or no body of the system |
+| `system.keyframes.threshold-out-of-range` | `threshold` (`flux`, `xuv`, `chord`, `fluence`) | A keyframe threshold of `marked_dates` is NaN, zero or negative |
 | `system.interior.no-heavy-mass-range` | `mass` (M⊕) | A giant with no heavy-element mass its tables and fit share |
 | `system.interior.no-envelope` | | A giant whose radius is not above its core's |
 | `system.interior.threshold-unbracketed` | `turning` (`covered`, `free`) | An ice threshold's root search finds no finite gap at its first probe, the ice line (no sign change alone returns the last finite probe, not converged) |
@@ -289,10 +290,9 @@ for an index).
 
 A mass or metallicity outside the tables, a date before the ZAMS or after
 the main sequence (or 13.8 Gyr) is refused with the matching
-`SystemError`; a NaN input is refused with `system.not-a-number:
-input=<input>` (`present`, `host-mass` or `metallicity`), and an infinite one
-with the range errors. Nodes: `system.star.{mass, metallicity, age}` (leaves,
-`Input` or `Drawn`), `lifetime-end`, `radius`, `luminosity`,
+`SystemError`; a NaN input is refused with `system.not-a-number`, an
+infinite one with the range errors. Nodes: `system.star.{mass, metallicity,
+age}` (leaves, `Input` or `Drawn`), `lifetime-end`, `radius`, `luminosity`,
 `effective-temperature` and `interior` (derived from the leaves), and per
 layer `system.star.layer-N.{outer-radius, mass, material, state,
 transport}` (a segment cannot start with a digit). Layers are plasma, in
