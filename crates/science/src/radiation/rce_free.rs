@@ -58,14 +58,15 @@
 //! 1.5 W/m² off its own start's (false sign changes); with the gases held
 //! at one surface's (the pass's), the column turns saturated under their
 //! water's dew point and `N` jumps there by 14 to 15.5 W/m² on 20 to 160
-//! levels a decade (§ 14, the Earth without O₂), 17.5 W/m² on the tests'
-//! Earth at 20 levels (−1.7 to +15.8 W/m²).
+//! levels a decade (§ 14, the Earth without O₂), to +16.0 W/m² on the
+//! tests' Earth at 20 levels.
 //!
 //! *Two lags, kept* (the user's decisions of 2026-12-14). A held solve
 //! keeps its start's water aloft: from the skin's profile, whose cold trap
 //! sits at the skin (214 K on the tests' Earth, against 204 K once
 //! settled), the stratosphere holds about 1.8 times the water, `N` is
-//! 1.48 W/m² higher and the root 0.6 K warm (290.81 against 290.18 K).
+//! 1.48 W/m² higher and the root 0.6 K warm (290.81 against 290.18 K,
+//! before #1505).
 //! It is not a loose stop: a held stop a hundred times tighter leaves
 //! 0.597 K. Restarted from the last search's profile, as each pass of the
 //! climate's loop starts, the root settles in 2 to 3 searches (290.189 K;
@@ -367,24 +368,19 @@ fn floored_top(temperature_k: &[f64], adiabat_k: &[f64]) -> usize {
 /// eq. 4): the ground's own net gain plus the summed gains `block_gain_w_m2`
 /// of its block's air levels. The ground takes the light the air's levels
 /// do not, `absorbed_w_m2` less their heating `heat_w_m2` (so the lower
-/// half of the lowest layer's heating too), and the infrared of its half
-/// of the lowest layer, `−½ (net₀ + net₁)` with `net = F↑ − F↓` (the
-/// half-layer the levels' gains leave it, as [`gains`] shares them).
+/// half of the lowest layer's heating too), and loses the infrared that
+/// passes the middle of the lowest layer ([`LevelFluxes::middle`]), the
+/// half under it being the ground's, as [`gains`] shares the layers.
 fn ground_budget(
     absorbed_w_m2: f64,
     heat_w_m2: &[f64],
     fluxes: &LevelFluxes,
     block_gain_w_m2: &[f64],
 ) -> f64 {
-    let net = |i: usize| fluxes.up[i] - fluxes.down[i];
     let light = absorbed_w_m2 - heat_w_m2[1..].iter().sum::<f64>();
     // A column of the ground alone sends its infrared out.
-    let infrared = if fluxes.up.len() > 1 {
-        -0.5 * (net(0) + net(1))
-    } else {
-        -fluxes.outgoing
-    };
-    light + infrared + block_gain_w_m2.iter().sum::<f64>()
+    let lost = fluxes.middle.first().unwrap_or(&fluxes.outgoing);
+    light - lost + block_gain_w_m2.iter().sum::<f64>()
 }
 
 /// Pool-adjacent-violators: the weighted isotonic fit of `tv` (one value
