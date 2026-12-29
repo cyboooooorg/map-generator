@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-29T15:40:58+01:00\n"
+"POT-Creation-Date: 2026-12-29T16:47:15+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -71488,6 +71488,7 @@ msgstr ""
 "\\rho_{\\ell}\\,g$ ([Gravité et liquide](#gravity-and-the-liquid))."
 
 #: erosion.md
+#, fuzzy
 msgid ""
 "The fit, on reference request 7's `earth-like` at its present keyframe "
 "(`world::erodibility_fit`; the tier-3 test "
@@ -71495,10 +71496,9 @@ msgid ""
 "regression/tests/erosion_census.rs` refits it and fails beyond 1 %), in "
 "m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid water at Earth's "
 "gravity (the reference world's own factor $\\rho_{\\ell}\\,g$ divided out), "
-"refitted at world engine 36 and system engine 117, whose reference world has "
-"Earth's day, and so another rain (#1533; the user's decision, 2026-12-28). "
-"The last fit, at world engine 33, was made on the rain of a planet turning "
-"in 1.5 h, and gave 7.698, 7.116 and $6.309 \\times 10^{-4}$:"
+"refitted at world engine 40, whose closed hollows keep a quarter of their "
+"depth (#1433). The last fit, at world engine 36, gave 9.033, 7.493 and "
+"$6.081 \\times 10^{-4}$:"
 msgstr ""
 "L’ajustement, sur le `earth-like` de la requête de référence 7 à son image "
 "clé actuelle (`world::erodibility_fit` ; le test de niveau 3 "
@@ -71516,29 +71516,32 @@ msgstr ""
 msgid "Cell"
 msgstr "Cellule"
 
-#: erosion.md images/ring-moons-saturn.svg
+#: erosion.md mountains-and-gravity.md images/ring-moons-saturn.svg
 msgid "15 km"
 msgstr "15 km"
 
 #: erosion.md
-msgid "$9.033 \\times 10^{-4}$"
-msgstr "$9.033 \\times 10^{-4}$"
+#, fuzzy
+msgid "$1.032 \\times 10^{-3}$"
+msgstr "$1.0 \\times 10^{-3}$"
 
-#: erosion.md
+#: erosion.md mountains-and-gravity.md
 msgid "60 km"
 msgstr "60 km"
 
 #: erosion.md
-msgid "$7.493 \\times 10^{-4}$"
-msgstr "$7.493 \\times 10^{-4}$"
+#, fuzzy
+msgid "$7.771 \\times 10^{-4}$"
+msgstr "$7.719 \\times 10^{-4}$"
 
 #: erosion.md
 msgid "240 km"
 msgstr "240 km"
 
 #: erosion.md
-msgid "$6.081 \\times 10^{-4}$"
-msgstr "$6.081 \\times 10^{-4}$"
+#, fuzzy
+msgid "$6.143 \\times 10^{-4}$"
+msgstr "$7.493 \\times 10^{-4}$"
 
 #: erosion.md
 msgid ""
@@ -79094,6 +79097,14 @@ msgstr ""
 
 #: mountains-and-gravity.md
 msgid ""
+"**Closed hollows.** On a world with a water sea, every hollow of the land "
+"keeps a quarter of its depth under its spill level, with its outline ([depth "
+"of the closed hollows](#depth-of-the-closed-hollows), a calibration, #1433). "
+"The hollows are apart from the sea, which keeps its cells and its level."
+msgstr ""
+
+#: mountains-and-gravity.md
+msgid ""
 "**Range.** Heights are stored in metres over ±25 km (Olympus Mons, the "
 "tallest known relief, stands almost 22 km; Plescia 2004), a step under a "
 "metre. The legacy `tanh` compression is gone."
@@ -79915,6 +79926,7 @@ msgstr ""
 "(0,36-0,41 contre 0,479), voir le `topography.md` de l’étude."
 
 #: mountains-and-gravity.md
+#, fuzzy
 msgid ""
 "**Closed depressions.** The continental noise makes closed hollows hundreds "
 "of metres deep: on the oracle's `earth-like` worlds it alone fills 21.7 % of "
@@ -79923,11 +79935,12 @@ msgid ""
 "(https://github.com/cyboooooorg/map-generator/wiki/92-breaching-the-reliefs-"
 "open-depressions), §§ 2 and 3). The erosion cuts the outlets of the ones "
 "whose lakes overflow ([how depressions end](erosion.md#how-depressions-end), "
-"#1420, #1468). The hollows left on an `earth-like` are over 4 times deeper "
-"than Earth's at 60 km: 512 m against 115 m. Before #1468, about 60 % of "
-"their volume lay on ocean floor enclosed by the continents, the rest about "
-"250 m deep on the noise (study [104](https://github.com/cyboooooorg/map-"
-"generator/wiki/104-rock-of-the-breach-and-closed-basins), §§ 4 and 5, #1433)."
+"#1420, #1468). Uncorrected, those left after the erosion were over 4 times "
+"deeper than Earth's at 60 km: 512 m against 115 m (world engine 37). About "
+"60 % of their volume lay on ocean floor enclosed by the continents, the rest "
+"about 250 m deep on the noise (study [104](https://github.com/cyboooooorg/"
+"map-generator/wiki/104-rock-of-the-breach-and-closed-basins), § 5). They now "
+"keep a quarter of their depth ([below](#depth-of-the-closed-hollows), #1433)."
 msgstr ""
 "**Dépressions fermées.** Le bruit continental fait des creux fermés de "
 "plusieurs centaines de mètres : sur les mondes `earth-like` de l’oracle, il "
@@ -80130,6 +80143,88 @@ msgstr ""
 "été abandonné et `COLLISION_SIGMA` reste à 350 km (le tableau a été mesuré "
 "avant la suppression de la coupure du bruit, avec la coupure ; les terres "
 "des graines au-dessus de 2 km sans elle sont de 24 à 29 % à 350 km)."
+
+#: mountains-and-gravity.md
+msgid "Depth of the closed hollows"
+msgstr ""
+
+#: mountains-and-gravity.md
+msgid ""
+"On a world with a water sea, each hollow of the drawn land keeps 0.25 of its "
+"depth under its spill level, before the erosion (`relief::hollows`, #1433). "
+"The factor is a calibration on ETOPO 2022's depressions, measured on the "
+"same grids by the same fill (study [106](https://github.com/cyboooooorg/map-"
+"generator/wiki/106-depth-of-the-closed-basins)), the user's choice "
+"(2026-12-29). Medians of the oracle's seeds 1 to 16 after the erosion, share "
+"of the land and area-weighted mean depth:"
+msgstr ""
+
+#: mountains-and-gravity.md
+msgid "ETOPO 2022"
+msgstr ""
+
+#: mountains-and-gravity.md
+msgid "9.6 %, 115 m"
+msgstr ""
+
+#: mountains-and-gravity.md
+msgid "12.1 %, 103 m"
+msgstr ""
+
+#: mountains-and-gravity.md
+#, fuzzy
+msgid "`earth-like`, full depth"
+msgstr "`earth-like` 1"
+
+#: mountains-and-gravity.md
+msgid "10.3 %, 512 m"
+msgstr ""
+
+#: mountains-and-gravity.md
+msgid "14.1 %, 531 m"
+msgstr ""
+
+#: mountains-and-gravity.md
+#, fuzzy
+msgid "`earth-like`, a quarter"
+msgstr "`earth-like` 1"
+
+#: mountains-and-gravity.md
+msgid "9.0 %, 112 m"
+msgstr ""
+
+#: mountains-and-gravity.md
+#, fuzzy
+msgid "12.5 %, 116 m"
+msgstr "12,5 %"
+
+#: mountains-and-gravity.md
+msgid ""
+"**Why a factor.** On Earth sediment fills the closed basins: the Tarim holds "
+"1.36 million km³ of solid rock (Métivier & Gaudemer 1997). Laid in the map's "
+"hollows at the Tarim's rate, the sediment halved their area at 60 km (5.0 % "
+"of the land): every hollow got the same years, while Earth's are of all "
+"ages. The ocean floor enclosed by the continents, made thick crust, left the "
+"hollows about twice too deep. Lowering the continents' noise would leave its "
+"measured spectrum, which the factor keeps: H is 0.444 on reference 7's "
+"`earth-like`, against 0.434 at full depth."
+msgstr ""
+
+#: mountains-and-gravity.md
+msgid ""
+"**Searched and not found:** a law for the depth of a closed basin with its "
+"age, its climate or the planet's gravity; the sediment volume of Earth's "
+"closed basins together."
+msgstr ""
+
+#: mountains-and-gravity.md
+msgid ""
+"**Limits.** Off Earth nothing supports the factor: on `super-earth` it takes "
+"the hollows from 795 m to 204 m at 15 km. The rock that fills them is not "
+"taken from anywhere: it is a choice of the drawn relief, not a flux. The "
+"craters of a wet world lose their depth with the other hollows. Dry worlds "
+"and seas of other liquids keep theirs."
+msgstr ""
 
 #: mountains-and-gravity.md
 msgid ""
@@ -80667,6 +80762,7 @@ msgstr ""
 "le rapport."
 
 #: mountains-and-gravity.md
+#, fuzzy
 msgid ""
 "Wiki study [92](https://github.com/cyboooooorg/map-generator/wiki/92-"
 "breaching-the-reliefs-open-depressions), \"Breaching the relief's open "
@@ -80674,7 +80770,9 @@ msgid ""
 "and the relief's. Study [104](https://github.com/cyboooooorg/map-generator/"
 "wiki/104-rock-of-the-breach-and-closed-basins), \"The rock of the breach, "
 "and the depth of the closed basins\" (#1468, \\#1433): the hollows left "
-"after the erosion, by the crust under them."
+"after the erosion, by the crust under them. Study [106](https://github.com/"
+"cyboooooorg/map-generator/wiki/106-depth-of-the-closed-basins), \"The depth "
+"of the closed basins\" (#1433): the rules compared."
 msgstr ""
 "Étude [92](https://github.com/cyboooooorg/map-generator/wiki/92-breaching-"
 "the-reliefs-open-depressions) du Wiki, « Percer les dépressions ouvertes du "
@@ -80733,6 +80831,21 @@ msgstr ""
 "[doi:10.18434/T4D303](https://doi.org/10.18434/T4D303) : les densités du "
 "méthane liquide (d’après Setzmann & Wagner 1991) et de l’azote liquide "
 "(d’après Span et al. 2000) à leurs points triples."
+
+#: mountains-and-gravity.md
+#, fuzzy
+msgid ""
+"Métivier, F. & Gaudemer, Y. 1997, \"Mass transfer between eastern Tien Shan "
+"and adjacent basins (central Asia): constraints on regional tectonics and "
+"topography\", _Geophysical Journal International_ 128, 1–17, [doi:10.1111/"
+"j.1365-246X.1997.tb04068.x](https://doi.org/10.1111/"
+"j.1365-246X.1997.tb04068.x) (its abstract): the solid volume of the Tarim's "
+"Cenozoic sediment."
+msgstr ""
+"Forsyth, D. & Uyeda, S. 1975, \"On the relative importance of the driving "
+"forces of plate motion\", _Geophysical Journal International_ 43, 163–200, "
+"[doi:10.1111/j.1365-246X.1975.tb00631.x](https://doi.org/10.1111/"
+"j.1365-246X.1975.tb00631.x)."
 
 #: mountains-and-gravity.md
 msgid ""
@@ -106549,6 +106662,12 @@ msgstr ""
 "Excentricités : fiche NASA de la Lune (0,0549) ; éléments moyens JPL des "
 "satellites planétaires (Io 0,004)."
 
+#~ msgid "$9.033 \\times 10^{-4}$"
+#~ msgstr "$9.033 \\times 10^{-4}$"
+
+#~ msgid "$6.081 \\times 10^{-4}$"
+#~ msgstr "$6.081 \\times 10^{-4}$"
+
 #~ msgid ""
 #~ "Nothing yet: no command lists the marked dates, and no file keeps a "
 #~ "planet at one of them. Both come with the next step of #1526."
@@ -107023,9 +107142,6 @@ msgstr ""
 #~ "critère du limbe n’est pas tranché (la profondeur optique tangente 1 du "
 #~ "profil à 0,48 µm est 116 km au-dessus du limbe de Li et al.) et le "
 #~ "changement est laissé à sa propre étude."
-
-#~ msgid "$7.719 \\times 10^{-4}$"
-#~ msgstr "$7.719 \\times 10^{-4}$"
 
 #~ msgid "31.6 %"
 #~ msgstr "31,6 %"
