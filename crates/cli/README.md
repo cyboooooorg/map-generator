@@ -44,10 +44,11 @@ a `classifier` field):
   star's first, then one per planet in the draw's order (closest first),
   then one per moon of the giants, grouped by planet (closest first, #1296),
   each with its body seed and one keyframe at the present (the star's: one
-  per marked date too, #1526). A planet's
-  keyframe holds the planet model's `PlanetState` (orbit, spin, stellar
-  sources, class, climate, liquid, biosphere...) on the drawn orbit, under
-  `state/planet`; the star's holds its state under `state/star`. Each
+  per marked date too, #1526, with its interior profile: 5.5 MB for
+  `--seed 7 --archetype earth-like=1`). A planet's keyframe holds the
+  planet model's `PlanetState` (orbit, spin, stellar sources, class,
+  climate, liquid, biosphere...) on the drawn orbit, under `state/planet`;
+  the star's holds its state under `state/star`. Each
   keyframe has its own `causes` graph, used by the pointers into it. The
   draw classifies each planet on its drawn, possibly eccentric, orbit (its
   class is `system.draw.class`), so its class is the state's;
