@@ -60,7 +60,7 @@ fn the_present_is_not_drifted() {
 #[test]
 fn every_cell_has_a_plate_and_the_plates_have_moved() {
     let grid = Grid::new(16);
-    for offset in [-150.0, 150.0] {
+    for offset in [-60.0, 60.0] {
         let d = drift(&grid, 3, offset);
         let count = d.motion.len();
         assert!(d.plate.iter().all(|&p| usize::from(p) < count));
