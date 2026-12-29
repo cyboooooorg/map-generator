@@ -231,6 +231,20 @@ impl From<ExportError> for WorldRunError {
     }
 }
 
+/// Refuses an `out` under the store's `cache/`: eviction deletes what it
+/// did not write there.
+///
+/// # Errors
+///
+/// [`WorldRefusal::OutInCache`].
+pub fn refuse_in_cache(store: &FsStore, out: &Path) -> Result<(), WorldRefusal> {
+    let cache = resolved(&store.root().join("cache"));
+    if resolved(out).starts_with(&cache) {
+        return Err(WorldRefusal::OutInCache(out.to_path_buf()));
+    }
+    Ok(())
+}
+
 /// Builds (or loads) the world of `request.body` at its present, then
 /// exports it, then evicts the caches: an eviction that fails is reported
 /// in [`WorldRun::eviction_error`] and does not fail the run, whose world
@@ -265,11 +279,7 @@ where
     if request.width == 0 || !request.width.is_multiple_of(2) || request.width > MAX_WIDTH {
         return Err(WorldRefusal::Width(request.width).into());
     }
-    // Eviction deletes what it did not write under `<root>/cache`.
-    let cache = resolved(&store.root().join("cache"));
-    if resolved(&request.out).starts_with(&cache) {
-        return Err(WorldRefusal::OutInCache(request.out.clone()).into());
-    }
+    refuse_in_cache(store, &request.out)?;
     // A foreign `cache/` is refused before anything is written under the
     // root (#1257).
     if request.store {

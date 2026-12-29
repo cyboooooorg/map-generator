@@ -10,7 +10,7 @@ or install the binary with `cargo install --path crates/cli` and call
 ```bash
 map-generator system [--seed N] [--present GYR] [--host-mass M]
     [--metallicity DEX] [--archetype ID=COUNT ...] [--explain PATH]
-    [--cross-sections DIR] [--cross-section-style STYLE]
+    [--cross-sections DIR] [--cross-section-style STYLE] [--body B --date GYR]
 ```
 
 | Flag | Meaning |
@@ -23,6 +23,7 @@ map-generator system [--seed N] [--present GYR] [--host-mass M]
 | `--explain PATH` | Explain one value of the draw: a JSON pointer or a cause code (see below) |
 | `--cross-sections DIR` | Also write the SVG cross-section of each body (see [Cross-sections](#cross-sections)) |
 | `--cross-section-style STYLE` | `textured` (default) or `schematic`: the look of the cross-sections |
+| `--body BODY --date GYR` | Print one body's keyframe at `GYR` (since the ZAMS) instead of the report; each needs the other. `BODY` is the last part of its designation (`b`, `c`… a planet, `A` the star; a moon is refused). `--explain` applies, `--cross-sections DIR` cuts that body at that date only, in `…-interior-<date bits>.svg` (16 hex digits), apart from the present's. A body's keyframe (the star's too) is cached under `--root` (`cache/<engine>/<id>/keyframes/`), none with a drawn seed; a date outside the star's life is refused. Example: `map-generator system --seed 7 --archetype earth-like=1 --root /tmp/mg --body b --date 2.5` |
 
 Without `--seed`, the root seed is drawn from the OS, the only random
 source of the program. It is printed on stderr
@@ -42,10 +43,12 @@ a `classifier` field):
 - `timelines`: `system::generate`'s output, one timeline per body: the
   star's first, then one per planet in the draw's order (closest first),
   then one per moon of the giants, grouped by planet (closest first, #1296),
-  each with its body seed and one keyframe at the present. A planet's
-  keyframe holds the planet model's `PlanetState` (orbit, spin, stellar
-  sources, class, climate, liquid, biosphere...) on the drawn orbit, under
-  `state/planet`; the star's holds its state under `state/star`. Each
+  each with its body seed and one keyframe at the present (the star's: one
+  per marked date too, #1526, with its interior profile: 5.5 MB for
+  `--seed 7 --archetype earth-like=1`). A planet's keyframe holds the
+  planet model's `PlanetState` (orbit, spin, stellar sources, class,
+  climate, liquid, biosphere...) on the drawn orbit, under `state/planet`;
+  the star's holds its state under `state/star`. Each
   keyframe has its own `causes` graph, used by the pointers into it. The
   draw classifies each planet on its drawn, possibly eccentric, orbit (its
   class is `system.draw.class`), so its class is the state's;
@@ -136,8 +139,8 @@ with `|x| >= 1e6` or `0 < |x| < 1e-3` prints in scientific notation with
 
 A code several values share (the flux of each planet) is ambiguous: the
 error lists the pointers to choose from. A code no field holds itself, only
-values that depend on it (`system.draw.break-up-fraction`), is reported
-with `indirect=true` and lists those values instead.
+values that depend on it (`system.draw.break-up-fraction`), is reported with
+`indirect=true` and lists those instead. A code reads present keyframes only.
 
 Its errors (`adapters.explain.*`) are listed in the
 [adapters README](../adapters/README.md#error-codes).

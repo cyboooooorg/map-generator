@@ -2,7 +2,7 @@
 
 use std::path::{Path, PathBuf};
 
-use catalogue::{SystemId, WorldKey};
+use catalogue::{KeyframeKey, SystemId, WorldKey};
 use timeline::{Designation, EngineVersion};
 
 /// The directory of the stored systems.
@@ -51,6 +51,36 @@ pub(super) fn uses_file(root: &Path) -> PathBuf {
 /// The directory of the cached worlds of one system and engine version.
 pub(super) fn worlds_dir(root: &Path, engine: EngineVersion, id: SystemId) -> PathBuf {
     entry_dir(root, engine, id).join("worlds")
+}
+
+/// The directory of the cached keyframes of one system and engine version.
+pub(super) fn keyframes_dir(root: &Path, engine: EngineVersion, id: SystemId) -> PathBuf {
+    entry_dir(root, engine, id).join("keyframes")
+}
+
+/// The cached keyframe of a key: `<date bits as 16 hex digits>.json`.
+pub(super) fn keyframe_file(root: &Path, key: &KeyframeKey) -> PathBuf {
+    keyframes_dir(root, key.engine, key.system)
+        .join(body_slug(&key.body))
+        .join(format!("{:016x}.json", key.date))
+}
+
+/// The date bits of a keyframe file name, `None` unless canonical (16
+/// lowercase hex digits).
+pub(super) fn parse_keyframe_name(name: &str) -> Option<u64> {
+    let bits = u64::from_str_radix(name.strip_suffix(".json")?, 16).ok()?;
+    (format!("{bits:016x}.json") == name).then_some(bits)
+}
+
+/// The key of a keyframe file in `uses.json`: its path relative to `cache/`.
+pub(super) fn keyframe_use_key(key: &KeyframeKey) -> String {
+    format!(
+        "{}/{}/keyframes/{}/{:016x}.json",
+        key.engine.0,
+        key.system,
+        body_slug(&key.body),
+        key.date
+    )
 }
 
 /// The directory name of a body: its designation with `-` for spaces.

@@ -2,7 +2,7 @@
 
 use timeline::{EngineVersion, WorldEngine};
 
-use crate::{SystemId, WorldKey};
+use crate::{KeyframeKey, SystemId, WorldKey};
 
 /// Definition: the default byte budget of the caches (world and
 /// catalogue design; the user sets it with --cache-budget).
@@ -18,6 +18,8 @@ pub enum CacheKey {
     },
     /// A generated world.
     World(WorldKey),
+    /// A body's keyframe at a date.
+    Keyframe(KeyframeKey),
 }
 
 /// The engine versions a cache is current for.
@@ -35,6 +37,7 @@ impl CacheKey {
     pub fn is_current(&self, current: Engines) -> bool {
         match self {
             CacheKey::Timelines { engine, .. } => *engine == current.system,
+            CacheKey::Keyframe(key) => key.engine == current.system,
             CacheKey::World(key) => key.engine == current.system && key.world == current.world,
         }
     }

@@ -2,7 +2,8 @@
 //!
 //! [`generate`] draws the system ([`draw_with`] with the planet model's
 //! classifier), runs the planet model once on each placement, then
-//! builds one keyframe per body at the present. One `Trace` serves the
+//! builds one keyframe per body at the present (the star's: one per marked
+//! date, #1526). One `Trace` serves the
 //! whole system; each keyframe freezes the part of it its state holds.
 //! [`generate_with`] is the same with the classifier injected, for the
 //! callers that also need the draw (the CLI report, the regression
@@ -13,6 +14,7 @@ use std::collections::BTreeMap;
 use science::units::Gyr;
 use timeline::{BodyState, Designation, Keyframe, Timeline, Trace};
 
+use crate::marks::{KEYFRAME_THRESHOLDS, marked_dates, with_present};
 use crate::moons;
 use crate::planet::{Chain, model, model_at, model_with_moon};
 use crate::sources::light;
@@ -25,19 +27,22 @@ pub struct Generated {
     /// The draw: star, family, placements. Its traced values hold ids of
     /// `trace`'s nodes.
     pub drawn: Drawn,
-    /// The system's trace: the draw's nodes, then the planet model's.
+    /// The system's trace: the draw's nodes, then the planet model's. The
+    /// star's keyframes freeze their own graphs from it ([`star_at`] works
+    /// on a clone), so it holds none of their nodes.
     pub trace: Trace,
     /// One timeline per body: the star's, then one per placement in the
     /// draw's order (closest first), then one per moon (`Drawn::moons`,
-    /// grouped by planet, closest first). Each has one keyframe, at the
-    /// present, whose state holds ids of that keyframe's own graph.
+    /// grouped by planet, closest first). A planet or a moon has one
+    /// keyframe, at the present; the star's has one per marked date plus
+    /// the present's (#1526). A keyframe's state holds ids of that keyframe's own graph.
     pub timelines: Vec<Timeline>,
 }
 
 /// The timelines of the system `inputs` asks for: the star's first, then
 /// one per planet in the draw's order, then one per moon (grouped by
 /// planet, closest first: #1296, #1297), each with one keyframe at
-/// the present. A planet's timeline carries its body seed.
+/// the present, the star's with one per marked date too. A planet's timeline carries its body seed.
 ///
 /// # Errors
 ///
@@ -90,17 +95,30 @@ pub fn generate_with(inputs: &Inputs, classify: impl Classify) -> Result<Generat
     // Every keyframe after the last model call: each freezes the whole
     // trace's subgraph its state holds.
     let present = *drawn.age.value();
+    // The star's: one per marked date (#1526), the present's from the draw.
+    let dates = with_present(
+        marked_dates(
+            *drawn.star.mass.value(),
+            *drawn.star.metallicity.value(),
+            KEYFRAME_THRESHOLDS,
+        )?,
+        present,
+    );
+    let mut star_keyframes = Vec::with_capacity(dates.len());
+    for date in dates {
+        star_keyframes.push(if date.0.to_bits() == present.0.to_bits() {
+            Keyframe::new(present, BodyState::Star(drawn.star.clone()), &trace)?
+        } else {
+            star_at(&drawn, &trace, date)?
+        });
+    }
     let mut timelines = Vec::with_capacity(1 + states.len());
     timelines.push(Timeline::new(
         drawn.designation,
         drawn.seed,
         ENGINE_VERSION,
         present,
-        vec![Keyframe::new(
-            present,
-            BodyState::Star(drawn.star.clone()),
-            &trace,
-        )?],
+        star_keyframes,
     )?);
     for (placement, state) in drawn.placements.iter().chain(&drawn.moons).zip(states) {
         timelines.push(Timeline::new(
@@ -148,6 +166,20 @@ pub fn planet_at(
     let dated = placement.trial.at(&star, &light, &mut trace)?;
     let state = model_at(placement, dated, &mut trace)?;
     Ok(Keyframe::new(date, BodyState::Planet(state), &trace)?)
+}
+
+/// The keyframe of the star of the draw `drawn` at `date` instead of the
+/// present (#1526), `trace` being the system's: `star::at` on a copy of
+/// the trace. It is the path the draw's keyframes take.
+///
+/// # Errors
+///
+/// `SystemError::Stellar` for a date outside the star's main sequence,
+/// `SystemError::NotANumber` for a NaN date.
+pub fn star_at(drawn: &Drawn, trace: &Trace, date: Gyr) -> Result<Keyframe, SystemError> {
+    let mut trace = trace.clone();
+    let star = star::at(&drawn.star, date, &mut trace)?;
+    Ok(Keyframe::new(date, BodyState::Star(star.state), &trace)?)
 }
 
 #[cfg(test)]
