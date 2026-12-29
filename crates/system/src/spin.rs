@@ -5,12 +5,14 @@
 //! despun body its end state. Obliquity damping and Cassini states are
 //! not modelled: the drawn obliquity is kept.
 
-use crate::archetype::ArchetypePlacement;
+use crate::archetype::{self, ArchetypePlacement, AskedRotation};
 use crate::random::{log_uniform, normal, uniform};
 use crate::{SystemError, Trial};
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
-use science::constants::{DAY, EARTH_EQUATORIAL_RADIUS, EARTH_MASS_PARAMETER};
+use science::constants::{
+    DAY, EARTH_EQUATORIAL_RADIUS, EARTH_MASS_PARAMETER, GRAVITATIONAL_CONSTANT,
+};
 use science::heat::{TidalKind, k2_over_q};
 use science::tides::{
     JUPITER_MOMENT_OF_INERTIA, ROCHE_BREAK_UP_FRACTION, SpinDown, Tide, pseudo_synchronous_ratio,
@@ -31,6 +33,9 @@ mod codes {
     pub(crate) const OBLIQUITY: &str = "system.draw.obliquity";
     /// The rotation period the host's tides leave at the system's age.
     pub(crate) const TIDAL_PERIOD: &str = "system.tide.rotation-period";
+    /// The rotation period at break-up, the fastest birth spin of a planet
+    /// asked with its own day.
+    pub(crate) const BREAK_UP_PERIOD: &str = "system.tide.break-up-period";
     /// The spin state the host's tides leave.
     pub(crate) const SPIN_STATE: &str = "system.tide.spin-state";
     /// The uniform the end state of a despun rocky body is drawn with.
@@ -219,11 +224,23 @@ pub(crate) fn rocky_period(
     radius: EarthRadius,
     trace: &mut Trace,
 ) -> Result<Traced<Day>, SystemError> {
-    if let Some(asked) = archetype.and_then(|placed| placed.rotation_period) {
-        return Ok(trace.leaf(Code::of(codes::ROTATION_PERIOD), asked, Provenance::Input)?);
+    if let Some(asked) = record_asked_day(archetype, trace)? {
+        return Ok(asked);
     }
     let (fraction, _) = rocky_draw(&mut spin_stream(seed));
     record_period(fraction, break_up_rate(mass, radius), mass, trace)
+}
+
+/// The archetype's asked day, recorded as the input leaf of the rotation
+/// period; `None` when it asks none.
+fn record_asked_day(
+    archetype: Option<&ArchetypePlacement>,
+    trace: &mut Trace,
+) -> Result<Option<Traced<Day>>, SystemError> {
+    let asked = archetype.and_then(|placed| placed.rotation?.day());
+    Ok(asked
+        .map(|day| trace.leaf(Code::of(codes::ROTATION_PERIOD), day, Provenance::Input))
+        .transpose()?)
 }
 
 /// The primordial spin of a planet of mass `mass` and radius `radius`
@@ -235,7 +252,7 @@ pub(crate) fn rocky_period(
 /// Neptune, #478); a giant takes the obliquity then the rate fraction. The
 /// rate as a fraction of break-up is the drawn leaf
 /// (`system.draw.break-up-fraction`) and the period is recorded from it
-/// and the mass.
+/// and the mass. An archetype's day replaces the period, an input leaf.
 ///
 /// Giant: `P = 2 pi R / (f v_break)`, `v_break = sqrt(GM / R)`, `f`
 /// log-uniform on 0.07 to 0.40, below the cap.
@@ -258,7 +275,10 @@ pub(crate) fn spin(
     } else {
         return rocky(archetype, seed, mass, radius, trace);
     };
-    let rotation_period = record_period(fraction, break_up_rate(mass, radius), mass, trace)?;
+    let rotation_period = match record_asked_day(archetype, trace)? {
+        Some(asked) => asked,
+        None => record_period(fraction, break_up_rate(mass, radius), mass, trace)?,
+    };
     let obliquity = record_obliquity(obliquity, archetype, trace)?;
     Ok(RockySpin {
         rotation_period,
@@ -280,6 +300,58 @@ pub(crate) struct Braked<'a> {
     pub from: Vec<NodeId>,
 }
 
+/// Whether `trial`'s archetype asks its planet's day.
+fn asks_day(trial: &Trial) -> bool {
+    asked_rotation(trial).is_some_and(|rotation| rotation.day().is_some())
+}
+
+/// The rotation `trial`'s archetype asks, if any.
+fn asked_rotation(trial: &Trial) -> Option<AskedRotation> {
+    let id = trial.archetype.as_ref()?;
+    archetype::placement(id)?.rotation
+}
+
+/// An archetype's asked day ([`AskedRotation::Day`], `primordial`'s period
+/// then) is the day the planet has now, so no tide brakes it again (#1533).
+/// It holds, `Free`, when a planet born at break-up, `sqrt(GM / R^3)`, still
+/// turns at least that fast under the star's tides: a slower birth then left
+/// it. A giant takes no lower limit for being fluid: a young, swollen one
+/// would lose the day it is asked with no tide at work. Returns the spin to brake,
+/// from break-up when a day is asked and `primordial` otherwise, and the
+/// asked spin when it holds.
+///
+/// # Errors
+///
+/// The trace's.
+pub(crate) fn asked_day(
+    primordial: RockySpin,
+    body: &Braked<'_>,
+    trial: &Trial,
+    trace: &mut Trace,
+) -> Result<(RockySpin, Option<Spin>), SystemError> {
+    if !asks_day(trial) {
+        return Ok((primordial, None));
+    }
+    let day = primordial.rotation_period;
+    let mass = Kilogram::from(*body.mass.value());
+    let critical = (GRAVITATIONAL_CONSTANT * mass.0 / Metre::from(body.radius).0.powi(3)).sqrt();
+    let mut from = vec![body.mass.node()];
+    from.extend(&body.from);
+    let fastest = Day(TAU / critical / DAY.0);
+    let born = RockySpin {
+        rotation_period: trace.record(Code::of(codes::BREAK_UP_PERIOD), fastest, &from)?,
+        ..primordial
+    };
+    let left = tidal(born, body, trial, trace)?;
+    let holds =
+        *left.state.value() == SpinState::Free && left.rotation_period.value().0 <= day.value().0;
+    let asked = holds.then_some(Spin {
+        rotation_period: day,
+        ..left
+    });
+    Ok((born, asked))
+}
+
 /// The spin the primary star's tides leave at the system's age to a body
 /// born with `primordial` on `trial`'s orbit ([`spin_down`], Barnes 2017's
 /// constant-phase-lag law with the body's `k2/Q`, its moment of inertia,
@@ -298,7 +370,10 @@ pub(crate) struct Braked<'a> {
 ///   plus `(1 − P(2:1)) · P(3:2)` ([`CAPTURE_THREE_TWO`]), else it is
 ///   synchronous. Between the crossings, uncaught, it is `Free` at the
 ///   period the tides left; without a crossing, too. 5:2 and higher
-///   resonances are not modelled.
+///   resonances are not modelled;
+/// - a body whose archetype asks a resonance
+///   ([`AskedRotation::Resonance`], #1535) is held in it, an outcome the
+///   archetype forces: its state is an imposed leaf, with no capture draw.
 ///
 /// The state (`system.tide.spin-state`) derives from the primordial
 /// spin, the masses, the orbit, the age, the body's nodes and the draw;
@@ -317,6 +392,23 @@ pub(crate) fn tidal(
 ) -> Result<Spin, SystemError> {
     let host = trial.host_mass;
     let orbit = &trial.orbit;
+    if let Some(AskedRotation::Resonance { spin, orbit: turns }) = asked_rotation(trial) {
+        let state = SpinState::Resonant { spin, orbit: turns };
+        let period = state
+            .period(*orbit.period.value())
+            .expect("a resonance holds the period");
+        let state = trace.leaf(Code::of(codes::SPIN_STATE), state, Provenance::Imposed)?;
+        let rotation_period = trace.record(
+            Code::of(codes::TIDAL_PERIOD),
+            period,
+            &[state.node(), orbit.period.node()],
+        )?;
+        return Ok(Spin {
+            rotation_period,
+            obliquity: primordial.obliquity,
+            state,
+        });
+    }
     let e = orbit.eccentricity.value().get();
     let tide = Tide {
         host: Kilogram::from(*host.value()),
@@ -723,13 +815,33 @@ mod tests {
 
     #[test]
     fn an_archetype_day_is_an_input_and_keeps_the_obliquity() {
-        // Source: 23.9345 h and 24.6229 h (NASA Earth and Mars Fact Sheets).
-        for (id, hours) in [("earth-like", 23.9345), ("mars-like", 24.6229)] {
+        // Source: the NASA fact sheets' periods and obliquities to the orbit,
+        // but Saturn's period (Mankovich et al. 2019) and Uranus's (Lamy et
+        // al. 2025); the obliquities rounded as the archetypes hold them.
+        for (id, class, hours, tilt) in [
+            ("earth-like", PlanetClass::Rocky, 23.9345, 23.44),
+            ("mars-like", PlanetClass::Rocky, 24.6229, 25.19),
+            ("venus-like", PlanetClass::RunawayGreenhouse, 5832.6, 177.36),
+            ("jupiter-like", PlanetClass::GasGiant, 9.925, 3.1),
+            ("saturn-like", PlanetClass::GasGiant, 10.5606, 26.7),
+            ("uranus-like", PlanetClass::IceGiant, 17.2479, 97.77),
+            ("neptune-like", PlanetClass::IceGiant, 16.11, 28.3),
+        ] {
             let archetype = placement(&ArchetypeId(Code::of(id))).unwrap();
-            let (spin, trace) = rocky_of(5, Some(archetype));
+            let mut trace = Trace::new();
+            let mass = earth(&mut trace);
+            let spin = spin(
+                class,
+                &mass,
+                EarthRadius(1.0),
+                Some(archetype),
+                Seed::new(5),
+                &mut trace,
+            )
+            .unwrap();
             let day = spin.rotation_period;
             assert!((day.value().0 * 24.0 - hours).abs() < 1e-4, "{id}: {day:?}");
-            assert_eq!(*spin.obliquity.value(), archetype.obliquity.unwrap());
+            assert_eq!(*spin.obliquity.value(), Degree(tilt));
             let node = trace.node(day.node()).unwrap();
             assert!(matches!(node.origin, Origin::Leaf(Provenance::Input)));
         }
