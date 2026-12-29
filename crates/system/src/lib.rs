@@ -411,7 +411,7 @@ use timeline::EngineVersion;
 /// and 82.2° before), so the orbits and fates of their moons move. No drawn
 /// planet moves.
 /// 121: #1520: the tides damp the eccentricity of a giant's drawn moon over
-/// the system's age, down to the one its 2:1 pair's heat holds: moons no
+/// the system's age, to 0 or to the one its 2:1 pair's heat holds: moons no
 /// resonance feeds lose a tidal heat that could not last, and with it
 /// their thaw, their air and their volcanoes. No planet and no asked moon
 /// moves.

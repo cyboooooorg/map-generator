@@ -79,6 +79,8 @@ pub fn circularisation_time(
     k2_over_q: f64,
 ) -> Second {
     let n = (GRAVITATIONAL_CONSTANT * host.0 / axis.0.powi(3)).sqrt();
+    // Source: Jackson et al. 2008 eq. 4's coefficient 4/63 on Q' = 3 Q / (2
+    // k2), 2/21 on Q/k2, and its power 5.
     Second(2.0 / 21.0 / k2_over_q * (mass.0 / host.0) * (axis.0 / radius.0).powi(5) / n)
 }
 

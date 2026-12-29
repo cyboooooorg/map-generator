@@ -490,8 +490,9 @@ fn the_tide_that_rounds_an_orbit_is_the_tide_that_heats() {
     // At constant angular momentum an eccentric orbit holds e² G M m / (2a)
     // more than the round one, and e² falls twice as fast as e.
     let (host, io) = (JUPITER.0, io());
-    let radius = Metre(1.8e6);
-    let k2_over_q = 6e-3;
+    /// Definition: any radius; the identity holds for all.
+    const RADIUS: Metre = Metre(1.8e6);
+    let (radius, k2_over_q) = (RADIUS, crate::heat::ROCKY_K2_OVER_Q);
     let time = circularisation_time(host, io.mass, radius, io.semi_major_axis, k2_over_q);
     let power = crate::heat::tidal(host, radius, io.semi_major_axis, 1.0, k2_over_q);
     let energy = GRAVITATIONAL_CONSTANT * host.0 * io.mass.0 / io.semi_major_axis.0;

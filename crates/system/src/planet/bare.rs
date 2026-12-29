@@ -163,6 +163,9 @@ pub(super) struct Formed {
     pub trial: Trial,
     /// The composition at the same step.
     pub drawn: Drawn,
+    /// The eccentricity the orbit started on, before the tides rounded
+    /// `trial`'s ([`eccentricity_left`]).
+    pub drawn_eccentricity: Traced<Fraction>,
     /// The body of `trial` and `drawn`.
     pub body: Body,
     /// The heat of `body`.
@@ -241,6 +244,7 @@ pub(super) fn formed(
         giant && kept.value().get() < MIN_ENVELOPE,
         &[trial.mass.node(), kept.node()],
     )?;
+    let drawn_eccentricity = escaped.trial.orbit.eccentricity;
     if let Some(left) = eccentricity_left(&escaped.trial, &escaped.body, &kept, trace)? {
         escaped.trial.orbit.eccentricity = left;
     }
@@ -268,6 +272,7 @@ pub(super) fn formed(
     Ok(Ground::Formed(Box::new(Formed {
         trial: escaped.trial,
         drawn: escaped.drawn,
+        drawn_eccentricity,
         body: escaped.body,
         heat,
         envelope_boiled: boiled.boiled,
@@ -299,8 +304,14 @@ pub(super) fn surface_pass(
 ) -> Result<Surfaced, InteriorError> {
     let (t, d, body, heat) =
         match after_steam(&formed.trial, &formed.drawn, formed.surface, &water, trace)? {
-            Some((t, d)) => {
+            Some((mut t, d)) => {
                 let body = interior(&t, &d, trace)?;
+                // From the drawn eccentricity again, on the body the steam
+                // left: its radius and its response to the tide changed.
+                t.orbit.eccentricity = formed.drawn_eccentricity;
+                if let Some(left) = eccentricity_left(&t, &body, &d.envelope_fraction, trace)? {
+                    t.orbit.eccentricity = left;
+                }
                 let h = heat(
                     &t,
                     &body,
@@ -365,9 +376,11 @@ pub(super) fn bare_air(ground: &Surfaced, trace: &mut Trace) -> Result<Bare, Int
     let mut body = ground.body.clone();
     if *kept.runaway.value()
         && kept.inventory.value().0 < ground.water.inventory.value().0
-        && let Some((left, left_drawn)) =
+        && let Some((mut left, left_drawn)) =
             after_steam(before_trial, before_drawn, ground.surface, &kept, trace)?
     {
+        // The orbit goes with the heat, kept from the first loss.
+        left.orbit.eccentricity = t.orbit.eccentricity;
         body = interior(&left, &left_drawn, trace)?;
         (t, d) = (left, left_drawn);
     }
