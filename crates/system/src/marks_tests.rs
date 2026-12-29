@@ -155,3 +155,64 @@ fn the_energy_emitted_marks_a_bounded_number_of_dates() {
         }
     }
 }
+
+#[test]
+fn a_threshold_that_is_not_positive_is_refused() {
+    for (name, bad) in [
+        ("flux", 0.0),
+        ("xuv", -0.1),
+        ("chord", f64::NAN),
+        ("fluence", -f64::INFINITY),
+    ] {
+        let mut thresholds = KEYFRAME_THRESHOLDS;
+        match name {
+            "flux" => thresholds.flux = bad,
+            "xuv" => thresholds.xuv = bad,
+            "chord" => thresholds.chord = bad,
+            _ => thresholds.fluence = bad,
+        }
+        assert_eq!(
+            marked_dates(SolarMass(1.0), Dex(0.0), thresholds),
+            Err(SystemError::ThresholdOutOfRange { threshold: name })
+        );
+    }
+}
+
+#[test]
+fn the_present_joins_the_marked_dates_once_and_in_order() {
+    let dates = |values: &[f64]| values.iter().map(|&v| Gyr(v)).collect::<Vec<_>>();
+    let marked = dates(&[0.1, 1.0, 5.0]);
+    // Bit-equal to a marked date: no duplicate.
+    assert_eq!(with_present(marked.clone(), Gyr(1.0)), marked);
+    // Between two dates: inserted.
+    assert_eq!(
+        with_present(marked.clone(), Gyr(2.0)),
+        dates(&[0.1, 1.0, 2.0, 5.0])
+    );
+    // Outside them: still in order.
+    assert_eq!(
+        with_present(marked.clone(), Gyr(9.0)),
+        dates(&[0.1, 1.0, 5.0, 9.0])
+    );
+    assert_eq!(
+        with_present(marked, Gyr(0.05)),
+        dates(&[0.05, 0.1, 1.0, 5.0])
+    );
+}
+
+/// Every star the tables give a life to has its marked dates: the draw
+/// builds them for every system (#1526), so a refusal here would refuse
+/// the system.
+#[test]
+fn every_star_with_a_life_has_its_marked_dates() {
+    for mass in [0.08, 0.1, 0.2, 0.5, 0.8, 1.2, 1.5, 2.5, 3.0, 6.0, 9.0, 20.0] {
+        for metallicity in [-1.0, -0.5, 0.0, 0.3, 0.5] {
+            let (m, z) = (SolarMass(mass), Dex(metallicity));
+            if life(m, z).is_err() {
+                continue;
+            }
+            let marks = marked_dates(m, z, KEYFRAME_THRESHOLDS);
+            assert!(marks.is_ok(), "{mass} M☉, [Fe/H] {metallicity}: {marks:?}");
+        }
+    }
+}

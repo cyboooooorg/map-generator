@@ -591,4 +591,12 @@ mod tests {
             assert_eq!(cli.global.root, PathBuf::from("r"));
         }
     }
+
+    #[test]
+    fn body_and_date_go_together() {
+        for extra in [["--body", "b"], ["--date", "1"]] {
+            assert!(system_command(&extra).is_err(), "{extra:?}");
+        }
+        assert!(system_command(&["--body", "b", "--date", "1"]).is_ok());
+    }
 }

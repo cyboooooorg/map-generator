@@ -14,8 +14,8 @@ use timeline::ContractError;
 use system::SystemError;
 
 use crate::{
-    CodecError, CrossSectionError, ExplainError, ExportError, PresentError, ReportError,
-    StoreError, WorldRefusal, WorldRunError,
+    BodyAtError, CodecError, CrossSectionError, ExplainError, ExportError, PresentError,
+    ReportError, StoreError, WorldRefusal, WorldRunError,
 };
 
 fn disk_full() -> io::Error {
@@ -184,5 +184,20 @@ fn every_explain_variant_displays_its_code() {
                 r#"adapters.explain.ambiguous: code="system.draw.break-up-fraction", trees=3, "#,
                 r#"indirect=true, pointers=["/a"]"#
             ),
+    });
+}
+
+#[test]
+fn every_body_at_error_displays_its_code() {
+    assert_error_codes!(BodyAtError {
+        BodyAtError::Refused(_)
+            => BodyAtError::Refused(WorldRefusal::InvalidBody("z z".into()))
+            => r#"adapters.world.invalid-body: body="z z""#,
+        BodyAtError::System(_)
+            => BodyAtError::System(SystemError::BodyRequestNotDrawn)
+            => "system.body-request-not-drawn",
+        BodyAtError::Store(_)
+            => BodyAtError::Store(StoreError::KeyMismatch)
+            => "adapters.store.key-mismatch",
     });
 }
