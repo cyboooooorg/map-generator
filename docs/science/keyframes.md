@@ -17,11 +17,13 @@ would be too coarse where the star moves fast and too fine where it does
 not.
 
 So the dates are placed by the star's light: a date is marked each time
-the star's total light has moved by 0.5 %, or its high-energy light by
-10 %, since the last marked date. Between two marked dates a reader
-draws a straight line. The 0.5 % is the largest step for which that
-straight line stays within a tenth of a kelvin of the computed surface
-temperature on the reference systems.
+the star's total light has moved by 2 %, or its high-energy light by
+10 %, or the energy it has emitted so far at high energies by 2 %, since
+the last marked date, and wherever the total light bends. Between two
+marked dates a reader draws a straight line, which at the middle of the
+two stays within a tenth of a kelvin of the computed surface temperature
+on the reference systems, as long as the planet itself does not change
+state in between.
 
 ## The science
 
@@ -53,7 +55,9 @@ The Sun also flickers. Over its 11-year cycle its total light moves by
 ten-million years for the background solar-brightness to increase by
 the 0.1 % typical of a solar-cycle variation" (Kopp 2016). A step much
 under 0.1 % would follow a drift smaller than a cycle no evolution
-model carries.
+model carries. (The 0.02 % of the chord rule below is not such a step:
+it bounds how far the light stands off a straight line, not how often a
+drift is followed.)
 
 ### How fast its high-energy light moves
 
@@ -87,7 +91,7 @@ like the one used here, but the paper gives no value of $\eta$.
 No published threshold was found for sampling a star's evolution to a
 given accuracy on a planet's climate (searched in Barnes et al. 2020,
 Tu et al. 2015, Feulner 2012 and the models listed in study 105). The
-two values below are calibrated.
+four values below are calibrated.
 
 ## In the app
 
@@ -100,33 +104,68 @@ planet at one of them. Both come with the next step of #1526.
 
 `system::marked_dates` walks the star's main sequence, from its zero-age
 main sequence to its end (or to the end of the tables, 20 Gyr). It marks
-the first date, then each first date at which either light has moved
-past its threshold since the last marked date, then the last date. With
-$L$ the bolometric luminosity
+the first date, then each first date at which one of the quantities it
+watches has moved past its threshold since the last marked date, then
+the last date. With $L$ the bolometric luminosity
 (`science::stellar::main_sequence`), $X$ the XUV luminosity
-(`science::xuv`, zero while the star has no corona) and $t_k$ the last
-marked date, the next one is the first $t$ with:
+(`science::xuv`, zero while the star has no corona), $E$ the XUV energy
+or the Balmer-continuum energy the star has emitted since its birth
+(`science::xuv::History`) and $t_k$ the last marked date, the next one is
+the first $t$ with one of:
 
 $$
-|L(t) - L(t_k)| > 0.005\,L(t_k) \quad\text{or}\quad |X(t) - X(t_k)| > 0.1\,X(t_k)
+|L(t) - L(t_k)| > 0.02\,L(t_k) \qquad |X(t) - X(t_k)| > 0.1\,X(t_k)
+$$
+
+$$
+\left|L(t_m) - \frac{L(t_k) + L(t)}{2}\right| > 0.0002\,L(t_m),
+\quad t_m = \frac{t_k + t}{2}
+$$
+
+$$
+|E'(t) - E'(t_k)| > 0.02\,E'(t_k), \quad E' = \max(E,\ 0.02\,E_\text{end})
 $$
 
 **In words:** a date is marked as soon as the total light has moved by
-half a percent, or the high-energy light by a tenth, whichever comes
-first. A corona that appears is a move from zero, so it always marks
-its date.
+2 %, or the high-energy light by a tenth, or the light at the middle of
+the interval stands off the straight line between its two ends by more
+than two parts in ten thousand, or the energy emitted so far at high
+energies has grown by 2 %. A corona that appears is a move from zero, so it
+always marks its date. The energy is counted from a floor, 2 % of what
+the star will have emitted at the end: without it, a corona gained late
+would start from nothing and mark a date at every doubling of almost
+nothing.
 
-A planet on a kept orbit receives both lights in proportion, so the
-thresholds are those of the flux it receives. The walk looks at 1024
-evenly spread ages, then places each mark between two of them by
-bisection:
+A planet on a kept orbit receives all of these in proportion, so the
+thresholds are those of what it receives. Each rule answers one way a
+planet moves:
+
+- its climate follows the total light;
+- the escape of its air follows the high-energy light;
+- the air it keeps on the
+  [cosmic shoreline](planet-atmospheres.md) and the mass it has lost follow the
+  energy received so far, which goes on growing while the light itself
+  barely moves;
+- the light of the tables is bent at each row of a track (its logarithm
+  is a broken line by date), sharply near the end of the main sequence:
+  a straight line across a bend is off whatever the step in light.
+
+The walk looks at 1024 evenly spread ages, then places each mark between
+two of them by bisection:
 
 ```rust
 // crates/system/src/marks.rs
-let moved = |from: [f64; 2], to: [f64; 2]| {
-    (to[0] - from[0]).abs() > thresholds.flux * from[0]
-        || (to[1] - from[1]).abs() > thresholds.xuv * from[1]
-};
+let past = |from: f64, to: f64, share: f64| (to - from).abs() > share * from;
+if past(from.luminosity, to.luminosity, thresholds.flux)
+    || past(from.xuv, to.xuv, thresholds.xuv)
+    || past(from.energy[0], to.energy[0], thresholds.fluence)
+    || past(from.energy[1], to.energy[1], thresholds.fluence)
+{
+    return Ok(true);
+}
+let middle = luminosity(from.date + (to.date - from.date) / 2.0)?;
+let chord = (from.luminosity + to.luminosity) / 2.0;
+Ok((middle - chord).abs() > thresholds.chord * middle)
 ```
 
 The code is in
@@ -135,88 +174,127 @@ The code is in
 **Orders of magnitude:** the marked dates of the reference systems'
 stars, over their whole main sequence:
 
-| Star | Bolometric 0.5 % alone | XUV 10 % alone | Both |
-| --- | --- | --- | --- |
-| 0.30 M☉ | 20 | 35 | 35 |
-| 0.69 M☉ | 85 | 59 | 108 |
-| 1.00 M☉ | 178 | 55 | 188 |
-| 1.24 M☉ | 189 | 49 | 192 |
-| 1.59 M☉ | 149 | 9 | 150 |
-| 2.00 M☉ | 150 | 5 | 151 |
-| 4.88 M☉ | 189 | 2 | 189 |
+| Star | Total and XUV light alone (0.5 %, 10 %, before #1546) | All four rules |
+| --- | --- | --- |
+| 0.30 M☉ | 35 | 127 |
+| 0.69 M☉ | 108 | 109 |
+| 1.00 M☉ | 188 | 140 |
+| 1.24 M☉ | 192 | 159 |
+| 1.59 M☉ | 150 | 391 |
+| 2.00 M☉ | 151 | 408 |
+| 4.88 M☉ | 189 | 210 |
 
-A star too hot for a corona has no XUV dates; a red dwarf, which barely
-brightens in 20 Gyr, is marked mostly by its fading XUV light.
+A red dwarf, which barely brightens in 20 Gyr, is marked by its
+high-energy light and energy. The stars of 1.6 and 2 M☉ gain their
+corona late: their XUV energy then grows from nothing, in 2 % steps from
+its floor. Only the star is computed at all of its dates; a planet is
+computed at one of them when asked.
 
-#### Calibration of `FLUX_THRESHOLD` (#1526)
+#### How the thresholds were calibrated (#1526, #1546)
 
-No source gives the step. It is calibrated against the tolerance the
+No source gives the steps. They are calibrated against the tolerance the
 climate itself is solved to: `ALBEDO_TOLERANCE_K`, 0.1 K
 (`crates/system/src/climate/mod.rs`). A reader that draws a straight
 line by date between two marked dates should not be further than that
 from the planet computed at the date.
 
-The measure is a tier-3 report, `the_keyframe_thresholds_report`
-([`crates/regression/tests/keyframe_thresholds.rs`](https://github.com/cyboooooorg/map-generator/blob/main/crates/regression/tests/keyframe_thresholds.rs)).
-For each of the eight reference systems and each candidate threshold, it
-takes three intervals between marked dates (the one holding the present,
-and those a third and two thirds of the way through the marks), computes
-every planet at both ends and at the middle, and reads the surface
-temperature at the middle against the mean of the two ends.
+There are three measures.
 
-| Bolometric step | Measures | Median error | Within 0.1 K | Greatest error |
-| --- | --- | --- | --- | --- |
-| 0.5 % | 27 | 0.000 K | 27 | 0.035 K |
-| 1 % | 27 | 0.002 K | 25 | 0.22 K |
-| 2 % (the design's first value) | 27 | 0.015 K | 23 | 0.79 K |
-| 5 % | 26 | 0.22 K | 11 | 759 K |
-| 10 % | 23 | 2.5 K | 2 | 954 K |
+**The star alone, on every interval** (tier 1,
+`crates/system/src/marks_tests.rs`): between two marked dates the light
+stays within its thresholds, the light at the middle within the chord's,
+and the XUV energy within its own (the Balmer-continuum energy is only
+bounded through the number of its dates).
 
-0.5 % is the largest candidate that holds the tolerance on every
-measure. With both thresholds together, as the engine uses them, the
-27 measures stay within 0.058 K (median 0.001 K), the XUV light within
-0.25 % and the mass lost between two dates within 0.11 %.
+**Reference system 8 on every interval** (a star of 1.59 M☉ that gains
+its corona at 1.29 Gyr and leaves the main sequence at 2.32 Gyr; a
+one-off measure, Wiki study 105): its planets d and e computed at both
+ends and at the middle of each of the 216 intervals from 1.25 Gyr on,
+planets b and c on the 204 intervals before 1.32 Gyr.
 
-What the measure does not cover:
+| Rules | Planet d: greatest error | Planet e: greatest error |
+| --- | --- | --- |
+| Light alone, 0.5 % and 10 % (from 2.05 Gyr on) | 0.29 K | 0.23 K |
+| Light 1 %, chord, energy 5 % | 0.16 K | under 0.1 K |
+| Light 1 % or 2 %, chord, energy 2 % | 0.050 K | 0.048 K |
 
-- Only 27 measures carry a temperature: the planets with a surface, most
-  of them hot rocks of reference systems 6 and 8 (stars of 2.0 and
-  1.59 M☉). The one temperate planet, reference 7's asked Earth, reads
-  288.00 K at both ends of two of its three intervals, so it says
-  little.
-- At 1 % and 2 % the worst errors are not the star's. Both are round
-  reference 8's star near 2.2 Gyr: one planet is 0.79 K off on a rise of
-  1.8 K, its neighbour cools by 11 K while the light rises by 2 %. The
-  planets themselves changed between the two dates (the cause was not
-  looked for). A reader that
-  interpolates along the star's light instead of the date does no better
-  there (0.92 K at 1 %, 3.0 K at 2 %). Such changes are a planet's own
-  thresholds (surface temperature, pressure), which belong to the events
-  and the long-term climate (tracks T5 and T7).
-- The 759 K and 954 K errors are a planet changing state inside one
+The errors of the last two lines are those outside the planets' own
+events, listed below. Between two dates planets b and c lose at most
+0.12 % of their mass, measured at a bolometric step of 1 % (5 to 6 %
+across the one interval the two lights alone left before the
+corona, #1536).
+
+**The eight reference systems on nine intervals per star** (tier 3,
+`the_keyframe_thresholds_report`,
+[`crates/regression/tests/keyframe_thresholds.rs`](https://github.com/cyboooooorg/map-generator/blob/main/crates/regression/tests/keyframe_thresholds.rs)):
+the interval that holds the present and eight spread evenly along the
+marks, every planet computed at both ends and at the middle.
+
+| Bolometric step, with the chord and the energy | Measures | Median error | Greatest error |
+| --- | --- | --- | --- |
+| 0.5 % | 81 | 0.000 K | 0.027 K |
+| 1 % | 80 | 0.000 K | 0.055 K |
+| 2 % (kept) | 81 | 0.000 K | 0.037 K |
+| 5 % | 81 | 0.000 K | 0.056 K |
+| 0.5 %, without the chord nor the energy (before #1546) | 76 | 0.001 K | 0.29 K |
+
+None of these measures was a jump of a planet (see below); each
+candidate reads other intervals, hence the measures' count. With the
+kept thresholds the XUV light at the middle is within 0.25 % of the
+straight line, and the mass lost between two dates within 0.17 %.
+
+What was chosen, and on what:
+
+- **`FLUX_THRESHOLD`, 2 %.** Every step from 0.5 to 5 % holds the
+  tolerance once the chord and the energy are watched, so the measure
+  does not choose among them. 2 % is the design's first value; a larger
+  step spares under a tenth of the dates.
+- **`CHORD_THRESHOLD`, 0.02 %.** Near the end of the main sequence the
+  slope of the tables' light about doubles at each row. A step of the
+  light alone left it 0.12 % off its chord there at a step of 0.5 %,
+  0.26 % at 1 %, and a planet at 1 500 K 0.15 to 0.5 K off. Of the
+  candidates 0.01, 0.02 and 0.05 %, 0.05 % is the tolerance itself on
+  such a planet; 0.02 % costs at most 9 more dates per star, on 12
+  stars of 0.1 to 4.9 M☉. Marking every row instead would cost more: a
+  star blends up to four tracks of 44 rows.
+- **`FLUENCE_THRESHOLD`, 2 %.** Of the two steps measured on the
+  planets of reference system 8, 2 and 5 %, the one that holds the
+  tolerance. It is the costly rule: it more
+  than doubles the dates of a star that gains its corona late.
+- **`XUV_THRESHOLD`, 10 %**, the design's first value, kept: the XUV
+  light read on a straight line between two dates 10 % apart is 0.25 %
+  off at the median (1.9 % at a step of 25 %, 11 % at 50 %), far under
+  the factor 2 to 3 by which stars scatter round the law itself
+  (Jackson, Davis & Wheatley 2012).
+
+What the measures do not cover:
+
+- **A planet's own events.** On reference system 8 three changes of a
+  planet's state fall inside an interval, and no step of the star's
+  light can follow them (#1549): planet d's dynamo ends near 2.04 Gyr
+  (its air falls by 19 % at once, 9.5 K off); planet e's water runs out
+  between 1.360 and 1.369 Gyr (2 589 to 1 169 K, up to 96 K off over
+  six intervals); planet d starts losing its
+  steam on the very date the star gains its corona (3 003 to 1 490 K).
+  The report prints apart an error past the tolerance and past a quarter
+  of the move between the two ends, as a jump of the planet; an error on
+  the way to an event, as planet e's, is not told from the reader's.
+- **Nine intervals per star.** The tier-3 report reads nine of the
+  hundreds of intervals a star has; before #1546 it read three, which
+  hid the errors near the end of reference 8's star (0.29 K where it
+  reported 0.058 K). Only reference system 8 was read on every
   interval.
-- So the choice between 0.5 % and 1 % rests on those few cases, and on
-  which three intervals the report reads out of the 150 or so a star
-  has: a star's light alone, on a planet that does not change, would
-  pass at 1 %. The kept pair, whose intervals are shorter, reads 0.058 K
-  where 0.5 % alone reads 0.035 K, for the same reason. 0.5 % is the
-  cautious side; it doubles the dates, which are only computed when
-  asked.
-
-#### Calibration of `XUV_THRESHOLD` (#1526)
-
-No source gives this step either, and the surface temperature does not
-weigh on it: marked by the XUV light alone, the dates leave errors of
-up to hundreds of kelvins at any step. The design's first value, 10 %, is
-kept, on two grounds. The XUV light read on a straight line between two
-dates 10 % apart is 0.25 % off at the median (1.9 % at a step of 25 %,
-11 % at 50 %), far under the factor 2 to 3 by which stars scatter round
-the law itself (Jackson, Davis & Wheatley 2012). And it costs little:
-59 dates at most on the reference stars. The error reaches a half only
-on the two intervals where a 2 M☉ star gains its corona.
-
-Without the XUV threshold the bolometric dates alone leave the XUV
-light up to 22 % off.
+- **The middle of an interval only.** The chord rule, its tier-1 test
+  and the report all read the middle of two dates. Where the light only
+  steepens, it can stand up to twice as far off the straight line
+  elsewhere in the interval.
+- **The mass on a wider sample.** The mass lost between two dates is
+  measured on the eight reference systems only (#1536).
+- **Few temperate planets.** Most planets with a surface are hot rocks
+  of reference systems 6 and 8. The one temperate planet, reference 7's
+  asked Earth, reads 287.99 to 288.01 K on eight of its nine
+  intervals, so it says little; on the ninth, near 8.5 Gyr, it is at
+  485 K, past a change of state that none of the intervals read holds.
 
 ### Where it departs from the science
 
@@ -227,12 +305,15 @@ light up to 22 % off.
   and comes back within one 1024th of the main sequence is not seen. A
   light that only rises or only falls across such an interval is placed
   exactly.
-- **No mass threshold.** A planet losing its envelope is not followed
-  by a threshold of its own. Between two bolometric dates the reference
-  planets lose at most 0.11 % of their mass (0.23 % at a step of 1 %).
-  The loss that asks for care is round a star without a corona, which
-  has no XUV dates: there a planet lost 10 % of its mass in 0.11 Gyr
-  (#1536).
+- **No threshold of the planet's own.** A planet's mass and air are
+  followed through the energy its star has emitted, not through a
+  threshold on the planet: between two dates the reference planets lose
+  at most 0.17 % of their mass (#1536). A planet that changes state by
+  itself (a dynamo that ends, water that runs out) is not followed
+  (#1549).
+- **The Balmer-continuum energy is read at the scan's ages**, as a
+  straight line between two of them, so a mark it sets is placed within
+  a 1024th of the main sequence.
 - **No threshold on the orbit or the surface.** The design's thresholds
   on the semi-major axis, the eccentricity, the obliquity, the surface
   temperature and the pressure wait for the tracks that make them move

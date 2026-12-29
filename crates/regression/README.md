@@ -114,16 +114,19 @@ Both censuses run their cases through `regression::in_order`, on a rayon
 pool of six threads that their draws' and worlds' own rayon passes share,
 so neither uses more than six cores (#1390).
 
-`tests/keyframe_thresholds.rs` (tier 3, #1526) is the calibration report
-of the keyframe thresholds (Wiki study 105): for the kept pair
-(`system::KEYFRAME_THRESHOLDS`) and nine candidates, on three intervals
-between marked dates of each reference star, every planet computed at
-both ends and at the middle (`system::planet_at`), and what a straight
-line between the ends gets wrong at the middle (surface temperature,
-pressure, flux, XUV light) with the mass lost across the interval. It
-asserts nothing on the errors, a report read to choose the thresholds
+`tests/keyframe_thresholds.rs` (tier 3, #1526, #1546) is the calibration
+report of the keyframe thresholds (Wiki study 105): for the kept
+thresholds (`system::KEYFRAME_THRESHOLDS`) and four candidates, on nine
+intervals between marked dates of each reference star (the present's and
+eight spread along the marks), every planet computed at both ends and at
+the middle (`system::planet_at`), and what a straight line between the
+ends gets wrong at the middle (surface temperature, pressure, flux, XUV
+light) with the mass lost across the interval. An error past 0.1 K and
+past a quarter of the move between the ends is printed apart, as a jump
+of the planet itself (#1549). It asserts nothing on the errors, a report
+read to choose the thresholds
 (`mise run test:heavy -- -E 'test(the_keyframe_thresholds_report)'
---success-output final`, about 7 min on six cores); it fails only when
+--success-output final`, about 10 min on six cores); it fails only when
 every case was refused.
 
 `tests/moons_census.rs` (tier 3, #1296) draws free seeds 1 to 32 and
