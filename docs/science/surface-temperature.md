@@ -202,7 +202,9 @@ its ice line.
    The swing has a zero annual mean, so this moves no annual mean.
 3. *The height.* The cell cools by $\Gamma_s$ times its height above the
    datum, in every step. A sea cell takes the sea's value at the sea's
-   surface, not cooled with the sea floor's depth. Under a sea of
+   surface, not cooled with the sea floor's depth, then the warm or
+   cold anomaly of its side of the ocean
+   ([ocean currents](ocean-currents.md)). Under a sea of
    methane or nitrogen the datum is the mean height of the surface, as
    on a dry world: the timeline's climate knows no such sea, and its mean
    is the whole body's. Measured from the sea, which can lie kilometres
