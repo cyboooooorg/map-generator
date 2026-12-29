@@ -28,10 +28,10 @@ never reads the kind of the central object.
   `relief.height` of one body, in metres **above sea level**, and its sea
   mask `relief.sea` (see below), and the metres of its volcanoes pass per
   cell (`cones`, in memory only, never stored in the world).
-- `build(state, seed, grid, body, engine)`: the whole flow of one
-  planet keyframe to its `World` (the relief, a first climate, the erosion of
-  `eroded_relief`, the climate again, the surface layers) and its notes, typed
-  `world::Note` values (`NoZonalProfile`, `TemperatureOutOfRange`,
+- `build(state, present, seed, grid, body, engine)`: the whole flow of one
+  planet state to its `World` (the relief, drifted from `present`'s, a first
+  climate, the erosion, the climate again, the surface layers) and its notes,
+  `world::Note` values (`NoZonalProfile`, `DriftPastReach`, `TemperatureOutOfRange`,
   `NoWaterCycle`, `PrecipitationClamped`, then `NoPlants`, `NoOutlet`) in that
   order, rendered as `world.*` codes by `adapters::render_note`. `FIELDS`
   lists every code it can store, for a caller to refuse others early. A caller
@@ -67,9 +67,9 @@ the body seed (no shared stream):
    Hurst exponent, the crust line (area quantile of the thick-crust
    share), Airy's step between the crusts, the continental slope.
 2. Plates (`relief.plates`, plate worlds only): `PlateMap::draw` (speeds
-   read on a fixed 128-cell grid) and `PlateMap::relief` add trenches,
-   arcs, rifts and ridges by strength levels; `raise_orogens` lifts
-   continental columns to the plateau's or the range's elevation. Without plates,
+   read on a fixed 128-cell grid; `plates::Drift` at another date, note
+   `world.relief.drift-past-reach`) and `PlateMap::relief` add relief by
+   strength levels; `raise_orogens` lifts continental columns. Without plates,
    `highlands` (`relief.mountains` / `highlands`) takes their place.
 3. `mountains` (`relief.mountains`): ridged noise weighted by the
    orogeny, bounded at `MOUNTAIN_RELIEF`.

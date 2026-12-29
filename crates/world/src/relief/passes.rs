@@ -302,8 +302,9 @@ pub(crate) type Carry<'a> = &'a mut dyn FnMut(&[bool]) -> Vec<Option<[f64; 3]>>;
 /// [`continent_noise`] of a crust the plates have carried (`carry`): a
 /// cell takes the noise of the place its crust lay at, against the
 /// present's crust line, so that a continent keeps its outline and its
-/// plains as it drifts. New crust takes the noise of its own place, held
-/// under the crust line: it is oceanic.
+/// plains as it drifts. New crust takes the noise of its own place,
+/// folded under the crust line: it is oceanic, as rough as the old
+/// floor.
 fn continent_noise_at(
     grid: &Grid,
     seed: Seed,
@@ -317,7 +318,7 @@ fn continent_noise_at(
         for (v, origin) in unit.iter_mut().zip(carry(&present)) {
             *v = match origin {
                 Some(origin) => octs.fbm(origin) as f32,
-                None => v.min(cut),
+                None => cut - (*v - cut).abs(),
             };
         }
     }

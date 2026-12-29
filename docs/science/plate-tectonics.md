@@ -229,8 +229,8 @@ scattered continents from gathered ones.
 
 *"What you see" describes the legacy app (`legacy-final`): its presets,
 its viewer and `--drift`. The rewrite decides the regime from the planet
-(`system::planet::regime`) and lays its plates where they are at the
-present, at any date asked (no drift yet, track T4, #606).*
+(`system::planet::regime`) and, at a date other than the present,
+drifts its plates from where they lie today (`world --date`, #314).*
 
 ### What you see
 
@@ -271,9 +271,8 @@ id that names it (`terran-past250ma-42`).
 
 On a planet whose timeline regime is plates, the rewrite lays the
 legacy plate map (below) onto `world::Grid`, the same cube layout, as
-it is at the present (no drift yet: a world at another date has the
-same plates while its regime is plates, see [At which dates of a star's
-life is a planet computed?](keyframes.md)). Its numbers come from the [relief
+it is at the present, and drifts it at another date (see the drift
+below). Its numbers come from the [relief
 study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/studies/2026-11-22-relief/plates.md); the laws live
 in `science::relief`, the pass in `world::relief`.
 
@@ -335,6 +334,40 @@ The boundary relief is scaled by gravity like the mountains (see [Why
 are mountains lower on heavier
 planets?](mountains-and-gravity.md#the-rewrite-worldrelief)); the ridges
 are not.
+
+#### The rewrite: the drift
+
+A world at a date other than the present (`world --date`, see [At which
+dates of a star's life is a planet computed?](keyframes.md)) has its
+plates turned from where they lie today, when the planet has plates at
+both dates (`world::relief::plates::drift`, a port of the legacy's
+`at_epoch` and `epoch_cells`):
+
+1. **Stages.** Every 75 Myr (`STAGE_MYR`) each plate gets a new Euler
+   pole and speed, drawn from the seed, the plate and the stage alone;
+   its rotation vector passes evenly from one stage to the next, and the
+   present is stage 0, so nothing moves at the present. The rotations
+   are composed in steps of 1 Myr.
+2. **Speeds.** Each stage's speeds follow slab pull on that stage's own
+   plate boundaries, found on the speed grid by turning the plates to
+   the stage, outward from the present.
+3. **Cells.** A cell at the date belongs to the plates whose crust has
+   come to lie there: continental crust overrides oceanic crust, then
+   the lower plate index wins. Where no plate lies, the plates have
+   parted and the cell is new oceanic crust of the nearest plate.
+4. **What travels.** The crust and the continents' noise are read where
+   the crust lay at the present: a continent keeps its outline and its
+   plains. Everything else is laid again at the date: the continental
+   platform and its slope, the relief of the boundaries as they lie and
+   move then, the mountains, the volcanoes, the erosion and the climate.
+
+Measured on an Earth fixture (eight seeds, 120 km cells): continental
+crust covers 41 % of the sphere at the present, a median of 37 % at
+75 Myr and of 32 to 36 % from 150 Myr to 4 Gyr, the rest hidden under
+another continent; new crust is a quarter of the sphere after one stage
+and about a third beyond. The drift costs 0.4 s at 300 Myr and 4.6 s at
+4 Gyr. Past 300 Myr (`DRIFT_REACH_MYR`, half a supercontinent cycle) the
+world carries the note `world.relief.drift-past-reach`.
 
 #### The rewrite: the regime
 
@@ -468,23 +501,34 @@ and 0 for the other regimes and without liquid water.
 
 #### The rewrite
 
-**No drift yet.** The plates lie where they are at the present at every
-date (#314). What the drift will take is decided ([study
+**The drift** ([study
 109](https://github.com/cyboooooorg/map-generator/wiki/109-continental-drift),
-section 9), not coded:
+section 9):
 
-- stages of 75 Myr, a calibration against the measure above (the median
-  of its five stages; the legacy's 50 Myr is near their low end), each
-  with its own plate boundaries;
-- up to 300 Myr either side of the present, half a supercontinent
-  cycle;
-- plate speeds read on a grid of a fixed size, at the present too
-  (done, see the speed grid below);
-- the present's continents carried rigidly, so it cannot gather them
-  into a supercontinent;
-- only while the planet has plates at the present and at the date.
-  Otherwise the world at the date stays another draw (see [At which
-  dates of a star's life is a planet computed?](keyframes.md)).
+- **The stage is a calibration.** 75 Myr is the median of the five
+  stage lengths the measure above stands for (47, 73, 75, 85 and
+  85 Myr; the legacy's 50 Myr is near their low end). Searched and not
+  found: a published duration of steady plate motion. Real plates
+  change a little all the time and keep a part of their motion for more
+  than 100 Myr; the stages do neither.
+- **Continents are rigid.** Where two meet, one hides the other instead
+  of joining it and raising a range that lasts; the hidden crust comes
+  back when the plates part. No continent splits (#1581).
+- **Plates are eternal.** Their number and their outlines on the crust
+  are the present's at every date; on Earth plates are born and
+  consumed.
+- **No supercontinent cycle.** Poles drawn stage by stage make the
+  continents wander at random: they neither gather nor scatter as in
+  the cycle of about 600 Myr (Mitchell et al. 2021). Within 300 Myr of
+  the present the map reads as the present's continents moved; beyond,
+  as a plausible arrangement of them, not their history.
+- **The mountains do not travel.** Their noise is drawn where they
+  stand at the date, on the ranges the date's boundaries raise: a range
+  does not keep its ridges from one date to another, and none outlasts
+  its boundary.
+- **Only plates drift.** A planet without plates at the present or at
+  the date keeps another draw at the date (see [At which dates of a
+  star's life is a planet computed?](keyframes.md)).
 
 Calibrations, each with what was searched in the [relief
 study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/studies/2026-11-22-relief/README.md#final-calibration-list):
