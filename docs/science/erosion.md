@@ -152,10 +152,13 @@ the two, at the least total change of height. Both correct a height map,
 where a fill needs no rock; a real fill is the catchment's sediment.
 
 **Orders of magnitude.** Averaged onto the map's grid, ETOPO 2022's
-land lies 12.1 % inside the filled depressions at 15 km, 46 m deep on
-average, and 9.6 % at 41 m at 60 km (study 92, § 2). The largest are
+land lies 12.1 % inside the filled depressions at 15 km, 103 m deep on
+average, and 9.6 % at 115 m at 60 km (study 92, § 2). The largest are
 endorheic basins (the Caspian, the Tarim, Lake Chad, Lake Eyre), and
-some are basins whose outlet gorge is narrower than a cell.
+some are basins whose outlet is narrower than a cell. The Black Sea is
+one of these, closed on the grid and joined to the Caspian's hollow.
+With it and the Baltic counted as sea, the depressions cover 11.7 % of
+the land, 73 m deep (15 km), and 8.9 %, 77 m deep (60 km).
 
 ### Hillslopes
 
@@ -418,9 +421,9 @@ pass does not run on them.
   Earth; their water balance, not the erosion, decides the rest
   ([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)).
   The closed depressions' floors cover about ETOPO's share of the land
-  but are about 13 times deeper at 60 km (546 m against 41 m, study 104,
-  §§ 4 and 5): patches of ocean floor enclosed by land, and the continents'
-  noise, make them (#1433).
+  but are over 4 times deeper at 60 km (512 m against 115 m, medians of
+  seeds 1 to 16; study 104, § 5): patches of ocean floor enclosed by
+  land, and the continents' noise, make them (#1433).
 - **The breach.** The outlets of the open depressions are cut at once,
   before the steps, all the way to the pit or the base level: this
   stands for the outlet erosion of a basin's history, not a process the
