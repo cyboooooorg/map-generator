@@ -1677,8 +1677,9 @@ form only where the air cannot hold it: at the model's settled
 temperature, the air holds 0.0518 bar of methane at 94 K and all of
 the 0.0569 bar from about 96 K. Since methane condenses in the column's
 adiabat (#744) and its haze's disc takes more light (#1402) the reference
-Titan settles at 91.74 K and 1.454 bar, the climate of the RCE upper
+Titan settles at 94.66 K and 1.471 bar, the climate of the RCE upper
 loop, which runs until it settles (#1431; 1.467 bar measured by Huygens;
+91.74 K and 1.454 bar before its haze's fallout darkened its ice, #1550;
 90.46 K and 1.448 bar before the equilibrium stopped alternating from
 level to level, #1505;
 90.44 K before the equilibrium set the surface, Wiki study 83;
@@ -2202,7 +2203,8 @@ and 1.449 bar, and the loop, run until it settles (#1431), 89.14 K and
 1.442 bar, then 89.21 K and 1.443 bar since #1451, and 90.44 K and
 1.448 bar since its air holds hydrogen (#720); 90.46 K since the
 equilibrium sets the surface (Wiki study 83), and 91.74 K and 1.454 bar
-since it no longer alternates from level to level (#1505).
+since it no longer alternates from level to level (#1505), then 94.66 K
+and 1.471 bar since its haze's fallout darkens its ice (#1550).
 Callisto: N₂ 0.030 to 0.055 bar. The Triton-like body takes the sourced
 Titan's composition; its climate, set by the N₂ frost, settles at 38.27
 K (38.17 K). Earth, Venus and Mars do not move.
@@ -3278,6 +3280,8 @@ and the equator-to-pole contrast of an Earth-like planet,
 body's water reaches as ice sheets, at the coldest end: see "The ice
 reach" below), weighted by the
 light it receives, not by its area (see "Ice weighted by sunlight"),
+down to 0.2 under a methane haze (see "Calibration of
+`FALLOUT_ALBEDO`"),
 frosts of N₂, CH₄ and
 CO₂ (0.75, the share `frost / 0.02 bar` of the disc, all frosts together)
 and of volcanic SO₂ (0.63, its part of that share). What the air adds over
@@ -3555,6 +3559,22 @@ doi:10.1029/RG020i001p00067; abstract read) gives no broadband value
 in its abstract. Searched and not found: a planet-wide broadband albedo
 of a mix of sea ice and snow.
 
+**Calibration of `FALLOUT_ALBEDO`** (0.2, the user's choice of
+2026-12-29, issue #1550): the albedo of water ice under the organics that
+a whole methane haze drops on it. The ice's albedo goes linearly from
+`ICE_ALBEDO` to it with the haze's strength (`veils::methane_haze`, 0 to
+1: near 1 on Titan, 0 on Earth). It is the middle of the whole surfaces
+the published Titan models take: 0.15 (Lefèvre et al. 2026, Table 3), 0.2
+(Han et al. 2025) and 0.3 (Charnay et al. 2015), which are choices, not
+measurements. Searched and not found: a measured bolometric albedo of
+Titan's whole surface, and a law of the fallout's cover ([Wiki study
+107](https://github.com/cyboooooorg/map-generator/wiki/107-titan-cold-bias),
+section 4). Clean ice left the reference Titan at 91.74 K; it settles at
+94.66 K, 1.8 K over its measured 92.9 K. Limitations: the ice darkens
+at once, whatever its age; and on a frozen hazy planet warm enough for
+snow, fresh snow would bury the fallout, which the law does not see. Bare
+land, the ocean and the frosts keep their albedos.
+
 **Calibration of `FROST_ALBEDO`** (0.75, kept, flagged by study 24).
 Fitted on Pluto, 0.72 ± 0.07, with Triton's gap stated in the doc
 comment (below); Triton is not part of the fit. Legacy remembered Triton's
@@ -3608,9 +3628,8 @@ phase. Disc-wide fits through the methane windows give 0.108 ± 0.009 at
 1.6 µm and 0.096 in the 2 µm window (Bailey et al., Table 4 and § 7).
 These are spectral and local; a broadband value would need the
 spectrum of the light that reaches Titan's ground, which the model does
-not compute. The model's Titan ground stays the soil's 0.25, above
-every one of them: the cover now exists (`surface::ground_albedo`), but
-it has no sourced Titan value to take. The haze refit of #656 is closed
+not compute. The model's Titan is an ocean under ice, whose ground takes
+the calibrated 0.2 of `FALLOUT_ALBEDO` since #1550 (0.6 before). The haze refit of #656 is closed
 by issue #750: the haze is no longer a slab with a fitted reflectance
 and absorption but Titan's haze laid by height with DISR's measured
 optics ([radiative-transfer.md](radiative-transfer.md#the-haze-by-height)),
@@ -4182,7 +4201,7 @@ their measured air (see "Test air and Solar System bounds" below):
 | Earth | 288 K, water, regulated, thermostat CO₂ 0.012919 bar by weight, a partial pressure of 8.316e-3 bar, Bond albedo 0.3103 (no O₂, so no ozone); on the measured air, with its 300 DU of ozone in the light and in the infrared (#704), Bond albedo 0.2921 and 289.18 K at 280 ppm (engine 12, #851, the tier-3 `earth_has_its_climate`; engine 8, #828: 0.013223 bar, 8.513e-3 bar, 0.3108, 0.2919 and 289.21 K; engine 7: 0.013241 bar, 8.524e-3 bar, 0.3108, 0.2919 and 289.20 K; earlier: 0.010605 bar, 6.819e-3 bar, 0.3066, 0.2907 and 289.38 K; before #749, which keeps the air in weights: 6.910e-3 bar read as a partial pressure, 0.3064, 0.2906 and 289.39 K; before #704 and the clouds' infrared emissivity of #705: 4.071e-3 bar, 0.3071, 0.2914 and 288.18 K; before the N₂ and O₂ pairs of #703: 4.206e-3 bar and 288.02 K; on `main` after #655, before #705: 2.058e-3 bar, 0.2961 and 287.27 K under the reference Earth's albedo) | 288 ± 6 K, water, regulated; 286-290 K at 280 ppm, and the thermostat's CO₂ between the CO₂ that gives 286 K and 290 K | 288 K, 280 ppm before industry |
 | Venus | 544.621 K, none (engine 12, #851, unchanged from engine 8, #828: CO₂'s heat capacity at the column's temperature flattens its adiabat; 579.282 K on engine 7) | Bond albedo 0.76 ± 0.05 and no liquid (tier 1); the model's own 544.621 K, its tier-3 output (printed by the tier-3 `venus_prints_its_temperature`, release, #594) is a tier-3 number, not a tier-2 pin | 737 K |
 | Mars | 214.17 K, Bond albedo 0.2481, no liquid, on the imposed 6.36 mbar air (engine 29, #1008, its 0.21 core; engine 12: 214.15 K, 0.2482, #851, the same as engine 8, #828, `mars_sits_at_its_measured_temperature`; engine 7: 214.11 K, 0.2482; earlier 214.06 K, T_eq 209.90 K, 0.2487) | 214 ± 5 K, none | about 214 K |
-| Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 91.74 K and 1.454 bar on the chain's own air (engine 119, #1505, the RCE loop's climate, `titan_has_its_seas`; 90.46 K and 1.448 bar on engine 116, Wiki study 83; 90.44 K on engine 114, #720, its hydrogen; 89.21 K and 1.443 bar on engine 109, #1451; 89.14 K and 1.442 bar on engine 107, #1431, the loop run until it settles; 90.61 K and 1.449 bar on engine 106, #1402, the light its haze's disc takes, the albedo fixed point's climate; 87.34 K and 1.436 bar on engine 95, #744, methane's moist adiabat, the RCE loop's climate, the albedo fixed point's being 90.14 K and 1.4465 bar; 92.97 K and 1.461 bar on engine 94, #534, after the haze of #1413; 92.42 K and 1.4644 bar on engine 12, #851, the same as engine 8, #828; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
+| Titan | 92.36 K on the measured air (not measured again since: no test settles it), hydrocarbons; the reference Titan settles at 94.66 K and 1.471 bar on the chain's own air (engine 121, #1550, its ice under the haze's fallout, the RCE loop's climate, `titan_has_its_seas`; 91.74 K and 1.454 bar on engine 119, #1505; 90.46 K and 1.448 bar on engine 116, Wiki study 83; 90.44 K on engine 114, #720, its hydrogen; 89.21 K and 1.443 bar on engine 109, #1451; 89.14 K and 1.442 bar on engine 107, #1431, the loop run until it settles; 90.61 K and 1.449 bar on engine 106, #1402, the light its haze's disc takes, the albedo fixed point's climate; 87.34 K and 1.436 bar on engine 95, #744, methane's moist adiabat, the RCE loop's climate, the albedo fixed point's being 90.14 K and 1.4465 bar; 92.97 K and 1.461 bar on engine 94, #534, after the haze of #1413; 92.42 K and 1.4644 bar on engine 12, #851, the same as engine 8, #828; 92.39 K and 1.4643 bar on engine 7; 92.33 K and 92.62 K before #749, whose chain methane, 2.11 bar by weight, the column read as a partial pressure; 92.64 K and 92.97 K before N₂ condensed in the column, #741; 93.86 K and 94.24 K under methane's grey stand-in, before #703; 104.8 K before #679) | 94 ± 8 K, hydrocarbons | 94 K, methane and ethane lakes |
 | Mercury | its equilibrium temperature, dry, temperate | within 1 K of it | airless |
 
 The reference Titan settled at 104.8 K because of its upstream nitrogen
@@ -6657,6 +6676,8 @@ another paper, from memory) is said where it is used.
   doi:10.5670/oceanog.2010.51, Table 1, the volume and area of Earth's
   ocean (read).
 - Charnay et al. 2013, doi:10.1002/jgrd.50808.
+- Charnay et al. 2015, arXiv:1504.03404, Titan's dunes (model section
+  read).
 - Charnay, Forget, Tobie, Sotin and Wordsworth 2014, "Titan's past and
   future: 3D modeling of a pure nitrogen atmosphere and geological
   implications", *Icarus* 241, 269, doi:10.1016/j.icarus.2014.07.009
@@ -6812,6 +6833,7 @@ another paper, from memory) is said where it is used.
   the steam over a magma ocean (abstract read).
 - Hamano et al. 2015, doi:10.1088/0004-637X/806/2/216.
 - Hapke 1981, *JGR* 86, 3039.
+- Han et al. 2025, the Titan Atmospheric Model (model section read).
 - Haqq-Misra, Kopparapu, Batalha, Harman and Kasting 2016, *ApJ* 827,
   120, doi:10.3847/0004-637X/827/2/120, limit cycles near the outer
   edge of the habitable zone (cited for the departure of #729; title
@@ -6946,6 +6968,8 @@ another paper, from memory) is said where it is used.
   possible role of density-driven separation of CO2 and N2", *Nature
   Geoscience* 10, 473, doi:10.1038/ngeo2971: Venus's supercritical air
   (*The CO₂ a surface keeps*; Wiki study 85).
+- Lefèvre et al. 2026, *JGR Planets* 131, e2025JE009614,
+  arXiv:2610.35251 (§§ 2 and 3 read).
 - Lecavelier des Etangs 2007, *A&A* 461, 1185, doi:10.1051/0004-6361:20065014,
   arXiv:astro-ph/0609744, energy-limited escape and evaporation remnants.
 - Leconte, Forget, Charnay, Wordsworth, Selsis, Millour and Spiga 2013,

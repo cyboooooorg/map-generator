@@ -416,4 +416,8 @@ use timeline::EngineVersion;
 /// a profile alternating from level to level. The reference Titan goes
 /// from 90.46 to 91.74 K; every climate its upper air's loop solves may
 /// move.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(119);
+/// 121: #1550 (Wiki study 107 § 4): the organic fallout of a methane haze
+/// darkens the water ice under it, from 0.6 to 0.2 with the haze's
+/// strength. The reference Titan goes from 91.74 to 94.66 K; an iced body
+/// without haze does not move.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(121);

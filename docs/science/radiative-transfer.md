@@ -865,10 +865,12 @@ calls that one.
   light, and 17 otherwise, 59 before. Three that settled no longer do. The six
   planets of `the_upper_air_census` settle in 3 to 5 passes,
   #850's 52 bar of CO₂ included, at 445.73 K. The reference Titan settles
-  at 90.46 K, 90.44 K before, and 91.74 K since #1505.
+  at 90.46 K, 90.44 K before, 91.74 K since #1505, and 94.66 K since
+  #1550.
 
   Limitations:
-  - *Two states of one Titan* (#1510). Under one light the loop can settle on a
+  - *Two states of one Titan* (#1510), measured over its clean ice, before
+    #1550. Under one light the loop can settle on a
     shallow convective layer (its top at 0.89 of the surface's pressure) or a
     deep one (0.22 to 0.32), by the profile it starts from. Under its own light
     Titan has only the deep one, at 91.74 K: the shallow one it had there, at
@@ -2471,7 +2473,8 @@ troposphere would hold it.
   (#1451), it settled in 6 passes at 89.21 K, and with its hydrogen (#720)
   in 9 at 90.44 K; since the equilibrium sets the surface (Wiki study 83)
   it settles in 5 at 90.46 K, and at 91.74 K since a level's gain is taken
-  between the middles of its layers (#1505). Tomasko et al. 2008c found the
+  between the middles of its layers (#1505), then at 94.66 K since its
+  haze's fallout darkens its ice (#1550). Tomasko et al. 2008c found the
   day-averaged heating above the cooling by up to 0.5 K per Titan day near 5.5
   mbar at the Huygens site, carried away by the circulation, which the
   column does not hold.

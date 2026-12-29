@@ -32,7 +32,7 @@ use science::radiation::column::{ColumnCache, Profile, co2_saturates, outgoing_l
 use science::radiation::gases::{PartialPressures, Weights};
 use science::radiation::rce::Heating;
 use science::radiation::upper::UpperProfile;
-use science::radiation::veils::sulphuric_deck;
+use science::radiation::veils::{methane_haze, sulphuric_deck};
 use science::surface::{
     ICE_COVERED_TEMPERATURE, ICE_FREE_TEMPERATURE, ICE_LINE_TEMPERATURE, Ice, Sea, condensables,
     condense, cover, frost, frost_emissivity, ground_albedo, ice_reach,
@@ -438,7 +438,7 @@ impl<'a> ClimateBody<'a> {
     /// What lies under its air at `t` under `air` with `ice` on its
     /// ground: the ground's albedo ([`ground_albedo`] of its [`cover`]:
     /// its [`Sea`] when it is wet, none otherwise, its frost, the ice, under
-    /// its air's pressure), the water clouds ([`cloud_cover`] of its
+    /// its air's pressure and the fallout of its [`methane_haze`]), the water clouds ([`cloud_cover`] of its
     /// vapour) and the sulphuric deck ([`sulphuric_deck`] of its SO₂'s
     /// partial pressure).
     pub(crate) fn underneath(&mut self, t: Kelvin, air: &Weights, ice: Ice) -> Underneath {
@@ -449,10 +449,11 @@ impl<'a> ClimateBody<'a> {
         };
         let frost = self.frost(t, air);
         let covered = cover(t, sea, self.inputs.radius, &frost, ice);
+        let gases = air.partial_pressures();
         Underneath {
-            ground: ground_albedo(&covered, Bar(air.total())),
+            ground: ground_albedo(&covered, Bar(air.total()), methane_haze(&gases)),
             clouds: cloud_cover(t, Bar(air.h2o)),
-            deck: sulphuric_deck(t, Bar(air.partial_pressures().so2)),
+            deck: sulphuric_deck(t, Bar(gases.so2)),
         }
     }
 

@@ -370,7 +370,11 @@ pub(crate) fn earth_cover_ground() -> Fraction {
         &crate::radiation::gases::Weights::default(),
         Ice::Extent(earth_ice(t, Radian::from(Degree(EARTH_OBLIQUITY_DEGREES)))),
     );
-    ground_albedo(&covered, Bar(air.total()))
+    ground_albedo(
+        &covered,
+        Bar(air.total()),
+        crate::radiation::veils::methane_haze(&air),
+    )
 }
 
 /// Earth's all-sky Bond albedo over the ground the climate gives it stays
