@@ -326,8 +326,9 @@ What the measures do not cover:
   present's while the regime is the present's, with coasts that follow
   the ocean, and another draw once the regime differs (a planet that
   has plates today and none at that date). Dating such a change is an
-  event's work (#1549); keeping the continents across it goes with the
-  drift (#314).
+  event's work (#1549), and so is a rule for the continents across it:
+  the drift (#314) will move the plates only while the planet has them
+  at the present and at the date.
 - **The corona's date.** The star's state holds neither its XUV nor a
   corona flag. A planet at a date reads them from the star's history up
   to that date (`science::xuv::history`), and has the corona's light

@@ -142,8 +142,8 @@ establishing a carbon cycle that regulates climate", though plates remain
 
 ### How plate motion changes through time
 
-A plate does not keep its motion. Reconstructions of the last 200 million
-years show long spans of slow change cut by reorganizations, "short-lived
+A plate does not keep its motion. Plate reconstructions show long spans
+of slow change cut by reorganizations, "short-lived
 but ill-defined periods of ~10 Ma in which plate motions change across the
 globe" (Gürer et al. 2022); the two most discussed are "the Cretaceous
 (~105-100 Ma) and Eocene (~55-45 Ma) plate reorganizations". No paper
@@ -152,16 +152,21 @@ here on the rotations of a published plate model (Müller et al. 2019,
 eight large plates in the absolute frame), the rotation vector of a
 plate at one date and the same plate's $\tau$ later are still half
 correlated after 34 to 62 Myr and a quarter after 75 to 85 Myr,
-depending on the span read (the last 230, 150 or 100 Myr): plates change
+depending on the span read (the last 230, 150 or 100 Myr, which
+never fall to a quarter): plates change
 a little all the time and keep a part of their motion for more than
 100 Myr ([study
 109](https://github.com/cyboooooorg/map-generator/wiki/109-continental-drift),
-section 3).
+section 3). A model that draws each plate a new rotation every $T$ and
+passes evenly from one to the next loses half of that correlation after
+0.72 $T$ and three quarters after $T$: the five crossings measured stand
+for stages of 47, 73, 75, 85 and 85 Myr.
 
 How far back the plates can be followed is bounded by the sea floor,
 which records their motion and is young: "the mean age of oceanic crust
-is 64.2 Myr" (Seton et al. 2020), and the magnetic picks grow sparse
-beyond 160 Ma. Before the Mesozoic "it is not possible to use preserved,
+is 64.2 Myr" (Seton et al. 2020), and in the oldest Pacific floor they
+note "a paucity of robust magnetic anomaly identifications, especially
+those that extend beyond 160 Ma". Before the Mesozoic "it is not possible to use preserved,
 in situ oceanic lithosphere" (Merdith et al. 2021): the ocean plates of
 older reconstructions are synthetic. The continents gather into a
 supercontinent and part again in a cycle "often considered to last
@@ -446,8 +451,10 @@ below the floor around it (`ELEVATION_KM` is 25 km per unit).
 takes the relief of the crust that lies there, read where that crust is
 today; where no plate covers a point, the plates have parted and it becomes
 new ocean floor at the old floor's depth (0.16 units, 4 km) plus the swell of
-the ridge it formed at, with a ridge along the new boundary. Slab-pull speeds
-are set for the present only; the other stages keep their drawn speeds.
+the ridge it formed at, with a ridge along the new boundary. The other
+stages get slab-pull speeds too, read on the present's boundary cells
+carried rigidly by each plate to the stage (`pull_stages`, a geometry
+with no source).
 
 **Climate.** A world with liquid water (0.01 bar or more) gets a carbon
 cycle that steadies its temperature against its star's light. The
@@ -458,6 +465,28 @@ and 0 for the other regimes and without liquid water.
 ### Where it departs from the science
 
 #### The rewrite
+
+**No drift yet.** The plates lie where they are at the present at every
+date (#314). What the drift will take is decided ([study
+109](https://github.com/cyboooooorg/map-generator/wiki/109-continental-drift),
+section 9), not coded:
+
+- stages of 75 Myr, a calibration against the measure above (the median
+  of its five stages; the legacy's 50 Myr is near their low end), each
+  with its own plate boundaries;
+- up to 300 Myr either side of the present, half a supercontinent
+  cycle;
+- plate speeds read on a grid of a fixed size, at the present too.
+  Today they are read on the world's own grid and depend on its cell
+  size: a plate's speed differs by up to 0.79 cm/yr between 120 km and
+  30 km cells (study 109, section 5), which a drift would turn into
+  thousands of kilometres. This will change the present's worlds a
+  little, since the relief's strength follows the speeds;
+- the present's continents carried rigidly, so it cannot gather them
+  into a supercontinent;
+- only while the planet has plates at the present and at the date.
+  Otherwise the world at the date stays another draw (see [At which
+  dates of a star's life is a planet computed?](keyframes.md)).
 
 Calibrations, each with what was searched in the [relief
 study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/studies/2026-11-22-relief/README.md#final-calibration-list):
@@ -492,16 +521,6 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
   1.5 cm/yr rounds to strength level 0 and gets none. Slow ridges such as
   Gakkel (about 1 cm/yr) do have relief (a rift valley and flanks), so
   this departs from the science; more levels would lower the threshold.
-- **No drift yet.** The plates lie where they are at the present at
-  every date (#314). What the drift will take is decided ([study
-  109](https://github.com/cyboooooorg/map-generator/wiki/109-continental-drift),
-  section 9), not coded: stages of 75 Myr, a calibration against the
-  measure above (the median of its five readings, 47 to 85 Myr; the
-  legacy's 50 Myr is their low end), each with its own plate boundaries,
-  up to 300 Myr either side of the present, half a supercontinent cycle.
-  It will carry the present's continents rigidly, so it cannot gather
-  them into a supercontinent, and only while the planet has plates at
-  both dates.
 - **The count does not depend on size,** as below.
 
 #### The legacy generator
@@ -522,7 +541,8 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
   their ice, not Europa-like ice shells.
 - **Plates are only partly driven.** Slab pull sets the speed of the present
   plates from their sinking edge, but the poles are drawn at random, the
-  other 50 Ma stages of a drift keep drawn speeds, and the plate count does
+  other 50 Ma stages of a drift read theirs on the present's boundaries
+  carried rigidly, not on their own, and the plate count does
   not depend on the planet's size (no source scales it). The 30 % of the
   boundary that gives full speed is a calibration.
 - **Continents come before plates.** The continents are noise; the plates
@@ -705,6 +725,8 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
 
 - [Relief study (W2) (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/20-relief-study):
   where the relief's numbers come from, and how W2 departs.
+- [Study 109 (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/109-continental-drift):
+  the drift of the plates round the present.
 - [08-geology (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/08-geology): the study behind
   the app's regimes, plates and drift, sections 1, 2, 4 and 8.
 - [How do impact craters form and fade?](impact-craters.md): how the regime
