@@ -138,6 +138,21 @@ read to choose the thresholds
 --success-output final`, about 10 min on six cores); it fails only when
 every case was refused.
 
+`tests/chain_far_from_present.rs` (tier 3, #1528) is the report of the
+planet chain at dates no drawn present has: every planet of the eight
+shared references through `system::planet_at` at its star's first marked
+date (the ZAMS), the second, the present, the last before the end and
+the end (the main sequence's, or the tables' 20 Gyr), one line per planet
+and date with the refusal's code or the age-dependent outputs (radius,
+mass, the three heats, spin, flux, XUV, and for a planet with a surface
+its temperature, pressure, regime, core, oldest surface, life and
+impacts). A value that is not finite or is negative where it cannot be,
+or a surface older than its date, is marked `!!`. It asserts nothing on
+the values, a report read to find the laws that extrapolate
+(`mise run test:heavy -- -E 'test(the_planet_chain_far_from_the_present)'
+--success-output final`, about 1 min); it fails only when every case was
+refused.
+
 `tests/moons_census.rs` (tier 3, #1296) draws free seeds 1 to 32 and
 the `jupiter-like`, `saturn-like` and `uranus-like` archetypes over seeds
 1 to 8, and prints the giants' moons per class, the share of adjacent
