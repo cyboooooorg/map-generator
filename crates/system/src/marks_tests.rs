@@ -29,6 +29,8 @@ fn light_stays_within_the_thresholds_between_marks() {
     let thresholds = Thresholds {
         flux: 0.02,
         xuv: 0.1,
+        chord: NEVER,
+        fluence: NEVER,
     };
     for (mass, metallicity) in [(0.3, 0.0), (1.0, 0.0), (1.0, -0.5), (2.0, 0.0)] {
         let marks = marked_dates(SolarMass(mass), Dex(metallicity), thresholds).unwrap();
@@ -71,6 +73,8 @@ fn the_sun_marks_goughs_brightening() {
     let thresholds = Thresholds {
         flux: 0.02,
         xuv: NEVER,
+        chord: NEVER,
+        fluence: NEVER,
     };
     let marks = marked_dates(SolarMass(1.0), Dex(0.0), thresholds).unwrap();
     let so_far = marks[1..].iter().filter(|date| date.0 <= 4.57).count();
@@ -79,4 +83,75 @@ fn the_sun_marks_goughs_brightening() {
         (so_far as f64 - expected).abs() <= 2.0,
         "{so_far} marks up to 4.57 Gyr, {expected} by Gough's law"
     );
+}
+
+/// Between two marked dates the bolometric light at their middle stands
+/// within the chord threshold of the mean of the two ends, even where
+/// the tables' light bends at a row, near the end of the main sequence
+/// (#1546): a 1.6 M☉ star, whose light a 1 % step alone leaves ten times
+/// further off.
+#[test]
+fn the_light_stays_near_its_chord_between_marks() {
+    let (mass, metallicity) = (SolarMass(1.6), Dex(0.0));
+    let worst = |chord: f64| {
+        let thresholds = Thresholds {
+            flux: 0.01,
+            xuv: NEVER,
+            chord,
+            fluence: NEVER,
+        };
+        let marks = marked_dates(mass, metallicity, thresholds).unwrap();
+        let light = |date: f64| {
+            main_sequence(mass, metallicity, Gyr(date))
+                .unwrap()
+                .luminosity
+                .0
+        };
+        marks
+            .windows(2)
+            .map(|pair| {
+                let middle = light(pair[0].0 + (pair[1].0 - pair[0].0) / 2.0);
+                ((middle - (light(pair[0].0) + light(pair[1].0)) / 2.0) / middle).abs()
+            })
+            .fold(0.0, f64::max)
+    };
+    // A mark is the first date past the threshold, so by a rounding.
+    assert!(worst(2e-4) <= 2e-4 * (1.0 + 1e-9), "{}", worst(2e-4));
+    assert!(worst(NEVER) > 2e-3, "{}", worst(NEVER));
+}
+
+/// Between two marked dates the XUV energy emitted so far, counted from
+/// its floor, moves by no more than the threshold, and a corona gained
+/// late (a 2 M☉ star, whose energy starts from nothing) marks a finite
+/// number of dates: from the floor, a share `x` of the final energy, to
+/// the end in steps of `1 + x`, at most `ln(1/x) / ln(1 + x)` of them,
+/// plus the ZAMS, the corona's two dates and the end.
+#[test]
+fn the_energy_emitted_marks_a_bounded_number_of_dates() {
+    let x = 0.05;
+    let thresholds = Thresholds {
+        flux: NEVER,
+        xuv: NEVER,
+        chord: NEVER,
+        fluence: x,
+    };
+    for mass in [1.0, 2.0] {
+        let (mass, metallicity) = (SolarMass(mass), Dex(0.0));
+        let end = life(mass, metallicity).unwrap().end.age();
+        let history = history(mass, metallicity, end).unwrap();
+        let energy = |date: Gyr| history.integrated_between(XUV, Gyr(0.0), date).0;
+        let floor = x * energy(end);
+        // The Balmer-continuum energy of the star without a corona adds
+        // its own dates, bounded the same way.
+        let steps = ((1.0 / x).ln() / (1.0 + x).ln()).ceil() as usize;
+        let marks = marked_dates(mass, metallicity, thresholds).unwrap();
+        assert!(marks.len() <= 2 * steps + 4, "{} marks", marks.len());
+        for pair in marks.windows(2) {
+            let (from, to) = (energy(pair[0]).max(floor), energy(pair[1]).max(floor));
+            assert!(
+                to - from <= x * from * (1.0 + 1e-9),
+                "{mass:?}: {from} to {to} between {pair:?}"
+            );
+        }
+    }
 }
