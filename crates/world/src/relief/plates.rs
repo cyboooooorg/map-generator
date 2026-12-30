@@ -26,9 +26,9 @@ use crate::stats::{cell_points, distance_to_from};
 use ::noise::{NoiseFn, Perlin};
 use rayon::prelude::*;
 use science::relief::plates::{
-    Boundary, PLATE_COUNT, PLATE_RMS_SPEED, RELIEF_LEVELS, RELIEF_SPEED, arc_weight,
-    boundary_height, orogen_elevation, orogeny_weight, relief_level, relief_reach, relief_strength,
-    slab_pull_speed,
+    Boundary, PLATE_COUNT, PLATE_RMS_SPEED, RELIEF_LEVELS, RELIEF_SPEED, andean_plateau,
+    arc_weight, boundary_height, orogen_elevation, orogeny_weight, relief_level, relief_reach,
+    relief_strength, slab_pull_speed,
 };
 use science::relief::spectrum::relief_scale;
 use science::units::{Metre, MetrePerSecond, MetrePerSecondSquared, Radian};
@@ -217,6 +217,25 @@ impl Edge {
         dot(sub(a, b), self.across)
     }
 
+    /// Speed at which the continental side of a boundary between a
+    /// continent and an ocean moves towards the other side, m/s, negative
+    /// where it retreats: the upper plate's own advance on its trench, in
+    /// the frame the plates' rotations are drawn in.
+    fn advance(&self, motion: &[[f64; 3]]) -> f64 {
+        let (upper, sign) = if self.continental {
+            (self.plate, 1.0)
+        } else {
+            (self.other, -1.0)
+        };
+        sign * dot(cross(motion[usize::from(upper)], self.point), self.across)
+    }
+
+    /// Whether an Andean margin raises its plateau here
+    /// ([`andean_plateau`]); `false` for the other kinds.
+    fn plateau(&self, kind: Boundary, motion: &[[f64; 3]]) -> bool {
+        kind == Boundary::Andean && andean_plateau(MetrePerSecond(self.advance(motion)))
+    }
+
     /// Whether the cell's plate sinks under the other one: oceanic crust
     /// under continental crust, or under the other oceanic plate where
     /// that one rides over (the lower index), as the legacy.
@@ -363,13 +382,14 @@ impl PlateMap {
     ) -> PlateRelief {
         let n = grid.cell_count();
         let levels = RELIEF_LEVELS;
-        let edges: Vec<(Edge, Boundary, u32)> = edges(grid, &self.plate, &self.continental)
+        let edges: Vec<(Edge, Boundary, u32, bool)> = edges(grid, &self.plate, &self.continental)
             .into_iter()
             .map(|e| {
                 let v = MetrePerSecond(e.convergence(&self.motion));
                 let kind = e.kind(v.0);
                 let level = (relief_strength(kind, v) * f64::from(levels)).round() as u32;
-                (e, kind, level)
+                let plateau = e.plateau(kind, &self.motion);
+                (e, kind, level, plateau)
             })
             .collect();
         // Convergence of strength level `l` of `kind`; level 0 is no
@@ -383,12 +403,17 @@ impl PlateMap {
         };
         // Every search below reads the same cell centres: map them once.
         let points = cell_points(grid);
-        // Distance to the cells of `kind` on `side` at least `l` strong,
-        // within the reach of the profile at that strength.
-        let distance = |kind: Boundary, side: Option<bool>, l: u32| {
+        // Distance to the cells of `kind` on `side` at least `l` strong
+        // (with `plateaus`, only those that raise a plateau), within the
+        // reach of the profile at that strength.
+        let distance = |kind: Boundary, side: Option<bool>, l: u32, plateaus: bool| {
             let mut sources = vec![false; n];
-            for (e, k, level) in &edges {
-                if *k == kind && *level >= l && side.is_none_or(|over| over != e.sinks()) {
+            for (e, k, level, plateau) in &edges {
+                if *k == kind
+                    && *level >= l
+                    && side.is_none_or(|over| over != e.sinks())
+                    && (*plateau || !plateaus)
+                {
                     sources[e.cell] = true;
                 }
             }
@@ -412,23 +437,31 @@ impl PlateMap {
             // parallel (a subduction's two sides too), collected in level
             // order, then accumulate in order.
             // Up to 2 * levels fields of `n` cells are alive at once.
-            let all_fields: Vec<[Option<Vec<f32>>; 2]> = (1..=levels)
+            // An Andean margin has two more per level: the distances to
+            // its edges that raise a plateau, which only some do.
+            type Fields = [Option<Vec<f32>>; 2];
+            let sides = |l: u32, plateaus: bool| -> Fields {
+                let (over, under) = rayon::join(
+                    || distance(kind, Some(true), l, plateaus),
+                    || distance(kind, Some(false), l, plateaus),
+                );
+                [over, under]
+            };
+            let all_fields: Vec<(Fields, Fields)> = (1..=levels)
                 .into_par_iter()
                 .map(|l| {
-                    if SUBDUCTIONS.contains(&kind) {
-                        let (over, under) = rayon::join(
-                            || distance(kind, Some(true), l),
-                            || distance(kind, Some(false), l),
-                        );
-                        [over, under]
+                    if kind == Boundary::Andean {
+                        rayon::join(|| sides(l, false), || sides(l, true))
+                    } else if SUBDUCTIONS.contains(&kind) {
+                        (sides(l, false), [None, None])
                     } else {
-                        [distance(kind, None, l), None]
+                        ([distance(kind, None, l, false), None], [None, None])
                     }
                 })
                 .collect();
             for l in 1..=levels {
                 let (lo, hi) = (speed(kind, l - 1), speed(kind, l));
-                let fields = &all_fields[(l - 1) as usize];
+                let (fields, plateaus) = &all_fields[(l - 1) as usize];
                 if fields.iter().all(Option::is_none) {
                     continue;
                 }
@@ -443,7 +476,7 @@ impl PlateMap {
                 // edge take the sinking side (the trench's symmetric
                 // flank, no arc).
                 let mut role = vec![(0usize, 0usize); self.count()];
-                for (e, k, level) in &edges {
+                for (e, k, level, _) in &edges {
                     if *k == kind && *level >= l {
                         let r = &mut role[usize::from(e.plate)];
                         if e.sinks() {
@@ -470,8 +503,17 @@ impl PlateMap {
                     let h = boundary_height(kind, d, hi).0 - boundary_height(kind, d, lo).0;
                     out.height[k] += (h * gain) as f32;
                     arc[k] += arc_weight(kind, d, hi).get() - arc_weight(kind, d, lo).get();
-                    orogeny[k] +=
-                        orogeny_weight(kind, d, hi).get() - orogeny_weight(kind, d, lo).get();
+                    // The plateau of an Andean margin is laid from the
+                    // edges that raise one, its trench and arc from all.
+                    let d = if kind == Boundary::Andean {
+                        signed(plateaus, k, side).map(Metre)
+                    } else {
+                        Some(d)
+                    };
+                    if let Some(d) = d {
+                        orogeny[k] +=
+                            orogeny_weight(kind, d, hi).get() - orogeny_weight(kind, d, lo).get();
+                    }
                 }
             }
             let top = (orogen_elevation(kind).0 * gain) as f32;

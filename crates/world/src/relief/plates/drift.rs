@@ -13,10 +13,12 @@
 //! come to lie there: continental crust overrides oceanic crust (which
 //! dives under it), then the lower plate index wins. Where no plate
 //! lies, the plates have parted: new oceanic crust, which joins the
-//! nearest plate.
+//! nearest plate. The boundaries are then read on a smoothed map
+//! ([`BOUNDARY_SMOOTHING`], #1593): the crust keeps its place.
 
 use super::{Drawn, PlateMap, cross, dot, pulled, random_direction, rms_factors, scale, unit};
 use crate::grid::Grid;
+use rayon::prelude::*;
 use science::constants::{DAY, JULIAN_YEAR_DAYS};
 use science::relief::plates::PLATE_RMS_SPEED;
 use science::units::Metre;
@@ -41,6 +43,19 @@ pub(crate) const STAGE_MYR: f64 = 75.0;
 /// statistical basis for such a ~600 Myr duration". The drift goes on
 /// past it, with a note (`docs/science/plate-tectonics.md`).
 pub const DRIFT_REACH_MYR: f64 = 300.0;
+
+/// Calibration: length a date's plate map is smoothed over before its
+/// boundaries are read, 375 km: the smallest tried that makes the high
+/// ground of a date independent of the cell size. On an Earth fixture
+/// 75 Myr ahead (seeds 1 to 4), land above 2 km is 28.7, 32.2, 37.5 and
+/// 41.5 % of the land on cells of 240, 120, 60 and 30 km without it
+/// (the turned plates' ragged edges lengthen as the cells shrink) and
+/// 29.0, 29.6, 31.0 and 29.3 % with it; 168 km does not do it. Searched
+/// and not found: a published length below which a plate boundary's
+/// outline is not resolved (Wiki study 114, section 11;
+/// `docs/science/plate-tectonics.md`, "Where it departs from the
+/// science").
+pub(crate) const BOUNDARY_SMOOTHING: Metre = Metre(375e3);
 
 /// Definition: step the rotations are composed in, 1 Myr, the legacy's
 /// (`legacy-final:crates/mapgen/src/plates.rs:69`): a discretisation.
@@ -85,13 +100,28 @@ impl Drift {
         let count = drawn.poles.len();
         // Radians per Myr for one m/s of a plate's `motion`.
         let turn = SECONDS_PER_MYR / radius.0;
-        let stages = stages(&drawn, crust, turn, offset_myr);
+        // The plates on the speed grid, for the stages and the smoothing.
+        let there = drawn.plates_of(&coarse);
+        let stages = stages(&drawn, &there, crust, turn, offset_myr);
         let turned = rotations(&stages, turn, offset_myr);
         let here = drawn.plates_of(grid);
         let (plate, origin) = cells(grid, &turned, |o| {
             let k = grid.index_of(o);
             (here[k], continental[k])
         });
+        // The boundaries are read on a smoothed map, the crust keeps its
+        // own place (`origin`). The present's map is the drawn one,
+        // boundary for boundary.
+        let plate = if offset_myr == 0.0 {
+            plate
+        } else {
+            let (sample, _) = cells(&coarse, &turned, |o| {
+                let k = coarse.index_of(o);
+                (there[k], crust[k])
+            });
+            let reach = BOUNDARY_SMOOTHING.0 / radius.0;
+            majority(grid, &coarse, &sample, count, reach)
+        };
         let motion = (0..count)
             .map(|i| rotation_at(&stages, i, offset_myr))
             .collect();
@@ -142,14 +172,19 @@ impl Drawn {
 /// stage `i` on `offset_myr`'s side. Each stage's speeds follow slab pull
 /// on its own boundaries, on the speed grid (`crust` its crust at the
 /// present; `turn` radians per Myr for one m/s of `motion`).
-fn stages(drawn: &Drawn, crust: &[bool], turn: f64, offset_myr: f64) -> Vec<Vec<[f64; 3]>> {
+fn stages(
+    drawn: &Drawn,
+    present: &[u16],
+    crust: &[bool],
+    turn: f64,
+    offset_myr: f64,
+) -> Vec<Vec<[f64; 3]>> {
     let coarse = super::speed_grid();
-    let present = drawn.plates_of(&coarse);
     let sign = if offset_myr < 0.0 { -1.0 } else { 1.0 };
     let last = (offset_myr.abs() / STAGE_MYR).ceil() as i64;
     let mut stages = vec![pulled(
         &coarse,
-        &present,
+        present,
         crust,
         &drawn.poles,
         &drawn.speeds,
@@ -159,7 +194,7 @@ fn stages(drawn: &Drawn, crust: &[bool], turn: f64, offset_myr: f64) -> Vec<Vec<
         // The stage's own map needs its rotation, so its speeds: the
         // drawn ones, over the plates' present geometry, until its
         // boundaries are known (the legacy's order).
-        let geometry = rms_factors(&coarse, &present, &poles);
+        let geometry = rms_factors(&coarse, present, &poles);
         stages.push(
             (0..poles.len())
                 .map(|i| scale(poles[i], speeds[i] / geometry[i]))
@@ -237,6 +272,50 @@ fn rotation(v: [f64; 3]) -> Matrix {
 
 fn multiply(a: &Matrix, b: &Matrix) -> Matrix {
     [0, 1, 2].map(|i| [0, 1, 2].map(|j| (0..3).map(|k| a[i][k] * b[k][j]).sum()))
+}
+
+/// The plate of each cell of `grid` on a smoothed map: the one, of
+/// `count`, holding most of the area of the cells of `coarse` (their
+/// plates in `sample`) whose centre lies within `reach` radians of the
+/// cell's own; the lower index on a tie. The cell of `coarse` under the
+/// cell's centre always counts.
+fn majority(grid: &Grid, coarse: &Grid, sample: &[u16], count: usize, reach: f64) -> Vec<u16> {
+    let points: Vec<[f64; 3]> = (0..coarse.cell_count()).map(|k| coarse.point(k)).collect();
+    let cos = reach.cos();
+    (0..grid.cell_count())
+        .into_par_iter()
+        .map_init(
+            // Per thread: the cell each coarse cell was last counted for
+            // (plus one), and the window being walked.
+            || (vec![0_usize; points.len()], Vec::new()),
+            |(seen, window), c| {
+                let p = grid.point(c);
+                let start = coarse.index_of(p);
+                let mut area = vec![0.0_f64; count];
+                window.clear();
+                window.push(start);
+                seen[start] = c + 1;
+                while let Some(k) = window.pop() {
+                    area[usize::from(sample[k])] += coarse.area(k);
+                    for j in coarse.neighbours(k) {
+                        if seen[j] != c + 1 && dot(p, points[j]) >= cos {
+                            seen[j] = c + 1;
+                            window.push(j);
+                        }
+                    }
+                }
+                // A sum over a set walked in a fixed order: the same
+                // bytes on any number of threads.
+                let mut best = 0;
+                for i in 1..count {
+                    if area[i] > area[best] {
+                        best = i;
+                    }
+                }
+                best as u16
+            },
+        )
+        .collect()
 }
 
 /// `m` transposed applied to `p`: for a rotation, its inverse.

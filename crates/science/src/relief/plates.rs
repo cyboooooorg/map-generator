@@ -115,6 +115,52 @@ pub const ANDEAN_UPLIFT: Metre = Metre(3.65e3);
 /// `docs/superpowers/studies/2026-11-22-relief/plates.md#orogens`).
 pub const ANDEAN_WIDTH: Metre = Metre(375e3);
 
+/// Source: length of the Altiplano-Puna plateau, which "spans ∼1800 km
+/// north to south" (Barnes & Ehlers 2009,
+/// doi:10.1016/j.earscirev.2009.08.003): the one plateau Earth's
+/// continental arcs carry today.
+pub const ANDEAN_PLATEAU_LENGTH: Metre = Metre(1.8e6);
+
+/// Source: share of the subduction zones that are continental arcs,
+/// "∼30% today" (Cao, Lee & Lackey 2017, doi:10.1016/j.epsl.2016.12.044).
+pub const CONTINENTAL_ARC_SHARE: f64 = 0.30;
+
+/// Source: length of Earth's subduction zones, 51 310 km of the
+/// 260 487 km of plate boundaries of PB2002 (Bird 2003,
+/// doi:10.1029/2001GC000252).
+pub const SUBDUCTION_LENGTH: Metre = Metre(51.31e6);
+
+/// Share of the length of Earth's Andean margins (continental arcs) that
+/// carries a plateau: [`ANDEAN_PLATEAU_LENGTH`] over
+/// [`CONTINENTAL_ARC_SHARE`] of [`SUBDUCTION_LENGTH`], 0.117. The target
+/// [`ANDEAN_PLATEAU_ADVANCE`] is fitted to.
+pub fn andean_plateau_share() -> f64 {
+    ANDEAN_PLATEAU_LENGTH.0 / (CONTINENTAL_ARC_SHARE * SUBDUCTION_LENGTH.0)
+}
+
+/// Calibration: speed of the continent towards its trench from which an
+/// Andean margin raises its plateau, 6.5 cm/yr: the speed that
+/// [`andean_plateau_share`] of the Andean boundary cells of the
+/// generator's own Earths reach, pooled over the present and the dates
+/// 75, 150 and 300 Myr on either side, seeds 1 to 8 (6.45, 6.51 and
+/// 6.43 cm/yr on cells of 240, 120 and 60 km). The speeds are those of
+/// the frame the plates' rotations are drawn in, so the value holds for
+/// this generator only. Searched and not found: a published threshold
+/// that tells which margins raise a plateau (Schellart 2017,
+/// doi:10.1038/s41467-017-01847-z, names the continent's advance as the
+/// cause and gives none; Wiki study 114, section 9;
+/// `docs/science/plate-tectonics.md`, "Where it departs from the
+/// science").
+pub const ANDEAN_PLATEAU_ADVANCE: MetrePerSecond = MetrePerSecond(6.5 * CENTIMETRE_PER_YEAR.0);
+
+/// Whether an Andean margin whose continent moves towards the trench at
+/// `advance` (negative where it retreats) raises a plateau behind its
+/// arc: from [`ANDEAN_PLATEAU_ADVANCE`] on. The other margins keep their
+/// trench and their arc alone.
+pub fn andean_plateau(advance: MetrePerSecond) -> bool {
+    advance >= ANDEAN_PLATEAU_ADVANCE
+}
+
 /// Source: elevation of a collision range above sea level, 5 km, the
 /// Tibetan plateau's (Royden, Burchfiel & van der Hilst 2008, p. 1054,
 /// doi:10.1126/science.1155371): an upper bound for an orogen. An

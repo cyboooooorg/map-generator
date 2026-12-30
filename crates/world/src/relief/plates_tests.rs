@@ -3,7 +3,7 @@ use crate::stats::distance_to;
 use science::constants::{EARTH_MEAN_RADIUS, STANDARD_GRAVITY};
 use science::relief::plates::{
     Boundary, PLATE_COUNT, PLATE_RMS_SPEED, RELIEF_LEVELS, RELIEF_SPEED, TRENCH_DEPTH,
-    TRENCH_WIDTH, boundary_height, orogen_elevation, orogeny_weight, relief_strength,
+    TRENCH_WIDTH, boundary_height, orogen_elevation, orogeny_weight, relief_reach, relief_strength,
 };
 
 /// A body of 306 km radius: on `Grid::new(GRID)` its cells are about
@@ -356,4 +356,106 @@ fn the_relief_does_not_depend_on_the_thread_count() {
     // Not vacuous: the searches found boundaries and raised relief.
     assert!(one.height.iter().any(|&h| h != 0.0));
     assert_eq!(one, on(4));
+}
+
+#[test]
+fn only_an_advancing_andean_margin_raises_a_plateau() {
+    // #1593: the trench and the arc follow every Andean margin, the
+    // plateau only those whose continent advances on its trench
+    // (`andean_plateau`).
+    let grid = Grid::new(GRID);
+    let radius = RANGES_RADIUS;
+    let (mut raised, mut bare) = (0, 0);
+    for seed in [1, 5] {
+        let map = draw(&grid, seed);
+        let relief = map.relief_of(&grid, radius, STANDARD_GRAVITY, &[Boundary::Andean]);
+        let cells = classified(&grid, &map);
+        let margins = |plateau: bool| {
+            let mut mask = vec![false; grid.cell_count()];
+            for (e, kind, s) in &cells {
+                if *kind == Boundary::Andean
+                    && strong(*s)
+                    && e.plateau(*kind, &map.motion) == plateau
+                {
+                    mask[e.cell] = true;
+                }
+            }
+            mask
+        };
+        let (advancing, others) = (margins(true), margins(false));
+        let reach = relief_reach(Boundary::Andean, RELIEF_SPEED.1);
+        let near = distance_to(&grid, radius, &advancing, Some(reach));
+        for k in 0..grid.cell_count() {
+            if advancing[k] && map.continental[k] {
+                raised += usize::from(relief.orogeny[k] > 0.0);
+            }
+            // Clear of every advancing margin: no plateau, whatever the
+            // margin's convergence.
+            if others[k] && map.continental[k] && !near[k].is_finite() {
+                assert_eq!(relief.orogeny[k], 0.0, "seed {seed}, cell {k}");
+                assert!(relief.arc[k] > 0.0 || relief.height[k] != 0.0);
+                bare += 1;
+            }
+        }
+    }
+    assert!(raised > 0 && bare > 0, "{raised} {bare}");
+}
+
+/// #1593: the threshold of `andean_plateau` keeps Earth's share of the
+/// Andean margins' length (`andean_plateau_share`), pooled over the
+/// present and dates to 300 Myr on either side.
+#[test]
+#[ignore = "heavy: draws the continents and plates of 56 Earths on a 120 km grid"]
+fn the_plateau_threshold_keeps_earths_share_of_the_andean_margins() {
+    use crate::relief::passes::{Forcing, continental_crust, continents, continents_at};
+    use science::relief::plates::andean_plateau_share;
+    let mut trace = timeline::Trace::new();
+    let state = crate::fixtures::earth_relief_fixture(&mut trace);
+    let forcing = Forcing::read(&state).unwrap();
+    let grid = Grid::for_radius(EARTH_MEAN_RADIUS, Metre(120e3));
+    let (mut plateaus, mut margins) = (0_usize, 0_usize);
+    for offset in [0.0, 75.0, -75.0, 150.0, -150.0, 300.0, -300.0] {
+        for s in 1..=8 {
+            let seed = Seed::new(s);
+            let crust = continental_crust(&speed_grid(), seed, &forcing);
+            let mut drift = None;
+            let (_, continental) = if offset == 0.0 {
+                continents(&grid, seed, &forcing)
+            } else {
+                continents_at(
+                    &grid,
+                    seed,
+                    &forcing,
+                    Some(&mut |c| {
+                        let d = drift::Drift::draw(
+                            &grid,
+                            seed.derive("relief.plates"),
+                            forcing.radius,
+                            offset,
+                            c,
+                            &crust,
+                        );
+                        let origin = d.origin.clone();
+                        drift = Some(d);
+                        origin
+                    }),
+                )
+            };
+            let map = match drift {
+                Some(d) => d.into_map(continental),
+                None => PlateMap::draw(&grid, seed.derive("relief.plates"), &continental, &crust),
+            };
+            for (e, kind, _) in classified(&grid, &map) {
+                if kind == Boundary::Andean {
+                    margins += 1;
+                    plateaus += usize::from(e.plateau(kind, &map.motion));
+                }
+            }
+        }
+    }
+    let share = plateaus as f64 / margins as f64;
+    println!("{plateaus} of {margins} Andean boundary cells raise a plateau: {share:.4}");
+    // The threshold is kept to two figures: 0.1 cm/yr moves the share by
+    // about 0.005.
+    assert!((share - andean_plateau_share()).abs() < 0.01, "{share}");
 }

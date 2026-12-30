@@ -348,7 +348,11 @@ in `science::relief`, the pass in `world::relief`.
    plateau 375 km wide (Allmendinger et al. 1997: 350–400 km) that
    starts at the arc, not behind it (a modelling choice bounded by the
    Altiplano, see the departures below); in a collision, up to
-   Tibet's 5 km (Royden et al. 2008). Both are elevations above sea
+   Tibet's 5 km (Royden et al. 2008). Every continental margin keeps its
+   trench and its arc, but only one whose continent advances on its
+   trench at 6.5 cm/yr or more raises the plateau (`andean_plateau`):
+   12 % of their length, the Altiplano's share on Earth (see the
+   calibrations below). Both are elevations above sea
    level, so a range lifts the column to them rather than adding them on
    top of the continent: a cell gains $w \cdot \max(0, E - h)$, $E$ the
    published elevation, $w$ the range's weight there (1 at its crest) and
@@ -393,6 +397,10 @@ both dates (`world::relief::plates::drift`, a port of the legacy's
    come to lie there: continental crust overrides oceanic crust, then
    the lower plate index wins. Where no plate lies, the plates have
    parted and the cell is new oceanic crust of the nearest plate.
+   The boundaries are then read on a smoothed map: each cell takes the
+   plate that holds most of the area within 375 km
+   (`BOUNDARY_SMOOTHING`), counted on the speed grid. The crust is not
+   smoothed, so a coast keeps its outline.
 4. **What travels.** The crust and the continents' noise are read where
    the crust lay at the present: a continent keeps its outline and its
    plains. Everything else is laid again at the date: the continental
@@ -407,14 +415,12 @@ and 28 to 35 % beyond. The drift costs 0.4 s at 300 Myr and 4.6 s at
 4 Gyr. Past 300 Myr (`DRIFT_REACH_MYR`, half a supercontinent cycle) the
 world carries the note `world.relief.drift-past-reach`.
 
-A world at a date stands higher than the present's (same fixture and
-seeds, before erosion; [study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 2): 20.5 to 24.8 % of
+A world at a date stands higher than the present's, by less than
+before the two rules above (#1593; same fixture and seeds, 15 km cells,
+before erosion; [study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 2): 18.0 to 19.2 % of
 the present's land lies above 2 km (the quartiles across seeds),
-against medians of 32 to 43 % at the dates measured, from 300 Myr
-before the present to 1 Gyr after. The collision ranges are not longer at a date (30 000 to
-52 000 km against 42 000 km); the margins where an ocean closes on a
-continent are, 47 000 to 69 000 km against 7 000 km, and each one
-closing fast enough carries the Andean plateau. See the departures below.
+against medians of 25 to 28 % at the dates measured, where they were
+near 50 %. See the departures below.
 
 #### The rewrite: the regime
 
@@ -564,17 +570,35 @@ section 9):
   back when the plates part. No continent splits. Sutures and rifts are
   studied ([study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 10) and wait for their design
   (#1581).
-- **A date has too many Andean margins, each with a plateau.** At the
-  present a coast is almost never a plate boundary. Once the plates have
-  turned, a continent rides over another plate's floor along its whole
-  leading coast: a date has 47 000 to 69 000 km of Andean margin where
-  the present has 7 000 km and Earth about 15 000 km, and its boundaries
-  are half as long again as the present's, most likely because they
-  follow the coasts (not measured). Each margin closing fast enough
-  gets the Altiplano's plateau at once, where Earth's spans 1 800 km
-  and began to deform 40 to 60 Myr ago. About a third to two fifths of
-  a date's land stands above 2 km, against less than a quarter at the
-  present ([study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 2; #1593).
+- **Which margin raises a plateau is a calibration.** A continental
+  margin raises the Altiplano's plateau when its continent advances on
+  the trench at 6.5 cm/yr or more, in the frame the rotations are drawn
+  in: the speed that keeps the Altiplano's share of Earth's continental
+  arcs, 1 800 km of about 15 000 km. The cause is the published one
+  (Schellart 2017); the threshold is not published, the plateau still
+  rises at once where Earth's began to deform 40 to 60 Myr ago, and the
+  other margins get no range at all, where no paper read gives the
+  heights of the other continental arcs ([study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 9; #1586
+  for a plateau that grows with the shortening).
+- **A date's boundaries are smoothed.** Once the plates have turned,
+  their pieces overlap along ragged edges, and the finer the cells the
+  longer the boundaries: 315 000, 364 000 and 429 000 km on cells of
+  240, 120 and 60 km at 150 Myr, where the present has 241 000 to
+  255 000 km. Each boundary raised its relief, so the high ground of a
+  date grew without end as the cells shrank. The boundaries are
+  therefore read on a map where each cell takes the plate holding most
+  of the area within 375 km: a boundary can lie up to that far from the
+  coast it followed, so a trench can open inside a continent's edge or
+  an arc stand offshore.
+- **A date still stands higher than the present.** On 15 km cells
+  (same fixture, eight seeds, before erosion) 18.0 to 19.2 % of the
+  present's land lies above 2 km, against medians of 25 to 28 % at
+  75 Myr ahead, 150 Myr back and 300 Myr ahead; above 4 km, 6.2 to
+  6.8 % against 7.7 to 8.8 %. Without any boundary relief a date
+  already stands higher: the continents that hide one another leave
+  the sea less crust to cover, and it keeps its share of the sphere, so
+  more of the continents stands above it (study 114, section 11; #1581,
+  which lets continents join instead of hiding).
 - **Continental crust does not grow.** A planet has the present's
   continental crust at every date. On Earth "at least 60–80% of the
   present volume of the continental crust had been generated by 3 Ga"
@@ -618,6 +642,28 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
   a plateau starts relative to the arc is a modelling choice bounded by
   the Altiplano, not a published value; it is in the calibration list of
   the study. The plateau and the arc apply on continental crust only.
+- **The plateau's threshold** (`ANDEAN_PLATEAU_ADVANCE`, 6.5 cm/yr) is
+  the speed that 11.7 % of the Andean boundary cells of the generator's
+  own Earths reach: seeds 1 to 8, the present and the dates 75, 150 and
+  300 Myr on either side, pooled (6.45, 6.51 and 6.43 cm/yr on cells of
+  240, 120 and 60 km). The 11.7 % is the Altiplano-Puna's 1 800 km
+  (Barnes & Ehlers 2009) over the continental arcs' 30 % (Cao et al.
+  2017) of 51 310 km of subduction zones (Bird 2003). Searched and not
+  found: a published threshold on the upper plate's advance, or on any
+  other quantity, that tells which margins raise a plateau (study 114,
+  section 9). The speeds are relative to the frame the rotations are
+  drawn in, not to a mantle reference frame, so the value is the
+  generator's own.
+- **The smoothing of a date's boundaries** (`BOUNDARY_SMOOTHING`,
+  375 km) is the smallest length tried that makes a date's high ground
+  independent of the cell size: at 75 Myr ahead (seeds 1 to 4, the threshold then at 6.6 cm/yr), land
+  above 2 km is 28.7, 32.2, 37.5 and 41.5 % of the land on cells of
+  240, 120, 60 and 30 km without it, and 29.0, 29.6, 31.0 and 29.3 %
+  with it. Half the length does not do it, and neither does dissolving
+  the small detached pieces (study 114, section 11). Searched and not
+  found: a published length below which a plate boundary's outline is
+  not resolved. The votes are counted on the speed grid, so the
+  smoothed map costs the same at every cell size.
 - **Strength levels** (`RELIEF_LEVELS` = 4) and **reach-limited
   distances** (3 sigmas) are discretisations (`Definition:`), not
   physics.
