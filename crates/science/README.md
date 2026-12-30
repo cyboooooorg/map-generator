@@ -1,9 +1,8 @@
 # `science`: laws and typed units
 
 Laws of physics and typed units, shared by both engines: radiative balance,
-escape, interiors, orbital mechanics, stellar evolution, and so on. Functions
-take and return typed quantities. Anything that knows a body, a system, a seed
-or an identifier lives in an engine; nothing here draws at random.
+escape, interiors, orbits, stars, winds. Anything that knows a body, a system, a
+seed or an identifier lives in an engine; nothing here draws at random.
 
 Every constant has a doc comment starting with `Source:` (a citation),
 `Calibration:` (what it was fitted against, and how) or `Definition:` (an exact
@@ -24,9 +23,8 @@ private and rejects out-of-range values, also when deserialised. A field stores
 the unit the domain thinks in (au for an orbit, solar masses for a star); `From`
 converts both ways between such a unit and its SI one. `EarthRadius` is the IAU
 nominal equatorial radius (6378.1 km): a law fitted against the mean radius
-(6371 km) converts explicitly. `KilogramPerSquareMetreSecond` (`kg/m2/s`) is a
-mass flux: evaporation, precipitation, runoff. `science::numeric`: the table
-lookups, bisection and `smoothstep` the laws share (#1186, #1230).
+(6371 km) converts explicitly. `KilogramPerSquareMetreSecond` is a mass flux.
+`science::numeric`: the lookups, bisection and `smoothstep` the laws share.
 
 ## Constants
 
@@ -138,6 +136,8 @@ gravity); see [Life](../../docs/science/planet-atmospheres.md#life).
 `science::giants`: `giant` (uninflated radius at 1 bar, internal luminosity) and
 `core_bounds` read Fortney et al. 2007, cores past theirs scaled by Baraffe et
 al. 2008; `ice_rock_core_radius` is Eq. 7; `heavy_mass_fit` is Thorngren 2016.
+`science::giant_winds`: `GiantWinds`, a giant's wind, belts and zones by latitude;
+see [the rewrite's winds](../../docs/science/gas-giant-bands.md#the-winds-and-bands-of-the-rewrite).
 `science::envelope`: `envelope_thickness` is Lopez & Fortney 2014 (1 to 20 M⊕,
 then × (M/20)^-0.21 to 30; 1e-4 to 0.2 of H/He, 20 mbar) minus their core,
 1 M⊕, 1e-4, 30 M⊕ bounds calibrated; `lammer_bounds`: Lammer et al. 2014.
