@@ -25,7 +25,8 @@ use std::fmt;
 use timeline::{PlanetState, Seed};
 
 pub(crate) use passes::{
-    Forcing, cell_length, continents, highlands, mountains, raise_orogens, volcanoes,
+    Forcing, cell_length, continental_crust, continents, highlands, mountains, raise_orogens,
+    volcanoes,
 };
 pub(crate) use plates::PlateMap;
 
@@ -158,7 +159,8 @@ pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, 
     let forcing = Forcing::read(state)?;
     let (mut height, continental) = continents(grid, seed, &forcing);
     let (weight, arcs) = if forcing.plates {
-        let plates = PlateMap::draw(grid, seed.derive("relief.plates"), &continental);
+        let crust = continental_crust(&plates::speed_grid(), seed, &forcing);
+        let plates = PlateMap::draw(grid, seed.derive("relief.plates"), &continental, &crust);
         let relief = plates.relief(grid, forcing.radius, forcing.gravity);
         for (h, add) in height.iter_mut().zip(&relief.height) {
             *h += add;
