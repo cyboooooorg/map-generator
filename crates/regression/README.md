@@ -118,7 +118,8 @@ the earth-like reference world, then builds the oracle's cases at
 copy (#1362), and prints the
 hypsometry, lakes, closed basins and hollows before and after the pass. It
 asserts that every `earth-like` seed is built and eroded by the pass, and that
-their median hollows cover ETOPO's share at its depth, within 26 % (#1433).
+their median hollows that hold their water cover Earth's share at its depth,
+within 26 % (#1433, #1582).
 
 Both censuses run their cases through `regression::in_order`, on a rayon
 pool of six threads that their draws' and worlds' own rayon passes share,

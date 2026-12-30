@@ -36,13 +36,17 @@ const LOW: f32 = 500.0;
 const HIGH: f32 = 2000.0;
 const TOP: f32 = 4000.0;
 
-/// Source: ETOPO 2022's filled depressions on the project's 15 km grid,
-/// their share of the land and their area-weighted mean depth, m (NOAA
-/// NCEI 2022, measured in Wiki study 92, § 2).
-const ETOPO_HOLLOWS: (f64, f64) = (0.121, 103.0);
+/// Source: Earth's hollows that hold their water, on the project's 15 km
+/// grid: ETOPO 2022's depressions (NOAA NCEI 2022) whose lake does not
+/// overflow under CRU CL 2.0's rain (New et al. 2002) in the engine's
+/// water balance, their share of the land and their area-weighted mean
+/// depth, m (Wiki study 116, § 10). ETOPO's other depressions, 7.2 % of
+/// the land, are left out: they overflow, and the pass breaches the
+/// worlds' ones (the user's decision, 2026-12-30, #1582).
+const EARTH_CLOSED_HOLLOWS: (f64, f64) = (0.049, 176.0);
 
 /// Calibration: how far the eroded `earth-like` worlds' medians may stray
-/// from [`ETOPO_HOLLOWS`], as a share of them: twice the 13 % the
+/// from [`EARTH_CLOSED_HOLLOWS`], as a share of them: twice the 13 % the
 /// calibrated depth leaves (Wiki study 106, § 4).
 const HOLLOWS_TOLERANCE: f64 = 0.26;
 
@@ -108,6 +112,9 @@ struct Census {
     /// The hollows' share of the land, and their mean depth, m.
     hollows: f64,
     depth: f64,
+    /// The same for the hollows that hold their water.
+    closed_hollows: f64,
+    closed_depth: f64,
 }
 
 /// The census of `relief` under the climate and surface of `state` (the
@@ -140,8 +147,11 @@ fn census(state: &PlanetState, grid: &Grid, relief: &Relief) -> Option<Census> {
         closed: f64::NAN,
         hollows: f64::NAN,
         depth: f64::NAN,
+        closed_hollows: f64::NAN,
+        closed_depth: f64::NAN,
     };
-    if let Some(drainage) = Drainage::new(grid, height, sea) {
+    let drainage = Drainage::new(grid, height, sea);
+    if let Some(drainage) = &drainage {
         let level = drainage.level();
         let floor = area(&|k| sea[k] == 0 && level[k] > height[k]);
         let volume: f64 = (0..n)
@@ -180,6 +190,16 @@ fn census(state: &PlanetState, grid: &Grid, relief: &Relief) -> Option<Census> {
     c.lakes = area(&|k| sea[k] == 0 && liquid[k] != 0) / land;
     if !layers.closed_catchment.is_empty() {
         c.closed = area(&|k| layers.closed_catchment[k]) / land;
+        let held = area(&|k| layers.closed_hollow[k]);
+        c.closed_hollows = held / land;
+        if let Some(drainage) = &drainage {
+            let level = drainage.level();
+            c.closed_depth = (0..n)
+                .filter(|&k| layers.closed_hollow[k])
+                .map(|k| f64::from(level[k] - height[k]) * grid.area(k))
+                .sum::<f64>()
+                / held;
+        }
     }
     Some(c)
 }
@@ -253,8 +273,8 @@ fn cases() -> Vec<(&'static str, u32, Option<Row>)> {
 
 /// Prints, per archetype and seed of the oracle, the hypsometry, the
 /// lakes and the closed basins of the relief alone and of the eroded
-/// relief, then the medians. It asserts that the `earth-like` hollows left
-/// are near Earth's in area and depth (#1433), and that every `earth-like`
+/// relief, then the medians. It asserts that the `earth-like` hollows that
+/// hold their water are near Earth's in area and depth (#1433, #1582), and that every `earth-like`
 /// is built and eroded by the pass: that archetype sets Earth's
 /// bulk water and keeps its temperate state (`system::archetype`), so a
 /// sea, land and liquid water at the surface, the pass's conditions
@@ -275,7 +295,7 @@ fn the_erosion_census() {
                 continue;
             };
             println!(
-                "{archetype} {seed}: eroded {eroded} | land {:.3} -> {:.3}, <500 m {:.3} -> {:.3}, >2 km {:.3} -> {:.3}, >4 km {:.3} -> {:.3}, mean {:.0} -> {:.0} m, lakes {:.3} -> {:.3}, closed {:.3} -> {:.3}, hollows {:.3} -> {:.3}, {:.0} -> {:.0} m deep",
+                "{archetype} {seed}: eroded {eroded} | land {:.3} -> {:.3}, <500 m {:.3} -> {:.3}, >2 km {:.3} -> {:.3}, >4 km {:.3} -> {:.3}, mean {:.0} -> {:.0} m, lakes {:.3} -> {:.3}, closed {:.3} -> {:.3}, hollows {:.3} -> {:.3}, {:.0} -> {:.0} m deep, closed hollows {:.3} -> {:.3}, {:.0} -> {:.0} m deep",
                 b.land,
                 a.land,
                 b.low,
@@ -293,7 +313,11 @@ fn the_erosion_census() {
                 b.hollows,
                 a.hollows,
                 b.depth,
-                a.depth
+                a.depth,
+                b.closed_hollows,
+                a.closed_hollows,
+                b.closed_depth,
+                a.closed_depth
             );
             rows[0].push(*b);
             rows[1].push(*a);
@@ -301,7 +325,7 @@ fn the_erosion_census() {
         for (label, row) in ["relief alone", "eroded"].iter().zip(&rows) {
             let m = |f: fn(&Census) -> f64| median(row.iter().map(f).collect());
             println!(
-                "MEDIAN {archetype} {label} ({} of {} seeds built): <500 m {:.3}, >2 km {:.3}, >4 km {:.3}, mean {:.0} m, lakes {:.3}, closed {:.3}, hollows {:.3}, {:.0} m deep",
+                "MEDIAN {archetype} {label} ({} of {} seeds built): <500 m {:.3}, >2 km {:.3}, >4 km {:.3}, mean {:.0} m, lakes {:.3}, closed {:.3}, hollows {:.3}, {:.0} m deep, closed hollows {:.3}, {:.0} m deep",
                 row.len(),
                 SEEDS.count(),
                 m(|c| c.low),
@@ -311,12 +335,14 @@ fn the_erosion_census() {
                 m(|c| c.lakes),
                 m(|c| c.closed),
                 m(|c| c.hollows),
-                m(|c| c.depth)
+                m(|c| c.depth),
+                m(|c| c.closed_hollows),
+                m(|c| c.closed_depth)
             );
         }
         if archetype == "earth-like" {
             let m = |f: fn(&Census) -> f64| median(rows[1].iter().map(f).collect());
-            hollows = (m(|c| c.hollows), m(|c| c.depth));
+            hollows = (m(|c| c.closed_hollows), m(|c| c.closed_depth));
         }
     }
     assert!(
@@ -326,7 +352,7 @@ fn the_erosion_census() {
     assert!(hollows.0.is_finite(), "no hollow measured on earth-like");
     let near = |value: f64, earth: f64| (value / earth - 1.0).abs() <= HOLLOWS_TOLERANCE;
     assert!(
-        near(hollows.0, ETOPO_HOLLOWS.0) && near(hollows.1, ETOPO_HOLLOWS.1),
-        "earth-like hollows {hollows:?} against ETOPO 2022's {ETOPO_HOLLOWS:?}"
+        near(hollows.0, EARTH_CLOSED_HOLLOWS.0) && near(hollows.1, EARTH_CLOSED_HOLLOWS.1),
+        "earth-like closed hollows {hollows:?} against Earth's {EARTH_CLOSED_HOLLOWS:?}"
     );
 }
