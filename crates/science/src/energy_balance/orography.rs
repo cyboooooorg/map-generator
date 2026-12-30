@@ -16,12 +16,15 @@ use crate::radiation::column::moist_lapse_rate;
 use crate::radiation::gases::{H2O_MOLAR_MASS, PartialPressures};
 use crate::units::{Bar, Kelvin, Metre, MetrePerSecondSquared};
 
-/// Calibration: the length over which rain fades inland, 600 km, the
-/// mean of Makarieva & Gorshkov 2007's non-forested transects (a weak
-/// source: five or six transects, no wind, no forest effect;
+/// Calibration: the length over which rain fades inland, 1500 km, the
+/// best of the lengths tried (200 to 3000 km) on CRU CL 2.0's measured
+/// rain (New et al. 2002) over the world's land, in each belt from 15 to
+/// 70° of latitude, the latitude's own mean taken out. Over all latitudes
+/// the best is 3000 km by a small margin; 1500 km also gives Earth's
+/// share of closed land on Earth's relief (Wiki study 116, § 6 and 7;
 /// `docs/science/precipitation.md`, "How rain fades inland" and
 /// "Calibrations").
-pub const DECAY_LENGTH: Metre = Metre(600e3);
+pub const DECAY_LENGTH: Metre = Metre(1500e3);
 
 /// Calibration: the windward gain of the precipitation per metre of rise,
 /// relative to the rain at the base, 0.056 % per metre (Sauter 2020, on

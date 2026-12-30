@@ -39,8 +39,8 @@ planet's rotation, air pressure, tilt and year length.
 arrives dry on the way down. A cell rains more the higher it stands above
 the lowest ground within 40 km, and less the higher the crest it lies
 behind since the sea, which recharges the air. Far from
-the sea there is less rain, by a fall that reaches 1/e over about 600 km,
-from a weak source.
+the sea there is less rain, by a fall that reaches 1/e over 1500 km,
+fitted on the rain measured on Earth's land.
 
 ## The science
 
@@ -478,6 +478,30 @@ length of about 600 km" from Makarieva et al. (2009, not reached), and
 choose 500 km for their own model. The 500 to 7000 km of van der Ent &
 Savenije (2011) are recycling scales, not a decay of rain.
 
+Measured over all of Earth's land, the fall is much slower ([Wiki study
+116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share),
+§ 6, #1582). On CRU CL 2.0's rain (New et al. 2002), averaged on 60 km
+cells north of 60° S, the land between 1000 and 1500 km from the sea gets
+0.67 of the rain of its own latitude's coast; a fall over 600 km gives
+0.16 of it on Earth's relief. The fit is
+$P = c(\text{latitude})\,e^{-d/L}$, with a free factor per band of
+latitude and $L$ among 200, 300, 400, 600, 800, 1000, 1500, 2000 and
+3000 km. "Explained" is the share of the rain's variance inside each band
+of latitude; a negative one is worse than no fall at all:
+
+| Latitudes | $L$ = 600 km | Best $L$ | Explained by the best |
+| --- | --- | --- | --- |
+| All | −0.44 | 3000 km | 0.045 |
+| 0–15° | −1.05 | no fall | 0 |
+| 15–35° | −0.01 | 1500 km | 0.057 |
+| 35–70° | −0.01 | 1500 km | 0.273 |
+
+The distance to the sea explains little: monsoons, sinking air and the
+side the wind comes from place Earth's deserts, and no law of distance
+gives them. What slows the fall is the water the land itself evaporates,
+which rains again: 40 % of the land's rain comes from the land (van der
+Ent et al. 2010).
+
 ### How a shadow fades downwind
 
 A rain shadow has two parts with different physics (Wiki study 44,
@@ -736,7 +760,7 @@ Mars-like at 461 Pa with ice (study 50 § 3.7, #1018).
 2. *The wind.* Easterlies equatorward of $\Phi_w$, westerlies poleward,
    mixed over one band round $\Phi_w$ (above).
    "Upwind" is east or west along the band.
-3. *Inland decay.* A weight $\exp(-d / 600\ \text{km})$, with $d$ the
+3. *Inland decay.* A weight $\exp(-d / 1500\ \text{km})$, with $d$ the
    distance to the nearest sea cell (`stats::distance_to`, the one study
    43 uses), the sea at weight 1. It is multiplied by the loss of rain on
    and beside a sea colder than its latitude, which fades around the
@@ -910,24 +934,26 @@ tropics, where the census does not ask for it.
 With the windward rise from the local base and the shadow reset at the
 sea ("How a shadow fades downwind") the census gives, for the first
 Earth-like planet (MGS 20230 b, the only reference with a water cycle),
-at system engine 117 and world engine 36:
+at system engine 124 and world engine 49:
 
 | Ratio | Planet | Reference |
 | --- | --- | --- |
-| Equal latitude, global | 0.589 | Earth 0.783 |
-| Equal latitude, 40° S–40° N | 0.584 | Earth 0.916 |
-| Raw, global | 0.665 | Adler 0.779 |
-| Raw, 40° S–40° N | 0.626 | Adler 0.937 |
+| Equal latitude, global | 0.804 | Earth 0.783 |
+| Equal latitude, 40° S–40° N | 0.814 | Earth 0.916 |
+| Raw, global | 0.883 | Adler 0.779 |
+| Raw, 40° S–40° N | 0.855 | Adler 0.937 |
 
-The land is drier against its sea than the Earth's. It was so before the
-planet had Earth's day (#1533): 0.616, 0.616, 0.765 and 0.663.
+At equal latitude the land gets about Earth's share of its sea's rain, a
+little less in the tropics. With the inland decay of 600 km it was too
+dry: 0.589, 0.584, 0.665 and 0.626 at world engine 36. This ratio was not
+used to fit the 1500 km.
 
 Both asserted ratios are under 1; the raw ones are too. For scale, a strip of land
-with one coast keeps a mean decay weight of 0.68 at 500 km, 0.29 at
-2000 km and 0.12 at 5000 km, and a 315 km strip would match Adler's
-global 0.78. Earth's continents are wider, so the decay alone would make
-the land drier than observed; the relief wets the windward slopes again
-and dries the lee further. Nothing was tuned to pass.
+with one coast keeps a mean decay weight of 0.85 at 500 km, 0.55 at
+2000 km and 0.29 at 5000 km, and a 780 km strip would match Adler's
+global 0.78. Wider continents get less from the decay alone; the relief
+wets the windward slopes again and dries the lee further. Nothing was
+tuned to pass.
 
 ### The Earth check
 
@@ -1261,15 +1287,26 @@ numbers of the page are sourced, derived or definitions.
   depend on the resolution, a threshold at which a range counts as a
   barrier (PRISM's 75 m and 250 m are empirical by its own statement),
   and the distance from coast to crest in Sauter's domain.
-- **The 600 km decay and window.** The decay length is
-  Makarieva & Gorshkov's mean, from a weak source; the study reuses it
-  as the radius of the upwind search, a use no source makes. One number,
-  two calibrations. The window now bounds the shadow's run over land
-  only, since the sea stops it. Hergarten & Robl's transport length
-  $L_l$, 119 to 1191 km at 50 m s⁻¹ (p. 2068), brackets it.
-  *Searched and not found:* a better source
-  (Hergarten & Robl choose 500 km, "a formal fit would not be very
-  useful"; van der Ent & Savenije measure recycling, not a decay).
+- **The inland decay, 1500 km** (#1582). Fitted on CRU CL 2.0's rain
+  ("How rain fades inland"): the best of the lengths tried in both belts
+  from 15 to 70° of latitude. Over all latitudes the rain alone gives
+  3000 km, by a small margin (no fall fits best under 15°); the share of
+  the land that drains to closed basins decided between the two. With
+  Earth's relief under the engine's climate it is 22.2 % at 60 km and
+  24.3 % at 15 km with 1500 km, and 10.8 and 13.0 % with 3000 km, against
+  22.4 and 25.1 % with the measured rain (Wiki study 116, § 7). It was
+  600 km before, the mean of Makarieva & Gorshkov's transects, which gave
+  36.5 and 41.2 %. *Searched and not found:* a published fall of the
+  rain with the distance to the sea over the world's land (Hergarten &
+  Robl choose 500 km, "a formal fit would not be very useful"; van der
+  Ent & Savenije measure recycling, not a decay).
+- **The 600 km window of the upwind search.** The decay's old length,
+  which study 44 reused as the radius of the search for the crest, a use
+  no source makes. It was kept when the decay was refitted: the window is
+  about the crest the air crossed, not about how the rain fades. It
+  bounds the shadow's run over land only, since the sea stops it.
+  Hergarten & Robl's transport length $L_l$, 119 to 1191 km at 50 m s⁻¹
+  (p. 2068), brackets it.
 
 The fit of $k$, and what it was checked against (derived; the crests of
 the Olympics and the southern Andes are measured, the Southern Alps' 2.5
@@ -1348,9 +1385,13 @@ and $k \le 0.337$.
   parallels. Hergarten & Robl's transverse dispersion ($L_d$ = 25 km,
   chosen) was not taken: no source gives a fan of wind directions by
   belt. Over the sea the reset removes the streaks.
-- **The inland decay is one weak fit.** Five or six transects, an
-  advocacy source, the same in every direction (no wind), no forest
-  effect.
+- **The inland decay is a fit, not a process.** One length for every
+  latitude and planet, fitted on Earth's land with its forests, the same
+  in every direction (no wind). The land's own evaporation, which slows
+  the fall on Earth, is not followed (#824), so a world whose land is
+  bare or frozen gets Earth's fall too. On Earth's relief the land still
+  gets 0.61 of the sea's rain (60 km cells), against 0.78 measured (Adler
+  et al. 2018).
 - **No law for the global rain off Earth.** The Penman share carries the
   pressure by definition only, and nothing checks it off Earth. $A$ keeps
   Earth's ratio of available energy to sunlight; the downward longwave
@@ -1620,7 +1661,7 @@ Read levels are in the study's own list (study 44, Sources).
     moisture as driver of the hydrological cycle on land", *Hydrology
     and Earth System Sciences* 11, 1013–1033,
     [doi:10.5194/hess-11-1013-2007](https://doi.org/10.5194/hess-11-1013-2007).
-    The inland decay length; a weak source.
+    The inland decay length before #1582; a weak source.
 35. Hergarten, S. & Robl, J. 2022, "The linear feedback precipitation
     model (LFPM 1.0)", *Geoscientific Model Development* 15, 2063,
     [doi:10.5194/gmd-15-2063-2022](https://doi.org/10.5194/gmd-15-2063-2022).
@@ -1851,6 +1892,14 @@ Read levels are in the study's own list (study 44, Sources).
 76. IAPWS R10-06(2009), Revised Release on the Equation of State 2006
     for H₂O Ice Ih, Table 1: the triple point, 611.657 Pa, as
     `science::water` takes it.
+77. New, M., Lister, D., Hulme, M. & Makin, I. 2002, "A high-resolution
+    data set of surface climate over global land areas" (CRU CL 2.0),
+    *Climate Research* 21, 1–25. The data, fitted in Wiki study 116.
+78. van der Ent, R. J., Savenije, H. H. G., Schaefli, B. & Steele-Dunne,
+    S. C. 2010, "Origin and fate of atmospheric moisture over
+    continents", *Water Resources Research* 46, W09525,
+    [doi:10.1029/2010WR009127](https://doi.org/10.1029/2010WR009127).
+    Abstract and § 33 read: the land's share of its own rain.
 
 The values marked "derived" were computed for study 44 from these
 sources (`precip_check.py`, not committed). The values of
@@ -1863,6 +1912,9 @@ not reached (among them Held & Hou 1980, Smith 1979 and Smith & Barstad
 
 - [44-precipitation (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/44-precipitation):
   the study, with every number's derivation and what was not found.
+- [116-closed-basins-share (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share):
+  the inland decay against the measured rain, and what it does to the
+  closed basins.
 - [51-evaporation-limit-low-pressure (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/51-evaporation-limit-low-pressure):
   the limit at low pressure, its three research passes, the ICOADS
   computation and the refit.

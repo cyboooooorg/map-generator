@@ -116,8 +116,10 @@ use timeline::WorldEngine;
 /// gives the coast's air the sea's anomaly, and refits the erodibility
 /// table on it (#320); 47 lays the bare ground of an ice crust as ice
 /// instead of regolith, and takes the tidal episode of an icy moon out of
-/// the young lava (#1604, #1360, study 115).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(47);
+/// the young lava (#1604, #1360, study 115); 49 fades the rain inland over
+/// 1500 km instead of 600, fitted on Earth's measured rain, and refits the
+/// erodibility table on it (#1582, study 116).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(49);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it
