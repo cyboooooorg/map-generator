@@ -394,11 +394,10 @@ called from the moisture pass of
   The belts follow the rotation and the size only. Gravity is left out as
   well: Held & Hou give a square-root widening, Kaspi & Showman find less.
   The 15–70° clamp on the Hadley edge is a calibration.
-- **No cold currents.** The Atacama owes part of its dryness to the cold
-  Peruvian Current. The map cools that side of the sea
-  ([ocean currents](ocean-currents.md)), but the air over the coast and
-  the rain do not read it yet
-  ([#320](https://github.com/cyboooooorg/map-generator/issues/320)).
+- **Cold currents.** The Atacama owes part of its dryness to the cold
+  Peruvian Current. The rewrite's map cools that side of the sea and takes
+  rain from the coast beside it ([ocean currents](ocean-currents.md)); the
+  legacy had neither.
 - **The rain is calibrated, not derived.** Study 44 replaces the scale:
   the global rain is the engine's evaporation, fitted on Earth's
   80 W m⁻² ($A_E$ = 122.1 W m⁻²), and its zonal pattern is the moist

@@ -165,7 +165,8 @@ fn no_water_no_rain() {
             RADIUS,
             &vec![0.0; n],
             &vec![0; n],
-            &sea_distance(&grid, RADIUS, &vec![0; n])
+            &sea_distance(&grid, RADIUS, &vec![0; n]),
+            &vec![0.0; grid.cell_count()]
         )
         .is_none()
     );
@@ -188,6 +189,7 @@ fn each_band_keeps_the_engines_rain() {
         &height,
         &sea,
         &sea_distance(&grid, RADIUS, &sea),
+        &vec![0.0; grid.cell_count()],
     )
     .unwrap();
     assert_eq!(rain.cell_count(), grid.cell_count());
@@ -207,6 +209,7 @@ fn inland_cells_are_drier() {
         &vec![0.0; n],
         &sea,
         &sea_distance(&grid, RADIUS, &sea),
+        &vec![0.0; grid.cell_count()],
     )
     .unwrap();
     let wet: Vec<bool> = sea.iter().map(|&s| s == 1).collect();
@@ -254,6 +257,7 @@ fn the_lee_is_drier_than_the_windward_side() {
         &height,
         &sea,
         &sea_distance(&grid, RADIUS, &sea),
+        &vec![0.0; grid.cell_count()],
     )
     .unwrap();
     let cells = parallel(&grid);
@@ -292,6 +296,7 @@ fn a_world_without_sea_keeps_its_rain() {
         &height,
         &vec![0; n],
         &sea_distance(&grid, RADIUS, &vec![0; n]),
+        &vec![0.0; grid.cell_count()],
     )
     .unwrap();
     assert_bands_kept(&f, &rain, &grid);
@@ -310,6 +315,7 @@ fn a_boiling_band_casts_no_shadow() {
         &height,
         &sea,
         &sea_distance(&grid, RADIUS, &sea),
+        &vec![0.0; grid.cell_count()],
     )
     .unwrap();
     assert_bands_kept(&f, &rain, &grid);
@@ -350,8 +356,26 @@ fn a_trench_under_the_sea_casts_nothing() {
     let mut deep = height.clone();
     deep[trench] = -4000.0;
     let distance = sea_distance(&grid, RADIUS, &sea);
-    let flat = precipitation(&f, &grid, RADIUS, &height, &sea, &distance).unwrap();
-    let trenched = precipitation(&f, &grid, RADIUS, &deep, &sea, &distance).unwrap();
+    let flat = precipitation(
+        &f,
+        &grid,
+        RADIUS,
+        &height,
+        &sea,
+        &distance,
+        &vec![0.0; grid.cell_count()],
+    )
+    .unwrap();
+    let trenched = precipitation(
+        &f,
+        &grid,
+        RADIUS,
+        &deep,
+        &sea,
+        &distance,
+        &vec![0.0; grid.cell_count()],
+    )
+    .unwrap();
     assert_eq!(flat, trenched);
 }
 
@@ -396,8 +420,26 @@ fn the_sea_resets_the_shadow() {
     let height = ridge(&grid, &sea, 2000.0);
     let f = forcing(|_| 288.0, |_, _| 3e-5);
     let distance = sea_distance(&grid, radius, &sea);
-    let shadowed = precipitation(&f, &grid, radius, &height, &sea, &distance).unwrap();
-    let flat = precipitation(&f, &grid, radius, &vec![0.0; n], &sea, &distance).unwrap();
+    let shadowed = precipitation(
+        &f,
+        &grid,
+        radius,
+        &height,
+        &sea,
+        &distance,
+        &vec![0.0; grid.cell_count()],
+    )
+    .unwrap();
+    let flat = precipitation(
+        &f,
+        &grid,
+        radius,
+        &vec![0.0; n],
+        &sea,
+        &distance,
+        &vec![0.0; grid.cell_count()],
+    )
+    .unwrap();
     let cells = parallel(&grid);
     let island = cells.iter().find(|c| c.0 > 0.4 && sea[c.1] == 0).unwrap().1;
     // The scale differs with the ridge: compare each cell to a sea cell
@@ -465,6 +507,7 @@ fn the_reach_is_read_at_the_land_runs_top() {
         &height,
         &sea,
         &sea_distance(&grid, radius, &sea),
+        &vec![0.0; grid.cell_count()],
     )
     .unwrap();
     let distance = distance_to(&grid, radius, &wet, None);
@@ -618,6 +661,7 @@ fn the_sea_rain_does_not_step_at_band_edges() {
             &vec![0.0; n],
             &sea,
             &sea_distance(&grid, RADIUS, &sea),
+            &vec![0.0; grid.cell_count()],
         )
         .unwrap();
         assert_bands_kept(&f, &rain, &grid);
@@ -728,6 +772,7 @@ fn a_negative_node_peels_its_band_only() {
         &vec![0.0; n],
         &vec![1; n],
         &sea_distance(&grid, RADIUS, &vec![1; n]),
+        &vec![0.0; grid.cell_count()],
     )
     .unwrap();
     assert_bands_kept(&f, &rain, &grid);
@@ -792,7 +837,16 @@ fn the_rain_does_not_depend_on_the_thread_count() {
             .install(|| {
                 let wind = upwind(&grid, radius, &surface, &wet, Radian(EDGE), UPWIND_WINDOW);
                 let rise = local_rise(&grid, radius, &surface, BASE_RADIUS);
-                let rain = precipitation(&f, &grid, radius, &height, &sea, &distance).unwrap();
+                let rain = precipitation(
+                    &f,
+                    &grid,
+                    radius,
+                    &height,
+                    &sea,
+                    &distance,
+                    &vec![0.0; grid.cell_count()],
+                )
+                .unwrap();
                 (
                     bits(&wind.shadow),
                     bits(&wind.crest),
@@ -807,4 +861,55 @@ fn the_rain_does_not_depend_on_the_thread_count() {
     assert!(one.3.iter().any(|&q| f32::from_bits(q) > 0.0), "no rain");
     assert_eq!(one, on(2));
     assert_eq!(one, on(7));
+}
+
+#[test]
+fn a_cold_sea_dries_itself_and_the_land_beside_it() {
+    let grid = Grid::new(64);
+    let f = forcing(|_| 288.0, |_, _| 1e-5);
+    let n = grid.cell_count();
+    let longitude = |k: usize| {
+        let [x, y, _] = grid.point(k);
+        y.atan2(x).to_degrees()
+    };
+    // A land from 0 to 60 degrees east; the sea west of it is 3 K cold.
+    let sea: Vec<u8> = (0..n)
+        .map(|k| u8::from(!(0.0..60.0).contains(&longitude(k))))
+        .collect();
+    let on = |anomaly: f32| -> Vec<f32> {
+        (0..n)
+            .map(|k| {
+                if (-60.0..0.0).contains(&longitude(k)) {
+                    anomaly
+                } else {
+                    0.0
+                }
+            })
+            .collect()
+    };
+    let rain = |currents: &[f32]| {
+        let distance = sea_distance(&grid, RADIUS, &sea);
+        precipitation(&f, &grid, RADIUS, &vec![0.0; n], &sea, &distance, currents).unwrap()
+    };
+    let (plain, cold, warm) = (rain(&vec![0.0; n]), rain(&on(-3.0)), rain(&on(3.0)));
+    // A warm sea adds nothing.
+    assert_eq!(plain, warm);
+    let (mut coasts, mut past) = (0, 0);
+    for k in 0..n {
+        let (x, l) = (grid.point(k)[2].abs(), longitude(k));
+        let ratio = cold.at(0, k) / plain.at(0, k);
+        // EDGE is 0.5 rad, 28.6 degrees.
+        if x < 0.35 && (0.0..2.0).contains(&l) {
+            assert!(ratio < 0.5, "the coast keeps {ratio}");
+            coasts += 1;
+        } else if x < 0.35 && (30.0..60.0).contains(&l) {
+            assert!(ratio > 1.0, "the rain moves along the band: {ratio}");
+        } else if x > 0.62 {
+            // The scale is continuous over the bands: a trace of the change
+            // passes from band to band.
+            assert!((ratio - 1.0).abs() < 0.01, "past the edge: {ratio}");
+            past += 1;
+        }
+    }
+    assert!(coasts > 0 && past > 0);
 }

@@ -107,8 +107,9 @@ use timeline::WorldEngine;
 /// plate world whose sea can cover its thin crust, and refits the
 /// erodibility table on the reference world's new relief (#1433); 42
 /// cools one side of the oceans and warms the other, as the gyres do
-/// (#321).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(42);
+/// (#321); 45 dries the land beside a cold sea and gives its air the sea's
+/// anomaly (#320); 43 and 44 are #314's.
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(45);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

@@ -738,7 +738,9 @@ Mars-like at 461 Pa with ice (study 50 § 3.7, #1018).
    "Upwind" is east or west along the band.
 3. *Inland decay.* A weight $\exp(-d / 600\ \text{km})$, with $d$ the
    distance to the nearest sea cell (`stats::distance_to`, the one study
-   43 uses), the sea at weight 1.
+   43 uses), the sea at weight 1. It is multiplied by the loss of rain on
+   and beside a sea colder than its latitude, inside the Hadley cell
+   ([ocean currents](ocean-currents.md#the-rain-and-the-air-of-the-coast)).
 4. *Relief.* A weight on every cell, with no windward or lee test:
 
    $$W = (1 + g\, h_w)\,\exp\!\left(-\frac{h_r}{k\,H_m(T_c)}\right)$$
@@ -764,7 +766,7 @@ Mars-like at 461 Pa with ice (study 50 § 3.7, #1018).
    and casts no shadow. The band rain is clamped at 0 before the
    weights (the poleward extrapolation can go negative). Where a band's
    weights all vanish, the weights fall back in this order: first the
-   inland decay is dropped, then the band rain, then the relief, down
+   weight of step 3 is dropped, then the band rain, then the relief, down
    to the cell's area alone, so the band still keeps the engine's rain.
    $\alpha = L / (R_v T^2)$, with $L$ the latent heat over the
    condensate stable at $T$, sublimation's below the triple point

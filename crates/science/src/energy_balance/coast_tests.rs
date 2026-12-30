@@ -1,0 +1,26 @@
+use super::*;
+use crate::energy_balance::moisture::EARTH_HADLEY_EDGE;
+
+fn rain(cold: f64, degrees: f64) -> f64 {
+    cold_sea_rain(cold, Radian(degrees.to_radians()), EARTH_HADLEY_EDGE)
+}
+
+#[test]
+fn the_cold_seas_of_earth_make_coastal_deserts() {
+    // CRU CL 2.0 at 0-50 km (study 113, section 3): 0.04 of the rain of
+    // their latitude beside a sea 4.9 K (Atacama) and 6.7 K (Namib) too
+    // cold; 0.47 in Western Australia, beside a warm one.
+    for cold in [4.9, 6.7] {
+        let factor = rain(cold, 23.0);
+        assert!((0.005..0.06).contains(&factor), "{cold} K: {factor}");
+    }
+    assert_eq!(rain(0.0, 25.0), 1.0);
+}
+
+#[test]
+fn the_loss_fades_across_the_hadley_edge() {
+    let full = rain(2.0, 24.9);
+    assert_eq!(full, rain(2.0, 10.0));
+    assert!((rain(2.0, 30.0) - full.sqrt()).abs() < 1e-12);
+    assert_eq!(rain(2.0, 35.1), 1.0);
+}

@@ -203,7 +203,8 @@ its ice line.
 3. *The height.* The cell cools by $\Gamma_s$ times its height above the
    datum, in every step. A sea cell takes the sea's value at the sea's
    surface, not cooled with the sea floor's depth, then the warm or
-   cold anomaly of its side of the ocean
+   cold anomaly of its side of the ocean, which the land beside it takes
+   too, fading over 50 km
    ([ocean currents](ocean-currents.md)). Under a sea of
    methane or nitrogen the datum is the mean height of the surface, as
    on a dry world: the timeline's climate knows no such sea, and its mean
