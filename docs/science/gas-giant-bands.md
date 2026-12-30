@@ -396,15 +396,16 @@ edges were stored gets evenly spaced bands.
 
 These laws are in `science::giant_winds` (study 117 of the Wiki, issues
 #1605, #294 and #295). No world reads them yet. They replace steps 2 to 4
-above, whose numbers had no source.
+above, most of whose numbers had no source.
 
 **A cold gas giant.** Its winds blow down to where hydrogen begins to
 conduct, near $10^5$ bar: about 3,000 km on Jupiter and three times more on
-Saturn (Kaspi et al. 2020). That depth goes as the inverse of the gravity,
-and is held at 0.16 of the radius, Saturn's share, the deepest measured:
+Saturn (Kaspi et al. 2020). The law takes that depth as the inverse of the
+gravity $GM/a^2$, which gives Saturn 7,120 km, and holds it at 0.16 of the
+radius, Saturn's share, the deepest measured:
 
 $$
-d = 3000\,\text{km} \times \frac{26.0\,\text{m/s}^2}{g},
+d = 3000\,\text{km} \times \frac{24.79\,\text{m/s}^2}{g},
 \qquad
 \cos\varphi_e = 1 - \frac{d}{a}
 $$
@@ -417,20 +418,28 @@ The speed of that jet is proportional to its depth in simulations (Duer et
 al. 2024): 126 m/s for 3,000 km, fitted on Jupiter. It holds between two
 peaks at 0.37 of the way to the edge, for both planets have "a similar
 double-peaked wind structure about the equator" (Fletcher et al. 2020).
-Beyond, jets alternate at the Rhines spacing $\pi(2U/\beta)^{1/2}$ between
-two jets of the same sign (Lian & Showman 2010), eastward at 0.22 of the
-equatorial speed and westward at 0.15.
+The wind changes sign at the edge. Beyond, jets alternate at the Rhines
+scale $\pi(2U/\beta)^{1/2}$, which simulated jets follow within a factor of
+two (Lian & Showman 2010), taken between two jets of the same sign: eastward at 0.22 of the
+equatorial speed and westward at 0.15. $U$ is the mean of these two speeds.
+The equator always blows eastward, as on both planets, though a theory
+allows either way for winds as deep as Jupiter's (Duer-Milner et al. 2025).
 
 | | Jupiter, law | Jupiter, measured | Saturn, law | Saturn, measured |
 | --- | --- | --- | --- | --- |
-| Peaks of the equatorial jet | 126 m/s | 144 and 109 | 311 m/s | 280 and 298 |
-| Its edge | 16.7° | 15 to 16° | 28.7° | 28 to 29° |
-| Eastward jets, pole to pole | 15 | 14 | 7 | 10 to 12 |
+| Peaks of the equatorial jet | 126 m/s | 144 and 109 | 299 m/s | 280 and 298 |
+| Its edge | 16.7° | 15 to 16° | 28.1° | 28 to 29° |
+| Eastward jets, pole to pole | 15 | 13 | 7 | at least 10 |
+
+The equatorial jet counts as one, for all its two peaks. Saturn's speeds are
+those of a day of 10 h 33 min 38 s, from the waves in its rings (Mankovich et
+al. 2019); the 400 m/s given above are those of the older radio day.
 
 **A cold ice giant.** No law gives its speed. It takes one of the two
 measured profiles, times the ratio of the speeds of rotation at the
 equator: Uranus's (Sromovsky et al. 2015, -40 m/s at the equator, 260 at
-56°) or Neptune's (step 4 above, brought to zero from 75° to the pole).
+56°) or Neptune's (step 4 above, brought to zero from 75° to the pole,
+as Soyuer et al. 2023 do; the straight line is a choice of this project).
 
 **A hot giant.** One eastward jet, as a heat engine drives it (Koll &
 Komacek 2018), with $\eta = 0.2$ and $p = 1$ bar:
@@ -442,8 +451,9 @@ $$
 **In words.** The star's heat does work on the air, and the work is lost
 over a length as long as the equator. The authors trust it to a factor of
 two. For HD 189733b it gives 1,540 m/s, measured at 1,900 (+700, -600). The
-jet is as wide as the equatorial Rossby radius (Showman et al. 2015): 26°
-there.
+jet falls to $1/e$ over the equatorial Rossby radius (26° there), which is
+comparable to its half-width (Showman et al. 2015), and a cosine of the
+latitude brings it to nothing at the pole.
 
 **Between the two.** The regime changes where the air's radiative time
 equals the solar day (Showman et al. 2015):
@@ -464,22 +474,28 @@ side of belts, and westward (retrograde) jets on their poleward sides"
 (Fletcher et al. 2020): each band runs from the peak of one jet to the
 next, a zone where the wind grows eastward towards the pole, a belt where
 it falls. Between the two peaks of the equatorial jet lies the equatorial
-zone. A giant whose hot share is half or more has no band.
+zone. The bands are read on the cold wind alone, and a giant whose hot
+share is half or more has none: no band was ever observed on a hot giant.
+
+**A mini-Neptune.** It is treated as an ice giant when cold and by the hot
+law when hot. This is a guess: no wind of a mini-Neptune was ever measured,
+and the simulations of a same planet disagree.
 
 **Calibrations.** No source was found for a law of: the speed of 126 m/s
 (the mean of Jupiter's two peaks); the peaks' place, 0.37 (0.44 on Jupiter,
 0.31 on Saturn); the shares 0.22 and 0.15 (0.23 and 0.13 on Jupiter without
-its jet at 24° N, 0.21 and 0.17 on Saturn); the limit of the depth; the
-form of the hot share; the limit of the hot jet at the speed of sound,
-beyond which shocks are expected.
+its jet at 24° N, 0.21 and 0.17 on Saturn); the speed $U$ of the spacing,
+and the spacing taken between jets of the same sign; the limit of the depth;
+the form of the hot share; the limit of the hot jet at the speed of sound,
+beyond which winds can end in shocks.
 
 **Limits.** The laws give neither the dip of Jupiter's wind at the equator
 (69 m/s) nor its lone jet at 24° N, and too few jets on Saturn. The bands of
 an ice giant are three broad ones, not the fine pale ones seen. A giant of
 10 Jupiter masses gets 13 m/s, an extrapolation. Warm giants (300 to 1,000
-K) and mini-Neptunes were never measured, and the simulations of warm giants
-have mid-latitude jets that this mix does not give. Above about 1,400 K the
-magnetic field should brake the winds; no law of it was found.
+K) were never measured, and their simulations have mid-latitude jets that
+this mix does not give. Above about 1,400 K the magnetic field should brake
+the winds; no law of it was found.
 
 ### Where it departs from the science
 
@@ -503,7 +519,8 @@ magnetic field should brake the winds; no law of it was found.
   against 200. A Saturn-like giant's westward flank (-130 to -170 m/s) is
   stronger than the real one.
 - **Every ice giant has Neptune's profile.** Uranus's eastward peak is the
-  larger and its westward flow weaker; the rewrite has its own profile.
+  larger and its westward flow weaker; the rewrite can take
+  Uranus's own.
 - **Odd corners of the calibration.** A giant that tidal locking stops
   (the rule locks a Jupiter-mass giant at 0.5 AU of a G2V star, which is
   doubtful) loses its Rossby wind and keeps the irradiation floor, a drop
@@ -650,7 +667,8 @@ magnetic field should brake the winds; no law of it was found.
     shape, and rotation", *The Astronomical Journal* 165, 27,
     [doi:10.3847/1538-3881/aca08d](https://doi.org/10.3847/1538-3881/aca08d),
     preprint [arXiv:2210.17389](https://arxiv.org/abs/2210.17389). Winds
-    of up to 200 and 400 m/s on Uranus and Neptune.
+    of up to 200 and 400 m/s on Uranus and Neptune, and Neptune's wind
+    brought to zero past 75°.
 18. Lindal, G. F. et al. 1981, "The atmosphere of Jupiter: an analysis of
     the Voyager radio occultation measurements", *Journal of Geophysical
     Research* 86, 8721–8727,
@@ -703,7 +721,9 @@ magnetic field should brake the winds; no law of it was found.
     *Icarus* 296, 163,
     [doi:10.1016/j.icarus.2017.06.007](https://doi.org/10.1016/j.icarus.2017.06.007),
     and García-Melendo, E. et al. 2011, *Icarus* 215, 62 (its data, not the
-    paper), in the frame of a day of 10 h 33 min 38 s.
+    paper), in the frame of a day of 10 h 33 min 38 s: Mankovich, C. et al.
+    2019, [doi:10.3847/1538-4357/aaf798](https://doi.org/10.3847/1538-4357/aaf798),
+    preprint [arXiv:1805.10286](https://arxiv.org/abs/1805.10286).
 
 ## See also
 

@@ -22,10 +22,11 @@ use std::f64::consts::{FRAC_PI_2, PI, TAU};
 /// 216, 84, arXiv:1908.09613).
 const JUPITER_DEPTH: Metre = Metre(3.0e6);
 
-/// Source: Jupiter's gravity, 26.0 m/s² (Liu & Schneider 2010, JAS 67,
-/// 3652, arXiv:0910.3682, Table 1). The winds stop near one pressure,
+/// Source: Jupiter's gravity at its equatorial radius at 1 bar, `G M / R²` =
+/// 24.79 m/s² (NASA Jupiter fact sheet), without the centrifugal part, as
+/// [`Giant::gravity`] is given. The winds stop near one pressure,
 /// 10⁵ bar (Kaspi et al. 2020), whose depth goes as 1/g.
-const JUPITER_GRAVITY: MetrePerSecondSquared = MetrePerSecondSquared(26.0);
+const JUPITER_GRAVITY: MetrePerSecondSquared = MetrePerSecondSquared(24.79);
 
 /// Calibration: the deepest winds, as a share of the radius: Saturn's,
 /// 1 - 0.84 (Duer-Milner et al. 2025, Science Advances,
@@ -114,6 +115,9 @@ const HEATED_PRESSURE: Pascal = Pascal(0.25e5);
 /// slope of the wind.
 const SLOPE_STEP: Degree = Degree(0.05);
 
+/// Definition: the latitude of a pole.
+const POLE: Degree = Degree(90.0);
+
 /// The wind a giant would have without its star.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ColdWinds {
@@ -139,9 +143,9 @@ pub enum Band {
 pub struct Giant {
     /// Its wind without its star.
     pub cold: ColdWinds,
-    /// Its radius at 1 bar.
+    /// Its equatorial radius at 1 bar.
     pub radius: Metre,
-    /// Its gravity there.
+    /// Its gravity there, `G M / R²`.
     pub gravity: MetrePerSecondSquared,
     /// Its rotation period against the stars.
     pub rotation: Second,
@@ -175,8 +179,23 @@ enum Profile {
 }
 
 impl GiantWinds {
-    /// The winds of `giant`.
-    pub fn new(giant: &Giant) -> Self {
+    /// The winds of `giant`; `None` when its radius, gravity, rotation or
+    /// year is not above zero, its temperature is below zero, or one of them
+    /// is not finite.
+    pub fn new(giant: &Giant) -> Option<Self> {
+        let above_zero = [
+            giant.radius.0,
+            giant.gravity.0,
+            giant.rotation.0,
+            giant.year.0,
+        ];
+        let temperature = giant.equilibrium.0;
+        if !above_zero.iter().all(|v| v.is_finite() && *v > 0.0)
+            || !temperature.is_finite()
+            || temperature < 0.0
+        {
+            return None;
+        }
         let spin = TAU / giant.rotation.0;
         let equator = spin * giant.radius.0;
         let cold = match giant.cold {
@@ -188,29 +207,32 @@ impl GiantWinds {
                 Profile::Neptune(equator / (TAU / NEPTUNE_SIDEREAL_DAY.0 * NEPTUNE_RADIUS.0))
             }
         };
-        Self {
+        Some(Self {
             cold,
             hot: hot_jet(giant, spin),
             hot_share: hot_share(giant),
-        }
+        })
     }
 
     /// The eastward wind (with the planet's spin) at `latitude`, in the
     /// frame that turns with the interior.
     pub fn at(&self, latitude: Degree) -> MetrePerSecond {
-        let phi = latitude.0.abs().min(90.0); // Definition: the pole
+        let phi = latitude.0.abs().min(POLE.0);
         let cold = self.cold.at(phi);
         if self.hot_share == 0.0 {
             return MetrePerSecond(cold);
         }
         let (peak, width) = self.hot;
-        let hot = peak * (-(phi / width).powi(2)).exp();
+        // The cosine brings the wind to zero at the pole, where east has no
+        // direction, however wide the jet of a slow planet.
+        let hot = peak * (-(phi / width).powi(2)).exp() * phi.to_radians().cos();
         MetrePerSecond((1.0 - self.hot_share) * cold + self.hot_share * hot)
     }
 
     /// The belt or the zone at `latitude`: between two jets' peaks the shear
     /// has one sign, and zones are where it is anticyclonic, the wind
-    /// growing eastward towards the pole (Fletcher et al. 2020). Between the
+    /// growing eastward towards the pole (Fletcher et al. 2020). Read on the
+    /// cold wind alone: the star's jet has no band of its own. Between the
     /// two peaks of a gas giant's equatorial jet lies the equatorial zone.
     ///
     /// `None` where the hot jet makes half the wind or more: no band was
@@ -219,9 +241,7 @@ impl GiantWinds {
         if self.hot_share >= 0.5 {
             return None;
         }
-        // Definition: the slope is read inside the hemisphere, the equator
-        // to the pole.
-        let phi = latitude.0.abs().clamp(SLOPE_STEP.0, 90.0 - SLOPE_STEP.0);
+        let phi = latitude.0.abs().clamp(SLOPE_STEP.0, POLE.0 - SLOPE_STEP.0);
         let slope = self.cold.at(phi + SLOPE_STEP.0) - self.cold.at(phi - SLOPE_STEP.0);
         Some(if slope >= 0.0 { Band::Zone } else { Band::Belt })
     }
@@ -264,10 +284,11 @@ fn jets(giant: &Giant, spin: f64) -> Vec<(f64, f64)> {
     let mut latitude = shoulder + (edge - shoulder) / crossing;
     let mut peaks = vec![(0.0, peak), (shoulder, peak)];
     let mut share = -WESTWARD_SHARE;
+    // Calibration: Lian & Showman's "characteristic jet speed" is the mean of
+    // the two shares, and their spacing the one between jets of the same
+    // sign, which gives Jupiter's count; they give it within a factor of 2.
     let speed = (EASTWARD_SHARE + WESTWARD_SHARE) / 2.0 * peak;
-    // Definition: the pole, at 90 degrees.
-    let pole = 90.0;
-    while latitude < pole {
+    while latitude < POLE.0 {
         peaks.push((latitude, share * peak));
         // Half the spacing between jets of the same sign, π (2U/β)^½ (Lian
         // & Showman 2010, Icarus, arXiv:0910.3065), β at the jet's latitude.
@@ -279,7 +300,7 @@ fn jets(giant: &Giant, spin: f64) -> Vec<(f64, f64)> {
             -WESTWARD_SHARE
         };
     }
-    peaks.push((pole, 0.0));
+    peaks.push((POLE.0, 0.0));
     peaks
 }
 
@@ -301,8 +322,7 @@ fn uranus(phi: f64) -> f64 {
 /// Neptune's wind (m/s) at the latitude `phi` in degrees.
 fn neptune(phi: f64) -> f64 {
     let [a, b, c] = NEPTUNE_FIT;
-    // Definition: the pole, at 90 degrees.
-    let taper = ((90.0 - phi) / (90.0 - NEPTUNE_TAPER.0)).min(1.0);
+    let taper = ((POLE.0 - phi) / (POLE.0 - NEPTUNE_TAPER.0)).min(1.0);
     (a + b * phi.powi(2) + c * phi.powi(4)) * taper
 }
 
