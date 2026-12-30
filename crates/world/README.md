@@ -18,8 +18,7 @@ never reads the kind of the central object.
   length, a duplicate code, or a storage mode that does not fit (`u16`
   storage needs finite values); errors are `WorldError` codes, never
   text. Fields are `f32`, `u16` or `u8`; categorical ones (classes) are
-  integers. Each field declares how it is quantised for storage. The
-  fields are the relief (W2), the climate (W3a) and, later, the rest.
+  integers. Each declares how it is quantised for storage.
 - `project(world, field, width)`: a plate carree `Raster` of
   `width x width/2`. Each pixel is the area-weighted mean of the cells in
   its footprint, or the weighted mode for a categorical field. Pure and
@@ -39,6 +38,10 @@ never reads the kind of the central object.
   world (the `MGWORLD` codec of `adapters`): nothing recomputes them on a
   cache hit. Surface layers, relief searches, precipitation and the erosion's
   cells run on rayon, same at any thread count.
+  A giant or a mini-Neptune has no ground: its world holds `wind::fields` alone
+  (engine 50, [the bands page](../../docs/science/gas-giant-bands.md#the-winds-and-bands-of-the-rewrite)):
+  `wind.zonal`, the eastward wind by latitude, m s⁻¹, `f32`, and `wind.band`,
+  `u8`, 0 none, 1 belt, 2 zone.
 
 ## Fixtures
 
@@ -271,7 +274,8 @@ the error of `build`, displays the code of the error it wraps.
 | `world.categorical` | `field` | A categorical field that is not `U8` or `U16` |
 | `world.missing` | `field` | A field the reader needs is absent |
 | `world.storage` | `field` | A storage mode that does not fit the field |
-| `world.relief.no-surface` | | The body has no solid surface |
+| `world.relief.no-surface`, `world.surface.no-surface` | | The body has no solid surface (and, from `build`, is no giant or mini-Neptune) |
+| `world.wind.no-profile`, `.out-of-domain` | | An ice giant or mini-Neptune without its `wind_profile`; a radius, gravity, day or year not above 0, or a temperature below 0 K; fatal |
 | `world.relief.no-radius` | | The body's radius is not positive: no cell has a size |
 | `world.climate.no-zonal-profile` | | The keyframe has no zonal climate |
 | `world.climate.unknown-gas` | `gas` | The air holds a gas without a weight field in the radiation laws; fatal |
@@ -279,7 +283,6 @@ the error of `build`, displays the code of the error it wraps.
 | `world.climate.no-water-cycle` | | The keyframe publishes no water cycle, so no precipitation is laid |
 | `world.climate.precipitation-clamped` | `cells` | Precipitation was clamped to the stored range on this many cells; a *note* |
 | `world.climate.temperature-out-of-range` | `cell`, `kelvin` | A cell's step temperature is outside 20 to 4300 K or not a number; `build` keeps the relief and returns it as a note |
-| `world.surface.no-surface` | | The body has no solid surface |
 | `world.surface.no-plants` | | A water cycle on a world without plants; a *note* |
 | `world.surface.no-outlet` | | A water cycle with no sea for the rivers; a *note* |
 | `world.surface.unknown-liquid` | | The sea liquid is of a kind the map does not know; fatal |
@@ -293,8 +296,5 @@ imported-relief port (`ReliefSource`) is planned with track T9.
 
 ## Dependencies
 
-`timeline`, `science`. Never `system`.
-
-The direction of dependencies is checked by `tools/guardrails`
-(`mise run test:tier1`). See the [architecture rewrite design](../../docs/superpowers/specs/2026-11-20-architecture-rewrite-design.md),
-section Architecture > Map generator.
+`timeline`, `science`, never `system` (checked by `tools/guardrails`): see the
+[architecture rewrite design](../../docs/superpowers/specs/2026-11-20-architecture-rewrite-design.md).

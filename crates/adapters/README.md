@@ -115,12 +115,13 @@ before the `.world`. `Ramp::precipitation()` colours the three
 same for the CLI and the previews: the relief ramp for the height of a world
 with a sea cell, the dry one otherwise, the mask's for the mask, the temperature
 ramp scaled to the body, the sea-ice and precipitation ramps for the climate
-fields, a grey scale over the finite values for any other field.
-`Ramp::koppen()` is the 30 colours of Beck et al. (2023)'s legend over the codes
-1 to 30 (`climate.koppen`), `Ramp::summer()` the half of the year
-(`climate.summer`), and `Ramp::warm_season()` the days above 10 °C; the five
-half-year precipitation fields use the precipitation ramp. The surface layers:
-`Ramp::material()` (`surface.material`, one colour per code, 0 water),
+fields, `Ramp::zonal_wind(top)` (blue against the spin, white, red with it) and
+`Ramp::band()` for a giant's `wind.*`, a grey scale over the finite values for
+any other field. `Ramp::koppen()` is the 30 colours of Beck et al. (2023)'s
+legend over the codes 1 to 30 (`climate.koppen`), `Ramp::summer()` the half of
+the year (`climate.summer`), and `Ramp::warm_season()` the days above 10 °C; the
+five half-year precipitation fields use the precipitation ramp. The surface
+layers: `Ramp::material()` (`surface.material`, one colour per code, 0 water),
 `Ramp::liquid()` (`surface.liquid`, 0 land then water, hydrocarbons, nitrogen,
 lava, on sea and lakes), `Ramp::snow_season(max)` (grey at 0 days to white at
 the world's largest value, at least 1), `Ramp::vegetation()` (tan at 0 to green
@@ -190,30 +191,30 @@ anything is written. The CLI runs it with `system --cross-sections DIR`
 (`--cross-section-style schematic` for the flat style).
 
 The English text catalogue (`material`, `state`, `transport`, `phase`,
-`layer_label`, and `biome`, exported as `biome_name`, the names of the
-map's biomes) holds only these labels for now. `field_labels` is the
-legend of a class field: the 30 Koppen classes of `climate.koppen`, the
-materials, liquids and biomes of the `surface.*` fields, none for any
-other field; the CLI prints it as the summary's `labels`. A phase adds its words
-after the material, in parentheses ("Rock (bridgmanite, periclase)")
-except after "Ice" ("Ice Ih"), and nothing when the material and state
-already say it (a core's alloy, liquid water). A variant added to the
-contract and missing there shows its contract code.
+`layer_label`, and `biome`, exported as `biome_name`, the names of the map's
+biomes) holds only these labels for now. `field_labels` is the legend of a class
+field: the 30 Koppen classes of `climate.koppen`, the materials, liquids and
+biomes of the `surface.*` fields, the bands of `wind.band`, none for another;
+the CLI prints it as the summary's `labels`. A phase adds its words after the
+material, in parentheses ("Rock (bridgmanite, periclase)") except after "Ice"
+("Ice Ih"), and nothing when the material and state already say it (a core's
+alloy, liquid water). A variant added to the contract and missing there shows
+its contract code.
 
 ## The world use case
 
 `run_world(&FsStore, &Inputs, &WorldRequest, date, producer, at)` is what
 `map-generator world` runs: refuse a bad body, width or `out` under the store's
-`cache/` (a `WorldRefusal`, with the `adapters.world.*` codes), resolve the
-system (stored or not), take its timelines from the cache or from `producer`
-(called on a miss only), store the inputs and caches when `request.store` is
-set, build the world with `world::build` or read it from the cache, export it,
-then evict (an eviction that fails is reported in `WorldRun::eviction_error`
-without failing the run). `WorldRun` is the typed result; the CLI prints
-`WorldRun::summary(field)`, a `WorldSummary` whose `schema` is
-`WORLD_SUMMARY_SCHEMA`. `WorldRunError` carries the producer's `SystemError`, a
-`PresentError` (no keyframe at the present) and the store, build, codec and
-export errors.
+`cache/` (a `WorldRefusal`, `adapters.world.*` codes), resolve the system, take
+its timelines from the cache or from `producer` (called on a miss only), store
+the inputs and caches when `request.store` is set, build the world with
+`world::build` or read it from the cache, export it (`WorldRequest::field`, else
+`relief.height`, or `wind.zonal` without ground), then evict (an eviction that
+fails is reported in `WorldRun::eviction_error` without failing the run).
+`WorldRun` is the typed result; the CLI prints `WorldRun::summary()`, a
+`WorldSummary` whose `schema` is `WORLD_SUMMARY_SCHEMA`. `WorldRunError` carries
+the producer's `SystemError`, a `PresentError` (no keyframe at the present) and
+the store, build, codec and export errors.
 
 For a `date` other than the timeline's present (`world --date`; `None` is the
 present), the body's keyframe comes from the keyframe cache or from `at`

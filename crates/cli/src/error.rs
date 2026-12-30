@@ -12,6 +12,7 @@ use timeline::ContractError;
 use world::climate::ClimateError;
 use world::relief::ReliefError;
 use world::surface::SurfaceError;
+use world::wind::WindError;
 use world::{BuildError, WorldError};
 
 /// A failed command. `Display` starts with the error's code.
@@ -40,6 +41,9 @@ pub enum CliError {
     Climate(ClimateError),
     /// The surface layers could not be laid; its text is the world's own code.
     Surface(SurfaceError),
+    /// The winds of a giant could not be read; its text is the world's own
+    /// code.
+    Wind(WindError),
     /// A field was refused by the world; its text is the world's own code.
     World(WorldError),
     /// The world could not be quantised through the cache codec.
@@ -68,6 +72,7 @@ impl fmt::Display for CliError {
             Self::Relief(error) => write!(f, "{error}"),
             Self::Climate(error) => write!(f, "{error}"),
             Self::Surface(error) => write!(f, "{error}"),
+            Self::Wind(error) => write!(f, "{error}"),
             Self::World(error) => write!(f, "{error}"),
             Self::Codec(error) => write!(f, "{error}"),
             Self::CrossSection(error) => write!(f, "{error}"),
@@ -145,6 +150,7 @@ impl From<BuildError> for CliError {
             BuildError::Climate(error) => Self::Climate(error),
             BuildError::World(error) => Self::World(error),
             BuildError::Surface(error) => Self::Surface(error),
+            BuildError::Wind(error) => Self::Wind(error),
         }
     }
 }
@@ -229,6 +235,9 @@ mod tests {
             CliError::Surface(_)
                 => CliError::Surface(SurfaceError::UnknownLiquid)
                 => "world.surface.unknown-liquid",
+            CliError::Wind(_)
+                => CliError::Wind(WindError::NoProfile)
+                => "world.wind.no-profile",
             CliError::World(_)
                 => CliError::World(WorldError::Duplicate(field()))
                 => "world.duplicate: field=a.b",

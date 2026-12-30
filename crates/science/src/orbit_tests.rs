@@ -304,3 +304,11 @@ fn the_orbit_frame_inclination_spans_i_minus_to_i_plus_obliquity() {
         );
     }
 }
+
+/// Source: the solar constant, 1361 W/m² (IAU 2015 B3), spread over a sphere
+/// that absorbs it all: (1361 / 4σ)^¼ = 278.3 K.
+#[test]
+fn a_body_that_reflects_nothing_is_warmer() {
+    let t = zero_albedo(EARTH_EQUILIBRIUM).0;
+    assert!((t - 278.3).abs() < 1.0, "{t} K");
+}

@@ -178,6 +178,7 @@ pub fn earth_like_fixture(trace: &mut Trace, age: f64) -> PlanetState {
         interior: interior(trace, [3.48e6, 6.371e6]),
         envelope_fraction: leaf(trace, "planet.envelope", frac(0.0)),
         remnant_core: leaf(trace, "planet.remnant-core", false),
+        wind_profile: None,
         surface: Some(surface),
         targets: vec![leaf(
             trace,

@@ -143,7 +143,10 @@ pub enum Band {
 pub struct Giant {
     /// Its wind without its star.
     pub cold: ColdWinds,
-    /// Its equatorial radius at 1 bar.
+    /// Its equatorial radius at 1 bar. The radius of a planet with a thin
+    /// envelope is at 20 mbar (`docs/science/planet-interiors.md`), four
+    /// scale heights higher: a few percent at most, less than the laws' own
+    /// error.
     pub radius: Metre,
     /// Its gravity there, `G M / R²`.
     pub gravity: MetrePerSecondSquared,
