@@ -527,6 +527,10 @@ departs from legacy:
   ejecta's reach (a flood fill over the grid's neighbours, which crosses
   the cube's seams). No wear, no diffusion (#962), no rays nor maria (#959),
   no epoch (#960), no leading hemisphere (#961).
+- **On a world like Earth**, plates and a wide sea, a crater of the land is
+  a closed hollow like the others: it keeps a quarter of its depth
+  ([depth of the closed
+  hollows](mountains-and-gravity.md#depth-of-the-closed-hollows), #1433).
 
 **Orders of magnitude, seed 1 of each archetype** (tier-3 census
 `crates/regression/tests/craters_census.rs`): a `mercury-like` whose

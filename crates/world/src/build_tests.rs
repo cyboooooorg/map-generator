@@ -364,3 +364,15 @@ fn a_skipped_erosion_leaves_the_drawn_relief() {
         relief::generate(&state, seed, &grid).unwrap()
     );
 }
+
+#[test]
+fn a_drift_past_its_reach_is_noted() {
+    assert_eq!(drift_note(0.0), None);
+    assert_eq!(drift_note(300.0), None);
+    assert_eq!(drift_note(-300.0), None);
+    assert_eq!(drift_note(300.5), Some(Note::DriftPastReach { myr: 300.5 }));
+    assert_eq!(
+        drift_note(-4000.0),
+        Some(Note::DriftPastReach { myr: -4000.0 })
+    );
+}

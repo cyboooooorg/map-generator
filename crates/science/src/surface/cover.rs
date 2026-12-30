@@ -4,7 +4,8 @@
 //! `ocean_fraction`, `ice_line_share`, `frost_cover`, and the ground of
 //! `shortwave_budget`). The cloud cover stays out of [`Cover`]: the
 //! caller builds [`crate::radiation::albedo::Underneath`] from
-//! [`ground_albedo`], `radiation::clouds::cloud_cover` and
+//! [`ground_albedo`] (with `radiation::veils::methane_haze`),
+//! `radiation::clouds::cloud_cover` and
 //! `radiation::veils::sulphuric_deck`.
 
 use crate::classes::BASIN_OCEANS;
@@ -48,6 +49,16 @@ pub const REGOLITH_ALBEDO: f64 = 0.11;
 /// 0.4 with melt ponds). Searched and not found: a broadband value in
 /// Warren 1982. Study 24, section 4.
 pub const ICE_ALBEDO: f64 = 0.6;
+
+/// Calibration: the albedo of water ice under the organic fallout of a
+/// whole methane haze, 0.2 (the user's choice, 2026-12-29, #1550): the
+/// middle of the whole surfaces of the published Titan models, 0.15
+/// (Lefèvre et al. 2026, Table 3), 0.2 (Han & Lora 2025) and 0.3 (Charnay
+/// et al. 2015). Searched and not found: a measured bolometric albedo of
+/// Titan's whole surface (Wiki study 107, section 4). Not studied: a law
+/// of the fallout's cover (`docs/science/planet-atmospheres.md`,
+/// "Calibration of `FALLOUT_ALBEDO`").
+pub const FALLOUT_ALBEDO: f64 = 0.2;
 
 /// Calibration: the albedo of the N2, CH4 and CO2 frosts, 0.75, fitted on
 /// Triton's N2 ice at 38 +- 1 K (Tryka et al. 1993, *Science* 261, 751,
@@ -383,10 +394,14 @@ pub fn cover(t: Kelvin, sea: Sea, radius: Metre, frost: &Weights, ice: Ice) -> C
 /// caps receive, not by area), the rest, ocean and land in their area
 /// ratio. The land's albedo goes from [`REGOLITH_ALBEDO`] without air to
 /// [`SOIL_ALBEDO`] under an air that shields the regolith,
-/// `1 - exp(-air / SHIELD_PRESSURE)`.
-pub fn ground_albedo(cover: &Cover, air: Bar) -> Fraction {
+/// `1 - exp(-air / SHIELD_PRESSURE)`. The ice's goes from [`ICE_ALBEDO`]
+/// to [`FALLOUT_ALBEDO`] with the strength of the air's `haze`
+/// ([`methane_haze`](crate::radiation::veils::methane_haze)), whose
+/// organics fall on it (#1550); no snow buries them here, a limitation.
+pub fn ground_albedo(cover: &Cover, air: Bar, haze: Fraction) -> Fraction {
     let shield = 1.0 - (-air.0.max(0.0) / SHIELD_PRESSURE.0).exp();
     let land = REGOLITH_ALBEDO + (SOIL_ALBEDO - REGOLITH_ALBEDO) * shield;
+    let ice = ICE_ALBEDO + (FALLOUT_ALBEDO - ICE_ALBEDO) * haze.get();
     let frost = cover.frost.get();
     let sunlit = cover.ice_sunlit.get();
     let bare = cover.ocean.get() + cover.land.get();
@@ -398,7 +413,7 @@ pub fn ground_albedo(cover: &Cover, air: Bar) -> Fraction {
     };
     share(
         surface
-            + sunlit * ICE_ALBEDO
+            + sunlit * ice
             + (frost - cover.so2_frost.get()) * FROST_ALBEDO
             + cover.so2_frost.get() * SO2_FROST_ALBEDO,
     )

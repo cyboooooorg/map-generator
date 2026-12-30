@@ -16,7 +16,7 @@ use science::radiation::albedo::{ShortwaveCache, shortwave_budget};
 use science::radiation::column::{Profile, outgoing_longwave};
 use science::radiation::gases::{CH4_MOLAR_MASS, CO2_MOLAR_MASS, O2_MOLAR_MASS, Weights};
 use science::radiation::ozone::{EARTH_OZONE_COLUMN, ozone_column};
-use science::surface::{Sea, surface_vapour};
+use science::surface::{FALLOUT_ALBEDO, ICE_ALBEDO, Ice, Sea, surface_vapour};
 use science::units::{Bar, EarthFlux, Fraction, Kelvin, Kilogram};
 use science::volatiles::co2_saturation_pressure;
 
@@ -27,6 +27,10 @@ pub(super) const TEST_ALBEDO: f64 = 0.3;
 /// Source: Earth's average surface temperature, 288 K (NASA Earth fact
 /// sheet, nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html).
 pub(super) const EARTH_SURFACE: Kelvin = Kelvin(288.0);
+
+/// Source: Titan's surface temperature at the Huygens site, 93.65 K
+/// (HASI, Fulchignoni et al. 2005).
+const HUYGENS_SURFACE: Kelvin = Kelvin(93.65);
 
 /// Source: the Sun's nominal effective temperature, 5772 K (IAU 2015
 /// Resolution B3).
@@ -109,6 +113,19 @@ pub(super) fn modern_air(inputs: &super::ClimateInputs) -> Weights {
         CO2_MOLAR_MASS,
         EARTH_DRY_AIR.co2,
     )
+}
+
+/// #1550: the climate hands its air's haze to the ground: Titan's ice lies
+/// under its fallout, Earth's is clean.
+#[test]
+fn titans_ice_lies_under_its_haze() {
+    let ground = |inputs: &ClimateInputs, t: Kelvin| {
+        let mut body = ClimateBody::new(inputs, Numerics::DEFAULT);
+        body.underneath(t, &inputs.air, Ice::Pure).ground.get()
+    };
+    let titan = ground(&titan(), HUYGENS_SURFACE);
+    assert!((titan - FALLOUT_ALBEDO).abs() < 1e-3, "{titan}");
+    assert_eq!(ground(&earth(), EARTH_SURFACE), ICE_ALBEDO);
 }
 
 #[test]

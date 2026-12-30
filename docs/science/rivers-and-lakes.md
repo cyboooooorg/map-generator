@@ -397,9 +397,9 @@ cell to the sea, each through at least two neighbours.
   ([how rivers wear the land down](erosion.md#in-the-app), #635), but
   over 2.5 million years only: the pass breaches some pits and fills
   others with its sediment, overflowing lakes included (#1415). An
-  `earth-like` keeps lakes on about 4.5 % of its land at 15 km since the
-  pass breaches the relief's open depressions (#1420, #1468; 8.6 % before
-  the pass, both at world engine 37; 5.6 % before the breach, 7.5 % when the
+  `earth-like` keeps lakes on about 3.5 % of its land at 15 km since the
+  pass breaches the relief's open depressions (#1420, #1468; 8.7 % before
+  the pass, both at world engine 41; 5.6 % before the breach, 7.5 % when the
   overflowing lakes lost their sediment; the census's medians at world
   engines 28 and 27).
   HydroLAKES' 1.8 % of the land is a yardstick for the oracle's report,
@@ -418,7 +418,8 @@ cell to the sea, each through at least two neighbours.
   2.5 × 10⁶ m³ (Yamazaki et al. 2019). Such a threshold
   would remove a tenth of a point of the map's open lakes, so the map
   keeps none. The relief's open depressions are breached since #1420;
-  the depth of its closed ones is #1433.
+  the closed ones of a world like Earth keep a quarter of their depth
+  ([why](mountains-and-gravity.md#depth-of-the-closed-hollows), #1433).
 
 ## Sources
 

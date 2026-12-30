@@ -9,6 +9,7 @@ pub mod craters;
 #[cfg(not(any(test, feature = "testing")))]
 mod craters;
 mod geysers;
+mod hollows;
 mod noise;
 mod passes;
 mod plates;
@@ -16,7 +17,8 @@ mod stripes;
 
 use crate::fields::{Field, Storage, Values};
 use crate::grid::Grid;
-use crate::stats::{area_mean, connected_fill, connected_quantile, held_areas};
+use crate::stats::{area_mean, connected_fill, connected_quantile, connected_sets, held_areas};
+use science::constants::YEARS_PER_GYR;
 use science::relief::spectrum::HEIGHT_RANGE;
 use science::units::{Fraction, Kilometre};
 use std::error::Error;
@@ -24,8 +26,10 @@ use std::fmt;
 use timeline::{PlanetState, Seed};
 
 pub(crate) use passes::{
-    Forcing, cell_length, continents, highlands, mountains, raise_orogens, volcanoes,
+    Forcing, cell_length, continental_crust, continents, continents_at, highlands, mountains,
+    raise_orogens, volcanoes,
 };
+pub use plates::DRIFT_REACH_MYR;
 pub(crate) use plates::PlateMap;
 
 /// Why a body's relief cannot be built.
@@ -94,27 +98,8 @@ pub fn sea_mask(grid: &Grid, heights: &[f32], ocean_share: Option<Fraction>) -> 
 /// ([`move_sea`]).
 fn connected_sea(grid: &Grid, heights: &[f32], held: Option<&[u8]>) -> Vec<u8> {
     let areas = held_areas(grid, held);
-    let n = grid.cell_count();
-    let mut sea = vec![0; n];
-    let under = |k: usize| heights[k] <= 0.0;
-    let mut seen = vec![false; n];
     let mut largest: (f64, Vec<usize>) = (0.0, Vec::new());
-    for start in 0..n {
-        if !under(start) || seen[start] {
-            continue;
-        }
-        seen[start] = true;
-        let mut set = vec![start];
-        let mut i = 0;
-        while i < set.len() {
-            for j in grid.neighbours(set[i]) {
-                if under(j) && !seen[j] {
-                    seen[j] = true;
-                    set.push(j);
-                }
-            }
-            i += 1;
-        }
+    for set in connected_sets(grid, |k| heights[k] <= 0.0) {
         let area: f64 = set.iter().map(|&k| areas[k]).sum();
         // Strictly larger: the first set found, holding the lowest index,
         // keeps a tie.
@@ -122,6 +107,7 @@ fn connected_sea(grid: &Grid, heights: &[f32], held: Option<&[u8]>) -> Vec<u8> {
             largest = (area, set);
         }
     }
+    let mut sea = vec![0; grid.cell_count()];
     for k in largest.1 {
         sea[k] = 1;
     }
@@ -165,15 +151,95 @@ pub fn move_sea(grid: &Grid, heights: &mut [f32], ocean_share: Fraction, sea: &m
 /// `state` and whose seed is `seed`. A water sea covers the ocean share
 /// ([`sea_level`]); a sea of another liquid holds its volume
 /// ([`Forcing::liquid_depth`]), laid last on the relief of a dry world.
+/// The closed hollows of a world like Earth then lose most of their depth
+/// (`hollows`).
 ///
 /// # Errors
 ///
 /// [`ReliefError::NoSurface`] when the state has no solid surface.
 pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, ReliefError> {
+    generate_at(state, state, seed, grid)
+}
+
+/// How far `state` is from `present`, the same planet's state at its
+/// present, for its plates, in Myr (negative in the past): 0 unless the
+/// planet has plates at both dates, since only plates drift (#314). A
+/// planet whose regime differs at the date keeps a relief of its own
+/// draw (dating the change is #1549).
+pub fn drift_myr(state: &PlanetState, present: &PlanetState) -> f64 {
+    let plates = |state| Forcing::read(state).is_ok_and(|forcing| forcing.plates);
+    if plates(state) && plates(present) {
+        // Definition: whole years, so that a date asked 300 Myr from the
+        // present is 300 Myr from it, whatever the dates' last bits.
+        let years = ((state.age.value().0 - present.age.value().0) * YEARS_PER_GYR).round();
+        // Definition: years in a million years (SI prefix).
+        years / 1e6
+    } else {
+        0.0
+    }
+}
+
+/// [`generate`] for `state` at a date other than the present, whose state
+/// is `present`: the plates lie where their rotations have carried them
+/// since ([`drift_myr`], `plates::Drift`), with the continents on them;
+/// the boundaries' relief, the mountains and the rest are drawn where
+/// they lie at the date.
+///
+/// # Errors
+///
+/// As [`generate`].
+pub fn generate_at(
+    state: &PlanetState,
+    present: &PlanetState,
+    seed: Seed,
+    grid: &Grid,
+) -> Result<Relief, ReliefError> {
+    generate_drifted(state, drift_myr(state, present), seed, grid)
+}
+
+/// [`generate_at`] with the plates `offset` Myr from the present
+/// ([`drift_myr`]: 0 for a planet that does not drift).
+///
+/// # Errors
+///
+/// As [`generate`].
+pub fn generate_drifted(
+    state: &PlanetState,
+    offset: f64,
+    seed: Seed,
+    grid: &Grid,
+) -> Result<Relief, ReliefError> {
     let forcing = Forcing::read(state)?;
-    let (mut height, continental) = continents(grid, seed, &forcing);
-    let (weight, arcs) = if forcing.plates {
-        let plates = PlateMap::draw(grid, seed.derive("relief.plates"), &continental);
+    let crust = forcing
+        .plates
+        .then(|| continental_crust(&plates::speed_grid(), seed, &forcing));
+    let mut drift = None;
+    let (mut height, continental) = match &crust {
+        Some(crust) if offset != 0.0 => continents_at(
+            grid,
+            seed,
+            &forcing,
+            Some(&mut |continental| {
+                let drawn = plates::Drift::draw(
+                    grid,
+                    seed.derive("relief.plates"),
+                    forcing.radius,
+                    offset,
+                    continental,
+                    crust,
+                );
+                let origin = drawn.origin.clone();
+                drift = Some(drawn);
+                origin
+            }),
+        ),
+        _ => continents(grid, seed, &forcing),
+    };
+    let (weight, arcs) = if let Some(crust) = &crust {
+        let plates = match drift {
+            Some(drift) => drift.into_map(continental.clone()),
+            None => PlateMap::draw(grid, seed.derive("relief.plates"), &continental, crust),
+        };
         let relief = plates.relief(grid, forcing.radius, forcing.gravity);
         for (h, add) in height.iter_mut().zip(&relief.height) {
             *h += add;
@@ -226,6 +292,10 @@ pub fn generate(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Relief, 
         Some(_) => connected_sea(grid, &height, None),
         None => sea_mask(grid, &height, forcing.ocean_share),
     };
+    // The hollows are apart from the sea, which keeps its cells and level.
+    if hollows::calibrated(&forcing) {
+        hollows::shallow(grid, &mut height, &sea);
+    }
     let sea = Field {
         values: Values::U8(sea),
         categorical: true,

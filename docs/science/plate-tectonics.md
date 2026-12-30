@@ -140,6 +140,43 @@ establishing a carbon cycle that regulates climate", though plates remain
 "the more favorable tectonic state for long-term climate stability" (Foley
 2018).
 
+### How plate motion changes through time
+
+A plate does not keep its motion. Plate reconstructions show long spans
+of slow change cut by reorganizations, "short-lived
+but ill-defined periods of ~10 Ma in which plate motions change across the
+globe" (Gürer et al. 2022); the two most discussed are "the Cretaceous
+(~105-100 Ma) and Eocene (~55-45 Ma) plate reorganizations". No paper
+read gives, as a number, how long a plate keeps its motion. Measured
+here on the rotations of a published plate model (Müller et al. 2019,
+eight large plates in the absolute frame), the rotation vector of a
+plate at one date and the same plate's $\tau$ later are still half
+correlated after 34 to 62 Myr and a quarter after 75 to 85 Myr,
+depending on the span read (the last 230, 150 or 100 Myr, which
+never fall to a quarter): plates change
+a little all the time and keep a part of their motion for more than
+100 Myr ([study
+109](https://github.com/cyboooooorg/map-generator/wiki/109-continental-drift),
+section 3). A model that draws each plate a new rotation every $T$ and
+passes evenly from one to the next loses half of that correlation after
+0.72 $T$ and three quarters after $T$: the five crossings measured stand
+for stages of 47, 73, 75, 85 and 85 Myr.
+
+How far back the plates can be followed is bounded by the sea floor,
+which records their motion and is young: "the mean age of oceanic crust
+is 64.2 Myr" (Seton et al. 2020), and in the oldest Pacific floor they
+note "a paucity of robust magnetic anomaly identifications, especially
+those that extend beyond 160 Ma". Before the Mesozoic "it is not possible to use preserved,
+in situ oceanic lithosphere" (Merdith et al. 2021): the ocean plates of
+older reconstructions are synthetic. The continents gather into a
+supercontinent and part again in a cycle "often considered to last
+400-800 Myr", with "a statistical basis for such a ~600 Myr duration"
+(Mitchell et al. 2021).
+
+**In words.** A plate's motion is remembered for some tens of millions
+of years, and half a supercontinent cycle, about 300 Myr, separates
+scattered continents from gathered ones.
+
 ### Our neighbours
 
 - **The Moon, Mercury and Mars** have stagnant lids, yet "can still display
@@ -179,6 +216,8 @@ establishing a carbon cycle that regulates climate", though plates remain
   > 4.0 Ga [...] to < 1.0 Ga" (Foley 2018).
 - **Venus today.** Episodic overturns, a squishy lid, or a stagnant lid with
   limited subduction: the data do not yet decide.
+- **Continents without plates.** What becomes of continental crust when
+  a planet's plates stop or start: no rule was found (study 109).
 - **Exoplanets.** "Earth is the only known planet with active plate
   tectonics" (Meier et al. 2021). On a planet locked to its star, models of
   the hot super-Earth LHS 3844b find convection organised by hemisphere,
@@ -190,8 +229,8 @@ establishing a carbon cycle that regulates climate", though plates remain
 
 *"What you see" describes the legacy app (`legacy-final`): its presets,
 its viewer and `--drift`. The rewrite decides the regime from the planet
-(`system::planet::regime`) and lays its plates where they are at the
-present, at any date asked (no drift yet, track T4, #606).*
+(`system::planet::regime`) and, at a date other than the present,
+drifts its plates from where they lie today (`world --date`, #314).*
 
 ### What you see
 
@@ -232,9 +271,8 @@ id that names it (`terran-past250ma-42`).
 
 On a planet whose timeline regime is plates, the rewrite lays the
 legacy plate map (below) onto `world::Grid`, the same cube layout, as
-it is at the present (no drift yet: a world at another date has the
-same plates while its regime is plates, see [At which dates of a star's
-life is a planet computed?](keyframes.md)). Its numbers come from the [relief
+it is at the present, and drifts it at another date (see the drift
+below). Its numbers come from the [relief
 study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/studies/2026-11-22-relief/plates.md); the laws live
 in `science::relief`, the pass in `world::relief`.
 
@@ -244,7 +282,9 @@ in `science::relief`, the pass in `world::relief`.
 2. **Speeds.** From 2.6 cm/yr for a plate with no sinking edge to 7.9
    cm/yr for one sinking along a quarter of its boundary or more, the
    median RMS speeds of Zahirovic et al. (2015) over 200 Myr of
-   reconstructions.
+   reconstructions. The sinking edges and each plate's geometry are read
+   on a grid of 128 cells a side (`SPEED_GRID`), whatever the world's
+   grid, so that a body's plates move the same way at every cell size.
 3. **Strength levels and distances.** Each boundary cell has a strength
    in $[0, 1]$ from its convergence (or its spreading rate), rounded to
    one of `RELIEF_LEVELS` = 4 levels. For each kind and each level, a
@@ -294,6 +334,41 @@ The boundary relief is scaled by gravity like the mountains (see [Why
 are mountains lower on heavier
 planets?](mountains-and-gravity.md#the-rewrite-worldrelief)); the ridges
 are not.
+
+#### The rewrite: the drift
+
+A world at a date other than the present (`world --date`, see [At which
+dates of a star's life is a planet computed?](keyframes.md)) has its
+plates turned from where they lie today, when the planet has plates at
+both dates (`world::relief::plates::drift`, a port of the legacy's
+`at_epoch` and `epoch_cells`):
+
+1. **Stages.** Every 75 Myr (`STAGE_MYR`) each plate gets a new Euler
+   pole and speed, drawn from the seed, the plate and the stage alone;
+   its rotation vector passes evenly from one stage to the next, and the
+   present is stage 0, so nothing moves at the present. The rotations
+   are composed in steps of 1 Myr: against steps ten times finer, a
+   plate lies 0.3 km away after 300 Myr and 0.7 km after 4 Gyr.
+2. **Speeds.** Each stage's speeds follow slab pull on that stage's own
+   plate boundaries, found on the speed grid by turning the plates to
+   the stage, outward from the present.
+3. **Cells.** A cell at the date belongs to the plates whose crust has
+   come to lie there: continental crust overrides oceanic crust, then
+   the lower plate index wins. Where no plate lies, the plates have
+   parted and the cell is new oceanic crust of the nearest plate.
+4. **What travels.** The crust and the continents' noise are read where
+   the crust lay at the present: a continent keeps its outline and its
+   plains. Everything else is laid again at the date: the continental
+   platform and its slope, the relief of the boundaries as they lie and
+   move then, the mountains, the volcanoes, the erosion and the climate.
+
+Measured on an Earth fixture (eight seeds, 120 km cells): continental
+crust covers 41 % of the sphere at the present, a median of 37 % at
+75 Myr and of 32 to 36 % from 150 Myr to 4 Gyr, the rest hidden under
+another continent; new crust is a quarter of the sphere after one stage
+and 28 to 35 % beyond. The drift costs 0.4 s at 300 Myr and 4.6 s at
+4 Gyr. Past 300 Myr (`DRIFT_REACH_MYR`, half a supercontinent cycle) the
+world carries the note `world.relief.drift-past-reach`.
 
 #### The rewrite: the regime
 
@@ -412,8 +487,10 @@ below the floor around it (`ELEVATION_KM` is 25 km per unit).
 takes the relief of the crust that lies there, read where that crust is
 today; where no plate covers a point, the plates have parted and it becomes
 new ocean floor at the old floor's depth (0.16 units, 4 km) plus the swell of
-the ridge it formed at, with a ridge along the new boundary. Slab-pull speeds
-are set for the present only; the other stages keep their drawn speeds.
+the ridge it formed at, with a ridge along the new boundary. The other
+stages get slab-pull speeds too, read on the present's boundary cells
+carried rigidly by each plate to the stage (`pull_stages`, a geometry
+with no source).
 
 **Climate.** A world with liquid water (0.01 bar or more) gets a carbon
 cycle that steadies its temperature against its star's light. The
@@ -424,6 +501,46 @@ and 0 for the other regimes and without liquid water.
 ### Where it departs from the science
 
 #### The rewrite
+
+**The drift** ([study
+109](https://github.com/cyboooooorg/map-generator/wiki/109-continental-drift),
+section 9):
+
+- **The stage is a calibration.** 75 Myr is the median of the five
+  stage lengths the measure above stands for (47, 73, 75, 85 and
+  85 Myr; the legacy's 50 Myr is near their low end). Searched and not
+  found: a published duration of steady plate motion. Real plates
+  change a little all the time and keep a part of their motion for more
+  than 100 Myr; the stages do neither.
+- **Continents are rigid.** Where two meet, one hides the other instead
+  of joining it and raising a range that lasts; the hidden crust comes
+  back when the plates part. No continent splits (#1581).
+- **Plates are eternal.** Their number and their outlines on the crust
+  are the present's at every date; on Earth plates are born and
+  consumed.
+- **No supercontinent cycle.** Poles drawn stage by stage make the
+  continents wander at random: they neither gather nor scatter as in
+  the cycle of about 600 Myr (Mitchell et al. 2021). Within 300 Myr of
+  the present the map reads as the present's continents moved; beyond,
+  as a plausible arrangement of them, not their history.
+- **The mountains do not travel.** Their noise is drawn where they
+  stand at the date, on the ranges the date's boundaries raise: a range
+  does not keep its ridges from one date to another, and none outlasts
+  its boundary.
+- **New crust is the old floor's noise.** The floor the plates uncover
+  takes the continents' noise of its own place, folded under the crust
+  line: as rough as the old floor, with a ridge where the plates part
+  at the date. The legacy laid it smoother, at its old floor's depth,
+  with the swell of the ridge it formed at; a floor that deepens with
+  its age needs the age of the crust, which the drift does not keep.
+- **The present's crust is read at the date's radius.** The noise's
+  octaves follow the planet's radius, the date's. A planet that keeps
+  its plates keeps its radius within 300 Myr of the present (study 109,
+  section 7); farther out this is not measured, and a radius that moved
+  would shift the continents' outlines a little.
+- **Only plates drift.** A planet without plates at the present or at
+  the date keeps another draw at the date (see [At which dates of a
+  star's life is a planet computed?](keyframes.md)).
 
 Calibrations, each with what was searched in the [relief
 study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/studies/2026-11-22-relief/README.md#final-calibration-list):
@@ -439,6 +556,14 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
 - **Strength levels** (`RELIEF_LEVELS` = 4) and **reach-limited
   distances** (3 sigmas) are discretisations (`Definition:`), not
   physics.
+- **The speed grid.** A plate's speed is read on a grid of 128 cells a
+  side (about 78 km on Earth), a `Definition:`. Read on the world's own
+  grid, it differed by up to 0.79 cm/yr between 120 km and 30 km cells
+  (study 109, section 5), which a drift would turn into thousands of
+  kilometres. The speeds do not converge as the cells shrink, so no size
+  is the right one: the legacy took 256 for its boundaries, which costs about
+  0.2 s more per world. The plates' outlines and the relief of their
+  boundaries stay on the world's grid.
 - **The speed ramp.** Between no sinking edge and a quarter of the
   boundary sinking, how the speed rises is a calibration; Zahirovic et
   al.'s 4.4 cm/yr for plates sinking along less than a quarter is its
@@ -478,7 +603,8 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
   their ice, not Europa-like ice shells.
 - **Plates are only partly driven.** Slab pull sets the speed of the present
   plates from their sinking edge, but the poles are drawn at random, the
-  other 50 Ma stages of a drift keep drawn speeds, and the plate count does
+  other 50 Ma stages of a drift read theirs on the present's boundaries
+  carried rigidly, not on their own, and the plate count does
   not depend on the planet's size (no source scales it). The 30 % of the
   boundary that gives full speed is a calibration.
 - **Continents come before plates.** The continents are noise; the plates
@@ -627,11 +753,42 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
 34. Relief study of the rewrite, 2026-11-22:
     [plates and boundary relief](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/studies/2026-11-22-relief/plates.md),
     with every value's source and the calibration list.
+35. Gürer, D., Granot, R. & van Hinsbergen, D. J. J. 2022, "Plate
+    tectonic chain reaction revealed by noise in the Cretaceous quiet
+    zone", *Nature Geoscience* 15, 233–239,
+    [doi:10.1038/s41561-022-00893-7](https://doi.org/10.1038/s41561-022-00893-7).
+    Read as the EarthArXiv preprint.
+36. Müller, R. D. et al. 2019, "A global plate model including
+    lithospheric deformation along major rifts and orogens since the
+    Triassic", *Tectonics* 38, 1884–1907,
+    [doi:10.1029/2018TC005462](https://doi.org/10.1029/2018TC005462).
+    The rotation file of its version 2.0 (EarthByte, CC BY 4.0) is what
+    study 109 measures; the paper itself was not read.
+37. Seton, M., Müller, R. D., Zahirovic, S., Williams, S., Wright, N. M.,
+    Cannon, J., Whittaker, J. M., Matthews, K. J. & McGirr, R. 2020, "A
+    global data set of present-day oceanic crustal age and seafloor
+    spreading parameters", *Geochemistry, Geophysics, Geosystems* 21,
+    e2020GC009214,
+    [doi:10.1029/2020GC009214](https://doi.org/10.1029/2020GC009214).
+38. Merdith, A. S. et al. 2021, "Extending full-plate tectonic models
+    into deep time: linking the Neoproterozoic and the Phanerozoic",
+    *Earth-Science Reviews* 214, 103477,
+    [doi:10.1016/j.earscirev.2020.103477](https://doi.org/10.1016/j.earscirev.2020.103477).
+    Read as the EarthArXiv preprint.
+39. Mitchell, R. N. et al. 2021, "The supercontinent cycle", *Nature
+    Reviews Earth & Environment* 2, 358–374,
+    [doi:10.1038/s43017-021-00160-0](https://doi.org/10.1038/s43017-021-00160-0).
+    Read as the accepted manuscript.
+40. [Study 109 (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/109-continental-drift):
+    the drift of the plates round the present, its measures and what was
+    searched.
 
 ## See also
 
 - [Relief study (W2) (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/20-relief-study):
   where the relief's numbers come from, and how W2 departs.
+- [Study 109 (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/109-continental-drift):
+  the drift of the plates round the present.
 - [08-geology (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/08-geology): the study behind
   the app's regimes, plates and drift, sections 1, 2, 4 and 8.
 - [How do impact craters form and fade?](impact-craters.md): how the regime

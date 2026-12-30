@@ -13,6 +13,9 @@
 //! the paper gives no share). Which share a body takes is the caller's:
 //! this module knows no regime.
 //!
+//! **Methane.** A body younger than [`METHANE_RELEASE_TIME`] has brought up
+//! only part of its methane yet ([`methane_released_by`]).
+//!
 //! **Sulphur.** Sulphur comes up as SO2 ([`SO2_PER_S`]), of which
 //! [`SULPHUR_IN_AIR`] stays in the air; a wet or oxidising air washes it
 //! out, a dry one keeps it in proportion to its column ([`so2_kept`]).
@@ -77,6 +80,24 @@ pub const SEAFLOOR_HALF_PRESSURE: Bar = Bar(3.7e4);
 /// lets 98 % out of Ganymede (4 let out 97.9 %). No source (study 21,
 /// part 5).
 pub const SEAFLOOR_STEEPNESS: f64 = 4.1;
+
+/// Calibration: the time a body takes to bring up the methane its regime
+/// lets out, 4.567 Gyr, the age of the reference Titan that
+/// `photochemistry::METHANE_PULSE_SHARE` is fitted on: a younger body has
+/// released its methane at Titan's mean rate. The user's choice (#1555):
+/// no source was found for the release of a body of another age. Titan's
+/// own came in episodes that started 0.5 to 1 Gyr ago (Tobie et al. 2006,
+/// doi:10.1038/nature04497, as quoted by Charnay et al. 2014,
+/// arXiv:1407.1791; not read). See *Methane of a young body* on the page
+/// `docs/science/planet-atmospheres.md`.
+pub const METHANE_RELEASE_TIME: Gyr = Gyr(4.567);
+
+/// Share of the methane a body brings up over its life that it has
+/// released by `age`: `age / t`, at most 1 ([`METHANE_RELEASE_TIME`]). Takes a
+/// finite age.
+pub fn methane_released_by(age: Gyr) -> Fraction {
+    Fraction::new((age.0 / METHANE_RELEASE_TIME.0).clamp(0.0, 1.0)).expect("a share in 0 to 1")
+}
 
 /// Calibration: share of the carbon, sulphur and water plates outgas
 /// that subduction carries back into the mantle. Set equal to the

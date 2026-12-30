@@ -19,7 +19,7 @@ fn x_of(grid: &Grid, k: usize) -> f64 {
 
 /// A profile whose land and sea rows are `land(band, step)` and
 /// `sea(band, step)`.
-fn profile(
+pub(super) fn profile(
     land: impl Fn(usize, usize) -> f64,
     sea: impl Fn(usize, usize) -> f64,
 ) -> SeasonalProfile {
@@ -31,7 +31,7 @@ fn profile(
     SeasonalProfile::new(rows(&land), rows(&sea)).unwrap()
 }
 
-fn forcing(profile: SeasonalProfile, lapse: f64) -> Forcing {
+pub(super) fn forcing(profile: SeasonalProfile, lapse: f64) -> Forcing {
     Forcing {
         profile,
         ice_edge: IceEdge::None,

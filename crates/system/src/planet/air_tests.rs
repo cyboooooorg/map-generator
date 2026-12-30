@@ -18,7 +18,7 @@ use super::tests::{
     larger_exposed, reference_trial, trial, with_fluence,
 };
 use crate::Trial;
-use crate::archetype::ArchetypeId;
+use crate::archetype::{ArchetypeId, TITAN_STOCK_FACTOR};
 use crate::sources::{light, sources};
 use crate::star::star;
 use science::constants::{PASCALS_PER_BAR, TITAN_METHANE_SEEN, TITAN_N2};
@@ -690,6 +690,66 @@ fn titan_keeps_its_methane() {
     );
 }
 
+/// Definition: the age of a Titan younger than the reference one, Gyr.
+const YOUNG_TITAN: Gyr = Gyr(0.3);
+
+/// Definition: the age of the reference Titan, 4.567 Gyr, the one
+/// `METHANE_PULSE_SHARE` is fitted at.
+const REFERENCE_TITAN_AGE: Gyr = Gyr(4.567);
+
+/// The reference Titan up to its core, at [`YOUNG_TITAN`].
+fn young_titan() -> Planet {
+    let mut trace = Trace::new();
+    let (mut t, drawn) = reference_trial(&mut trace, &TITAN);
+    t.age = trace
+        .leaf(Code::of("test.young-age"), YOUNG_TITAN, Provenance::Input)
+        .unwrap();
+    up_to_core(trace, t, drawn)
+}
+
+/// The outgassed CH4 of `air`, bar, which cites the age of `p` once.
+fn methane_citing_the_age(p: &Planet, air: &Atmosphere) -> f64 {
+    let ch4 = ancestor(
+        &p.trace,
+        air.partial[&Gas::Ch4].node(),
+        codes::AIR_OUTGASSED_CH4,
+    );
+    let ages = derived_from(&p.trace, ch4)
+        .into_iter()
+        .filter(|n| *n == p.trial.age.node());
+    assert_eq!(ages.count(), 1);
+    number(&p.trace, ch4)
+}
+
+/// #1555: a young Titan has released its methane at the old one's mean
+/// rate, and all of its other gases; an asked one still outgasses what
+/// leaves Titan's stock, past that share of its whole inventory.
+#[test]
+fn a_young_titan_has_released_part_of_its_methane() {
+    let released = |mut p: Planet| {
+        let a = p.air().0;
+        let per_ammonia = |bar: f64| bar / outgassed(&p, Gas::Nh3, &a.partial[&Gas::Nh3]);
+        [
+            per_ammonia(methane_citing_the_age(&p, &a)),
+            per_ammonia(outgassed(&p, Gas::N2, &a.partial[&Gas::N2])),
+            per_ammonia(outgassed(&p, Gas::So2, &a.partial[&Gas::So2])),
+        ]
+    };
+    let (young, old) = (released(young_titan()), released(planet(&TITAN)));
+    let share = YOUNG_TITAN.0 / REFERENCE_TITAN_AGE.0;
+    for (i, expected) in [share, 1.0, 1.0].into_iter().enumerate() {
+        let ratio = young[i] / old[i];
+        assert!((ratio / expected - 1.0).abs() < ROUNDING, "{i}: {ratio}");
+    }
+    let mut asked = young_titan();
+    asked.trial.archetype = Some(ArchetypeId(Code::of("titan-like")));
+    let air = asked.made();
+    assert_eq!(*air.methane_target.unwrap().value(), TargetOutcome::Reached);
+    let ch4 = methane_citing_the_age(&asked, &air.atmosphere);
+    let inventory = methane_inventory(&asked);
+    assert!(ch4 > share * inventory, "{ch4} {inventory}");
+}
+
 #[test]
 fn titan_holds_its_nitrogen() {
     // Titan's N2 comes from its NH3, the share its interior decomposes,
@@ -919,7 +979,7 @@ const METAL_RICH_ORBIT: f64 = 7.62;
 
 /// #1372: round a metal-rich star, whose ultraviolet is stronger for its
 /// light, a Titan at the rule's methane keeps none, and an asked one, whose
-/// outgassing alone is scaled, keeps Titan's stock.
+/// outgassing alone is scaled, keeps the stock it aims at.
 #[test]
 fn an_asked_titan_keeps_its_methane_round_a_metal_rich_star() {
     let mut free = lit_titan(SolarMass(1.0), Some(METAL_RICH), METAL_RICH_ORBIT);
@@ -934,11 +994,8 @@ fn an_asked_titan_keeps_its_methane_round_a_metal_rich_star() {
     assert_eq!(free_air.methane_target, None);
     let stock = photolysed(&titan, &air);
     let left = number(&titan.trace, stock);
-    assert!(
-        (left / TITAN_METHANE_SEEN.0 - 1.0).abs() < SOLVED,
-        "{left} against {}",
-        TITAN_METHANE_SEEN.0
-    );
+    let aim = TITAN_METHANE_SEEN.0 * TITAN_STOCK_FACTOR;
+    assert!((left / aim - 1.0).abs() < SOLVED, "{left} against {aim}");
     // The outcome derives from the goal and the stock, the outgassed CH4
     // from the goal, the shoreline and the star's light, under its whole
     // inventory, and the kept CH4 is still the outgassed one times the

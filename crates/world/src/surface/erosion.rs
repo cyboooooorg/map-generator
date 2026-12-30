@@ -70,9 +70,10 @@ const UNDER_RELAXATION: f64 = 0.5;
 /// by `crates/regression/tests/erosion_census.rs`. Slopes are gentler on
 /// coarser cells, and no correction of `K` for 15 to 60 km cells was
 /// found (study 84 § 4; the user's decision, 2026-12-14, #635). Refitted
-/// on the reference world with Earth's day (the user's, 2026-12-28, #1533). See
+/// on the reference world with its plates' speeds read on the fixed grid
+/// (world engine 43, #314). See
 /// `docs/science/erosion.md#calibrations`.
-const ERODIBILITY: [(f64, f64); 3] = [(15e3, 9.033e-4), (60e3, 7.493e-4), (240e3, 6.081e-4)];
+const ERODIBILITY: [(f64, f64); 3] = [(15e3, 1.033e-3), (60e3, 7.798e-4), (240e3, 6.316e-4)];
 
 /// The erodibility of a grid of cells of `cell` m ([`ERODIBILITY`]):
 /// linear in `ln K` against `ln cell` between the table's sizes, the end

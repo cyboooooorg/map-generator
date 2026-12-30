@@ -202,7 +202,9 @@ its ice line.
    The swing has a zero annual mean, so this moves no annual mean.
 3. *The height.* The cell cools by $\Gamma_s$ times its height above the
    datum, in every step. A sea cell takes the sea's value at the sea's
-   surface, not cooled with the sea floor's depth. Under a sea of
+   surface, not cooled with the sea floor's depth, then the warm or
+   cold anomaly of its side of the ocean
+   ([ocean currents](ocean-currents.md)). Under a sea of
    methane or nitrogen the datum is the mean height of the surface, as
    on a dry world: the timeline's climate knows no such sea, and its mean
    is the whole body's. Measured from the sea, which can lie kilometres
@@ -269,7 +271,8 @@ nor has a planet whose profile leaves the energy balance's domain
 
 A tier-2 test (`the_map_mean_matches_the_global_mean`) brings the map's
 annual mean back to the datum by $\Gamma_s$ and compares it with the
-timeline's global mean. It checks the code, not the physics: neither
+timeline's global mean, before the ocean currents are added. It checks
+the code, not the physics: neither
 the mask nor the coast moves an annual mean, so only the numerics can.
 The tolerance is derived, not calibrated: the test computes, on the
 profile it checks, the sum of

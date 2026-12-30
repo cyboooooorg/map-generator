@@ -376,6 +376,7 @@ fn a_note_renders_to_the_text_stored_in_the_trailer() {
             Note::PrecipitationClamped { cells: 7 },
             Note::NoPlants,
             Note::NoOutlet,
+            Note::DriftPastReach { myr: -450.5 },
         ]),
         [
             "world.climate.no-zonal-profile",
@@ -384,6 +385,7 @@ fn a_note_renders_to_the_text_stored_in_the_trailer() {
             "world.climate.precipitation-clamped: cells=7",
             "world.surface.no-plants",
             "world.surface.no-outlet",
+            "world.relief.drift-past-reach: myr=-450.5",
         ]
     );
 }

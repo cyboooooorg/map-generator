@@ -425,4 +425,12 @@ use timeline::EngineVersion;
 /// resonance feeds lose a tidal heat that could not last, and with it
 /// their thaw, their air and their volcanoes. No planet and no asked moon
 /// moves.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(122);
+/// 123: #1550 (Wiki study 107 § 4): the organic fallout of a methane haze
+/// darkens the water ice under it, from 0.6 to 0.2 with the haze's
+/// strength. The reference Titan goes from 91.74 to 94.66 K; an iced body
+/// without haze does not move. The asked Titan aims at 1.3 times the methane
+/// seen on Titan, so that the warmest keep their seas.
+/// 124: #1555: a body younger than Titan (4.567 Gyr) has released only the
+/// share `age / 4.567 Gyr` of its methane: the deep hydrocarbon seas of
+/// young moons shrink or go, and the moons left without methane cool.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(124);

@@ -1,0 +1,291 @@
+//! The plates at a date other than the present: each plate turned from
+//! where it lies today by its own rotations, stage after stage. Ported
+//! from `legacy-final:crates/mapgen/src/plates.rs` (`stage_omega`,
+//! `omega_at`, `Plates::at_epoch`, `epoch_cells`), with each stage's
+//! speeds read on that stage's own boundaries (#314, Wiki study 109).
+//!
+//! **Stages.** Every [`STAGE`] a plate gets a new Euler pole and speed,
+//! drawn from the pass seed, the plate and the stage alone; its rotation
+//! vector moves linearly from one stage to the next, and the present is
+//! stage 0. The rotations are composed in steps of [`STEP`].
+//!
+//! **Cells.** A cell at the date belongs to the plates whose crust has
+//! come to lie there: continental crust overrides oceanic crust (which
+//! dives under it), then the lower plate index wins. Where no plate
+//! lies, the plates have parted: new oceanic crust, which joins the
+//! nearest plate.
+
+use super::{Drawn, PlateMap, cross, dot, pulled, random_direction, rms_factors, scale, unit};
+use crate::grid::Grid;
+use science::constants::{DAY, JULIAN_YEAR_DAYS};
+use science::relief::plates::PLATE_RMS_SPEED;
+use science::units::Metre;
+use std::collections::VecDeque;
+use timeline::Seed;
+
+/// Calibration: how long a plate keeps a rotation, 75 Myr, against the
+/// rotations of Müller et al.'s (2019, doi:10.1029/2018TC005462) plate
+/// model: the correlation of a plate's rotation vector with itself a
+/// lag later, pooled over eight large plates, falls to a half and to a
+/// quarter at the lags a stage of 47, 73, 75, 85 or 85 Myr gives,
+/// depending on the span read; 75 is their median. Searched and not
+/// found: a published duration of steady plate motion (Wiki study 109,
+/// section 3; `docs/science/plate-tectonics.md`, "Where it departs from
+/// the science").
+pub(crate) const STAGE_MYR: f64 = 75.0;
+
+/// Source: how far from the present the drifted continents still read as
+/// a reconstruction, 300 Myr: half (the choice made here, from scattered
+/// continents to gathered ones) of the supercontinent cycle, for which
+/// Mitchell et al. (2021, doi:10.1038/s43017-021-00160-0) find "a
+/// statistical basis for such a ~600 Myr duration". The drift goes on
+/// past it, with a note (`docs/science/plate-tectonics.md`).
+pub const DRIFT_REACH_MYR: f64 = 300.0;
+
+/// Definition: step the rotations are composed in, 1 Myr, the legacy's
+/// (`legacy-final:crates/mapgen/src/plates.rs:69`): a discretisation.
+pub(crate) const STEP_MYR: f64 = 1.0;
+
+/// Definition: seconds in a million Julian years, a unit conversion.
+const SECONDS_PER_MYR: f64 = 1e6 * JULIAN_YEAR_DAYS * DAY.0;
+
+/// The plates of a body at a date, before its crust is known.
+pub(crate) struct Drift {
+    /// Plate of each cell at the date.
+    plate: Vec<u16>,
+    /// Rotation of each plate at the date, as [`PlateMap`]'s.
+    motion: Vec<[f64; 3]>,
+    /// Where the crust of each cell lies at the present, a unit vector;
+    /// `None` for the new crust of a gap.
+    pub origin: Vec<Option<[f64; 3]>>,
+}
+
+impl Drift {
+    /// The plates of a body of radius `radius` drawn from its pass seed
+    /// `seed`, as they lie on `grid` `offset_myr` from the present
+    /// (negative in the past). `continental` tells the crust of each
+    /// cell of `grid` at the present, `crust` that of each cell of
+    /// [`super::speed_grid`], where every stage's speeds are read.
+    ///
+    /// # Panics
+    ///
+    /// As [`PlateMap::draw`].
+    pub(crate) fn draw(
+        grid: &Grid,
+        seed: Seed,
+        radius: Metre,
+        offset_myr: f64,
+        continental: &[bool],
+        crust: &[bool],
+    ) -> Drift {
+        assert_eq!(continental.len(), grid.cell_count(), "one flag per cell");
+        let coarse = super::speed_grid();
+        assert_eq!(crust.len(), coarse.cell_count(), "one flag per cell");
+        let drawn = Drawn::new(seed);
+        let count = drawn.poles.len();
+        // Radians per Myr for one m/s of a plate's `motion`.
+        let turn = SECONDS_PER_MYR / radius.0;
+        let stages = stages(&drawn, crust, turn, offset_myr);
+        let turned = rotations(&stages, turn, offset_myr);
+        let here = drawn.plates_of(grid);
+        let (plate, origin) = cells(grid, &turned, |o| {
+            let k = grid.index_of(o);
+            (here[k], continental[k])
+        });
+        let motion = (0..count)
+            .map(|i| rotation_at(&stages, i, offset_myr))
+            .collect();
+        Drift {
+            plate,
+            motion,
+            origin,
+        }
+    }
+
+    /// The plate map, `continental` telling the crust of each cell at
+    /// the date.
+    ///
+    /// # Panics
+    ///
+    /// Panics when `continental` does not hold one flag per cell.
+    pub(crate) fn into_map(self, continental: Vec<bool>) -> PlateMap {
+        assert_eq!(continental.len(), self.plate.len(), "one flag per cell");
+        PlateMap {
+            plate: self.plate,
+            continental,
+            motion: self.motion,
+        }
+    }
+}
+
+impl Drawn {
+    /// The pole and the RMS speed before slab pull of each plate at
+    /// stage `stage` (other than 0, the present), drawn from the seed,
+    /// the plate and the stage alone.
+    fn stage(&self, stage: i64) -> (Vec<[f64; 3]>, Vec<f64>) {
+        let (slow, fast) = PLATE_RMS_SPEED;
+        (0..self.poles.len())
+            .map(|i| {
+                let at =
+                    |what: &str| unit(self.seed.derive(&format!("stage/{stage}/{what}/{i}")).get());
+                (
+                    random_direction(at("pole/u"), at("pole/v")),
+                    slow.0 + (fast.0 - slow.0) * at("speed"),
+                )
+            })
+            .unzip()
+    }
+}
+
+/// Rotation of each plate at each stage from the present to `offset_myr`
+/// and the stage past it, outward: `[0]` the present's, `[i]` that of
+/// stage `i` on `offset_myr`'s side. Each stage's speeds follow slab pull
+/// on its own boundaries, on the speed grid (`crust` its crust at the
+/// present; `turn` radians per Myr for one m/s of `motion`).
+fn stages(drawn: &Drawn, crust: &[bool], turn: f64, offset_myr: f64) -> Vec<Vec<[f64; 3]>> {
+    let coarse = super::speed_grid();
+    let present = drawn.plates_of(&coarse);
+    let sign = if offset_myr < 0.0 { -1.0 } else { 1.0 };
+    let last = (offset_myr.abs() / STAGE_MYR).ceil() as i64;
+    let mut stages = vec![pulled(
+        &coarse,
+        &present,
+        crust,
+        &drawn.poles,
+        &drawn.speeds,
+    )];
+    for stage in 1..=last {
+        let (poles, speeds) = drawn.stage(sign as i64 * stage);
+        // The stage's own map needs its rotation, so its speeds: the
+        // drawn ones, over the plates' present geometry, until its
+        // boundaries are known (the legacy's order).
+        let geometry = rms_factors(&coarse, &present, &poles);
+        stages.push(
+            (0..poles.len())
+                .map(|i| scale(poles[i], speeds[i] / geometry[i]))
+                .collect(),
+        );
+        let t = sign * stage as f64 * STAGE_MYR;
+        let turned = rotations(&stages, turn, t);
+        let (plate, origin) = cells(&coarse, &turned, |o| {
+            let k = coarse.index_of(o);
+            (present[k], crust[k])
+        });
+        let crust_then: Vec<bool> = origin
+            .iter()
+            .map(|o| o.is_some_and(|o| crust[coarse.index_of(o)]))
+            .collect();
+        stages[stage as usize] = pulled(&coarse, &plate, &crust_then, &poles, &speeds);
+    }
+    stages
+}
+
+/// Rotation of plate `plate` at `t` Myr from the present, as
+/// [`PlateMap`]'s `motion`: linear between `stages[i]`, the plates'
+/// rotations `i` stages from the present on `t`'s side, held past the
+/// last one.
+fn rotation_at(stages: &[Vec<[f64; 3]>], plate: usize, t: f64) -> [f64; 3] {
+    let u = t.abs() / STAGE_MYR;
+    let i = (u.floor() as usize).min(stages.len() - 1);
+    let (a, b) = (
+        stages[i][plate],
+        stages[(i + 1).min(stages.len() - 1)][plate],
+    );
+    let f = u - i as f64;
+    [0, 1, 2].map(|c| a[c] + (b[c] - a[c]) * f)
+}
+
+type Matrix = [[f64; 3]; 3];
+
+/// Definition: the rotation by no angle, the identity matrix.
+const IDENTITY: Matrix = [[1.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0]];
+
+/// Per plate, the rotation carrying it from where it lies today to
+/// where it lies `t` Myr from the present: its rotation vector
+/// ([`rotation_at`] times `turn`, radians per Myr) composed in steps of
+/// [`STEP_MYR`] at most, each at its midpoint.
+fn rotations(stages: &[Vec<[f64; 3]>], turn: f64, t: f64) -> Vec<Matrix> {
+    let steps = (t.abs() / STEP_MYR).ceil().max(1.0) as usize;
+    let dt = t / steps as f64;
+    (0..stages[0].len())
+        .map(|plate| {
+            (0..steps).fold(IDENTITY, |r, i| {
+                let omega = rotation_at(stages, plate, (i as f64 + 0.5) * dt);
+                multiply(&rotation(scale(omega, turn * dt)), &r)
+            })
+        })
+        .collect()
+}
+
+/// The rotation by the vector `v`: about its direction, by its length
+/// in radians (Rodrigues' formula).
+fn rotation(v: [f64; 3]) -> Matrix {
+    let angle = dot(v, v).sqrt();
+    if angle == 0.0 {
+        return IDENTITY;
+    }
+    let axis = scale(v, 1.0 / angle);
+    let (s, c) = angle.sin_cos();
+    // R p = c p + s (axis × p) + (1 − c) (axis · p) axis, column by column.
+    let columns = IDENTITY.map(|e| {
+        let turned = cross(axis, e);
+        let along = dot(axis, e) * (1.0 - c);
+        [0, 1, 2].map(|i| c * e[i] + s * turned[i] + along * axis[i])
+    });
+    [0, 1, 2].map(|i| [0, 1, 2].map(|j| columns[j][i]))
+}
+
+fn multiply(a: &Matrix, b: &Matrix) -> Matrix {
+    [0, 1, 2].map(|i| [0, 1, 2].map(|j| (0..3).map(|k| a[i][k] * b[k][j]).sum()))
+}
+
+/// `m` transposed applied to `p`: for a rotation, its inverse.
+fn back(m: &Matrix, p: [f64; 3]) -> [f64; 3] {
+    [0, 1, 2].map(|i| m[0][i] * p[0] + m[1][i] * p[1] + m[2][i] * p[2])
+}
+
+/// The plate of each cell of `grid` once every plate has turned by its
+/// rotation of `turned`, and where the cell's crust lies at the present
+/// (`None` in a gap). `present` gives the plate and whether the crust is
+/// continental at a unit vector of the present map.
+fn cells(
+    grid: &Grid,
+    turned: &[Matrix],
+    present: impl Fn([f64; 3]) -> (u16, bool),
+) -> (Vec<u16>, Vec<Option<[f64; 3]>>) {
+    let n = grid.cell_count();
+    let mut plate = vec![u16::MAX; n];
+    let mut origin = vec![None; n];
+    let mut queue = VecDeque::new();
+    for c in 0..n {
+        let p = grid.point(c);
+        let mut best: Option<(u16, bool, [f64; 3])> = None;
+        for (k, r) in turned.iter().enumerate() {
+            let o = back(r, p);
+            let (owner, continental) = present(o);
+            if usize::from(owner) == k && best.is_none_or(|(_, b, _)| continental && !b) {
+                best = Some((owner, continental, o));
+            }
+        }
+        if let Some((k, _, o)) = best {
+            plate[c] = k;
+            origin[c] = Some(o);
+            queue.push_back(c);
+        }
+    }
+    // New crust in the gaps: each cell joins the nearest covered cell's
+    // plate, breadth first.
+    while let Some(c) = queue.pop_front() {
+        for j in grid.neighbours(c) {
+            if plate[j] == u16::MAX {
+                plate[j] = plate[c];
+                queue.push_back(j);
+            }
+        }
+    }
+    (plate, origin)
+}
+
+#[cfg(test)]
+#[path = "drift_tests.rs"]
+mod tests;
