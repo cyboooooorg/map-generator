@@ -115,6 +115,29 @@ pub const ANDEAN_UPLIFT: Metre = Metre(3.65e3);
 /// `docs/superpowers/studies/2026-11-22-relief/plates.md#orogens`).
 pub const ANDEAN_WIDTH: Metre = Metre(375e3);
 
+/// Source: length of the Altiplano-Puna plateau, which "spans ∼1800 km
+/// north to south" (Barnes & Ehlers 2009,
+/// doi:10.1016/j.earscirev.2009.08.003): the one plateau Earth's
+/// continental arcs carry today.
+pub const ANDEAN_PLATEAU_LENGTH: Metre = Metre(1.8e6);
+
+/// Source: share of the subduction zones that are continental arcs,
+/// "∼30% today" (Cao, Lee & Lackey 2017, doi:10.1016/j.epsl.2016.12.044).
+pub const CONTINENTAL_ARC_SHARE: f64 = 0.30;
+
+/// Source: length of Earth's subduction zones, 51 310 km of the
+/// 260 487 km of plate boundaries of PB2002 (Bird 2003,
+/// doi:10.1029/2001GC000252).
+pub const SUBDUCTION_LENGTH: Metre = Metre(51.31e6);
+
+/// Share of the length of Earth's Andean margins (continental arcs) that
+/// carries a plateau: [`ANDEAN_PLATEAU_LENGTH`] over
+/// [`CONTINENTAL_ARC_SHARE`] of [`SUBDUCTION_LENGTH`], 0.117. The target
+/// the world engine fits its plateau threshold to.
+pub fn andean_plateau_share() -> f64 {
+    ANDEAN_PLATEAU_LENGTH.0 / (CONTINENTAL_ARC_SHARE * SUBDUCTION_LENGTH.0)
+}
+
 /// Source: elevation of a collision range above sea level, 5 km, the
 /// Tibetan plateau's (Royden, Burchfiel & van der Hilst 2008, p. 1054,
 /// doi:10.1126/science.1155371): an upper bound for an orogen. An

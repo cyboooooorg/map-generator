@@ -335,3 +335,11 @@ fn a_nan_distance_has_no_arc_weight() {
 fn a_nan_convergence_has_no_orogeny_weight() {
     let _ = orogeny_weight(Boundary::Collision, Metre(0.0), MetrePerSecond(f64::NAN));
 }
+
+#[test]
+fn the_altiplano_is_an_eighth_of_earths_continental_arcs() {
+    // The Altiplano-Puna's 1 800 km over the continental arcs' 30 % of
+    // 51 310 km of subduction zones (Barnes & Ehlers 2009, Cao et al.
+    // 2017, Bird 2003): 1800 / 15 393.
+    assert!((andean_plateau_share() - 0.1169).abs() < 1e-4);
+}
