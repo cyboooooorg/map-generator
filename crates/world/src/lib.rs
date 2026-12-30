@@ -114,8 +114,10 @@ use timeline::WorldEngine;
 /// than the present, with the continents on them (#314): the present's
 /// worlds are unchanged; 45 dries the cold seas and the land beside them,
 /// gives the coast's air the sea's anomaly, and refits the erodibility
-/// table on it (#320).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(45);
+/// table on it (#320); 47 lays the bare ground of an ice crust as ice
+/// instead of regolith, and takes the tidal episode of an icy moon out of
+/// the young lava (#1604, #1360, study 115).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(47);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

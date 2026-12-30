@@ -10,6 +10,7 @@
 
 use super::geysers::YoungTerrain;
 use crate::grid::Grid;
+use crate::surface::ice_crust;
 use science::constants::METRES_PER_KILOMETRE;
 use science::craters::{
     AIRLESS, Crust, ICE_COMPLEX_DEPTH, age_at, air_screen, air_survival, complexity,
@@ -20,7 +21,7 @@ use science::habitable::OCEAN_MASS;
 use science::numeric::smoothstep;
 use science::units::{Bar, Fraction, Gyr, Kilometre, Metre, MetrePerSecondSquared};
 use std::f64::consts::{FRAC_PI_2, PI};
-use timeline::{PlanetState, Renewal, Seed, TectonicRegime};
+use timeline::{PlanetState, Seed, TectonicRegime};
 
 /// Calibration: the smallest crater drawn, in cells across: smaller
 /// ones are sampled, not drawn (a rim a cell or two wide is a ring of
@@ -127,7 +128,7 @@ impl Impacts {
         let gravity = *state.bulk.surface_gravity.value();
         let plates = *surface.regime.value() == TectonicRegime::Plates;
         let units = &surface.terrain.units;
-        let ice_lid = units.iter().any(|u| *u.renewal.value() == Renewal::IceLid);
+        let ice_lid = ice_crust(&surface.terrain);
         let oceans = surface.water.inventory.value().0 / OCEAN_MASS.0;
         let crust = crust(ice_lid, plates, *surface.water.runaway.value(), oceans);
         let pressure = surface

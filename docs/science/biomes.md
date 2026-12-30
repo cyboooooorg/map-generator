@@ -96,7 +96,7 @@ W4c (#863) stores one categorical field, `surface.biome` (world engine
 | 3 | hydrocarbon sea | sea of hydrocarbons |
 | 4 | nitrogen sea | sea of nitrogen |
 | 5 | lava sea | sea of lava |
-| 6 | ice sheet | material ice |
+| 6 | ice sheet | material ice, the bare ground of an ice crust included (#1604) |
 | 7 | salt flat | material salt |
 | 8 | lava flows | material rock (young lava) |
 | 9 | regolith plain | material regolith |

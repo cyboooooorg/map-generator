@@ -236,21 +236,21 @@ not ice. It stores five fields:
 | `hydrology.discharge` | Mean river discharge through a land cell, m³ s⁻¹, `f32`; 0 on the sea; needs a water cycle, a sea and liquid water; Fu's runoff summed down `surface::Drainage` (Freeman's MFD on the filled surface and its flats), the closed basins' floors keeping theirs and the overflowing ones passing on what their lake's net evaporation leaves (engine 33, #1408), the same pass that sizes their lakes (engine 21, [rivers](../../docs/science/rivers-and-lakes.md#in-the-app)) | exact |
 
 The snow season and the vegetation need a water cycle (the vegetation
-also plants); with one, the material is ice, salt, rock, then soil
-where a step's mean is above 0 °C and water can be liquid (salt too),
-regolith elsewhere; without one, ice inside the ice sheets' edge (#1018),
-then rock or regolith. A body with no zonal climate stores the liquid only.
-For the lakes (#1298) see [rivers and lakes](../../docs/science/rivers-and-lakes.md#in-the-app).
-The vegetation's aridity reads the potential evaporation
-`science::surface::potential_mm`, the climate engine's `η A / L` under
-its bulk limit (the water cycle's `min`) at the cell's step
-temperature, with `A` read between band centres and held at 0 or more;
-past the edge `e_s = p_s` (the boiling point, or the frost point under
-water's triple-point pressure) `η` and the limit hold their edge values
-(`science::surface::Edge`), computed once per world. Two notes leave
-the layers laid: `world.surface.no-plants` (a water cycle without
-plants) and `world.surface.no-outlet` (a water cycle with no water sea
-for the rivers). See [the surface layers page](../../docs/science/surface-layers.md#in-the-app).
+also plants); with one, the material is ice, salt, rock, then soil where a
+step's mean is above 0 °C and water can be liquid (salt too), regolith elsewhere;
+without one, ice inside the ice sheets' edge (#1018), then rock or regolith;
+ice on all the land of an ice crust (engine 47, #1604). No zonal climate: the
+liquid only. For the lakes (#1298) see [rivers and
+lakes](../../docs/science/rivers-and-lakes.md#in-the-app). The vegetation's
+aridity reads the potential evaporation `science::surface::potential_mm`, the
+climate engine's `η A / L` under its bulk limit (the water cycle's `min`) at
+the cell's step temperature, with `A` read between band centres and held at 0
+or more; past the edge `e_s = p_s` (the boiling point, or the frost point
+under water's triple-point pressure) `η` and the limit hold their edge values
+(`science::surface::Edge`), computed once per world. Two notes leave the
+layers laid: `world.surface.no-plants` (a water cycle without plants) and
+`world.surface.no-outlet` (a water cycle with no water sea for the rivers).
+See [the surface layers page](../../docs/science/surface-layers.md#in-the-app).
 
 `surface::biomes` (W4c, engine 16) adds `surface.biome` (`u8`, exact,
 categorical; `science::biome::Biome` coded 0 to 21 by

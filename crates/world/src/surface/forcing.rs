@@ -2,7 +2,7 @@
 
 use science::surface::YOUNG_LAVA;
 use science::units::{Day, Fraction};
-use timeline::{Biosphere, LiquidKind, PlanetState, Renewal};
+use timeline::{Biosphere, LiquidKind, PlanetState, Renewal, Terrain};
 
 use super::SurfaceError;
 use super::fields::LIQUIDS;
@@ -18,12 +18,24 @@ pub struct Forcing {
     /// The share of the surface renewed by lava younger than
     /// [`YOUNG_LAVA`].
     pub young_lava: Fraction,
+    /// Whether the crust is ice ([`ice_crust`]): its bare ground is ice.
+    pub ice_crust: bool,
     /// The orbital period.
     pub year: Day,
     /// Whether liquid water can stand at the surface
     /// (`planet.water.can-be-liquid`): no soil and no salt without it.
     /// A keyframe that does not publish it reads as false.
     pub can_be_liquid: bool,
+}
+
+/// Whether the crust is ice: a unit is an ice lid, the system's one test
+/// of it (`system::planet::classify::ice_crust`). A tidal episode only
+/// comes beside one; a liquid cycle hides it (Titan's crust reads false).
+pub(crate) fn ice_crust(terrain: &Terrain) -> bool {
+    terrain
+        .units
+        .iter()
+        .any(|u| *u.renewal.value() == Renewal::IceLid)
 }
 
 impl Forcing {
@@ -49,7 +61,7 @@ impl Forcing {
         let mut young = 0.0;
         for unit in &surface.terrain.units {
             match unit.renewal.value() {
-                Renewal::Episodic | Renewal::HeatPipe | Renewal::TidalEpisode => {
+                Renewal::Episodic | Renewal::HeatPipe => {
                     if *unit.age.value() < YOUNG_LAVA {
                         young += unit.share.value().get();
                     }
@@ -57,6 +69,8 @@ impl Forcing {
                 Renewal::Formation
                 | Renewal::Plates
                 | Renewal::IceLid
+                // It renews an ice lid, not a lava plain (#1360).
+                | Renewal::TidalEpisode
                 | Renewal::LiquidCycle
                 | Renewal::VolatileIce => {}
                 _ => return Err(SurfaceError::UnknownRenewal),
@@ -67,6 +81,7 @@ impl Forcing {
             plants: *surface.life.value() == Biosphere::Modern,
             // A sum of shares can pass 1 by rounding: clamp, never fail.
             young_lava: Fraction::new(young.min(1.0)).ok_or(SurfaceError::UnknownRenewal)?,
+            ice_crust: ice_crust(&surface.terrain),
             year: *state.year.value(),
             can_be_liquid: surface.water.can_be_liquid.is_some_and(|c| *c.value()),
         })

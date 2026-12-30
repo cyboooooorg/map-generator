@@ -29,7 +29,7 @@ pub use fields::{
 };
 pub(crate) use fields::{liquid, water};
 pub use forcing::Forcing;
-pub(crate) use forcing::notes;
+pub(crate) use forcing::{ice_crust, notes};
 pub use hierarchy::Held;
 pub(crate) use rock::rock;
 

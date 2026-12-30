@@ -16,7 +16,8 @@ scratchpad, and never work in `~/Developer/cyboooooorg/map-generator`
    distributions over many seeds**, never seed by seed. The report is
    the test `the_world_census`
    (`crates/regression/tests/world_census.rs`): seven rocky archetypes
-   and two moon archetypes (`titan-like`, `triton-like`), seeds 1 to
+   and five moon archetypes (`titan-like`, `triton-like`, `europa-like`,
+   `ganymede-like`, `enceladus-like`), seeds 1 to
    32 (1 to 16 for `earth-like` and `super-earth`), then the other
    drawn moons that have a sea, by its liquid (few moons: read their
    quartiles with their n). Run
