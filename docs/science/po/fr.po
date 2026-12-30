@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-29T21:45:12+01:00\n"
+"POT-Creation-Date: 2026-12-30T02:17:03+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -146,6 +146,10 @@ msgstr "Où tombe la pluie, et en quelle quantité ?"
 #: SUMMARY.md rain-shadows.md
 msgid "Why is one side of a mountain range dry?"
 msgstr "Pourquoi un versant d’une chaîne de montagnes est-il sec ?"
+
+#: SUMMARY.md ocean-currents.md
+msgid "Why is one side of an ocean warmer than the other?"
+msgstr "Pourquoi un côté de l’océan est-il plus chaud que l’autre ?"
 
 #: SUMMARY.md climate-classes.md
 msgid "What climate class is it, on a year that is not Earth's?"
@@ -378,6 +382,12 @@ msgstr ""
 msgid "[Why is one side of a mountain range dry?](rain-shadows.md)"
 msgstr ""
 "[Pourquoi un versant d’une chaîne de montagnes est-il sec ?](rain-shadows.md)"
+
+#: index.md
+msgid "[Why is one side of an ocean warmer than the other?](ocean-currents.md)"
+msgstr ""
+"[Pourquoi un côté de l’océan est-il plus chaud que l’autre ?](ocean-"
+"currents.md)"
 
 #: index.md biomes.md
 msgid ""
@@ -906,8 +916,8 @@ msgstr ""
 #: ring-moons.md ring-extent.md how-many-moons.md moon-shapes.md
 #: gas-giant-bands.md planet-interiors.md atmospheres.md planet-atmospheres.md
 #: axial-tilt-climate.md energy-balance-climate.md surface-temperature.md
-#: precipitation.md rain-shadows.md climate-classes.md surface-layers.md
-#: rivers-and-lakes.md erosion.md biomes.md impact-craters.md
+#: precipitation.md rain-shadows.md ocean-currents.md climate-classes.md
+#: surface-layers.md rivers-and-lakes.md erosion.md biomes.md impact-craters.md
 #: plate-tectonics.md mountains-and-gravity.md volcanoes.md plant-colours.md
 #: radiative-transfer.md gas-heat-capacity.md ozone.md longwave-absorbers.md
 #: nitrogen-phases.md life-gases.md
@@ -995,11 +1005,11 @@ msgstr ""
 #: star-activity.md keyframes.md tidal-locking.md ring-moons.md ring-extent.md
 #: how-many-moons.md moon-shapes.md gas-giant-bands.md planet-interiors.md
 #: atmospheres.md axial-tilt-climate.md energy-balance-climate.md
-#: surface-temperature.md precipitation.md rain-shadows.md climate-classes.md
-#: surface-layers.md rivers-and-lakes.md erosion.md biomes.md impact-craters.md
-#: plate-tectonics.md mountains-and-gravity.md volcanoes.md plant-colours.md
-#: radiative-transfer.md gas-heat-capacity.md ozone.md longwave-absorbers.md
-#: nitrogen-phases.md life-gases.md
+#: surface-temperature.md precipitation.md rain-shadows.md ocean-currents.md
+#: climate-classes.md surface-layers.md rivers-and-lakes.md erosion.md
+#: biomes.md impact-craters.md plate-tectonics.md mountains-and-gravity.md
+#: volcanoes.md plant-colours.md radiative-transfer.md gas-heat-capacity.md
+#: ozone.md longwave-absorbers.md nitrogen-phases.md life-gases.md
 msgid "Short answer"
 msgstr "Réponse courte {#short-answer}"
 
@@ -1031,11 +1041,11 @@ msgstr ""
 #: star-activity.md keyframes.md tidal-locking.md ring-moons.md ring-extent.md
 #: how-many-moons.md moon-shapes.md gas-giant-bands.md planet-interiors.md
 #: atmospheres.md axial-tilt-climate.md energy-balance-climate.md
-#: surface-temperature.md precipitation.md rain-shadows.md climate-classes.md
-#: surface-layers.md rivers-and-lakes.md erosion.md biomes.md impact-craters.md
-#: plate-tectonics.md mountains-and-gravity.md volcanoes.md plant-colours.md
-#: radiative-transfer.md gas-heat-capacity.md ozone.md longwave-absorbers.md
-#: nitrogen-phases.md life-gases.md
+#: surface-temperature.md precipitation.md rain-shadows.md ocean-currents.md
+#: climate-classes.md surface-layers.md rivers-and-lakes.md erosion.md
+#: biomes.md impact-craters.md plate-tectonics.md mountains-and-gravity.md
+#: volcanoes.md plant-colours.md radiative-transfer.md gas-heat-capacity.md
+#: ozone.md longwave-absorbers.md nitrogen-phases.md life-gases.md
 msgid "The science"
 msgstr "La science {#the-science}"
 
@@ -3492,8 +3502,8 @@ msgstr ""
 "(Kopparapu et al. 2013, §4,1)."
 
 #: stellar-spectra.md energy-balance-climate.md surface-temperature.md
-#: precipitation.md surface-layers.md rivers-and-lakes.md erosion.md ozone.md
-#: life-gases.md
+#: precipitation.md ocean-currents.md surface-layers.md rivers-and-lakes.md
+#: erosion.md ozone.md life-gases.md
 msgid "Calibrations"
 msgstr "Calibrations {#calibrations}"
 
@@ -58491,7 +58501,7 @@ msgstr ""
 "`science::energy_balance::spatial` (le gradient thermique et le poids de la "
 "côte)."
 
-#: surface-temperature.md precipitation.md
+#: surface-temperature.md precipitation.md ocean-currents.md
 msgid "What the map does"
 msgstr "Ce que fait la carte {#what-the-map-does}"
 
@@ -58597,23 +58607,25 @@ msgstr ""
 msgid ""
 "_The height._ The cell cools by $\\Gamma_s$ times its height above the "
 "datum, in every step. A sea cell takes the sea's value at the sea's surface, "
-"not cooled with the sea floor's depth. Under a sea of methane or nitrogen "
-"the datum is the mean height of the surface, as on a dry world: the "
-"timeline's climate knows no such sea, and its mean is the whole body's. "
-"Measured from the sea, which can lie kilometres below that mean, the lapse "
-"rate would cool the whole body (#773). The sea's surface is then warmer than "
-"the datum by $\\Gamma_s$ times its depth under it."
+"not cooled with the sea floor's depth, then the warm or cold anomaly of its "
+"side of the ocean ([ocean currents](ocean-currents.md)). Under a sea of "
+"methane or nitrogen the datum is the mean height of the surface, as on a dry "
+"world: the timeline's climate knows no such sea, and its mean is the whole "
+"body's. Measured from the sea, which can lie kilometres below that mean, the "
+"lapse rate would cool the whole body (#773). The sea's surface is then "
+"warmer than the datum by $\\Gamma_s$ times its depth under it."
 msgstr ""
 "_La hauteur._ La cellule se refroidit de $\\Gamma_s$ fois sa hauteur au-"
 "dessus du niveau de référence, à chaque pas. Une cellule de mer prend la "
 "valeur de la mer à la surface de la mer, sans refroidissement avec la "
-"profondeur du fond. Sous une mer de méthane ou d’azote, le niveau de "
-"référence est la hauteur moyenne de la surface, comme sur un monde sec : le "
-"climat de la chronologie ne connaît pas cette mer, et sa moyenne est celle "
-"du corps entier. Mesuré depuis la mer, qui peut se trouver des kilomètres "
-"sous cette moyenne, le gradient refroidirait le corps entier (#773). La "
-"surface de la mer est alors plus chaude que le niveau de référence, de $"
-"\\Gamma_s$ fois sa profondeur sous lui."
+"profondeur du fond, plus l’anomalie chaude ou froide de son côté de l’océan "
+"([courants océaniques](ocean-currents.md)). Sous une mer de méthane ou "
+"d’azote, le niveau de référence est la hauteur moyenne de la surface, comme "
+"sur un monde sec : le climat de la chronologie ne connaît pas cette mer, et "
+"sa moyenne est celle du corps entier. Mesuré depuis la mer, qui peut se "
+"trouver des kilomètres sous cette moyenne, le gradient refroidirait le corps "
+"entier (#773). La surface de la mer est alors plus chaude que le niveau de "
+"référence, de $\\Gamma_s$ fois sa profondeur sous lui."
 
 #: surface-temperature.md
 msgid "**The lapse rate** is"
@@ -58767,17 +58779,18 @@ msgstr ""
 msgid ""
 "A tier-2 test (`the_map_mean_matches_the_global_mean`) brings the map's "
 "annual mean back to the datum by $\\Gamma_s$ and compares it with the "
-"timeline's global mean. It checks the code, not the physics: neither the "
-"mask nor the coast moves an annual mean, so only the numerics can. The "
-"tolerance is derived, not calibrated: the test computes, on the profile it "
-"checks, the sum of"
+"timeline's global mean, before the ocean currents are added. It checks the "
+"code, not the physics: neither the mask nor the coast moves an annual mean, "
+"so only the numerics can. The tolerance is derived, not calibrated: the test "
+"computes, on the profile it checks, the sum of"
 msgstr ""
 "Un test de niveau 2 (`the_map_mean_matches_the_global_mean`) ramène la "
 "moyenne annuelle de la carte au niveau de référence par $\\Gamma_s$ et la "
-"compare à la moyenne globale de la chronologie. Il vérifie le code, non la "
-"physique : ni le masque ni la côte ne déplacent une moyenne annuelle, seule "
-"la numérique le peut. La tolérance est dérivée, non calibrée : le test "
-"calcule, sur le profil qu’il vérifie, la somme de"
+"compare à la moyenne globale de la chronologie, avant l’ajout des courants "
+"océaniques. Il vérifie le code, non la physique : ni le masque ni la côte ne "
+"déplacent une moyenne annuelle, seule la numérique le peut. La tolérance est "
+"dérivée, non calibrée : le test calcule, sur le profil qu’il vérifie, la "
+"somme de"
 
 #: surface-temperature.md
 msgid ""
@@ -61942,7 +61955,7 @@ msgstr ""
 "80 % d’humidité relative, $\\sigma_x = 0.3$, $x_0 = 0$, $h_T = 1.06\\,h(0)$ "
 "et $A_E = 122.1$ W m⁻², avec 36 bandes (dérivé, mm par jour) :"
 
-#: precipitation.md
+#: precipitation.md ocean-currents.md
 msgid "Latitude"
 msgstr "Latitude"
 
@@ -65529,17 +65542,15 @@ msgstr ""
 #: rain-shadows.md
 msgid ""
 "**No cold currents.** The Atacama owes part of its dryness to the cold "
-"Peruvian Current. The app has no ocean currents: its large-scale temperature "
-"anomaly stands in for them as noise. A rule would need a sourced magnitude "
-"and width of the cooling, and the ocean basins found row by row (`docs/"
-"backlog.md`)."
+"Peruvian Current. The map cools that side of the sea ([ocean currents](ocean-"
+"currents.md)), but the air over the coast and the rain do not read it yet "
+"([\\#320](https://github.com/cyboooooorg/map-generator/issues/320))."
 msgstr ""
-"**Pas de courants froids.** L’Atacama doit une part de sa sécheresse au "
-"courant froid du Pérou. L’appli n’a pas de courants océaniques : son "
-"anomalie de température à grande échelle les remplace sous forme de bruit. "
-"Une règle exigerait une amplitude et une largeur du refroidissement "
-"sourcées, et les bassins océaniques trouvés rangée par rangée (`docs/"
-"backlog.md`)."
+"**Pas de courants froids.** L’Atacama doit une partie de son aridité au "
+"courant froid du Pérou. La carte refroidit ce côté de la mer ([courants "
+"océaniques](ocean-currents.md)), mais l’air au-dessus de la côte et la pluie "
+"ne le lisent pas encore ([\\#320](https://github.com/cyboooooorg/map-"
+"generator/issues/320))."
 
 #: rain-shadows.md
 msgid ""
@@ -65931,6 +65942,382 @@ msgstr ""
 "elles plus basses sur les planètes plus lourdes ?](mountains-and-"
 "gravity.md), [Qu’est-ce qui décide si un monde a une atmosphère ?]"
 "(atmospheres.md)."
+
+#: ocean-currents.md
+msgid ""
+"Seen from: the map of the mean temperature (`climate.temperature.mean`), "
+"where the sea at one latitude is warmer along one coast than along the other."
+msgstr ""
+"Vu depuis : la carte de la température moyenne (`climate.temperature.mean`), "
+"où la mer, à une même latitude, est plus chaude le long d’une côte que le "
+"long de l’autre."
+
+#: ocean-currents.md
+msgid ""
+"The winds turn the water of an ocean in great loops, the _gyres_. In the "
+"subtropics the loop carries warm water towards the pole along the west side "
+"of the ocean (the Gulf Stream, the Kuroshio) and cool water towards the "
+"equator along its east side (the Canary, Humboldt and Benguela currents). "
+"Closer to the pole another loop turns the other way, and the two sides swap: "
+"Labrador is cold, western Europe mild."
+msgstr ""
+"Les vents font tourner l’eau d’un océan en grandes boucles, les _gyres_. "
+"Dans les régions subtropicales, la boucle porte de l’eau chaude vers le pôle "
+"le long du côté ouest de l’océan (le Gulf Stream, le Kuroshio) et de l’eau "
+"fraîche vers l’équateur le long de son côté est (les courants des Canaries, "
+"de Humboldt et du Benguela). Plus près du pôle, une autre boucle tourne dans "
+"l’autre sens et les deux côtés s’échangent : le Labrador est froid, l’Europe "
+"de l’Ouest est douce."
+
+#: ocean-currents.md
+msgid "What Earth shows"
+msgstr "Ce que montre la Terre"
+
+#: ocean-currents.md
+msgid ""
+"The yearly sea surface temperature of the World Ocean Atlas 2023, less the "
+"mean of its latitude, within 500 km of a continent's coast ([study 110]"
+"(https://github.com/cyboooooorg/map-generator/wiki/110-ocean-boundary-"
+"currents)):"
+msgstr ""
+"La température annuelle de surface de la mer du World Ocean Atlas 2023, "
+"moins la moyenne de sa latitude, à moins de 500 km de la côte d’un continent "
+"([étude 110](https://github.com/cyboooooorg/map-generator/wiki/110-ocean-"
+"boundary-currents)) :"
+
+#: ocean-currents.md
+msgid "West side"
+msgstr "Côté ouest"
+
+#: ocean-currents.md
+msgid "East side"
+msgstr "Côté est"
+
+#: ocean-currents.md
+msgid "10–15°"
+msgstr "10–15°"
+
+#: ocean-currents.md
+msgid "+0.4 °C"
+msgstr "+0,4 °C"
+
+#: ocean-currents.md
+msgid "−1.1 °C"
+msgstr "−1,1 °C"
+
+#: ocean-currents.md
+msgid "20–25°"
+msgstr "20–25°"
+
+#: ocean-currents.md
+msgid "+1.3 °C"
+msgstr "+1,3 °C"
+
+#: ocean-currents.md
+msgid "−3.1 °C"
+msgstr "−3,1 °C"
+
+#: ocean-currents.md
+msgid "25–30°"
+msgstr "25–30°"
+
+#: ocean-currents.md
+msgid "+1.5 °C"
+msgstr "+1,5 °C"
+
+#: ocean-currents.md
+msgid "−3.4 °C"
+msgstr "−3,4 °C"
+
+#: ocean-currents.md
+msgid "35–40°"
+msgstr "35–40°"
+
+#: ocean-currents.md
+msgid "+0.2 °C"
+msgstr "+0,2 °C"
+
+#: ocean-currents.md
+msgid "−1.5 °C"
+msgstr "−1,5 °C"
+
+#: ocean-currents.md
+msgid "45–50°"
+msgstr "45–50°"
+
+#: ocean-currents.md
+msgid "−2.3 °C"
+msgstr "−2,3 °C"
+
+#: ocean-currents.md
+msgid "+3.0 °C"
+msgstr "+3,0 °C"
+
+#: ocean-currents.md
+msgid ""
+"The pattern is as wide as the ocean: at 20–30° the east side is still 1.7 °C "
+"too cold more than 1500 km from its coast. The water that wells up along the "
+"coast adds about 1 °C in the first 50 km."
+msgstr ""
+"Le motif est aussi large que l’océan : à 20–30°, le côté est est encore trop "
+"froid de 1,7 °C à plus de 1500 km de sa côte. L’eau qui remonte le long de "
+"la côte ajoute environ 1 °C dans les 50 premiers kilomètres."
+
+#: ocean-currents.md
+msgid "No continent, no loop"
+msgstr "Pas de continent, pas de boucle"
+
+#: ocean-currents.md
+msgid ""
+"A gyre needs a coast on each side to turn the water back. In a sea that goes "
+"all the way round the planet the current runs along the parallels and no "
+"boundary current forms (Ji, Chen & Yang 2018)."
+msgstr ""
+"Un gyre a besoin d’une côte de chaque côté pour faire revenir l’eau. Dans "
+"une mer qui fait tout le tour de la planète, le courant suit les parallèles "
+"et aucun courant de bord ne se forme (Ji, Chen & Yang 2018)."
+
+#: ocean-currents.md
+msgid ""
+"Each sea cell gets an anomaly on top of the temperature of its latitude, the "
+"same all year (`science::energy_balance::gyre`):"
+msgstr ""
+"Chaque cellule de mer reçoit une anomalie en plus de la température de sa "
+"latitude, la même toute l’année (`science::energy_balance::gyre`) :"
+
+#: ocean-currents.md
+msgid ""
+"$$\n"
+"T' = D\\,\\frac{dT}{d\\varphi}\\,\n"
+"\\sin\\!\\left(\\frac{\\pi\\varphi}{\\varphi_0}\\right)\n"
+"\\left(\\frac{x}{W} - \\frac{1}{2}\\right)\n"
+"$$"
+msgstr ""
+"$$\n"
+"T' = D\\,\\frac{dT}{d\\varphi}\\,\n"
+"\\sin\\!\\left(\\frac{\\pi\\varphi}{\\varphi_0}\\right)\n"
+"\\left(\\frac{x}{W} - \\frac{1}{2}\\right)\n"
+"$$"
+
+#: ocean-currents.md
+msgid ""
+"with $\\varphi$ the distance to the equator in latitude, $dT/d\\varphi$ the "
+"sea's own change of temperature towards the pole, $D$ twice the displacement "
+"of the water on a coast, in degrees of latitude, $x/W$ the place across the "
+"ocean, from 0 on its west coast to 1 on its east coast, and $\\varphi_0$ the "
+"latitude where the two sides swap. It is 0 past $2\\varphi_0$."
+msgstr ""
+"où $\\varphi$ est la distance à l’équateur en latitude, $dT/d\\varphi$ la "
+"variation de la température de la mer elle-même vers le pôle, $D$ le double "
+"du déplacement de l’eau sur une côte, en degrés de latitude, $x/W$ la place "
+"dans l’océan, de 0 sur sa côte ouest à 1 sur sa côte est, et $\\varphi_0$ la "
+"latitude où les deux côtés s’échangent. L’anomalie est nulle au-delà de "
+"$2\\varphi_0$."
+
+#: ocean-currents.md
+msgid ""
+"**In words.** Each side of the ocean has the temperature of the water some "
+"degrees of latitude away: closer to the equator on one side, closer to the "
+"pole on the other. A planet whose sea has one temperature has no warm or "
+"cold side."
+msgstr ""
+"**En clair.** Chaque côté de l’océan a la température de l’eau située à "
+"quelques degrés de latitude de là : plus près de l’équateur d’un côté, plus "
+"près du pôle de l’autre. Une planète dont la mer a partout la même "
+"température n’a ni côté chaud ni côté froid."
+
+#: ocean-currents.md
+msgid ""
+"**Orders of magnitude.** On Earth at 27.5°, where the sea cools by 0.44 °C "
+"per degree, the law gives 3.0 °C on each coast. Averaged as below and over "
+"500 km from the coast, that is 2.6 °C."
+msgstr ""
+"**Ordres de grandeur.** Sur Terre à 27,5°, où la mer se refroidit de 0,44 °C "
+"par degré, la loi donne 3,0 °C sur chaque côte. Moyennée comme ci-dessous et "
+"sur 500 km depuis la côte, elle donne 2,6 °C."
+
+#: ocean-currents.md
+msgid ""
+"**Oceans.** An ocean is a sea at least 2000 km wide along a parallel, "
+"between continents of at least 3 million km²; islands do not count."
+msgstr ""
+"**Océans.** Un océan est une mer d’au moins 2000 km de large le long d’un "
+"parallèle, entre des continents d’au moins 3 millions de km² ; les îles ne "
+"comptent pas."
+
+#: ocean-currents.md
+msgid ""
+"**Westerlies.** It must open, towards the pole, on the latitudes past the "
+"Hadley cell's edge ([precipitation](precipitation.md)). An ocean closed "
+"before, as the north of the Indian Ocean, has no whole gyre. Nor has a "
+"planet that turns so slowly that the cell reaches the pole."
+msgstr ""
+"**Vents d’ouest.** Il doit s’ouvrir, vers le pôle, sur les latitudes situées "
+"au-delà du bord de la cellule de Hadley ([précipitations]"
+"(precipitation.md)). Un océan fermé avant, comme le nord de l’océan Indien, "
+"n’a pas de gyre complet. Une planète qui tourne si lentement que la cellule "
+"atteint le pôle n’en a pas non plus."
+
+#: ocean-currents.md
+msgid ""
+"**Smooth.** The law of each parallel is averaged over 5° of latitude on each "
+"side, as far as the first continent, so that the tip of a continent does not "
+"cut the sea in two."
+msgstr ""
+"**Lissage.** La loi de chaque parallèle est moyennée sur 5° de latitude de "
+"chaque côté, jusqu’au premier continent, pour que la pointe d’un continent "
+"ne coupe pas la mer en deux."
+
+#: ocean-currents.md
+msgid ""
+"**Ice.** The sea is held at the freezing point where it is colder: under the "
+"ice there is no gradient. The anomaly of the open sea still fades out over "
+"up to 10° of latitude past the edge of the ice."
+msgstr ""
+"**Glace.** La mer est tenue au point de congélation là où elle est plus "
+"froide : sous la glace il n’y a pas de gradient. L’anomalie de la mer libre "
+"s’estompe tout de même sur au plus 10° de latitude au-delà du bord de la "
+"glace."
+
+#: ocean-currents.md
+msgid ""
+"**Mean.** The two sides cancel out along each parallel, but for the islands "
+"and the averaging: the heat the ocean carries stays the zonal climate's "
+"([energy balance](energy-balance-climate.md))."
+msgstr ""
+"**Moyenne.** Les deux côtés s’annulent le long de chaque parallèle, aux îles "
+"et au lissage près : la chaleur que porte l’océan reste celle du climat "
+"zonal ([bilan d’énergie](energy-balance-climate.md))."
+
+#: ocean-currents.md
+msgid ""
+"Worlds with no water cycle, with a sea of another liquid, or with one face "
+"always towards their star have no anomaly."
+msgstr ""
+"Les mondes sans cycle de l’eau, ceux dont la mer est d’un autre liquide et "
+"ceux qui montrent toujours la même face à leur étoile n’ont pas d’anomalie."
+
+#: ocean-currents.md
+msgid ""
+"**$D$ = 16.6° and $\\varphi_0$ = 40° on Earth**, fitted together by least "
+"squares on the World Ocean Atlas 2023, on Earth's oceans but the North "
+"Indian. They explain 45 % of the variance of the anomaly. With the first "
+"form of the law, not averaged over latitude, an Atlantic or a Pacific basin "
+"left out of a fit without the Indian Ocean was predicted with 41 to 76 % of "
+"its variance."
+msgstr ""
+"**$D$ = 16,6° et $\\varphi_0$ = 40° sur Terre**, ajustés ensemble par "
+"moindres carrés sur le World Ocean Atlas 2023, sur les océans de la Terre "
+"sauf le nord de l’océan Indien. Ils expliquent 45 % de la variance de "
+"l’anomalie. Avec la première forme de la loi, non moyennée en latitude, un "
+"bassin de l’Atlantique ou du Pacifique laissé hors d’un ajustement sans "
+"l’océan Indien était prédit avec 41 à 76 % de sa variance."
+
+#: ocean-currents.md
+msgid ""
+"**No published law for $D$** was found that gives the anomaly from the "
+"planet's own temperatures."
+msgstr ""
+"**Aucune loi publiée pour $D$** n’a été trouvée, qui donnerait l’anomalie à "
+"partir des températures de la planète elle-même."
+
+#: ocean-currents.md
+msgid ""
+"**The span of 5°** was chosen among 0, 2.5, 5 and 7.5°: it smooths the map "
+"and explains no less of the variance."
+msgstr ""
+"**L’étendue de 5°** a été choisie parmi 0, 2,5, 5 et 7,5° : elle lisse la "
+"carte et n’explique pas moins de variance."
+
+#: ocean-currents.md
+msgid ""
+"**The thresholds of an ocean**, 2000 km and 3 million km², were chosen for "
+"the fit. They are the same on a planet of any size."
+msgstr ""
+"**Les seuils d’un océan**, 2000 km et 3 millions de km², ont été choisis "
+"pour l’ajustement. Ils sont les mêmes sur une planète de toute taille."
+
+#: ocean-currents.md
+msgid ""
+"**$\\varphi_0$ follows the Hadley edge**, 40/30 of it. No published law for "
+"the edge of a gyre on a planet that turns faster or slower was found. The "
+"ratio is Earth's, and its use elsewhere is an assumption: the winds that "
+"drive the gyres move with the cell."
+msgstr ""
+"**$\\varphi_0$ suit le bord de la cellule de Hadley**, à 40/30 de celui-ci. "
+"Aucune loi publiée n’a été trouvée pour le bord d’un gyre sur une planète "
+"qui tourne plus ou moins vite. Le rapport est celui de la Terre, et "
+"l’employer ailleurs est une hypothèse : les vents qui entraînent les gyres "
+"se déplacent avec la cellule."
+
+#: ocean-currents.md
+msgid "Where it departs from reality"
+msgstr "Où la carte s’écarte de la réalité"
+
+#: ocean-currents.md
+msgid "The south of the Indian Ocean does not follow the law."
+msgstr "Le sud de l’océan Indien ne suit pas la loi."
+
+#: ocean-currents.md
+msgid ""
+"The west side is too warm in the subtropics, 2.6 °C at 25–30° against 1.5 °C "
+"measured, and not cold enough at 40–45°, −0.8 °C against −2.4 °C."
+msgstr ""
+"Le côté ouest est trop chaud dans les régions subtropicales, 2,6 °C à 25–30° "
+"contre 1,5 °C mesuré, et pas assez froid à 40–45°, −0,8 °C contre −2,4 °C."
+
+#: ocean-currents.md
+msgid ""
+"The edge of the sea ice follows the latitude only, so the map can show ice "
+"on a sea its anomaly brings above freezing."
+msgstr ""
+"Le bord de la glace de mer suit seulement la latitude : la carte peut donc "
+"montrer de la glace sur une mer que son anomalie amène au-dessus du point de "
+"congélation."
+
+#: ocean-currents.md
+msgid ""
+"The narrow band of cold water along the east coast is not drawn (about 1 °C "
+"in 50 km)."
+msgstr ""
+"L’étroite bande d’eau froide le long de la côte est n’est pas dessinée "
+"(environ 1 °C sur 50 km)."
+
+#: ocean-currents.md
+msgid ""
+"The seasons of the anomaly are left out: on Earth the swap moves from about "
+"38° in January–March to 41° in July–September."
+msgstr ""
+"Les saisons de l’anomalie sont laissées de côté : sur Terre, l’échange passe "
+"d’environ 38° en janvier–mars à 41° en juillet–septembre."
+
+#: ocean-currents.md
+msgid ""
+"The air over the coast and the rain do not read the anomaly yet, so no fog "
+"desert such as the Atacama comes of it ([\\#320](https://github.com/"
+"cyboooooorg/map-generator/issues/320))."
+msgstr ""
+"L’air au-dessus de la côte et la pluie ne lisent pas encore l’anomalie, donc "
+"aucun désert de brouillard comme l’Atacama n’en résulte ([\\#320](https://"
+"github.com/cyboooooorg/map-generator/issues/320))."
+
+#: ocean-currents.md
+msgid ""
+"World Ocean Atlas 2023, sea surface temperature, 1/4°, mean of 1991–2020, "
+"NOAA National Centers for Environmental Information: <https://"
+"www.ncei.noaa.gov/products/world-ocean-atlas>."
+msgstr ""
+"World Ocean Atlas 2023, température de surface de la mer, 1/4°, moyenne 1991–"
+"2020, NOAA National Centers for Environmental Information : <https://"
+"www.ncei.noaa.gov/products/world-ocean-atlas>."
+
+#: ocean-currents.md
+msgid ""
+"Ji, W., Chen, R. & Yang, J. 2018, _Idealized Wind-driven Ocean Circulations "
+"On Exoplanets_, arXiv:1809.01376: <https://arxiv.org/abs/1809.01376>."
+msgstr ""
+"Ji, W., Chen, R. & Yang, J. 2018, _Idealized Wind-driven Ocean Circulations "
+"On Exoplanets_, arXiv:1809.01376 : <https://arxiv.org/abs/1809.01376>."
 
 #: climate-classes.md
 msgid ""
@@ -107467,6 +107854,20 @@ msgstr ""
 
 #~ msgid "+0.4"
 #~ msgstr "+0,4"
+
+#~ msgid ""
+#~ "**No cold currents.** The Atacama owes part of its dryness to the cold "
+#~ "Peruvian Current. The app has no ocean currents: its large-scale "
+#~ "temperature anomaly stands in for them as noise. A rule would need a "
+#~ "sourced magnitude and width of the cooling, and the ocean basins found "
+#~ "row by row (`docs/backlog.md`)."
+#~ msgstr ""
+#~ "**Pas de courants froids.** L’Atacama doit une part de sa sécheresse au "
+#~ "courant froid du Pérou. L’appli n’a pas de courants océaniques : son "
+#~ "anomalie de température à grande échelle les remplace sous forme de "
+#~ "bruit. Une règle exigerait une amplitude et une largeur du "
+#~ "refroidissement sourcées, et les bassins océaniques trouvés rangée par "
+#~ "rangée (`docs/backlog.md`)."
 
 #~ msgid ""
 #~ "Nothing yet: no command lists the marked dates, and no file keeps a "

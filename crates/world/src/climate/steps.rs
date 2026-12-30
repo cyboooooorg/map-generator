@@ -39,6 +39,17 @@ impl Steps {
         self.cells
     }
 
+    /// These steps with the anomaly of the ocean currents, K, added to
+    /// each cell at every step (the law is yearly, study 110).
+    pub(crate) fn with_currents(mut self, anomaly: &[f32]) -> Self {
+        for step in self.kelvin.chunks_exact_mut(self.cells) {
+            for (t, a) in step.iter_mut().zip(anomaly) {
+                *t += a;
+            }
+        }
+        self
+    }
+
     /// Steps of `cells` cells whose cell `k` at step `s` is `kelvin(s, k)`.
     #[cfg(test)]
     pub(crate) fn from_fn(cells: usize, kelvin: impl Fn(usize, usize) -> f32) -> Self {
