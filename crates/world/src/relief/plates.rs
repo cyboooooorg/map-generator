@@ -25,10 +25,11 @@ use crate::grid::Grid;
 use crate::stats::{cell_points, distance_to_from};
 use ::noise::{NoiseFn, Perlin};
 use rayon::prelude::*;
+use science::constants::CENTIMETRE_PER_YEAR;
 use science::relief::plates::{
-    Boundary, PLATE_COUNT, PLATE_RMS_SPEED, RELIEF_LEVELS, RELIEF_SPEED, andean_plateau,
-    arc_weight, boundary_height, orogen_elevation, orogeny_weight, relief_level, relief_reach,
-    relief_strength, slab_pull_speed,
+    Boundary, PLATE_COUNT, PLATE_RMS_SPEED, RELIEF_LEVELS, RELIEF_SPEED, arc_weight,
+    boundary_height, orogen_elevation, orogeny_weight, relief_level, relief_reach, relief_strength,
+    slab_pull_speed,
 };
 use science::relief::spectrum::relief_scale;
 use science::units::{Metre, MetrePerSecond, MetrePerSecondSquared, Radian};
@@ -69,6 +70,23 @@ pub(crate) const SUBPLATE_WARP_FREQUENCY: f64 = 3.0;
 /// numerical device, the legacy's (`legacy-final:crates/mapgen/src/plates.rs:58`;
 /// relief study, plates.md).
 pub(crate) const BOUNDARY_WINDOW: u32 = 3;
+
+/// Calibration: speed of the continent towards its trench from which an
+/// Andean margin raises its plateau, 6.5 cm/yr: the speed that
+/// `science::relief::plates::andean_plateau_share` of the Andean
+/// boundary cells of the generator's own Earths reach, pooled over the
+/// present and the dates 75, 150 and 300 Myr on either side, seeds 1 to
+/// 8 (6.45, 6.51 and 6.43 cm/yr on cells of 240, 120 and 60 km; the
+/// heavy test `the_plateau_threshold_keeps_earths_share_of_the_andean_margins`).
+/// The speeds are those of the frame the plates' rotations are drawn
+/// in, so the value holds for this generator only. Searched and not
+/// found: a published threshold that tells which margins raise a
+/// plateau (Schellart 2017, doi:10.1038/s41467-017-01847-z, names the
+/// continent's advance as the cause and gives none; Wiki study 114,
+/// sections 9 and 11; `docs/science/plate-tectonics.md`, "Where it
+/// departs from the science").
+pub(crate) const ANDEAN_PLATEAU_ADVANCE: MetrePerSecond =
+    MetrePerSecond(6.5 * CENTIMETRE_PER_YEAR.0);
 
 /// Definition: cells a side of the grid the plates' speeds are read on
 /// (their sinking edges and their geometry), the same for every world
@@ -230,10 +248,12 @@ impl Edge {
         sign * dot(cross(motion[usize::from(upper)], self.point), self.across)
     }
 
-    /// Whether an Andean margin raises its plateau here
-    /// ([`andean_plateau`]); `false` for the other kinds.
+    /// Whether an Andean margin raises its plateau here: where its
+    /// continent advances at [`ANDEAN_PLATEAU_ADVANCE`] or more. The
+    /// other margins keep their trench and their arc alone; `false` for
+    /// the other kinds.
     fn plateau(&self, kind: Boundary, motion: &[[f64; 3]]) -> bool {
-        kind == Boundary::Andean && andean_plateau(MetrePerSecond(self.advance(motion)))
+        kind == Boundary::Andean && self.advance(motion) >= ANDEAN_PLATEAU_ADVANCE.0
     }
 
     /// Whether the cell's plate sinks under the other one: oceanic crust

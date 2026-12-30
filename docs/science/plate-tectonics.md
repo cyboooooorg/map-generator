@@ -350,7 +350,8 @@ in `science::relief`, the pass in `world::relief`.
    Altiplano, see the departures below); in a collision, up to
    Tibet's 5 km (Royden et al. 2008). Every continental margin keeps its
    trench and its arc, but only one whose continent advances on its
-   trench at 6.5 cm/yr or more raises the plateau (`andean_plateau`):
+   trench at 6.5 cm/yr or more raises the plateau
+   (`ANDEAN_PLATEAU_ADVANCE`):
    12 % of their length, the Altiplano's share on Earth (see the
    calibrations below). Both are elevations above sea
    level, so a range lifts the column to them rather than adding them on
@@ -419,8 +420,9 @@ A world at a date stands higher than the present's, by less than
 before the two rules above (#1593; same fixture and seeds, 15 km cells,
 before erosion; [study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 11): 18.0 to 19.2 % of
 the present's land lies above 2 km (the quartiles across seeds),
-against medians of 25 to 28 % at the dates measured, where they were
-near 50 %. See the departures below.
+against medians of 25 to 28 % at the dates measured; with the plateau's
+rule alone a date 75 Myr ahead stood at 48 to 49 % (two seeds). See the
+departures below.
 
 #### The rewrite: the regime
 
@@ -587,9 +589,14 @@ section 9):
   255 000 km. Each boundary raised its relief, so the high ground of a
   date grew without end as the cells shrank. The boundaries are
   therefore read on a map where each cell takes the plate holding most
-  of the area within 375 km: a boundary can lie up to that far from the
-  coast it followed, so a trench can open inside a continent's edge or
-  an arc stand offshore.
+  of the area within 375 km. A boundary can then lie up to that far from
+  the coast it followed: inland it reads as a collision between two
+  continents, offshore as an island arc. Measured on 120 km cells
+  (medians of eight seeds at 75 Myr ahead, 150 Myr back and 300 Myr
+  ahead), the smoothing does not add collisions: 36 000 to 38 000 km,
+  against 42 000 to 47 000 km without it and 42 000 km at the present.
+  The Andean margins go from 57 000 to 66 000 km down to 24 000 to
+  30 000 km, where the present has 7 000 km and Earth about 15 000 km.
 - **A date still stands higher than the present.** On 15 km cells
   (same fixture, eight seeds, before erosion) 18.0 to 19.2 % of the
   present's land lies above 2 km, against medians of 25 to 28 % at
@@ -653,7 +660,7 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
   2017) of 51 310 km of subduction zones (Bird 2003). Searched and not
   found: a published threshold on the upper plate's advance, or on any
   other quantity, that tells which margins raise a plateau (study 114,
-  section 9). The speeds are relative to the frame the rotations are
+  section 9; the fit is in its section 11). The speeds are relative to the frame the rotations are
   drawn in, not to a mantle reference frame, so the value is the
   generator's own.
 - **The smoothing of a date's boundaries** (`BOUNDARY_SMOOTHING`,
@@ -661,11 +668,12 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
   independent of the cell size: at 75 Myr ahead (seeds 1 to 4, the threshold then at 6.6 cm/yr), land
   above 2 km is 28.7, 32.2, 37.5 and 41.5 % of the land on cells of
   240, 120, 60 and 30 km without it, and 29.0, 29.6, 31.0 and 29.3 %
-  with it. Half the length does not do it, and neither does dissolving
-  the small detached pieces (study 114, section 11). Searched and not
-  found: a published length below which a plate boundary's outline is
-  not resolved. The votes are counted on the speed grid, so the
-  smoothed map costs the same at every cell size.
+  with it. 168 km does not do it, and neither does dissolving
+  the small detached pieces (study 114, section 11). No published
+  value applies: the length answers the ragged edges this drift leaves,
+  not a property of plates, and none was searched for. The votes are
+  counted on the speed grid, so a cell's vote costs the same at every
+  cell size.
 - **Strength levels** (`RELIEF_LEVELS` = 4) and **reach-limited
   distances** (3 sigmas) are discretisations (`Definition:`), not
   physics.

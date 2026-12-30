@@ -47,12 +47,14 @@ pub const DRIFT_REACH_MYR: f64 = 300.0;
 /// Calibration: length a date's plate map is smoothed over before its
 /// boundaries are read, 375 km: the smallest tried that makes the high
 /// ground of a date independent of the cell size. On an Earth fixture
-/// 75 Myr ahead (seeds 1 to 4), land above 2 km is 28.7, 32.2, 37.5 and
+/// 75 Myr ahead (seeds 1 to 4, the plateau's threshold then at
+/// 6.6 cm/yr), land above 2 km is 28.7, 32.2, 37.5 and
 /// 41.5 % of the land on cells of 240, 120, 60 and 30 km without it
 /// (the turned plates' ragged edges lengthen as the cells shrink) and
-/// 29.0, 29.6, 31.0 and 29.3 % with it; 168 km does not do it. Searched
-/// and not found: a published length below which a plate boundary's
-/// outline is not resolved (Wiki study 114, section 11;
+/// 29.0, 29.6, 31.0 and 29.3 % with it; 168 km does not do it. No
+/// published value applies: the length answers the ragged edges this
+/// drift leaves, not a property of plates, and none was searched for
+/// (Wiki study 114, section 11;
 /// `docs/science/plate-tectonics.md`, "Where it departs from the
 /// science").
 pub(crate) const BOUNDARY_SMOOTHING: Metre = Metre(375e3);

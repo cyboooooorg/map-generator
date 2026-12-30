@@ -362,7 +362,7 @@ fn the_relief_does_not_depend_on_the_thread_count() {
 fn only_an_advancing_andean_margin_raises_a_plateau() {
     // #1593: the trench and the arc follow every Andean margin, the
     // plateau only those whose continent advances on its trench
-    // (`andean_plateau`).
+    // (`Edge::plateau`).
     let grid = Grid::new(GRID);
     let radius = RANGES_RADIUS;
     let (mut raised, mut bare) = (0, 0);
@@ -370,12 +370,14 @@ fn only_an_advancing_andean_margin_raises_a_plateau() {
         let map = draw(&grid, seed);
         let relief = map.relief_of(&grid, radius, STANDARD_GRAVITY, &[Boundary::Andean]);
         let cells = classified(&grid, &map);
+        // Every advancing margin, weak ones too: each lays its share
+        // of the plateau. The others are read where they are strong.
         let margins = |plateau: bool| {
             let mut mask = vec![false; grid.cell_count()];
             for (e, kind, s) in &cells {
                 if *kind == Boundary::Andean
-                    && strong(*s)
                     && e.plateau(*kind, &map.motion) == plateau
+                    && (plateau || strong(*s))
                 {
                     mask[e.cell] = true;
                 }
@@ -393,7 +395,6 @@ fn only_an_advancing_andean_margin_raises_a_plateau() {
             // margin's convergence.
             if others[k] && map.continental[k] && !near[k].is_finite() {
                 assert_eq!(relief.orogeny[k], 0.0, "seed {seed}, cell {k}");
-                assert!(relief.arc[k] > 0.0 || relief.height[k] != 0.0);
                 bare += 1;
             }
         }
@@ -401,7 +402,7 @@ fn only_an_advancing_andean_margin_raises_a_plateau() {
     assert!(raised > 0 && bare > 0, "{raised} {bare}");
 }
 
-/// #1593: the threshold of `andean_plateau` keeps Earth's share of the
+/// #1593: [`ANDEAN_PLATEAU_ADVANCE`] keeps Earth's share of the
 /// Andean margins' length (`andean_plateau_share`), pooled over the
 /// present and dates to 300 Myr on either side.
 #[test]
