@@ -196,3 +196,19 @@ fn so2_kept_refuses_a_pressure_that_is_not_finite() {
         assert!(so2_kept(false, Bar(x), Bar(1.0)).is_err(), "{x}");
     }
 }
+
+/// Definition: ages of a body half as old as [`METHANE_RELEASE_TIME`] and
+/// twice as old.
+const HALF_AND_TWICE: (Gyr, Gyr) = (
+    Gyr(METHANE_RELEASE_TIME.0 / 2.0),
+    Gyr(METHANE_RELEASE_TIME.0 * 2.0),
+);
+
+#[test]
+fn a_young_body_has_released_part_of_its_methane() {
+    let share = |age| methane_released_by(age).get();
+    assert_eq!(share(Gyr(0.0)), 0.0);
+    assert!((share(HALF_AND_TWICE.0) - 0.5).abs() < ROUND_OFF);
+    assert_eq!(share(METHANE_RELEASE_TIME), 1.0);
+    assert_eq!(share(HALF_AND_TWICE.1), 1.0);
+}

@@ -430,4 +430,7 @@ use timeline::EngineVersion;
 /// strength. The reference Titan goes from 91.74 to 94.66 K; an iced body
 /// without haze does not move. The asked Titan aims at 1.3 times the methane
 /// seen on Titan, so that the warmest keep their seas.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(123);
+/// 124: #1555: a body younger than Titan (4.567 Gyr) has released only the
+/// share `age / 4.567 Gyr` of its methane: the deep hydrocarbon seas of
+/// young moons shrink or go, and the moons left without methane cool.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(124);

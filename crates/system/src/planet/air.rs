@@ -33,7 +33,7 @@ use science::escape::{escape_velocity, shoreline_kept};
 use science::outgassing::{
     LID_SHARE, MOBILE_SHARE, NITROGEN_RECYCLED_UNDER_PLATES, RECYCLED_UNDER_PLATES, SO2_PER_S,
     SULPHUR_IN_AIR, argon_degassed_share, argon_mass, column_pressure, decomposed,
-    radiogenic_argon, released_under_ocean, so2_kept,
+    methane_released_by, radiogenic_argon, released_under_ocean, so2_kept,
 };
 use science::photochemistry::{
     LymanSource, METHANE_PULSE_SHARE, methane_left, methane_supply_for, methane_survives,
@@ -93,7 +93,9 @@ pub(crate) struct Air {
 ///    [`MOBILE_SHARE`] otherwise), the share the water lets through
 ///    ([`released`]) and, under plates, what subduction leaves
 ///    ([`NITROGEN_RECYCLED_UNDER_PLATES`] of the N2 and NH3,
-///    [`RECYCLED_UNDER_PLATES`] of the rest). Sulphur comes up as SO2
+///    [`RECYCLED_UNDER_PLATES`] of the rest). A body younger than Titan
+///    has brought up only part of its CH4 yet ([`methane_released_by`] its
+///    age, #1555). Sulphur comes up as SO2
 ///    ([`SO2_PER_S`]), of which [`SULPHUR_IN_AIR`] stays. Water is vapour
 ///    only in a runaway, and then the whole inventory: it is the ocean,
 ///    not a volatile of the mantle, so neither the regime nor the
@@ -546,6 +548,7 @@ fn mantle(
     let ammonia = decomposed(scattered(rule.nh3, scatter.nh3));
     let n2 = scattered(rule.n2, scatter.n2) + ammonia.n2;
     let ch4 = scattered(rule.ch4, scatter.ch4);
+    let young = methane_released_by(*trial.age.value()).get();
     let volatiles = [
         (
             Gas::N2,
@@ -559,7 +562,12 @@ fn mantle(
             vec![scatter.co2.node()],
             rest,
         ),
-        (Gas::Ch4, ch4, vec![scatter.ch4.node()], rest),
+        (
+            Gas::Ch4,
+            ch4,
+            vec![scatter.ch4.node(), trial.age.node()],
+            rest * young,
+        ),
         (Gas::Nh3, ammonia.nh3, vec![scatter.nh3.node()], nitrogen),
         (
             Gas::So2,
@@ -705,6 +713,8 @@ fn aimed_methane(
     // own nodes.
     let mut from = rule_from.to_vec();
     from.extend([goal.node(), shoreline.node()]);
+    // `lyman_nodes` cites the age too: once is enough.
+    from.retain(|n| *n != trial.age.node());
     from.extend(lyman_nodes(trial));
     Ok(trace.record(Code::of(codes::AIR_OUTGASSED_CH4), outgassed, &from)?)
 }
