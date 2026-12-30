@@ -39,7 +39,9 @@ the kind of the central object.
   `Anoxic` (the air it found) and `Oxidising` (methane gone) to `Modern`
   (oxygen); it is a `Traced` leaf of `Surface`, drawn by the planet model,
   never by the world.
-  A giant has no `Surface`. An `Atmosphere` holds its surface pressure and
+  A giant has no `Surface`; an ice giant or a mini-Neptune has a
+  `WindProfile` (`uranus` or `neptune`), the measured winds it blows without
+  its star. A free or corotating spin turns in a time above zero. An `Atmosphere` holds its surface pressure and
   a weight per `Gas` (N₂, CO₂, H₂O, CH₄, NH₃, SO₂, O₂, Ar; the gas's mass
   times the gravity over the planet's area, in bar, in the field
   `partial`), whose sum is the surface pressure. A gas's partial pressure

@@ -67,7 +67,7 @@ use science::energy_balance::diffusion::EARTH_SIDEREAL_DAY;
 use science::habitable::{EARTH_BULK_WATER_FRACTION, MARS_BULK_WATER_FRACTION};
 use science::units::{Bar, Day, Degree, EarthFlux, EarthMass, Gyr, Second, SolarMass};
 use serde::{Deserialize, Serialize};
-use timeline::{Code, Gas, PlanetClass};
+use timeline::{Code, Gas, PlanetClass, WindProfile};
 
 use crate::SystemError;
 
@@ -210,6 +210,9 @@ pub struct ArchetypeComposition {
     /// snowball draw to 1 or 0 (legacy `snowball`), an imposed leaf: an
     /// outcome the archetype forces, not an input.
     pub snowball: Option<bool>,
+    /// The measured winds the planet blows without its star: its own, for
+    /// an asked Uranus or Neptune (#1605).
+    pub wind_profile: Option<WindProfile>,
     /// The present air the archetype promises (#1079): the planet chain
     /// scales the factors of each target until its air lands on it.
     pub targets: &'static [AirTarget],
@@ -758,6 +761,7 @@ const FREE: ArchetypeComposition = ArchetypeComposition {
     ch4: None,
     methane_stock: None,
     snowball: None,
+    wind_profile: None,
     targets: &[],
 };
 
@@ -769,7 +773,23 @@ const FREE: ArchetypeComposition = ArchetypeComposition {
 /// chondritic value itself, L/LL's U, Th and K, as every moon of a giant
 /// has (#1354, Wiki study 94). Legacy drew [0.9, 1.1], a calibration
 /// without a source for its 10 %.
-static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
+static COMPOSITIONS: [(&str, ArchetypeComposition); 16] = [
+    (
+        // Source: Neptune's own winds (`science::giant_winds`).
+        "neptune-like",
+        ArchetypeComposition {
+            wind_profile: Some(WindProfile::Neptune),
+            ..FREE
+        },
+    ),
+    (
+        // Source: Uranus's own winds (`science::giant_winds`).
+        "uranus-like",
+        ArchetypeComposition {
+            wind_profile: Some(WindProfile::Uranus),
+            ..FREE
+        },
+    ),
     (
         // Earth's: its core (`EARTH_CORE_MASS_FRACTION`), its bulk water
         // (Marty 2012, `EARTH_BULK_WATER_FRACTION`, of which the surface
@@ -808,6 +828,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 14] = [
             ch4: None,
             methane_stock: None,
             snowball: Some(false),
+            wind_profile: None,
             targets: &[
                 AirTarget {
                     quantity: AirQuantity::Weight(Gas::N2),
@@ -1368,8 +1389,10 @@ mod tests {
             "mars-like",
             "mercury-like",
             "mini-neptune",
+            "neptune-like",
             "ocean-world",
             "super-earth",
+            "uranus-like",
             "venus-like",
         ];
         let listed: Vec<&str> = listed.into_iter().chain(MOONS.map(|m| m.0)).collect();

@@ -11,7 +11,7 @@
 use super::bare::{Bare, Formed, Ground, formed, rock_of};
 use super::classify::classify;
 use super::codes;
-use super::draws::{Drawn, LABELS, Leaf, Shift, draw_shifted, snowball_draw, uniform_draw};
+use super::draws::{self, Drawn, LABELS, Leaf, Shift, draw_shifted, snowball_draw, uniform_draw};
 use super::enveloped::Body;
 use super::heat::body_tidal_kind;
 use super::ice_shell::{cut_water, frozen, ice_shell};
@@ -594,6 +594,13 @@ pub(super) fn state_of(
         }),
         _ => None,
     };
+    let wind_profile = match &bare.body {
+        Body::MiniNeptune { .. } => {
+            let (profile, provenance) = draws::wind_profile(trial);
+            Some(trace.leaf(Code::of(codes::WIND_PROFILE), profile, provenance)?)
+        }
+        Body::Rocky(_) | Body::Giant(_) => None,
+    };
     Ok(PlanetState {
         sources: trial.sources.clone(),
         age: trial.age,
@@ -621,6 +628,7 @@ pub(super) fn state_of(
         interior: InteriorProfile { layers, samples },
         envelope_fraction: bare.drawn.envelope_fraction,
         remnant_core: bare.remnant_core,
+        wind_profile,
         surface,
         targets,
     })

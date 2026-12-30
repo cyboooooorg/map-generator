@@ -149,6 +149,7 @@ fn the_reference_planets() {
     two_export_widths_agree();
     a_planet_at_a_date();
     a_body_at_a_date();
+    ice_giants_and_mini_neptunes_have_a_wind_profile();
     the_star_has_a_keyframe_per_marked_date(references());
     // Last: any change of output moves it, so the contracts above fail
     // first when one breaks.
@@ -1153,6 +1154,23 @@ fn every_moon_is_a_moon_of_its_planet() {
         2 * synchronous > count,
         "{synchronous} of {count} moons locked"
     );
+}
+
+/// An enveloped planet that is no gas giant publishes the winds it blows
+/// without its star (#1605); a gas giant and a body with a surface do not.
+fn ice_giants_and_mini_neptunes_have_a_wind_profile() {
+    let mut count = 0;
+    for r in references() {
+        for (state, _) in r.planets().chain(r.moons()) {
+            let enveloped = matches!(
+                state.class.value(),
+                PlanetClass::IceGiant | PlanetClass::HotNeptune | PlanetClass::MiniNeptune
+            );
+            assert_eq!(state.wind_profile.is_some(), enveloped, "{:?}", state.class);
+            count += usize::from(enveloped);
+        }
+    }
+    assert!(count > 0, "the references have ice giants or mini-Neptunes");
 }
 
 /// Every giant's chain keeps the bounds the Solar System's moons gave

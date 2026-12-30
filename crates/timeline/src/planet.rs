@@ -67,15 +67,16 @@ traced_fields!(Spin {
 impl Spin {
     /// A held state has the rotation period [`SpinState::period`] gives
     /// on `orbit`, exactly; a resonance with a zero term is refused. A
-    /// `Free` spin keeps any rotation period; a `Corotating` one any
-    /// positive period (its moon's orbital period).
+    /// `Free` or a `Corotating` spin (its moon's orbital period) keeps any
+    /// finite period above zero.
     pub fn validate(&self, orbit: &Orbit) -> Result<(), ContractError> {
         let state = *self.state.value();
+        let rotation = self.rotation_period.value().0;
         match state.period(*orbit.period.value()) {
             Some(period) if period == *self.rotation_period.value() => Ok(()),
-            None if state == SpinState::Free => Ok(()),
-            None if matches!(state, SpinState::Corotating { .. })
-                && self.rotation_period.value().0 > 0.0 =>
+            None if matches!(state, SpinState::Free | SpinState::Corotating { .. })
+                && rotation.is_finite()
+                && rotation > 0.0 =>
             {
                 Ok(())
             }
@@ -823,6 +824,16 @@ contract_enum! {
 }
 
 contract_enum! {
+    /// The measured winds an ice giant or a mini-Neptune blows without its
+    /// star, scaled by its rotation: Uranus's or Neptune's (#1605). No law
+    /// gives them (Wiki study 117).
+    WindProfile {
+        Uranus => "uranus",
+        Neptune => "neptune",
+    }
+}
+
+contract_enum! {
     /// Whether the archetype's backward search, or its air solved
     /// backwards, reached one of its targets; the target is the node's
     /// code, the reasons its sources.
@@ -853,6 +864,10 @@ pub struct PlanetState {
     /// giant, it lost its whole envelope (`planet.remnant-core`). A history
     /// beside the class, which reads what the planet is now.
     pub remnant_core: Traced<bool>,
+    /// The winds without its star of an enveloped planet that is no gas
+    /// giant; `None` for a gas giant, whose winds follow from its depth, and
+    /// for a body with a surface.
+    pub wind_profile: Option<Traced<WindProfile>>,
     /// None for a giant.
     pub surface: Option<Surface>,
     /// One outcome per archetype target, empty without an archetype, so
@@ -876,6 +891,7 @@ traced_fields!(PlanetState {
     interior,
     envelope_fraction,
     remnant_core,
+    wind_profile,
     surface,
     targets
 });
@@ -914,6 +930,25 @@ mod tests {
         assert_eq!(spin.validate(&orbit), Ok(()));
         spin.rotation_period = trace.leaf(Code::of("spin.q"), Day(0.0), input).unwrap();
         assert_eq!(spin.validate(&orbit), Err(ContractError::SpinStateMismatch));
+    }
+
+    #[test]
+    fn a_free_spin_turns_in_a_time_above_zero() {
+        let mut trace = Trace::new();
+        let state = crate::fixtures::earth_like_fixture(&mut trace, 1.0);
+        let mut spin = state.spin;
+        let input = Provenance::Input;
+        spin.state = trace
+            .leaf(Code::of("spin.s"), SpinState::Free, input)
+            .unwrap();
+        for (i, (period, valid)) in [(1.0, true), (0.0, false), (-1.0, false)]
+            .into_iter()
+            .enumerate()
+        {
+            let code = Code::new(format!("spin.free{i}")).unwrap();
+            spin.rotation_period = trace.leaf(code, Day(period), input).unwrap();
+            assert_eq!(spin.validate(&state.orbit).is_ok(), valid, "{period} days");
+        }
     }
 
     #[test]
