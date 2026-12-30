@@ -307,7 +307,9 @@ pub(crate) fn water(
 /// climate's ice sheets, as far as its water reaches (#1018), and the
 /// rest is regolith or young rock. Under `rain`, the land
 /// left is soil where one step's mean is above 0 °C (its summer warmth
-/// index is above 0) and regolith where none is. The vegetation needs
+/// index is above 0) and regolith where none is. Where the crust is ice
+/// (`forcing.ice_crust`) all the land is ice, `rain` or not (#1604, Wiki
+/// study 115). The vegetation needs
 /// the rain and `forcing.plants`.
 ///
 /// # Errors
@@ -389,6 +391,11 @@ pub fn layers(
     } else {
         for k in (0..n).filter(|&k| sea[k] == 0) {
             ice[k] = climate::iced(climate.ice_sheet_edge, grid.point(k)[2])?;
+        }
+    }
+    if forcing.ice_crust {
+        for k in (0..n).filter(|&k| sea[k] == 0) {
+            ice[k] = true;
         }
     }
     let lake: Vec<bool> = lake.unwrap_or_else(|| vec![false; n]);

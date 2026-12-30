@@ -19,6 +19,7 @@ fn forcing(plants: bool, young: f64) -> Forcing {
         liquid: Some(LiquidKind::Water),
         plants,
         young_lava: Fraction::new(young).unwrap(),
+        ice_crust: false,
         year: Day(365.25),
         can_be_liquid: true,
     }
@@ -225,6 +226,38 @@ fn without_a_water_cycle_the_land_ice_is_the_sheets() {
             .filter(|&k| w.sea[k] == 0 && !w.cold[k])
             .all(|k| m[k] == 3)
     );
+}
+
+/// #1604 (Wiki study 115): where the crust is ice, bare land is ice
+/// beyond the climate's sheets and snow too, with a water cycle or not.
+#[test]
+fn an_ice_crust_is_bare_ice() {
+    let w = world();
+    let n = w.sea.len();
+    let rocky = forcing(false, 1.0);
+    let icy = Forcing {
+        ice_crust: true,
+        ..rocky.clone()
+    };
+    for wet in [false, true] {
+        let without = material(&run(&w, &rocky, IceEdge::None, wet, &vec![0.0; n]));
+        assert!(
+            without.contains(&material_code(Material::Rock)),
+            "wet {wet}"
+        );
+        let l = run(&w, &icy, IceEdge::None, wet, &vec![0.0; n]);
+        let m = material(&l);
+        let lake = get(&l, LIQUID).unwrap();
+        let Values::U8(liquid) = &lake.values else {
+            panic!("the liquid is codes");
+        };
+        assert!(
+            (0..n)
+                .filter(|&k| liquid[k] == 0)
+                .all(|k| m[k] == material_code(Material::Ice)),
+            "wet {wet}"
+        );
+    }
 }
 
 #[test]

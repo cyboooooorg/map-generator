@@ -280,6 +280,7 @@ fn water_surface(can_be_liquid: bool) -> surface::Forcing {
         liquid: Some(timeline::LiquidKind::Water),
         plants: false,
         young_lava: Fraction::new(0.0).unwrap(),
+        ice_crust: false,
         year: Day(365.25),
         can_be_liquid,
     }

@@ -23,9 +23,16 @@ pub const ARCHETYPES: [&str; 7] = [
 
 /// Definition: the moon archetypes the oracle draws after the planets'
 /// (#1486): `titan-like` has a sea of hydrocarbons, which no planet of
-/// [`ARCHETYPES`] has; each is asked with its host giant. Apart from
+/// [`ARCHETYPES`] has; the last three have an ice crust with no air to
+/// speak of (#1604); each is asked with its host giant. Apart from
 /// [`ARCHETYPES`]: the erosion census reads planets only.
-pub const MOON_ARCHETYPES: [&str; 2] = ["titan-like", "triton-like"];
+pub const MOON_ARCHETYPES: [&str; 5] = [
+    "titan-like",
+    "triton-like",
+    "europa-like",
+    "ganymede-like",
+    "enceladus-like",
+];
 
 /// Definition: the seeds of the erosion census, and of the oracle's two
 /// costly archetypes (see [`oracle_seeds`]).
