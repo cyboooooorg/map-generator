@@ -19,6 +19,8 @@ fn the_cold_seas_of_earth_make_coastal_deserts() {
 
 #[test]
 fn the_loss_fades_across_the_hadley_edge() {
+    // By the law's definition, with Earth's edge at 30 degrees: whole at 25,
+    // half the exponent at 30, none at 35.
     let full = rain(2.0, 24.9);
     assert_eq!(full, rain(2.0, 10.0));
     assert!((rain(2.0, 30.0) - full.sqrt()).abs() < 1e-12);

@@ -28,18 +28,24 @@ fn the_air_takes_the_seas_anomaly_near_the_shore_only() {
     let grid = Grid::new(128);
     let (sea, currents) = between(&grid, 60.0);
     let out = coastal_air(&grid, RADIUS, &sea, &currents);
+    // 3 K times exp(-d / 50 km); a cell is about 80 km wide.
+    let (mut west, mut inner, mut east) = (0, 0, 0);
     for k in (0..grid.cell_count()).filter(|&k| grid.point(k)[2].abs() < 0.1) {
         let l = longitude(&grid, k);
         if sea[k] == 1 {
             assert_eq!(out[k], currents[k]);
         } else if l < 1.0 {
             assert!((0.3..3.0).contains(&out[k]), "{l}: {}", out[k]);
+            west += 1;
         } else if (10.0..50.0).contains(&l) {
             assert!(out[k].abs() < 0.01, "{l}: {}", out[k]);
+            inner += 1;
         } else if l > 59.0 {
             assert!((-3.0..-0.3).contains(&out[k]), "{l}: {}", out[k]);
+            east += 1;
         }
     }
+    assert!(west > 0 && inner > 0 && east > 0);
 }
 
 #[test]
