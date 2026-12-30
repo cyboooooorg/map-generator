@@ -1865,15 +1865,17 @@ departure:
 - **Solution.** With the Henry constants of the NIST Chemistry WebBook
   (0.0014 mol/(kg bar) for CH₄ and 0.00065 for N₂ at 298 K), an ocean at
   equilibrium with its air would hold 11 to 39 % of the CH₄ and 7 to 23 % of
-  the N₂, and 150 to 310 bar would be left. The low end extrapolates the law
-  of temperature past its data.
+  the N₂, and 150 to 310 bar would be left. The high ends keep the constants
+  at 298 K; the low ends extrapolate their laws of temperature (1600 and
+  1300 K) to the surface's, past their data.
 - **Clathrates.** Under these pressures methane clathrate melts at 289 to
   295 K (Levi, Sasselov and Podolak 2014, eq. 12), below the three
   surfaces. At depth they are not excluded for the coolest of the three.
 
 Nor is the methane of a frozen moon capped at its clathrate's dissociation
-pressure: Titan keeps 0.05 bar of methane in the air over ice at 94 K, far
-more than that pressure would allow.
+pressure: that pressure is already down to 0.06 bar at 150 K (Levi et al.
+2014), and Titan keeps 0.083 bar of methane, as a partial pressure, over ice
+at 94 K.
 
 **Cold trap** (`cold_trap`). A gas whose triple point lies above the
 body's equilibrium temperature frosts onto the ground until its partial
@@ -7172,7 +7174,8 @@ another paper, from memory) is said where it is used.
   observations", *Icarus* 214, 701-716, the N₂ ice emissivity 0.8 (not
   read; cited through Meza et al. 2019).
 - Levi, Sasselov and Podolak 2014, arXiv:1407.7779, the melting of methane
-  clathrate under pressure (eq. 12).
+  clathrate under pressure (eq. 12) and its dissociation pressure at 150 K,
+  about 6 kPa.
 - Levi, Sasselov and Podolak 2017, arXiv:1609.08185, a CO₂ clathrate
   holds 5.75 H₂O per CO₂ at full occupancy (read).
 - McDonough 2003, *Treatise on Geochemistry* 2.15.
