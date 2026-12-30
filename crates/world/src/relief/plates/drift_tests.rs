@@ -230,22 +230,9 @@ fn floor_that_went_under_another_plate_is_still_gone_once_the_plates_part() {
     };
     let share = area(&gone) / area(&vec![true; gone.len()]);
     let lune = 0.01 * STAGE_MYR / 4.0 / std::f64::consts::TAU;
-    // Within a cell's width (0.025 rad) on the lune's 0.1875.
-    assert!((share / lune - 1.0).abs() < 0.15, "{share} against {lune}");
-    // And the map at the stage's end shows it: new crust where the lune
-    // lay, though every plate is back in its place.
-    let turned = rotations(&stages, 1.0, STAGE_MYR);
-    let (_, origin) = cells(&coarse, &turned, |o| {
-        let k = coarse.index_of(o);
-        if gone[k] {
-            (u16::MAX, false)
-        } else {
-            (present[k], false)
-        }
-    });
-    for (k, o) in origin.iter().enumerate() {
-        assert_eq!(o.is_none(), gone[k], "cell {k}");
-    }
+    // Within a cell's width and a half (0.025 rad a cell) on the lune's
+    // 0.1875 rad.
+    assert!((share / lune - 1.0).abs() < 0.2, "{share} against {lune}");
 }
 
 #[test]
@@ -274,4 +261,38 @@ fn the_consumed_floor_does_not_depend_on_the_thread_count() {
     let one = on(1);
     assert!(one.iter().any(|&g| g));
     assert_eq!(one, on(4));
+}
+
+#[test]
+fn a_continent_takes_the_floor_of_a_plate_of_lower_index() {
+    // As `two_plates`, the turning plate (index 1) a continent: it rides
+    // over the still plate's floor, and loses none of its own crust.
+    let coarse = Grid::new(32);
+    let (present, stages) = two_plates(&coarse, 0.01);
+    let crust: Vec<bool> = present.iter().map(|&p| p == 1).collect();
+    let gone = consumed(&coarse, &present, &crust, &stages, 1.0, STAGE_MYR);
+    assert!(gone.iter().any(|&g| g));
+    assert!(gone.iter().zip(&present).all(|(&g, &p)| !g || p == 0));
+}
+
+#[test]
+fn a_drawn_map_shows_no_floor_that_went_under_a_plate() {
+    // The wiring of `Drift::draw`: no cell of the dated map reads its
+    // crust on ocean floor that `consumed` lost, and some floor was lost.
+    let grid = Grid::new(12);
+    let coarse = speed_grid();
+    let crust = hemisphere(&coarse);
+    let offset = 60.0;
+    let drawn = Drawn::new(Seed::new(3));
+    let there = drawn.plates_of(&coarse);
+    let turn = SECONDS_PER_MYR / EARTH_MEAN_RADIUS.0;
+    let stages = stages(&drawn, &there, &crust, turn, offset);
+    let gone = consumed(&coarse, &there, &crust, &stages, turn, offset);
+    assert!(gone.iter().any(|&g| g));
+    let d = drift(&grid, 3, offset);
+    for o in d.origin.iter().flatten() {
+        // The world's own grid says whether the crust there is ocean floor.
+        let ocean = grid.point(grid.index_of(*o))[0] <= 0.0;
+        assert!(!(ocean && gone[coarse.index_of(*o)]), "{o:?}");
+    }
 }

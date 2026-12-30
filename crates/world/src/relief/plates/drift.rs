@@ -11,9 +11,10 @@
 //!
 //! **Cells.** A cell at the date belongs to the plates whose crust has
 //! come to lie there: continental crust overrides oceanic crust (which
-//! dives under it), then the lower plate index wins. Where no plate
-//! lies, the plates have parted: new oceanic crust, which joins the
-//! nearest plate. The boundaries are then read on a smoothed map
+//! dives under it), then the lower plate index wins. Ocean floor that
+//! went under another plate on the way is gone for good ([`consumed`],
+//! #1586). Where no plate lies, the plates have parted or the floor is
+//! gone: new oceanic crust, which joins the nearest plate. The boundaries are then read on a smoothed map
 //! ([`BOUNDARY_SMOOTHING`], #1593): the crust keeps its place.
 
 use super::{Drawn, PlateMap, cross, dot, pulled, random_direction, rms_factors, scale, unit};
