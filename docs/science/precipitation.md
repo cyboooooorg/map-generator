@@ -1425,9 +1425,9 @@ and $k \le 0.337$.
   The boiled and runaway planets have no sea anyway.
 - **Land evaporates as the sea does.** No supply limit: the land's lower
   rain comes from the inland decay, the cold seas beside it and the
-  relief only, checked (not fitted) against Adler et al. A Budyko supply limit was set aside
-  because its shape parameter has no source; it is left to a later issue
-  (#824).
+  relief only, checked (not fitted) against Adler et al. A Budyko supply
+  limit was set aside because its shape parameter has no source; it is
+  left to a later issue (#824).
 - **A polar night evaporates nothing on Earth,** though the sea's stored
   heat does; no source sets how much. On a planet whose Hadley cell
   (`HADLEY_CAP`, 90°) reaches an ice-free polar-night band, $F_O$ can
