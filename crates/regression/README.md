@@ -187,20 +187,20 @@ the erosion census shares, and the oracle's own `MOON_ARCHETYPES` and
 `oracle_seeds`; its unit tests, on hand-built arrays and a hand-built
 six-cell world (#1477), run in tier 2 with the crate.
 `the_world_census` builds the 15 km world of
-seven rocky archetypes, then of the asked moon of `titan-like` and
-`triton-like` (#1486: the first has a sea of hydrocarbons; each asks
-its host giant too), over seeds 1 to 32 (1 to 16 for `earth-like` and
-`super-earth`, which are three quarters of its time, #1061) and prints,
-per archetype, the quartiles over the seeds of the land share, the
-relief shape, the land
-heights, the temperatures and the share of each biome; it asserts
-nothing on them, and fails only on a crash or when every case was
-refused (a refusal is counted). The archetypes run one after the other.
-Its last sections, `drawn moons, sea of <liquid>`, hold the other moons
-of the systems it drew that have a sea, by the sea's liquid (the kind
-the system engine publishes, lava left out), with n counting moons:
-no archetype asks for a moon with a nitrogen sea (#1503). Their worlds
-are built outside the cases' clocks.
+seven rocky archetypes, then of the asked moon of `titan-like`,
+`triton-like` (#1486: the first has a sea of hydrocarbons),
+`europa-like`, `ganymede-like` and `enceladus-like` (#1604: ice crusts;
+each moon asks its host giant too), over seeds 1 to 32 (1 to 16 for
+`earth-like` and `super-earth`, which are three quarters of its time, #1061)
+and prints, per archetype, the quartiles over the seeds of the land share, the
+relief shape, the land heights, the temperatures and the share of each biome;
+it asserts nothing on them, and fails only on a crash or when every case was
+refused (a refusal is counted). The archetypes run one after the other. Its
+last sections, `drawn moons, sea of <liquid>`, hold the other moons of the
+systems it drew that have a sea, by the sea's liquid (the kind the system
+engine publishes, lava left out), with n counting moons: no archetype asks for
+a moon with a nitrogen sea (#1503). Their worlds are built outside the cases'
+clocks.
 
 It writes the same report, without the times, to
 `target/world-census.txt`. `data/world-census.txt` is the report of

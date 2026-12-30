@@ -23,7 +23,7 @@ ground plants cover.
 Each rule reads what the map already has: the height, the temperature
 and the precipitation of twelve season steps, and the planet's state.
 Snow piles up when the air is below freezing and melts with the square
-of the warmth (Bartolini et al. 2011). Airless or dry worlds are covered
+of the warmth (Bartolini et al. 2011). Airless or dry rocky worlds are covered
 in regolith, the rubble that impacts make of fresh rock (Bart 2025), and
 so is land too cold for liquid water to weather it: soil needs liquid
 water (Levy 2021), which the map reads as one season step above 0 °C,
@@ -230,6 +230,25 @@ step's expectation by its mean, every 0.5 °C from −150 °C, and
 interpolates (within 1 % of the integral, tested).
 At 610 Pa of Mars's air, a step at −60 °C loses about 0.003 mm a day,
 one at −30 °C about 0.3 mm (computed).
+
+### Ground of ice
+
+Many moons of the giant planets have a crust of ice, and their ground
+shows it. Water ice makes more than half of Europa's surface at
+high latitudes (King et al. 2022) and dominates Ganymede's bright
+terrain (King & Fletcher 2022). Small impacts grind that ice too, but
+grinding changes its texture, not what it is made of.
+
+Old ice can hide under a dark cover. Ganymede's dark terrain is
+dominated by a grey material that shows no ice, and Callisto has the
+highest share of dark material of Jupiter's four large moons. In sunlight,
+dirty ice at Jupiter splits "into high-albedo ice-rich cold spots and ice-free
+regions covered in lag deposits, on decade timescales" (Spencer 1987): the ice
+leaves the dark, warm spots and settles on the bright, cold ones. Cold stops
+it: at Saturn the same dirty ice would need about 100 million years, and at
+Uranus the process does not matter (Spencer 1987, chapter 8). On Callisto dust
+from the small outer moons may add to the cover, in a share nobody knows
+(Davis et al. 2025).
 
 ### Regolith and rock
 
@@ -673,7 +692,10 @@ rule. CO₂ frost, as on Mars, waits for #818.
 The map stores one material per cell, the dominant one:
 
 - **ice** where the snowpack is never emptied by its melt and its
-  sublimation (world engine 12);
+  sublimation (world engine 12), and on all the bare land of a body
+  whose crust is ice, an icy moon's or an ice world's (world engine 47,
+  #1604, study 115 of the Wiki), unless a liquid cycle renews its surface,
+  as Titan's: its ice is then the climate's;
 - **rock** where lava renewed the ground more recently than 0.75 Gyr,
   Venus's mean surface age, a calibration (no source gives one). The
   share of the surface that is young lava comes from the planet and is
@@ -681,7 +703,7 @@ The map stores one material per cell, the dominant one:
   rock is placed on the cells nearest the volcanic cones, highest cone
   first (on a body with no cone, the highest ground): a calibration
   too;
-- **regolith** on a body with no atmosphere, or an atmosphere without a
+- **regolith** on a rocky body with no atmosphere, or an atmosphere without a
   water cycle (a world whose only liquid cycle is another liquid's, as
   a methane one, gets regolith too), and under a water cycle on land
   whose every season step is at or below 0 °C (its summer warmth index is 0,
@@ -721,7 +743,8 @@ Ice has the first claim, then salt, then rock, except on a lake
 without salt (an overflowing depression, a full hollow spilling into
 its neighbour, or a lake of a world without a balance), whose material
 is 0 like the sea's, ice or not; a world with no water
-cycle has neither salt nor snow, and its ice is the land inside the
+cycle has neither salt nor snow, and its ice, unless its crust is ice,
+is the land inside the
 edge of the climate's ice sheets: as far as its water reaches, at the
 coldest end of the profile, not the whole region under the ice line
 (world engine 15, #1018; "Where the reach puts the ice" in
@@ -735,12 +758,12 @@ whether liquid water can stand at the surface
 (`planet.water.can-be-liquid`, from the same law as the surface liquid:
 the boiling point exists at that pressure), and where it cannot the map
 lays neither soil nor salt and finds no closed lake: the ground is
-regolith, or rock where young lava claims it (world engine 14,
-issue #1011; study 50 § 3.7). The snowpack, the ice and the water cycle
-stay: on such a world the cycle stands for sublimation and deposition,
-as on Mars ([Where it runs](precipitation.md#where-it-runs)), and the
-pack's melt has no effect of its own, since its sublimation is
-unbounded from the frost point, under 0 °C there ([Snow that turns to
+ice where the crust is ice, else regolith, or rock where young lava claims it
+(world engine 14, issue #1011; study 50 § 3.7). The snowpack, the ice and the
+water cycle stay: on such a world the cycle stands for sublimation and
+deposition, as on Mars ([Where it runs](precipitation.md#where-it-runs)), and
+the pack's melt has no effect of its own, since its sublimation is unbounded
+from the frost point, under 0 °C there ([Snow that turns to
 vapour](#snow-that-turns-to-vapour)).
 
 A code is reserved for sand (#924).
@@ -777,6 +800,12 @@ nothing changes.
 
 ### Where it departs from the science
 
+- **No dark ice.** A crust of ice shows as ice everywhere. Callisto and
+  Ganymede's dark third, whose ice hides under a dark cover, come out too
+  bright. Spencer (1987) models how fast the cover forms, and legacy had a
+  calibrated law of its share ([Icy albedo from surface
+  age](planet-atmospheres.md), #560); neither is in the map, which does not
+  place Ganymede's two terrains yet (#1607).
 - **Plants arrive early.** Modern starts at 4.0 Gyr, about 570 million
   years ago on Earth's clock, while land plants came 515 to 470 million
   years ago. A world just past 4.0 Gyr is green before Earth was.
@@ -961,6 +990,8 @@ soil, regolith, rock and salt.
 ## Sources
 
 - [Wiki study 50: surface layers of the map](https://github.com/cyboooooorg/map-generator/wiki/50-surface-layers).
+- [Wiki study 115: the bare ground of icy
+  bodies](https://github.com/cyboooooorg/map-generator/wiki/115-bare-ground-of-icy-bodies).
 - [Wiki study 101: where the salt flats stand against the closed
   lakes](https://github.com/cyboooooorg/map-generator/wiki/101-playas-and-closed-lakes).
 - Amundson, R., et al. (2008). "On the in situ aqueous alteration of
@@ -1038,6 +1069,12 @@ soil, regolith, rock and salt.
 - Kok, J. F., Parteli, E. J. R., Michaels, T. I., Karam, D. B. (2012).
   *Reports on Progress in Physics*.
   [arXiv:1201.4353](https://arxiv.org/abs/1201.4353).
+- King, O., Fletcher, L. N. (2022). "Global modelling of Ganymede's
+  surface composition: near-IR mapping from VLT/SPHERE".
+  [arXiv:2209.01976](https://arxiv.org/abs/2209.01976).
+- King, O., Fletcher, L. N., Ligier, N. (2022). "Compositional mapping of
+  Europa using MCMC modelling of near-IR VLT/SPHERE and Galileo/NIMS
+  observations". [doi:10.3847/PSJ/ac596d](https://doi.org/10.3847/PSJ/ac596d).
 - Kounaves, S. P., et al. (2010). *Environmental Science &
   Technology* 44, 2360.
   [doi:10.1021/es9033606](https://doi.org/10.1021/es9033606).
@@ -1105,6 +1142,16 @@ soil, regolith, rock and salt.
 - Smith, M. D. (2002). *Journal of Geophysical Research* 107(E11).
 - Stenni, B., et al. (2016). *The Cryosphere* 10, 2415. Read: § 1,
   p. 2418, Dome C's temperature at 10 m and its accumulation.
+- Davis, M. R., Trumbo, S. K., Brown, M. E., Belyakov, M. (2025).
+  "Spectroscopic mapping of Callisto with HST/STIS and implications for
+  its surface composition".
+  [arXiv:2506.00151](https://arxiv.org/abs/2506.00151). Introduction and
+  discussion read: Callisto's dark material and where it may come from.
+- Spencer, J. R. (1987). *The surfaces of Europa, Ganymede, and
+  Callisto*. Dissertation, University of Arizona.
+  [Abstract](https://www.boulder.swri.edu/~spencer/dissn/specabst.html);
+  abstract, [chapter
+  8](https://boulder.swri.edu/~spencer/dissn/segndis.html) and chapter 12 read.
 - Stockert, F., Euskirchen, E. S., Stuefer, S. L. (2025). *The
   Cryosphere* 19, 1739.
 - Strother, P. K., et al. (2011). *Nature* 473, 505.

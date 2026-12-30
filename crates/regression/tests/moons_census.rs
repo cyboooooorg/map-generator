@@ -461,7 +461,8 @@ fn numbers_in(json: Option<&serde_json::Value>, out: &mut Vec<f64>) {
 
 /// The failures of one request of moon archetypes: for each id, a moon
 /// of the table's ranges round a planet, with a radiogenic leaf of 0 dex,
-/// and an inclination above 90 degrees for `triton-like`; all the moons
+/// an inclination above 90 degrees for `triton-like`, and an ice lid for it
+/// and `enceladus-like`; all the moons
 /// of one request round the same planet.
 fn check_asked(seed: u64, ids: &[&'static str]) -> Vec<String> {
     let mut failures = Vec::new();
@@ -528,6 +529,16 @@ fn check_asked(seed: u64, ids: &[&'static str]) -> Vec<String> {
         let i = state.orbit.inclination.value().0;
         if *id == "triton-like" && i <= 90.0 {
             failures.push(format!("seed {seed} {id}: inclination {i} degrees"));
+        }
+        // The system's ice crust test (Wiki study 58): the world lays their
+        // ground as ice on this unit alone (#1604). Ganymede and Europa are
+        // `asked_moon_terrain`'s.
+        let lid = state.surface.as_ref().is_some_and(|s| {
+            let mut units = s.terrain.units.iter();
+            units.any(|u| *u.renewal.value() == Renewal::IceLid)
+        });
+        if matches!(*id, "triton-like" | "enceladus-like") && !lid {
+            failures.push(format!("seed {seed} {id}: no ice lid"));
         }
     }
     if hosts.windows(2).any(|w| w[0] != w[1]) {

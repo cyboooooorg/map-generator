@@ -66,6 +66,32 @@ fn only_young_lava_units_count() {
     assert!((young - 0.3).abs() < 1e-12, "{young}");
 }
 
+/// #1604, #1360: a Ganymede's two units (`system::terrain`) are an ice
+/// crust, and its young bright terrain is no lava; the other renewals
+/// make no ice crust.
+#[test]
+fn a_young_tidal_episode_is_ice_not_lava() {
+    let (mut trace, mut state) = state();
+    let mut unit = |age, share, renewal| TerrainUnit {
+        age: leaf(&mut trace, "u.age", science::units::Gyr(age)),
+        share: leaf(&mut trace, "u.share", frac(share)),
+        renewal: leaf(&mut trace, "u.renewal", renewal),
+    };
+    let ganymede = vec![
+        unit(0.4, 0.65, Renewal::TidalEpisode),
+        unit(0.9, 0.35, Renewal::IceLid),
+    ];
+    let rocky = vec![unit(0.1, 1.0, Renewal::Episodic)];
+    state.surface.as_mut().unwrap().terrain.units = ganymede;
+    let read = Forcing::read(&state).unwrap();
+    assert!(read.ice_crust);
+    assert_eq!(read.young_lava.get(), 0.0);
+    state.surface.as_mut().unwrap().terrain.units = rocky;
+    let read = Forcing::read(&state).unwrap();
+    assert!(!read.ice_crust);
+    assert_eq!(read.young_lava.get(), 1.0);
+}
+
 #[test]
 fn the_liquid_field_marks_the_sea_and_the_lakes() {
     let (_, state) = state();
