@@ -11,7 +11,7 @@ use science::units::Metre;
 use system::planet::Chain;
 use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest, generate_with};
 use timeline::{BodyState, Code, PlanetState, Seed};
-use world::climate::{Forcing, precipitation, sea_distance, steps};
+use world::climate::{Forcing, steps_and_rain};
 use world::relief::{Relief, generate};
 use world::surface::{self, Drainage, LIQUID};
 use world::{Grid, Values, erode_relief, erodibility_fit};
@@ -154,9 +154,7 @@ fn census(state: &PlanetState, grid: &Grid, relief: &Relief) -> Option<Census> {
     let (Ok(climate), Ok(forcing)) = (Forcing::read(state), surface::Forcing::read(state)) else {
         return Some(c);
     };
-    let distance = sea_distance(grid, radius, sea);
-    let rain = precipitation(&climate, grid, radius, height, sea, &distance);
-    let map = steps(&climate, grid, height, sea, &distance);
+    let (map, rain) = steps_and_rain(&climate, grid, radius, height, sea);
     let layers = surface::layers(
         &forcing,
         &climate,

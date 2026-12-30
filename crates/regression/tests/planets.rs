@@ -49,7 +49,7 @@ use world::Grid;
 use world::Values;
 use world::climate::{
     BAND_WIDTH, ClimateError, Forcing, SEA_ICE, TEMPERATURE_RANGE, band_value, fields, halves,
-    koppen, precipitation, sea_distance, seasons, steps, wetness,
+    koppen, sea_distance, seasons, steps, steps_and_rain, wetness,
 };
 use world::relief::sea_mask;
 use world::surface::{self, MATERIAL, SNOW_SEASON, VEGETATION};
@@ -259,11 +259,10 @@ fn every_land_cell_has_a_class() {
         let cells = grid.cell_count();
         let height = vec![0.0_f32; cells];
         let sea: Vec<u8> = (0..cells).map(|k| (k % 2) as u8).collect();
-        let distance = sea_distance(&grid, radius, &sea);
-        let Some(rain) = precipitation(&forcing, &grid, radius, &height, &sea, &distance) else {
+        let (map, rain) = steps_and_rain(&forcing, &grid, radius, &height, &sea);
+        let Some(rain) = rain else {
             continue;
         };
-        let map = steps(&forcing, &grid, &height, &sea, &distance);
         let seasons = seasons(&map, *state.year.value()).unwrap();
         let (_, field) = koppen(
             &seasons,
@@ -328,9 +327,7 @@ fn probe_layers(
     let sea: Vec<u8> = (0..cells).map(|k| (k % 2) as u8).collect();
     // The land 1 m above the waterline.
     let height: Vec<f32> = sea.iter().map(|&s| f32::from(1 - s)).collect();
-    let distance = sea_distance(&grid, radius, &sea);
-    let rain = precipitation(&climate, &grid, radius, &height, &sea, &distance);
-    let map = steps(&climate, &grid, &height, &sea, &distance);
+    let (map, rain) = steps_and_rain(&climate, &grid, radius, &height, &sea);
     let layers = surface::layers(
         &forcing,
         &climate,
@@ -400,9 +397,8 @@ fn probe_class(state: &PlanetState) -> Option<world::Field> {
     let cells = grid.cell_count();
     let height = vec![0.0_f32; cells];
     let sea: Vec<u8> = (0..cells).map(|k| (k % 2) as u8).collect();
-    let distance = sea_distance(&grid, radius, &sea);
-    let rain = precipitation(&forcing, &grid, radius, &height, &sea, &distance)?;
-    let map = steps(&forcing, &grid, &height, &sea, &distance);
+    let (map, rain) = steps_and_rain(&forcing, &grid, radius, &height, &sea);
+    let rain = rain?;
     let seasons = seasons(&map, *state.year.value()).ok()?;
     let halves = halves(&rain, &seasons.summer);
     Some(koppen(&seasons, &wetness(&rain), &halves, &sea).1)

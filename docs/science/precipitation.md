@@ -738,7 +738,10 @@ Mars-like at 461 Pa with ice (study 50 § 3.7, #1018).
    "Upwind" is east or west along the band.
 3. *Inland decay.* A weight $\exp(-d / 600\ \text{km})$, with $d$ the
    distance to the nearest sea cell (`stats::distance_to`, the one study
-   43 uses), the sea at weight 1.
+   43 uses), the sea at weight 1. It is multiplied by the loss of rain on
+   and beside a sea colder than its latitude, which fades around the
+   Hadley cell's edge
+   ([ocean currents](ocean-currents.md#the-rain-and-the-air-of-the-coast)).
 4. *Relief.* A weight on every cell, with no windward or lee test:
 
    $$W = (1 + g\, h_w)\,\exp\!\left(-\frac{h_r}{k\,H_m(T_c)}\right)$$
@@ -764,7 +767,7 @@ Mars-like at 461 Pa with ice (study 50 § 3.7, #1018).
    and casts no shadow. The band rain is clamped at 0 before the
    weights (the poleward extrapolation can go negative). Where a band's
    weights all vanish, the weights fall back in this order: first the
-   inland decay is dropped, then the band rain, then the relief, down
+   weight of step 3 is dropped, then the band rain, then the relief, down
    to the cell's area alone, so the band still keeps the engine's rain.
    $\alpha = L / (R_v T^2)$, with $L$ the latent heat over the
    condensate stable at $T$, sublimation's below the triple point
@@ -775,7 +778,7 @@ Mars-like at 461 Pa with ice (study 50 § 3.7, #1018).
    3.435 and 4.823 km, against the study's 2.15, 2.70, 2.94, 3.40 and
    4.71 km with its own $\Gamma_m$ (see "What the engine settled"). $k$
    is refit on the engine's $H_m$: 0.574, against the study's 0.578.
-5. *Renormalisation.* The weights of the decay and of the relief are
+5. *Renormalisation.* The weights of step 3 and of the relief are
    applied over all the band's cells, sea included, and the cells'
    precipitation is renormalised so that the band keeps the engine's
    $P$. Neither weight adds or removes water; they only move it.
@@ -791,7 +794,7 @@ Mars-like at 461 Pa with ice (study 50 § 3.7, #1018).
 
    $$\sum_{k \in b} a_k\, q_k\, s(x_k) = P_b\, A_b \quad \text{for each } b,$$
 
-   with $q_k$ the cell's weight (band rain, decay and relief) and
+   with $q_k$ the cell's weight (band rain, step 3 and relief) and
    $a_k$ its area. A cell reads the centres of its own band and of the
    neighbour beyond its nearer edge, so each run's equations form a
    tridiagonal system, solved exactly (Thomas algorithm; each row is
@@ -1421,10 +1424,10 @@ and $k \le 0.337$.
   band or step that crosses it is discontinuous by design.
   The boiled and runaway planets have no sea anyway.
 - **Land evaporates as the sea does.** No supply limit: the land's lower
-  rain comes from the inland decay and the relief only, checked (not
-  fitted) against Adler et al. A Budyko supply limit was set aside
-  because its shape parameter has no source; it is left to a later issue
-  (#824).
+  rain comes from the inland decay, the cold seas beside it and the
+  relief only, checked (not fitted) against Adler et al. A Budyko supply
+  limit was set aside because its shape parameter has no source; it is
+  left to a later issue (#824).
 - **A polar night evaporates nothing on Earth,** though the sea's stored
   heat does; no source sets how much. On a planet whose Hadley cell
   (`HADLEY_CAP`, 90°) reaches an ice-free polar-night band, $F_O$ can

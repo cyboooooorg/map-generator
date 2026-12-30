@@ -7,16 +7,18 @@
 //! out).
 
 use rayon::prelude::*;
+use science::energy_balance::coast::{RAIN_LENGTH, cold_sea_rain};
 use science::energy_balance::orography::{
     DECAY_LENGTH, LEE_FACTOR, inland_decay, relief_weight, saturation_scale_height,
 };
 use science::radiation::column::moist_ascent;
-use science::units::{Metre, Pascal};
+use science::units::{Metre, Pascal, Radian};
 use science::water::boiling_temperature;
 use timeline::{SEASON_STEPS, ZONAL_BANDS};
 
 use super::{Forcing, band_of, band_segment, band_value, local_rise, upwind};
 use crate::grid::Grid;
+use crate::stats::{cell_points, faded_from};
 
 /// Calibration: the radius of the upwind search for the relief's shadow
 /// and crest, the [`DECAY_LENGTH`] reused, as study 44 does, a use no source
@@ -135,7 +137,9 @@ impl ReachTable {
 ///
 /// Per step, a cell takes the band rain `P̃` at its `x = sin φ`
 /// (`band_value` of the engine's `E + net`, at least 0), weighted by
-/// the inland decay of its distance to the sea and by the relief weight
+/// the inland decay of its distance to the sea, by the loss of rain on
+/// and beside a sea colder than its latitude (`currents`, the anomaly of
+/// [`currents`](super::currents); `cold_sea_rain`) and by the relief weight
 /// of its relief: the rise above its local base (`local_rise` within
 /// `BASE_RADIUS`), the shadow and the crest of its upwind window
 /// (`upwind`, the shadow over the land since the sea only: the sea
@@ -148,7 +152,7 @@ impl ReachTable {
 /// and their full weight: linear between the band centres, constant
 /// beyond the run's outermost ones (`continuous_scale`), so the rain
 /// does not step at the edges inside a run. Where the weights of a band
-/// vanish (no sea, an infinite decay), the decay is dropped, then the
+/// vanish (no sea, an infinite decay), the decay and the loss are dropped, then the
 /// band rain, then the relief, so the band still keeps its rain. Such a
 /// band, a band without rain, and a band whose node would come out
 /// negative (peeled off its run, the rest re-solved) take one factor of
@@ -156,15 +160,16 @@ impl ReachTable {
 ///
 /// # Panics
 ///
-/// When `height`, `sea` or `distance` (the distance to the sea,
-/// `sea_distance`) does not hold one value per cell.
-pub fn precipitation(
+/// When `height`, `sea`, `distance` (the distance to the sea,
+/// `sea_distance`) or `currents` does not hold one value per cell.
+pub(crate) fn precipitation(
     forcing: &Forcing,
     grid: &Grid,
     radius: Metre,
     height: &[f32],
     sea: &[u8],
     distance: &[f32],
+    currents: &[f32],
 ) -> Option<Rain> {
     let water = forcing.water.as_ref()?;
     let cells = grid.cell_count();
@@ -172,9 +177,21 @@ pub fn precipitation(
     assert_eq!(sea.len(), cells, "one flag per cell");
     assert_eq!(distance.len(), cells, "one distance per cell");
     let wet: Vec<bool> = sea.iter().map(|&s| s == 1).collect();
-    let decay: Vec<f64> = distance
-        .iter()
-        .map(|&d| inland_decay(Metre(f64::from(d))))
+    assert_eq!(currents.len(), cells, "one anomaly per cell");
+    let xs: Vec<f64> = (0..cells).map(|k| grid.point(k)[2]).collect();
+    let cold = faded_from(
+        grid,
+        &cell_points(grid),
+        radius,
+        currents.iter().map(|&anomaly| (-anomaly).max(0.0)),
+        RAIN_LENGTH,
+    );
+    let decay: Vec<f64> = (0..cells)
+        .map(|k| {
+            let latitude = Radian(xs[k].abs().min(1.0).asin());
+            inland_decay(Metre(f64::from(distance[k])))
+                * cold_sea_rain(f64::from(cold[k]), latitude, water.hadley_edge())
+        })
         .collect();
     let surface: Vec<f32> = (0..cells)
         .map(|k| if wet[k] { 0.0 } else { height[k] })
@@ -190,7 +207,6 @@ pub fn precipitation(
     let rise = local_rise(grid, radius, &surface, BASE_RADIUS);
     let top = wind.crest.iter().fold(0.0_f32, |a, &c| a.max(c));
     let table = ReachTable::new(forcing, f64::from(top));
-    let xs: Vec<f64> = (0..cells).map(|k| grid.point(k)[2]).collect();
     let bands: Vec<usize> = xs.iter().map(|&x| band_of(x)).collect();
     let areas: Vec<f64> = (0..cells).map(|k| grid.area(k)).collect();
     let mut band_area = [0.0; ZONAL_BANDS];

@@ -87,6 +87,34 @@ fn distances_take_the_nearest_of_several_sources_and_none_is_infinite() {
 }
 
 #[test]
+fn a_faded_field_is_the_largest_of_its_sources() {
+    let grid = Grid::new(16);
+    let cells = grid.cell_count();
+    let (a, b, length) = (0, cells / 2, Metre(0.5));
+    let from = |k: usize| {
+        let mut s = vec![false; cells];
+        s[k] = true;
+        distance_to(&grid, Metre(1.0), &s, None)
+    };
+    let (da, db) = (from(a), from(b));
+    let field = |k: usize| match k {
+        k if k == a => 3.0,
+        k if k == b => 1.0,
+        _ => 0.0,
+    };
+    let points = cell_points(&grid);
+    let fade = |v: f32, d: f32| v * (-d / length.0 as f32).exp();
+    let out = faded_from(&grid, &points, Metre(1.0), (0..cells).map(field), length);
+    for k in 0..cells {
+        let want = fade(3.0, da[k]).max(fade(1.0, db[k]));
+        assert!((out[k] - want).abs() < 1e-5, "{k}: {} for {want}", out[k]);
+    }
+    assert!(fade(3.0, da[b]) < 1.0, "both sources count");
+    let none = faded_from(&grid, &points, Metre(1.0), (0..cells).map(|_| 0.0), length);
+    assert!(none.iter().all(|&v| v == 0.0));
+}
+
+#[test]
 fn connected_quantile_handles_the_ends_ties_and_a_pit_apart() {
     // Every cell of a one-cell face touches all but the opposite face.
     let grid = Grid::new(1);

@@ -320,12 +320,49 @@ pub fn distance_to_from(
 ) -> Vec<f32> {
     assert_eq!(sources.len(), grid.cell_count(), "one flag per cell");
     assert_eq!(points.len(), grid.cell_count(), "one point per cell");
+    let start = |&s: &bool| if s { 0.0 } else { f64::INFINITY };
+    shortest(
+        grid,
+        points,
+        radius,
+        sources.iter().map(start).collect(),
+        reach,
+    )
+}
+
+/// The field that fades from the cells of `values` (0 or more) over the
+/// length `length`: on each cell, the largest over the cells `s` of
+/// `values[s] · e^(−d/length)`, `d` the great-circle distance to `s`. It
+/// is continuous, also between two coasts, where the value of the nearest
+/// cell would jump. It is the search of [`distance_to`] with each cell
+/// starting at `−length · ln(value)`.
+pub fn faded_from(
+    grid: &Grid,
+    points: &[[f64; 3]],
+    radius: Metre,
+    values: impl Iterator<Item = f32>,
+    length: Metre,
+) -> Vec<f32> {
+    let start = values.map(|v| -length.0 * f64::from(v).ln()).collect();
+    shortest(grid, points, radius, start, None)
+        .into_iter()
+        .map(|d| (-f64::from(d) / length.0).exp() as f32)
+        .collect()
+}
+
+/// The least of `best[s]` plus the distance to `s`, over the cells `s`:
+/// the search of [`distance_to_from`] and [`faded_from`].
+fn shortest(
+    grid: &Grid,
+    points: &[[f64; 3]],
+    radius: Metre,
+    mut best: Vec<f64>,
+    reach: Option<Metre>,
+) -> Vec<f32> {
     let reach = reach.map_or(f64::INFINITY, |r| r.0);
-    let mut best = vec![f64::INFINITY; sources.len()];
     let mut queue = BinaryHeap::new();
-    for (k, _) in sources.iter().enumerate().filter(|(_, s)| **s) {
-        best[k] = 0.0;
-        queue.push(Reverse((Key(0.0), k)));
+    for (k, &d) in best.iter().enumerate().filter(|(_, d)| d.is_finite()) {
+        queue.push(Reverse((Key(d), k)));
     }
     while let Some(Reverse((Key(d), k))) = queue.pop() {
         if d > best[k] {
