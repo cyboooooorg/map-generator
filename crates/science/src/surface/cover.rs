@@ -4,7 +4,8 @@
 //! `ocean_fraction`, `ice_line_share`, `frost_cover`, and the ground of
 //! `shortwave_budget`). The cloud cover stays out of [`Cover`]: the
 //! caller builds [`crate::radiation::albedo::Underneath`] from
-//! [`ground_albedo`] (with `radiation::veils::methane_haze`),
+//! [`ground_albedo`] (with `radiation::veils::methane_haze` or
+//! `photochemistry::fallout_covers`),
 //! `radiation::clouds::cloud_cover` and
 //! `radiation::veils::sulphuric_deck`.
 

@@ -268,7 +268,7 @@ fn methane_survives_on_titan_and_not_on_earth() {
 }
 
 /// #1565: each of the three conditions alone keeps the ground clean, and
-/// each bound but the temperature's is included.
+/// the pressure's bound is included.
 #[test]
 fn the_fallout_covers_a_cold_ground_under_an_air_that_lost_methane() {
     let gravity = MetrePerSecondSquared(2.0);

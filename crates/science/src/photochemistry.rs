@@ -226,9 +226,9 @@ pub fn methane_survives(equilibrium: Kelvin) -> bool {
 /// "could obscure" what lies under it (Neish et al. 2015,
 /// doi:10.1002/2015GL063824); 3 µm of them at 1000 kg/m³ take 0.04 to 0.24
 /// kg/m² of methane at the 1.2 to 8 % of it that ends as haze on Titan
-/// (0.5 to 3.2e-14 g cm⁻² s⁻¹ of haze, Wilson & Atreya 2003,
-/// doi:10.1016/j.pss.2003.06.003, for the 1.5e10 molecules cm⁻² s⁻¹
-/// destroyed, Yung et al. 1984). See *Ice under an old fallout* on the
+/// (3.2e-14 g cm⁻² s⁻¹ of haze in Wilson & Atreya 2003,
+/// doi:10.1016/j.pss.2003.06.003, who quote 0.5 to 2e-14 from McKay et al.
+/// 2001, for the 1.5e10 molecules cm⁻² s⁻¹ destroyed, Yung et al. 1984). See *Ice under an old fallout* on the
 /// page `docs/science/planet-atmospheres.md`.
 pub const FALLOUT_METHANE: f64 = 0.1;
 

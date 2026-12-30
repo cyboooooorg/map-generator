@@ -434,7 +434,7 @@ use timeline::EngineVersion;
 /// share `age / 4.567 Gyr` of its methane: the deep hydrocarbon seas of
 /// young moons shrink or go, and the moons left without methane cool.
 /// 125: #1565: the water ice of a cold body under an air keeps the dark
-/// fallout of the methane its light destroyed, haze or not: the deep
-/// nitrogen seas of the drawn moons go, and some frozen moons warm by a
-/// few kelvins.
+/// fallout of the methane its light destroyed, haze or not: the 13
+/// nitrogen seas of the drawn moons go, and 8 frozen moons warm by 3 to
+/// 14 K and gain a sea (3 of nitrogen, 5 of hydrocarbons).
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(125);

@@ -821,8 +821,14 @@ fn the_fixed_point_converges_across_the_methane_freezing_point() {
     // melts off the ice its haze darkened (0.2, #1550), the ground
     // darkens faster than the light rises. Measured: 74.59 K to 75.17 K
     // (Bond albedo 0.392 to 0.346) between two climates 0.004 % of light
-    // apart; none over the clean ice (0.6).
-    let reference = titan();
+    // apart; none over the clean ice (0.6). The ice follows the present
+    // haze here: under an old fallout (#1565) it stays dark as the haze
+    // thins, the frost and the sea are both stable from 0.75 to 0.82 of
+    // Titan's light, and the band holds no climate to test.
+    let reference = ClimateInputs {
+        fallout: false,
+        ..titan()
+    };
     let air = Weights {
         n2: THIN_N2.0,
         ..reference.air
@@ -878,7 +884,13 @@ fn the_fixed_point_converges_until_the_nitrogen_frost_melts() {
     // own ε OLR(T) at each climate's flux, the balance each fixed point
     // solves, which tests the same physics without the grey premise (ε T⁴
     // is still printed).
-    let reference = titan();
+    //
+    // The ground is the clean ice study 38 measured, not the one the
+    // organics of Titan's methane cover (#1565).
+    let reference = ClimateInputs {
+        fallout: false,
+        ..titan()
+    };
     let air = Weights {
         n2: NITROGEN_WORLD_N2.0,
         ch4: 0.0,
@@ -985,8 +997,12 @@ fn a_nitrogen_world_keeps_its_frost_and_its_liquid_over_a_range_of_light() {
     // curve, and this test found 0.0070506 and 0.0059258 when it was
     // written; with N₂ condensing in the column (#741) the study estimated
     // 0.007688 and 0.006449, and the test finds 0.0076953 and 0.0064470
-    // (history only, not asserted).
-    let reference = titan();
+    // (history only, not asserted). Over clean ice, without the fallout of
+    // Titan's methane (#1565), as study 38 measured it.
+    let reference = ClimateInputs {
+        fallout: false,
+        ..titan()
+    };
     let base = ClimateInputs {
         air: Weights {
             n2: NITROGEN_WORLD_N2.0,
