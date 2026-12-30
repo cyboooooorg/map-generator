@@ -45,6 +45,13 @@ pub enum Note {
     NoPlants,
     /// A water cycle with no sea for its rivers to reach.
     NoOutlet,
+    /// The plates have drifted for longer than a reconstruction reaches
+    /// ([`relief::DRIFT_REACH_MYR`]): the continents are the present's,
+    /// their arrangement no longer their history.
+    DriftPastReach {
+        /// How far the date is from the present, Myr.
+        myr: f64,
+    },
 }
 
 /// Why a world could not be built; it displays the inner error's code.
@@ -88,8 +95,10 @@ impl From<WorldError> for BuildError {
 
 /// Builds the world of `state`, `body`'s state at its own date (`state.age`:
 /// the present's keyframe or a date asked, #314; made by system engine
-/// `engine`, drawn with `seed`), on `grid`: the
-/// relief eroded by its rivers ([`eroded_relief`]: a first climate runs
+/// `engine`, drawn with `seed`), on `grid`; `present` is the same body's
+/// state at its present (`state` itself there), from which its plates
+/// have drifted ([`relief::generate_at`]). The
+/// relief eroded by its rivers (as [`eroded_relief`]: a first climate runs
 /// on the relief for the erosion), then the climate and surface fields
 /// of `climate_outcome` on the eroded relief;
 /// without a zonal climate, the liquid of `surface::liquid` is the only
@@ -98,7 +107,8 @@ impl From<WorldError> for BuildError {
 ///
 /// The notes are the non-fatal outcomes, in this order:
 /// [`Note::NoZonalProfile`] when the keyframe has no zonal
-/// climate, then those of `climate_outcome`. Empty when there is none.
+/// climate, [`Note::DriftPastReach`] when the plates have drifted for
+/// longer than [`relief::DRIFT_REACH_MYR`], then those of `climate_outcome`. Empty when there is none.
 ///
 /// # Errors
 ///
@@ -107,6 +117,7 @@ impl From<WorldError> for BuildError {
 /// [`BuildError::Surface`] for a fatal surface outcome.
 pub fn build(
     state: &PlanetState,
+    present: &PlanetState,
     seed: Seed,
     grid: Grid,
     body: Designation,
@@ -115,7 +126,10 @@ pub fn build(
     let forcing = Forcing::read(state);
     let mut notes = zonal_note(&forcing);
     let surface = surface_forcing(state)?;
-    let relief = eroded_relief(state, seed, &grid)?;
+    let offset = relief::drift_myr(state, present);
+    notes.extend(drift_note(offset));
+    let mut relief = relief::generate_drifted(state, offset, seed, &grid)?;
+    erode_relief(state, &grid, &mut relief)?;
     let radius = Metre::from(*state.bulk.radius.value());
     let (climate, said) = climate_outcome(
         forcing,
@@ -177,7 +191,14 @@ pub fn eroded_relief(state: &PlanetState, seed: Seed, grid: &Grid) -> Result<Rel
     Ok(relief)
 }
 
-/// Erodes `relief`, drawn by [`relief::generate`] for `state` on `grid`,
+/// [`Note::DriftPastReach`] when the plates have drifted `offset` Myr,
+/// farther than [`relief::DRIFT_REACH_MYR`] either way.
+fn drift_note(offset: f64) -> Option<Note> {
+    (offset.abs() > relief::DRIFT_REACH_MYR).then_some(Note::DriftPastReach { myr: offset })
+}
+
+/// Erodes `relief`, drawn by [`relief::generate`] (or
+/// [`relief::generate_at`]) for `state` on `grid`,
 /// as [`eroded_relief`] does: a census that keeps the relief before and
 /// after the pass draws it once (#1362).
 ///

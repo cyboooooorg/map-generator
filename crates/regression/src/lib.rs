@@ -363,8 +363,15 @@ pub fn reference_world() -> &'static (world::World, Vec<world::Note>) {
             })
             .expect("a reference planet under plate tectonics and a sea");
         let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), WORLD_DIGEST_CELL);
-        world::build(state, timeline.seed, grid, timeline.body, timeline.engine)
-            .expect("the reference world builds")
+        world::build(
+            state,
+            state,
+            timeline.seed,
+            grid,
+            timeline.body,
+            timeline.engine,
+        )
+        .expect("the reference world builds")
     })
 }
 

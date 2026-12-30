@@ -48,6 +48,7 @@ fn world_of(timeline: &Timeline) -> Result<(Sample, Timed), String> {
     let (built, world_time) = timed(|| {
         world::build(
             state,
+            state,
             timeline.seed,
             grid.clone(),
             timeline.body,
