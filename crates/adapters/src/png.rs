@@ -13,6 +13,7 @@ use world::surface::{
     BIOME, BIOMES, LIQUID, LIQUIDS, MATERIAL, SNOW_SEASON, VEGETATION, biome_code, liquid_code,
     material_code,
 };
+use world::wind::{BAND, ZONAL};
 use world::{FieldId, Raster, World};
 
 /// The value of a land pixel on the sea ice's ramp: the field is 0 on
@@ -279,6 +280,27 @@ impl Ramp {
         Ramp::new(stops)
     }
 
+    /// The wind along the parallels over `-top` to `top` m/s: blue against
+    /// the spin, white at rest, red with it. A display choice.
+    pub fn zonal_wind(top: f32) -> Ramp {
+        Ramp::new(vec![
+            (-top, [33, 102, 172]),
+            (0.0, [247, 247, 247]),
+            (top, [178, 24, 43]),
+        ])
+    }
+
+    /// The bands of a giant, one colour per code of `wind.band`: grey where
+    /// there is none, brown belts, cream zones, as on Jupiter. A display
+    /// choice, not the planet's colours (#298).
+    pub fn band() -> Ramp {
+        Ramp::new(vec![
+            (0.0, [150, 150, 150]),
+            (1.0, [150, 100, 65]),
+            (2.0, [240, 228, 200]),
+        ])
+    }
+
     /// The liquid of the sea, one colour per code of `surface.liquid`:
     /// the land colour of [`Ramp::sea_ice`] at 0, then water,
     /// hydrocarbons, nitrogen and lava in the order of `LIQUIDS`. A
@@ -432,6 +454,8 @@ impl Ramp {
 ///   [`Ramp::liquid`]; `surface.vegetation`: [`Ramp::vegetation`];
 ///   `surface.biome`: [`Ramp::biome`] in the `biome` style;
 ///   `surface.snow-season`: [`Ramp::snow_season`] up to its largest value;
+/// - `wind.zonal`: [`Ramp::zonal_wind`] up to its strongest wind; `wind.band`:
+///   [`Ramp::band`];
 /// - another field: grey over the min and max of its finite values (0
 ///   to 1 when it has none); an absent field gets [`Ramp::relief`], and
 ///   the export refuses it.
@@ -470,6 +494,11 @@ pub fn ramp_for(world: &World, field: &FieldId, biome: BiomeStyle) -> Ramp {
         LIQUID => return Ramp::liquid(),
         VEGETATION => return Ramp::vegetation(),
         BIOME => return Ramp::biome(biome),
+        BAND => return Ramp::band(),
+        ZONAL => {
+            let (low, high) = world.field(field).map_or((-1.0, 1.0), finite_range);
+            return Ramp::zonal_wind(low.abs().max(high.abs()).max(1.0));
+        }
         SNOW_SEASON => {
             let max = world.field(field).map_or(1.0, |f| finite_range(f).1);
             return Ramp::snow_season(max);

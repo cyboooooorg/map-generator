@@ -7,7 +7,6 @@ use std::path::PathBuf;
 use catalogue::SystemId;
 use serde::Serialize;
 use timeline::{Designation, EngineVersion, WorldEngine};
-use world::FieldId;
 
 use crate::{WorldRun, field_labels};
 
@@ -43,7 +42,7 @@ pub struct WorldSummary {
     /// `[value, [r, g, b]]` in the field's unit: its legend.
     ramp: Vec<(f32, [u8; 3])>,
     /// The name of each class code (`[1.0, "Af"]`), for `climate.koppen`,
-    /// `surface.liquid`, `surface.material` and `surface.biome`.
+    /// `surface.liquid`, `surface.material`, `surface.biome` and `wind.band`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     labels: Vec<(f32, &'static str)>,
     /// Codes of non-fatal outcomes (a world without climate fields);
@@ -52,8 +51,8 @@ pub struct WorldSummary {
 }
 
 impl WorldRun {
-    /// The summary of this run, whose PNG shows `field`.
-    pub fn summary(self, field: &FieldId) -> WorldSummary {
+    /// The summary of this run.
+    pub fn summary(self) -> WorldSummary {
         WorldSummary {
             schema: WORLD_SUMMARY_SCHEMA,
             system: self.system,
@@ -69,7 +68,7 @@ impl WorldRun {
             world: self.exported.world,
             png: self.exported.png,
             ramp: self.ramp.stops().to_vec(),
-            labels: field_labels(field),
+            labels: field_labels(&self.field),
             notes: self.notes,
         }
     }
@@ -79,6 +78,7 @@ impl WorldRun {
 mod tests {
     use catalogue::WorldKey;
     use timeline::Code;
+    use world::FieldId;
 
     use super::*;
     use crate::{Exported, Ramp};
@@ -104,10 +104,11 @@ mod tests {
                 world: "out/b.world".into(),
                 png: "out/b.png".into(),
             },
+            field: FieldId(Code::of("surface.biome")),
             ramp: Ramp::new(vec![(0.0, [0, 0, 0])]),
             notes: vec!["world.surface.no-plants".to_string()],
         };
-        let json = serde_json::to_value(run.summary(&FieldId(Code::of("surface.biome")))).unwrap();
+        let json = serde_json::to_value(run.summary()).unwrap();
         assert_eq!(json["schema"], WORLD_SUMMARY_SCHEMA);
         let mut keys: Vec<&str> = json
             .as_object()

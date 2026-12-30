@@ -15,6 +15,7 @@ use timeline::{Code, Designation, EngineVersion, LiquidKind, PlanetState, Seed};
 use crate::climate::{self, ClimateError, Forcing};
 use crate::relief::{self, HEIGHT, Relief, ReliefError, SEA};
 use crate::surface::{self, LIQUID, SurfaceError};
+use crate::wind::{self, WindError};
 use crate::{ENGINE_VERSION, Field, FieldId, Grid, Values, World, WorldError};
 
 /// A non-fatal outcome of a build: a field or a layer that was left out
@@ -66,6 +67,8 @@ pub enum BuildError {
     /// A fatal surface outcome (an unknown liquid or renewal, a step
     /// temperature that is not finite).
     Surface(SurfaceError),
+    /// The winds of a planet without ground could not be read.
+    Wind(WindError),
 }
 
 impl fmt::Display for BuildError {
@@ -75,6 +78,7 @@ impl fmt::Display for BuildError {
             BuildError::Climate(error) => write!(f, "{error}"),
             BuildError::World(error) => write!(f, "{error}"),
             BuildError::Surface(error) => write!(f, "{error}"),
+            BuildError::Wind(error) => write!(f, "{error}"),
         }
     }
 }
@@ -105,6 +109,9 @@ impl From<WorldError> for BuildError {
 /// surface field. The named biome of [`surface::biomes`] is read from
 /// those fields, last.
 ///
+/// A giant or a mini-Neptune has no ground: its world holds the fields of
+/// [`wind::fields`] alone, with no note.
+///
 /// The notes are the non-fatal outcomes, in this order:
 /// [`Note::NoZonalProfile`] when the keyframe has no zonal
 /// climate, [`Note::DriftPastReach`] when the plates have drifted for
@@ -112,7 +119,8 @@ impl From<WorldError> for BuildError {
 ///
 /// # Errors
 ///
-/// [`BuildError::Relief`] for a body without a solid surface,
+/// [`BuildError::Relief`] for a body without a solid surface that is no
+/// giant, [`BuildError::Wind`] for a giant whose winds cannot be read,
 /// [`BuildError::Climate`] for an unknown gas or ice edge,
 /// [`BuildError::Surface`] for a fatal surface outcome.
 pub fn build(
@@ -123,6 +131,16 @@ pub fn build(
     body: Designation,
     engine: EngineVersion,
 ) -> Result<(World, Vec<Note>), BuildError> {
+    if state.surface.is_none()
+        && let Some(winds) = wind::winds(state).map_err(BuildError::Wind)?
+    {
+        let fields = wind::fields(&winds, &grid);
+        let mut world = World::new(grid, body, *state.age.value(), engine, ENGINE_VERSION);
+        for (id, field) in fields {
+            world.insert(id, field)?;
+        }
+        return Ok((world, Vec::new()));
+    }
     let forcing = Forcing::read(state);
     let mut notes = zonal_note(&forcing);
     let surface = surface_forcing(state)?;
