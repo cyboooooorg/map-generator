@@ -15,13 +15,16 @@
 //! It also holds what the photochemistry does to the air once the gases
 //! are known: whether methane survives the OH of water vapour (a
 //! temperature test), and the N₂ that photolysed NH₃ leaves. See the
-//! page's *Photochemistry*.
+//! page's *Photochemistry*. And whether the organics the destroyed methane
+//! left cover the ground ([`fallout_covers`]).
 
 use crate::constants::{AVOGADRO, PASCALS_PER_BAR, PLANCK, SPEED_OF_LIGHT};
 use crate::numeric::bisect;
 use crate::radiation::gases::{CH4_MOLAR_MASS, N2_MOLAR_MASS, NH3_MOLAR_MASS};
+use crate::surface_age::ERODING_PRESSURE;
 use crate::units::{
-    Bar, Gyr, Kelvin, Kilogram, Metre, MetrePerSecondSquared, Second, WattPerSquareMetre, Year,
+    Bar, Gyr, Kelvin, Kilogram, Metre, MetrePerSecondSquared, Pascal, Second, WattPerSquareMetre,
+    Year,
 };
 use crate::xuv::{History, LYMAN_ALPHA};
 
@@ -215,6 +218,35 @@ pub fn methane_supply_for(
 /// `equilibrium` temperature: it does under [`METHANE_SURVIVES`].
 pub fn methane_survives(equilibrium: Kelvin) -> bool {
     equilibrium < METHANE_SURVIVES
+}
+
+/// Calibration: the methane a square metre must have lost to the light for
+/// its organic fallout to hide the ground, 0.1 kg/m² (the user's choice,
+/// 2026-12-29, #1565). A "few-micron-thick layer" of Titan's aerosols
+/// "could obscure" what lies under it (Neish et al. 2015,
+/// doi:10.1002/2015GL063824); 3 µm of them at 1000 kg/m³ take 0.04 to 0.24
+/// kg/m² of methane at the 1.2 to 8 % of it that ends as haze on Titan
+/// (3.2e-14 g cm⁻² s⁻¹ of haze in Wilson & Atreya 2003,
+/// doi:10.1016/j.pss.2003.06.003, who quote 0.5 to 2e-14 from McKay et al.
+/// 2001, for the 1.5e10 molecules cm⁻² s⁻¹ destroyed, Yung et al. 1984). See *Ice under an old fallout* on the
+/// page `docs/science/planet-atmospheres.md`.
+pub const FALLOUT_METHANE: f64 = 0.1;
+
+/// Whether the organics left by the `destroyed` methane (a weight under
+/// `gravity`) cover the ground of a body of this `equilibrium` temperature
+/// under an air of `air`: [`FALLOUT_METHANE`] of it or more, where the
+/// methane ends in organics and not in CO₂ ([`methane_survives`]), under an
+/// air of [`ERODING_PRESSURE`] or more (a thinner one leaves the ice to its
+/// age, #560). Takes a positive gravity.
+pub fn fallout_covers(
+    destroyed: Bar,
+    gravity: MetrePerSecondSquared,
+    equilibrium: Kelvin,
+    air: Bar,
+) -> bool {
+    Pascal::from(destroyed).0 / gravity.0 >= FALLOUT_METHANE
+        && methane_survives(equilibrium)
+        && air >= ERODING_PRESSURE
 }
 
 /// The N₂ that `ammonia` (as a weight) leaves once photolysed,

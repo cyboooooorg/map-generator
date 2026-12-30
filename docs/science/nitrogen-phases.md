@@ -89,7 +89,10 @@ a ground brighter than about 0.69 (where `1 − A` falls to the frost's
 0.31, derived), the emissivity would win and, unless the thickening
 air's greenhouse tips it back, the body would sit at the triple point
 with part of its frost, a stable two-phase state, the way melting snow
-holds 0 °C.
+holds 0 °C. This page keeps the clean ice of 0.6 throughout. Since #1565 a
+moon that destroyed its methane has a ground of 0.2 instead ([Ice under an old
+fallout](planet-atmospheres.md)): its liquid takes in more light, so it holds
+under a weaker one.
 
 The literature finds the pair of states:
 
@@ -142,7 +145,7 @@ state; it is a limitation of the model, not a third branch.
 | Phase of the ice | β-N₂ (hexagonal) from 35.61 K to the triple point | the α–β transition is at 35.61 K (Scott 1976, as Tegler et al. 2019 quote it); at 59 to 63 K the ice is β-N₂ | right |
 | N₂ ice emissivity | 0.80 (`N2_ICE_EMISSIVITY`, Lellouch et al. 2011 as Meza et al. 2019 adopt it) | pure β-N₂: 0.85 for 1 cm grains, 0.40 for 1 mm (Stansberry, Pisano & Yelle 1996, abstract) | sourced; grain size at 60 K unknown |
 | N₂ frost albedo | 0.75 (`FROST_ALBEDO`, a calibration on Triton's 38 ± 1 K) | "∼0.7-0.8, as on Triton" (Charnay et al. 2014); none measured near the triple point | calibration; not known at 60 K |
-| Liquid N₂ albedo | none of its own: the ground under it shows (Titan's water ice, 0.6 without haze) | "not radiatively active at visible wavelengths" (Charnay et al. 2014) | matches |
+| Liquid N₂ albedo | none of its own: the ground under it shows (Titan's water ice, 0.6 clean, 0.2 under organics) | "not radiatively active at visible wavelengths" (Charnay et al. 2014) | matches |
 | Liquid N₂ emissivity | 1 (no frost) | Charnay et al. take 1 for every surface; no measurement found | assumption |
 | N₂–N₂ pairs at 60 K | HITRAN `N2-N2_2021.cia`, its coldest block (70 K) used below 70 K | HITRAN's main roto-translational set starts at 70 K (Chistikov et al. 2019); Borysow & Frommhold 1986 model 50 to 300 K (abstract read) | right order; somewhat too weak at 60 K (below) |
 | Temperature of the air | dry adiabat from the surface to the skin temperature (N₂'s pseudo-adiabat since #741, [below](#what-the-code-does-since)) | an air saturated at the ground follows its saturation curve (pure condensable: Clausius–Clapeyron, Pierrehumbert 2010, §2.7, as the column applies it to CO₂ and water) | **missing law: too much greenhouse** (below); added by #741 |

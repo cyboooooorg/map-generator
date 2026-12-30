@@ -1680,14 +1680,17 @@ fn an_asked_ganymede_has_an_ocean_under_80_to_250_km() {
 
 /// Callisto: an ocean of 120 to 180 km under a thick shell (Kuskov &
 /// Kronrod 2006, COSPAR2006-A-00761, abstract: heated by its rock's
-/// radioactivity alone, under 135 to 150 km of ice). The shell keeps
-/// legacy's bound, over 120 km; legacy's ocean, under 120 km, had no
+/// radioactivity alone, under 135 to 150 km of ice). Calibration: a shell
+/// over 100 km (the user's choice, 2026-12-30, #1565), under the published
+/// one: the dark ice of an old fallout warms the surface to 116 K and thins
+/// the shell to 107 to 118 km (seeds 1 to 8, `docs/science/planet-interiors.md`).
+/// Legacy's bounds, a shell over 120 km and an ocean under 120 km, had no
 /// source (#1354).
 #[test]
 fn an_asked_callisto_has_an_ocean_under_a_thick_shell() {
     let s = asked_shell(&CALLISTO_LIKE);
     assert!((120e3..=180e3).contains(&s.ocean.0), "{s:?}");
-    assert!(s.thickness.0 > 120e3, "{s:?}");
+    assert!(s.thickness.0 > 100e3, "{s:?}");
 }
 
 /// #1354: a chondritic moon's radiogenic heat is counted per kilogram of
