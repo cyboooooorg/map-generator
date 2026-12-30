@@ -1716,6 +1716,17 @@ giants), 46 shells move by more than 10 %, 4 moons lose their ocean, 2 their
 geysers, and 2 go from an ice lid to a liquid cycle (before system engine
 122 damped the drawn moons' tides, #1520).
 
+Since system engine 125 (#1565) the ice of the moons that lost their methane
+stays dark under its fallout ([Ice under an old
+fallout](planet-atmospheres.md)), and a warmer surface makes a thinner shell.
+Callisto (seeds 1, 2, 5 and 6), at 115 to 117 K instead of 98 to 100, has 108
+to 118 km of ice (126 to 138 before) over 160 to 179 km of ocean (143 to 159).
+Its ocean stays in the 120 to 180 km of Kuskov & Kronrod 2006, but its ice is
+now 13 to 28 % thinner than their 135 to 150 km: the former thickness was
+closer, under a ground three times too bright. Two Ganymedes of three move
+too, from 159 to 135 km and from 116 to 100 km (seeds 2 and 7), away from the
+about 150 km of Saur et al. 2015. Titan, Europa and Triton do not move.
+
 **Europa against Juno.** Juno's microwave radiometer finds a conductive shell of
 29 ± 10 km, for pure ice and over the region it saw, and 15 to 35 mW/m² through
 it (Levin et al. 2025). The sources disagree. Equilibrium models find 23 to 47

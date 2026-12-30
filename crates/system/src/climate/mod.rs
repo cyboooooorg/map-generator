@@ -375,6 +375,9 @@ pub(crate) struct ClimateInputs {
     pub frozen_co2: Bar,
     /// The SO₂ frost volcanoes lay on the ground.
     pub so2_frost: Bar,
+    /// Whether the organics of the methane its light destroyed cover its
+    /// ground (`science::photochemistry::fallout_covers`).
+    pub fallout: bool,
     /// The volcanic intensity the snowball chance reads.
     pub volcanism: Fraction,
     /// The rotation period.
@@ -497,6 +500,7 @@ impl ClimateInputs {
             carbon: *surface.outgassed_co2.value(),
             frozen_co2: *surface.frozen_co2.value(),
             so2_frost,
+            fallout: *surface.fallout.value(),
             volcanism: *surface.volcanism.value(),
             rotation_period: Second::from(*rotation.period.value()),
             obliquity: Radian::from(*rotation.obliquity.value()),

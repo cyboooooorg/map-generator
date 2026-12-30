@@ -220,6 +220,7 @@ pub(crate) fn record(
         surface.volcanism.node(),
         surface.outgassed_co2.node(),
         surface.frozen_co2.node(),
+        surface.fallout.node(),
         rotation.obliquity.node(),
         rotation.locked.node(),
     ]);

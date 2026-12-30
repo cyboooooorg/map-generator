@@ -267,6 +267,21 @@ fn methane_survives_on_titan_and_not_on_earth() {
     assert!(!methane_survives(Kelvin(EQUILIBRIUM_AT_1_AU)));
 }
 
+/// #1565: each of the three conditions alone keeps the ground clean, and
+/// each bound but the temperature's is included.
+#[test]
+fn the_fallout_covers_a_cold_ground_under_an_air_that_lost_methane() {
+    let gravity = MetrePerSecondSquared(2.0);
+    let enough = Bar::from(Pascal(FALLOUT_METHANE * gravity.0));
+    let cold = titan_equilibrium();
+    let covers = |destroyed, t, air| fallout_covers(destroyed, gravity, t, air);
+    assert!(covers(Bar(2.0 * enough.0), cold, ERODING_PRESSURE));
+    assert!(!covers(Bar(0.5 * enough.0), cold, ERODING_PRESSURE));
+    assert!(!covers(Bar(0.0), cold, Bar(1.0)));
+    assert!(!covers(Bar(1.0), METHANE_SURVIVES, Bar(1.0)));
+    assert!(!covers(Bar(1.0), cold, Bar(0.99 * ERODING_PRESSURE.0)));
+}
+
 /// Source: Saturn's semi-major axis, 1432.0e6 km (NASA Saturn fact
 /// sheet), in au: the 9.572 au of the reference Titan on which
 /// [`METHANE_PULSE_SHARE`] is fitted (`docs/science/planet-atmospheres.md`,

@@ -433,4 +433,8 @@ use timeline::EngineVersion;
 /// 124: #1555: a body younger than Titan (4.567 Gyr) has released only the
 /// share `age / 4.567 Gyr` of its methane: the deep hydrocarbon seas of
 /// young moons shrink or go, and the moons left without methane cool.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(124);
+/// 125: #1565: the water ice of a cold body under an air keeps the dark
+/// fallout of the methane its light destroyed, haze or not: the deep
+/// nitrogen seas of the drawn moons go, and some frozen moons warm by a
+/// few kelvins.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(125);

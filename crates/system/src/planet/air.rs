@@ -36,8 +36,8 @@ use science::outgassing::{
     methane_released_by, radiogenic_argon, released_under_ocean, so2_kept,
 };
 use science::photochemistry::{
-    LymanSource, METHANE_PULSE_SHARE, methane_left, methane_supply_for, methane_survives,
-    nitrogen_from_ammonia,
+    LymanSource, METHANE_PULSE_SHARE, fallout_covers, methane_left, methane_supply_for,
+    methane_survives, nitrogen_from_ammonia,
 };
 use science::radiation::gases::Weights;
 use science::surface::cold_trapped;
@@ -64,6 +64,9 @@ pub(crate) struct Air {
     /// The CO2 the cold trap froze out (`planet.air.frozen-co2`), which
     /// the climate's carbon cycle reads.
     pub frozen_co2: Traced<Bar>,
+    /// Whether the organics of its destroyed methane cover its ground
+    /// (`planet.air.fallout`), which the climate's ice reads.
+    pub fallout: Traced<bool>,
     /// Whether the photolysis left the methane stock the asked archetype
     /// aims at (`planet.archetype.target.methane`); `None` without one.
     pub methane_target: Option<Traced<TargetOutcome>>,
@@ -160,6 +163,9 @@ pub(crate) struct Air {
 ///    argon's frost is the climate's (`science::surface::condense`).
 /// 8. **Pressure** (`planet.air.pressure`): the sum of the final
 ///    partials.
+/// 9. **Fallout** (`planet.air.fallout`): whether the organics of the CH4
+///    the photolysis destroyed, the kept less the photolysed, cover the
+///    ground under that pressure ([`fallout_covers`], #1565).
 ///
 /// # Errors
 ///
@@ -225,8 +231,9 @@ pub(crate) fn air(
     let mut outgassed = BTreeMap::new();
     let mut partial = BTreeMap::new();
     outgassed.insert(Gas::Ch4, ch4);
-    partial.insert(Gas::Ch4, keep(Gas::Ch4, ch4, trace)?);
-    let photolysed = photolysed(trial, body, partial[&Gas::Ch4], trace)?;
+    let kept_ch4 = keep(Gas::Ch4, ch4, trace)?;
+    partial.insert(Gas::Ch4, kept_ch4);
+    let photolysed = photolysed(trial, body, kept_ch4, trace)?;
     let methane_target = goal
         .map(|goal| {
             let outcome = if within(photolysed.value().0, goal.value().0) {
@@ -373,6 +380,25 @@ pub(crate) fn air(
         Bar(partial.values().map(|p| p.value().0).sum()),
         &from,
     )?;
+
+    // Step 9: the fallout of the methane its light destroyed.
+    let gravity = body.bulk().surface_gravity;
+    let fallout = trace.record(
+        Code::of(codes::AIR_FALLOUT),
+        fallout_covers(
+            Bar(kept_ch4.value().0 - photolysed.value().0),
+            *gravity.value(),
+            *equilibrium.value(),
+            *surface_pressure.value(),
+        ),
+        &[
+            kept_ch4.node(),
+            photolysed.node(),
+            gravity.node(),
+            equilibrium.node(),
+            surface_pressure.node(),
+        ],
+    )?;
     Ok(Air {
         atmosphere: Atmosphere {
             surface_pressure,
@@ -381,6 +407,7 @@ pub(crate) fn air(
         water: kept_water,
         outgassed_co2: outgassed[&Gas::Co2],
         frozen_co2,
+        fallout,
         methane_target,
     })
 }

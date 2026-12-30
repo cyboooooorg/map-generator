@@ -86,6 +86,9 @@ pub(crate) struct BareSurface {
     /// The CO2 the cold trap froze out, which the climate's carbon cycle
     /// reads.
     pub frozen_co2: Traced<Bar>,
+    /// Whether the organics of its destroyed methane cover its ground,
+    /// which the climate's ice reads.
+    pub fallout: Traced<bool>,
     /// Whether the air kept the methane stock its asked archetype aims at
     /// (`planet.archetype.target.methane`); `None` without one.
     pub methane_target: Option<Traced<TargetOutcome>>,
@@ -401,6 +404,7 @@ pub(super) fn bare_air(ground: &Surfaced, trace: &mut Trace) -> Result<Bare, Int
             atmosphere: made.atmosphere,
             outgassed_co2: made.outgassed_co2,
             frozen_co2: made.frozen_co2,
+            fallout: made.fallout,
             methane_target: made.methane_target,
         }),
     })

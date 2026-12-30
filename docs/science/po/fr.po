@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-30T15:19:31+01:00\n"
+"POT-Creation-Date: 2026-12-30T16:32:08+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -28856,6 +28856,31 @@ msgstr ""
 
 #: planet-interiors.md
 msgid ""
+"Since system engine 125 (#1565) the ice of the moons that lost their methane "
+"stays dark under its fallout ([Ice under an old fallout](planet-"
+"atmospheres.md)), and a warmer surface makes a thinner shell. Callisto "
+"(seeds 1, 2, 5 and 6), at 115 to 117 K instead of 98 to 100, has 108 to 118 "
+"km of ice (126 to 138 before) over 160 to 179 km of ocean (143 to 159). Its "
+"ocean stays in the 120 to 180 km of Kuskov & Kronrod 2006, but its ice is "
+"now 13 to 28 % thinner than their 135 to 150 km: the former thickness was "
+"closer, under a ground three times too bright. Two Ganymedes of three move "
+"too, from 159 to 135 km and from 116 to 100 km (seeds 2 and 7), away from "
+"the about 150 km of Saur et al. 2015. Titan, Europa and Triton do not move."
+msgstr ""
+"Depuis le moteur system 125 (#1565), la glace des lunes qui ont perdu leur "
+"méthane reste sombre sous ses retombées ([La glace sous d’anciennes "
+"retombées](planet-atmospheres.md)), et une surface plus chaude donne une "
+"coquille plus mince. Callisto (graines 1, 2, 5 et 6), à 115 à 117 K au lieu "
+"de 98 à 100, a 108 à 118 km de glace (126 à 138 avant) sur 160 à 179 km "
+"d’océan (143 à 159). Son océan reste dans les 120 à 180 km de Kuskov & "
+"Kronrod 2006, mais sa glace est maintenant 13 à 28 % plus mince que leurs "
+"135 à 150 km : l’ancienne épaisseur était plus proche, sous un sol trois "
+"fois trop clair. Deux Ganymède sur trois bougent aussi, de 159 à 135 km et "
+"de 116 à 100 km (graines 2 et 7), en s’éloignant des quelque 150 km de Saur "
+"et al. 2015. Titan, Europe et Triton ne bougent pas."
+
+#: planet-interiors.md
+msgid ""
 "**Europa against Juno.** Juno's microwave radiometer finds a conductive "
 "shell of 29 ± 10 km, for pure ice and over the region it saw, and 15 to 35 "
 "mW/m² through it (Levin et al. 2025). The sources disagree. Equilibrium "
@@ -40233,7 +40258,9 @@ msgid ""
 "too, with little effect: with the CO₂ they outgassed before removed, they "
 "moved by at most 0.2 K and 0.003 of Bond albedo. Titan's N₂ comes from the "
 "ammonia its interior decomposes (_Titan's nitrogen_ below), though ammonia "
-"dissolves in an ocean as well. Callisto stays too bright (#560)."
+"dissolves in an ocean as well. Callisto stayed too bright until #1565 (_Ice "
+"under an old fallout_ below). The table is #1328's; Ganymede and Callisto "
+"have moved since."
 msgstr ""
 "**Écarts connus.** Triton perd sa glace de CO₂, alors que sa surface en "
 "montre (Cruikshank et al. 1993, Science 261, 742 ; Quirico et al. 1999, "
@@ -40245,8 +40272,9 @@ msgstr ""
 "peu d’effet : une fois retiré le CO₂ qu’elles dégazaient, elles ont bougé "
 "d’au plus 0,2 K et 0,003 d’albédo de Bond. L’azote de Titan vient de "
 "l’ammoniac que son intérieur décompose (_L’azote de Titan_ ci-dessous), bien "
-"que l’ammoniac se dissolve aussi dans un océan. Callisto reste trop "
-"brillante (#560)."
+"que l’ammoniac se dissolve aussi dans un océan. Callisto est restée trop "
+"claire jusqu’à #1565 (_La glace sous d’anciennes retombées_ ci-dessous). Le "
+"tableau est celui de #1328 ; Ganymède et Callisto ont bougé depuis."
 
 #: planet-atmospheres.md
 msgid ""
@@ -44735,18 +44763,20 @@ msgstr ""
 
 #: planet-atmospheres.md
 msgid ""
-"The ice follows the haze of the present air, not the fallout already laid: "
-"it darkens at once, whatever its age, and brightens at once when the methane "
-"freezes out or the CO₂ outgrows it. A warmer surface holds more methane, so "
-"a thicker haze and a darker ice, a feedback in the range where a methane "
-"sweep already showed two climates (measured before this law, below)."
+"Where no old fallout covers the ice (below), it follows the haze of the "
+"present air: it darkens at once, whatever its age, and brightens at once "
+"when the methane freezes out or the CO₂ outgrows it. A warmer surface holds "
+"more methane, so a thicker haze and a darker ice, a feedback in the range "
+"where a methane sweep already showed two climates (measured before this law, "
+"below)."
 msgstr ""
-"La glace suit la brume de l’air présent, non les dépôts déjà tombés : elle "
-"s’assombrit aussitôt, quel que soit son âge, et s’éclaircit aussitôt quand "
-"le méthane gèle ou que le CO₂ le dépasse. Une surface plus chaude garde plus "
-"de méthane, donc une brume plus épaisse et une glace plus sombre, une "
-"rétroaction dans la plage où un balayage du méthane montrait déjà deux "
-"climats (mesuré avant cette loi, plus bas)."
+"Là où aucune ancienne retombée ne couvre la glace (ci-dessous), celle-ci "
+"suit la brume de l’air présent : elle s’assombrit aussitôt, quel que soit "
+"son âge, et s’éclaircit aussitôt quand le méthane gèle ou que le CO₂ le "
+"dépasse. Une surface plus chaude garde plus de méthane, donc une brume plus "
+"épaisse et une glace plus sombre, une rétroaction dans la plage où un "
+"balayage du méthane montrait déjà deux climats (mesuré avant cette loi, plus "
+"bas)."
 
 #: planet-atmospheres.md
 msgid ""
@@ -44765,6 +44795,169 @@ msgstr ""
 "Sous une brume entière, la glace, 0,2, est plus sombre que le sol nu, 0,25 : "
 "sur un corps qui a peu de mer libre (moins d’environ 26 % de son disque, "
 "déduit), la glace qui s’étend réchauffe le sol au lieu de le refroidir."
+
+#: planet-atmospheres.md
+msgid ""
+"**Ice under an old fallout** (#1565; "
+"`science::photochemistry::fallout_covers`, recorded as "
+"`planet.air.fallout`). A moon whose light destroyed all its methane has no "
+"haze left, but the organics it made are still on the ground. All of its "
+"water ice then takes `FALLOUT_ALBEDO`, haze or not, when three conditions "
+"hold:"
+msgstr ""
+"**La glace sous d’anciennes retombées** (#1565 ; "
+"`science::photochemistry::fallout_covers`, enregistré comme "
+"`planet.air.fallout`). Une lune dont la lumière a détruit tout le méthane "
+"n’a plus de brume, mais les composés organiques qu’elle a produits sont "
+"toujours au sol. Toute sa glace d’eau prend alors `FALLOUT_ALBEDO`, avec ou "
+"sans brume, quand trois conditions sont réunies :"
+
+#: planet-atmospheres.md
+msgid ""
+"the photolysis destroyed at least `FALLOUT_METHANE` of methane, 0.1 kg/m² "
+"(the methane the shoreline kept less what the photolysis left, over the "
+"gravity);"
+msgstr ""
+"la photolyse a détruit au moins `FALLOUT_METHANE` de méthane, 0,1 kg/m² (le "
+"méthane gardé par le littoral cosmique moins celui que laisse la photolyse, "
+"divisé par la gravité) ;"
+
+#: planet-atmospheres.md
+msgid ""
+"the equilibrium temperature is under `METHANE_SURVIVES`: warmer, the methane "
+"ends as CO₂ and not as organics;"
+msgstr ""
+"la température d’équilibre est sous `METHANE_SURVIVES` : au-dessus, le "
+"méthane finit en CO₂ et non en composés organiques ;"
+
+#: planet-atmospheres.md
+msgid ""
+"the air the chain made weighs `ERODING_PRESSURE` (0.01 bar) or more. Under a "
+"thinner one the ice's albedo belongs to its age (#560)."
+msgstr ""
+"l’air produit par la chaîne pèse `ERODING_PRESSURE` (0,01 bar) ou plus. Sous "
+"un air plus ténu, l’albédo de la glace dépend de son âge (#560)."
+
+#: planet-atmospheres.md
+msgid ""
+"**Calibration of `FALLOUT_METHANE`** (0.1 kg/m², the user's choice of "
+"2026-12-29). Neish et al. 2015 write that a \"few-micron-thick layer\" of "
+"Titan's aerosols \"could obscure\" what it covers. On Titan the haze takes "
+"0.5 to 3.2 × 10⁻¹⁴ g cm⁻² s⁻¹ (Wilson & Atreya 2003) of the 1.5 × 10¹⁰ "
+"methane molecules destroyed per cm² and second (Yung et al. 1984, 4.0 × "
+"10⁻¹³ g): 1.2 to 8 % of the mass destroyed ends as haze. A layer of 3 µm at "
+"1000 kg/m³ then takes 0.04 to 0.24 kg/m² of methane."
+msgstr ""
+"**Calibration de `FALLOUT_METHANE`** (0,1 kg/m², choix de l’utilisateur du "
+"2026-12-29). Neish et al. 2015 écrivent qu’une couche d’aérosols de Titan de "
+"quelques microns d’épaisseur (« few-micron-thick layer ») pourrait masquer "
+"(« could obscure ») ce qu’elle recouvre. Sur Titan, la brume prend 0,5 à 3,2 "
+"× 10⁻¹⁴ g cm⁻² s⁻¹ (Wilson & Atreya 2003) des 1,5 × 10¹⁰ molécules de "
+"méthane détruites par cm² et par seconde (Yung et al. 1984, 4,0 × 10⁻¹³ g) : "
+"1,2 à 8 % de la masse détruite finit en brume. Une couche de 3 µm à 1000 kg/"
+"m³ demande alors 0,04 à 0,24 kg/m² de méthane."
+
+#: planet-atmospheres.md
+msgid ""
+"Measured on 96 systems (free seeds 1 to 64, `mercury-like` 1 to 32), system "
+"engine 124 against 125: 59 of 402 moons move by more than 1 K, and no planet."
+msgstr ""
+"Mesuré sur 96 systèmes (graines libres 1 à 64, `mercury-like` 1 à 32), "
+"moteur system 124 contre 125 : 59 lunes sur 402 bougent de plus de 1 K, et "
+"aucune planète."
+
+#: planet-atmospheres.md
+msgid "Seas of the 402 moons"
+msgstr "Mers des 402 lunes"
+
+#: planet-atmospheres.md
+msgid "Nitrogen"
+msgstr "Azote"
+
+#: planet-atmospheres.md
+msgid "Hydrocarbons"
+msgstr "Hydrocarbures"
+
+#: planet-atmospheres.md biomes.md images/ring-extent-giants.svg
+msgid "7"
+msgstr "7"
+
+#: planet-atmospheres.md biomes.md
+msgid "12"
+msgstr "12"
+
+#: planet-atmospheres.md radiative-transfer.md
+msgid "Water"
+msgstr "Eau"
+
+#: planet-atmospheres.md biomes.md
+msgid "11"
+msgstr "11"
+
+#: planet-atmospheres.md
+msgid ""
+"The 13 nitrogen seas were on moons at 71 to 98 K that had lost their methane "
+"under a clean, bright ice; darker, they warm by 12 to 23 K and their "
+"nitrogen goes back to the air. The other way, 8 moons frozen at 51 to 63 K "
+"warm to 64 to 66 K, where 3 have nitrogen seas and 5 hydrocarbon ones. Of "
+"the asked moons, Titan (32 seeds) keeps its seas and moves by 0.01 K at "
+"most, and Europa and Triton do not move. Callisto goes from 98 to 100 K and "
+"an albedo of 0.61 to 0.63, to 115 to 117 K and 0.23 to 0.28, close to the "
+"0.2 of the real one, and two Ganymedes of three warm by 15 and 18 K; their "
+"shells thin ([Planet interiors](planet-interiors.md)). Limitations:"
+msgstr ""
+"Les 13 mers d’azote se trouvaient sur des lunes à 71 à 98 K qui avaient "
+"perdu leur méthane sous une glace propre et claire ; plus sombres, elles se "
+"réchauffent de 12 à 23 K et leur azote retourne dans l’air. À l’inverse, 8 "
+"lunes gelées à 51 à 63 K se réchauffent jusqu’à 64 à 66 K, où 3 ont des mers "
+"d’azote et 5 des mers d’hydrocarbures. Parmi les lunes demandées, Titan (32 "
+"graines) garde ses mers et bouge de 0,01 K au plus, et Europe et Triton ne "
+"bougent pas. Callisto passe de 98 à 100 K et d’un albédo de 0,61 à 0,63, à "
+"115 à 117 K et 0,23 à 0,28, près du 0,2 de la vraie, et deux Ganymède sur "
+"trois se réchauffent de 15 et 18 K ; leurs coquilles s’amincissent "
+"([Intérieurs planétaires](planet-interiors.md)). Limites :"
+
+#: planet-atmospheres.md
+msgid ""
+"Nothing buries the fallout: no snow, no fresh frost of water, no ice brought "
+"up by geysers or a renewed crust. A resurfaced ice should win once #560 "
+"gives the ice its age."
+msgstr ""
+"Rien n’enfouit les retombées : ni neige, ni givre d’eau frais, ni glace "
+"remontée par des geysers ou une croûte renouvelée. Une glace rajeunie "
+"devrait l’emporter une fois que #560 aura donné son âge à la glace."
+
+#: planet-atmospheres.md
+msgid ""
+"The cover is whole or absent, with no share between, and the fallout never "
+"wears away or burns. The surface darkens as if it were laid today, whatever "
+"the age at which the methane went."
+msgstr ""
+"La couverture est totale ou absente, sans part intermédiaire, et les "
+"retombées ne s’usent ni ne brûlent jamais. La surface s’assombrit comme si "
+"elles étaient déposées aujourd’hui, quel que soit l’âge auquel le méthane a "
+"disparu."
+
+#: planet-atmospheres.md
+msgid ""
+"The 8 frozen moons that warm could stay in either state: their nitrogen "
+"frost, once laid, hides the dark ice, and the climate finds the warm state."
+msgstr ""
+"Les 8 lunes gelées qui se réchauffent pourraient rester dans l’un ou l’autre "
+"état : leur givre d’azote, une fois déposé, cache la glace sombre, et le "
+"climat trouve l’état chaud."
+
+#: planet-atmospheres.md
+msgid ""
+"The real Callisto has almost no air. The model gives it 0.05 to 0.23 bar of "
+"nitrogen (#658), which is what puts it under this rule."
+msgstr ""
+"La vraie Callisto n’a presque pas d’air. Le modèle lui donne 0,05 à 0,23 bar "
+"d’azote (#658), et c’est ce qui la place sous cette règle."
+
+#: planet-atmospheres.md
+msgid "\\#1584 holds the related limits."
+msgstr "\\#1584 rassemble les limites voisines."
 
 #: planet-atmospheres.md
 msgid ""
@@ -51928,10 +52121,6 @@ msgstr ""
 "le liquide de surface est un hydrocarbure et l’air dépasse la pression du "
 "point triple du méthane (0,117 bar)"
 
-#: planet-atmospheres.md biomes.md images/ring-extent-giants.svg
-msgid "7"
-msgstr "7"
-
 #: planet-atmospheres.md
 msgid ""
 "surface liquid is water and the oceans kept exceed the basins' capacity, "
@@ -54432,6 +54621,14 @@ msgstr "Neukum, Ivanov and Hartmann 2001, la chronologie des cratères."
 
 #: planet-atmospheres.md
 msgid ""
+"Neish et al. 2015, _Geophys. Res. Lett._ 42, 3746, doi:10.1002/2015GL063824, "
+"how thin a layer of aerosols hides Titan's ground."
+msgstr ""
+"Neish et al. 2015, _Geophys. Res. Lett._ 42, 3746, doi:10.1002/2015GL063824, "
+"l’épaisseur d’aérosols qui suffit à cacher le sol de Titan."
+
+#: planet-atmospheres.md
+msgid ""
 "Nicholls, Pierrehumbert, Lichtenberg, Soucasse and Smeets 2024, _MNRAS_ 536, "
 "2957, doi:10.1093/mnras/stae2772, arXiv:2412.11987, convective shutdown over "
 "lava worlds, HD 63433 d (§ 3 read)."
@@ -55365,6 +55562,14 @@ msgstr ""
 "Étude 82 du wiki, une couche convective coupée du sol, et un bilan qui "
 "renvoie sa borne inférieure (#850) : pourquoi le corps gris n’est pas un "
 "équilibre sous un profil haut, et quand il l’est encore."
+
+#: planet-atmospheres.md
+msgid ""
+"Wilson and Atreya 2003, _Planet. Space Sci._ 51, 1017, doi:10.1016/"
+"j.pss.2003.06.003, the haze Titan's photochemistry makes."
+msgstr ""
+"Wilson et Atreya 2003, _Planet. Space Sci._ 51, 1017, doi:10.1016/"
+"j.pss.2003.06.003, la brume que produit la photochimie de Titan."
 
 #: planet-atmospheres.md
 msgid ""
@@ -74387,10 +74592,6 @@ msgid "soil, class BWh or BWk"
 msgstr "sol meuble, classe BWh ou BWk"
 
 #: biomes.md
-msgid "11"
-msgstr "11"
-
-#: biomes.md
 msgid "bare ground"
 msgstr "sol nu"
 
@@ -74399,10 +74600,6 @@ msgid "soil with no class, no vegetation layer, a cover under 0.1, or EF"
 msgstr ""
 "sol meuble sans classe, sans couche de végétation, avec un couvert inférieur "
 "à 0,1, ou EF"
-
-#: biomes.md
-msgid "12"
-msgstr "12"
 
 #: biomes.md
 msgid "tropical rainforest"
@@ -84741,10 +84938,6 @@ msgstr ""
 #: radiative-transfer.md ozone.md
 msgid "Column"
 msgstr "Colonne"
-
-#: radiative-transfer.md
-msgid "Water"
-msgstr "Eau"
 
 #: radiative-transfer.md life-gases.md
 msgid "Clear-sky OLR"

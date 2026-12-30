@@ -412,6 +412,9 @@ pub(crate) const AIR_PHOTOCHEMISTRY_NH3: &str = "planet.air.photochemistry.nh3";
 /// temperature of `science::photochemistry::METHANE_SURVIVES`; 0 bar
 /// above it.
 pub(crate) const AIR_PHOTOCHEMISTRY_CH4: &str = "planet.air.photochemistry.ch4";
+/// Whether the organics of the methane its light destroyed cover its
+/// ground (`science::photochemistry::fallout_covers`).
+pub(crate) const AIR_FALLOUT: &str = "planet.air.fallout";
 /// Surface pressure: the sum of the weights.
 pub(crate) const AIR_PRESSURE: &str = "planet.air.pressure";
 
