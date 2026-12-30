@@ -130,8 +130,8 @@ pub fn layer_label(layer: &Layer) -> String {
 }
 
 /// The legend's class names: the 30 of `climate.koppen`, the materials
-/// of `surface.material`, the liquids of `surface.liquid` and the English
-/// names of the biomes of `surface.biome`, none for another field.
+/// of `surface.material`, the liquids of `surface.liquid`, the bands of
+/// `wind.band` and the English names of the biomes of `surface.biome`, none for another field.
 pub fn field_labels(field: &FieldId) -> Vec<(f32, &'static str)> {
     match field.0.as_str() {
         climate::KOPPEN => Class::ALL
@@ -156,6 +156,7 @@ pub fn field_labels(field: &FieldId) -> Vec<(f32, &'static str)> {
             .iter()
             .map(|&b| (f32::from(surface::biome_code(b)), biome(b)))
             .collect(),
+        world::wind::BAND => vec![(0.0, "none"), (1.0, "belt"), (2.0, "zone")],
         _ => Vec::new(),
     }
 }
@@ -163,6 +164,7 @@ pub fn field_labels(field: &FieldId) -> Vec<(f32, &'static str)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use science::giant_winds::Band;
     use timeline::fixtures::leaf;
     use timeline::{Code, Trace};
     use world::relief::HEIGHT;
@@ -330,6 +332,16 @@ mod tests {
         assert_eq!(liquid.len(), 5);
         assert_eq!(liquid[0].1, "land");
         assert!(liquid.iter().enumerate().all(|(i, l)| l.0 == i as f32));
+        let band = field_labels(&FieldId(Code::of(world::wind::BAND)));
+        let code = |band| f32::from(world::wind::band_code(band));
+        assert_eq!(
+            band,
+            [
+                (code(None), "none"),
+                (code(Some(Band::Belt)), "belt"),
+                (code(Some(Band::Zone)), "zone"),
+            ]
+        );
         let biome = field_labels(&FieldId(Code::of(surface::BIOME)));
         assert_eq!(biome.len(), 22);
         assert_eq!(biome[17], (17.0, "oceanic forest"));

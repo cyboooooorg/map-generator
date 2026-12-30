@@ -108,6 +108,14 @@ pub fn equilibrium(circular: EarthFlux, e: Fraction) -> Kelvin {
     EARTH_EQUILIBRIUM * (circular.0.powf(0.25) * mean_temperature_factor(e))
 }
 
+/// The equilibrium temperature `t` of [`equilibrium`] brought to a body that
+/// reflects nothing: `t / (1 - 0.3)^¼`, 0.3 being the Bond albedo of
+/// [`EARTH_EQUILIBRIUM`] (278.8 K under one Earth flux).
+pub fn zero_albedo(t: Kelvin) -> Kelvin {
+    // Definition: the albedo EARTH_EQUILIBRIUM is given at.
+    Kelvin(t.0 / (1.0_f64 - 0.3).powf(0.25))
+}
+
 /// The light a planet receives from several stars, `first` and `rest`:
 /// the sum of each star's, a flux or a fluence, bolometric or in a band
 /// (the light of separate sources adds). With one star, `first` as it is.

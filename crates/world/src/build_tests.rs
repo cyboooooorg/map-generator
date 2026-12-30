@@ -19,6 +19,9 @@ fn a_build_error_displays_its_inner_code() {
         BuildError::Surface(_)
             => BuildError::Surface(SurfaceError::UnknownLiquid)
             => "world.surface.unknown-liquid",
+        BuildError::Wind(_)
+            => BuildError::Wind(WindError::NoProfile)
+            => "world.wind.no-profile",
     });
 }
 

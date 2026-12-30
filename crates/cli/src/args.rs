@@ -345,7 +345,7 @@ mod tests {
         assert_eq!(command.body, "b");
         assert_eq!(command.out, PathBuf::from("o"));
         assert_eq!(command.cell_km, 15.0);
-        assert_eq!(command.field.0.as_str(), "relief.height");
+        assert_eq!(command.field, None);
         assert_eq!(command.width, 2048);
         assert_eq!(command.date, None);
         let dated = world_command(&["--body", "b", "--out", "o", "--date", "-1"]).unwrap();
@@ -395,7 +395,7 @@ mod tests {
             .to_string();
         for default in [
             "[default: 15]",
-            "[default: relief.height]",
+            "[default: relief.height, or wind.zonal without ground]",
             "[default: 2048]",
         ] {
             assert!(help.contains(default), "{default}\n{help}");
