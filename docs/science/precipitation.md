@@ -938,10 +938,10 @@ at system engine 125 and world engine 51:
 
 | Ratio | Planet | Reference |
 | --- | --- | --- |
-| Equal latitude, global | 0.804 | Earth 0.783 |
-| Equal latitude, 40° S–40° N | 0.814 | Earth 0.916 |
-| Raw, global | 0.883 | Adler 0.779 |
-| Raw, 40° S–40° N | 0.855 | Adler 0.937 |
+| Equal latitude, global | 0.797 | Earth 0.783 |
+| Equal latitude, 40° S–40° N | 0.809 | Earth 0.916 |
+| Raw, global | 0.879 | Adler 0.779 |
+| Raw, 40° S–40° N | 0.852 | Adler 0.937 |
 
 At equal latitude the land gets about Earth's share of its sea's rain, a
 little less in the tropics. With the inland decay of 600 km it was too
