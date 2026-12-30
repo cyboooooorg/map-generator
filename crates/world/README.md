@@ -275,7 +275,7 @@ the error of `build`, displays the code of the error it wraps.
 | `world.missing` | `field` | A field the reader needs is absent |
 | `world.storage` | `field` | A storage mode that does not fit the field |
 | `world.relief.no-surface`, `world.surface.no-surface` | | The body has no solid surface (and, from `build`, is no giant or mini-Neptune) |
-| `world.wind.no-profile`, `.out-of-domain` | | An ice giant or mini-Neptune without its `wind_profile`; a radius, gravity, day or year not above 0; fatal |
+| `world.wind.no-profile`, `.out-of-domain` | | An ice giant or mini-Neptune without its `wind_profile`; a radius, gravity, day or year not above 0, or a temperature below 0 K; fatal |
 | `world.relief.no-radius` | | The body's radius is not positive: no cell has a size |
 | `world.climate.no-zonal-profile` | | The keyframe has no zonal climate |
 | `world.climate.unknown-gas` | `gas` | The air holds a gas without a weight field in the radiation laws; fatal |

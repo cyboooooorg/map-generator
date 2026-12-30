@@ -473,7 +473,11 @@ $$
 \text{hot share} = \frac{1}{1 + \tau / \text{solar day}}
 $$
 
-**Orders of magnitude.** The hot share is 0.001 for Jupiter, 0.08 for a
+Here $p = 0.25$ bar and $c_p = 1.3 \times 10^4$ J/kg/K, the values of
+Showman et al. (2015), and the solar day is
+$1 / |1/P_\text{spin} - 1/P_\text{year}|$.
+
+**Orders of magnitude.** The hot share is 0.001 for Jupiter, 0.07 for a
 Jupiter at 500 K that turns in 10 hours, and 1 for a planet that keeps one
 face to its star. Its solar day grows without a jump as it slows, so the
 wind has no step at the locking limit.

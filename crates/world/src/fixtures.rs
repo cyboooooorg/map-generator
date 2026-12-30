@@ -90,7 +90,8 @@ pub fn venus_relief_fixture(trace: &mut Trace) -> PlanetState {
 const JUPITER_GRAVITY: MetrePerSecondSquared = MetrePerSecondSquared(24.79);
 
 /// Jupiter's radius, gravity, day and year, without ground, as a planet of
-/// `class` with the `profile` of an ice giant's winds.
+/// `class` with the `profile` of an ice giant's winds. It keeps the Earth's
+/// sunlight, too weak to change its winds by 2 m/s.
 pub fn giant_fixture(
     trace: &mut Trace,
     class: PlanetClass,

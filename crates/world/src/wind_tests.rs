@@ -21,8 +21,8 @@ fn a_gas_giant_lays_its_jet_and_its_bands() {
     let [(zonal, wind), (band, bands)] = fields(&winds(&state).unwrap().unwrap(), &grid);
     assert_eq!((zonal.0.as_str(), band.0.as_str()), (ZONAL, BAND));
     // Source: the mean peak of Jupiter's equatorial jet, 126 m/s (Tollefson
-    // et al. 2017), and its Equatorial Zone within the jets at 7° (Ingersoll
-    // et al. 2004), as `science::giant_winds` has them.
+    // et al. 2017); its Equatorial Zone between the jets at 7°, its North and
+    // South Equatorial Belts beyond (Ingersoll et al. 2004).
     let equator = at(&grid, &wind, 0.0);
     assert!((equator - 126.0).abs() < 3.0, "{equator} m/s");
     assert_eq!(at(&grid, &bands, 2.0), 2.0);
@@ -30,8 +30,9 @@ fn a_gas_giant_lays_its_jet_and_its_bands() {
     assert_eq!(at(&grid, &bands, -12.0), 1.0);
 }
 
-/// Source: at the equator Neptune blows ten times faster against its spin
-/// than Uranus, 398 and 40 m/s (study 117 § 2).
+/// Source: at the equator Neptune blows at 398 m/s against its spin (Soyuer
+/// et al. 2023) and Uranus at 40 (Sromovsky et al. 2015), 2 683 and 2 586 m/s
+/// being the speeds of their rotation: 9.6 times faster on the same planet.
 #[test]
 fn an_ice_giant_blows_as_its_profile_says() {
     let mut trace = Trace::new();
@@ -42,7 +43,7 @@ fn an_ice_giant_blows_as_its_profile_says() {
     };
     let (uranus, neptune) = (equator(WindProfile::Uranus), equator(WindProfile::Neptune));
     assert!(
-        neptune < 5.0 * uranus && uranus < 0.0,
+        neptune < 0.0 && (neptune / uranus - 9.6).abs() < 0.5,
         "{uranus} and {neptune} m/s"
     );
 }

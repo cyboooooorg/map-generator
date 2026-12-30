@@ -25,7 +25,8 @@ pub enum WindError {
     /// An ice giant, a hot Neptune or a mini-Neptune whose state does not
     /// say whose winds it blows (`PlanetState::wind_profile`).
     NoProfile,
-    /// A radius, gravity, day or year that is not above zero.
+    /// A radius, gravity, day or year that is not above zero, or a
+    /// temperature below 0 K.
     OutOfDomain,
 }
 

@@ -19,7 +19,7 @@ use system::{ENGINE_VERSION, Inputs, SystemError};
 use timeline::{BodyState, Code, Designation, Keyframe, SystemNumber, Timeline};
 use world::relief::HEIGHT;
 use world::wind::ZONAL;
-use world::{BuildError, FieldId, Grid};
+use world::{BuildError, FieldId, Grid, World};
 
 use crate::{
     BiomeStyle, CodecError, ExportError, Exported, FsStore, Ramp, StoreError, decode, encode,
@@ -383,14 +383,10 @@ where
             (decode(&encode(&built.0, &built.1))?, false)
         }
     };
-    let height = FieldId(Code::of(HEIGHT));
-    let field = request.field.clone().unwrap_or_else(|| {
-        if world.field(&height).is_some() {
-            height
-        } else {
-            FieldId(Code::of(ZONAL))
-        }
-    });
+    let field = request
+        .field
+        .clone()
+        .unwrap_or_else(|| default_field(&world));
     let ramp = ramp_for(&world, &field, request.biome_style);
     let exported = export(
         &request.out,
@@ -423,6 +419,16 @@ where
     })
 }
 
+/// The field shown when none is asked: the relief, or the wind of a planet
+/// without ground.
+fn default_field(world: &World) -> FieldId {
+    let height = FieldId(Code::of(HEIGHT));
+    match world.field(&height) {
+        Some(_) => height,
+        None => FieldId(Code::of(ZONAL)),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use std::cell::Cell;
@@ -438,6 +444,7 @@ mod tests {
     use world::relief::{self, SEA};
     use world::surface::{self, LIQUID};
     use world::wind::BAND;
+    use world::{Field, Storage, Values};
 
     use super::*;
 
@@ -950,6 +957,26 @@ mod tests {
             "{error}"
         );
         assert_eq!(count(&request.out), 0);
+    }
+
+    #[test]
+    fn a_world_without_relief_shows_its_wind() {
+        let body = designation(1);
+        let mut world = World::new(
+            Grid::new(1),
+            body,
+            Gyr(1.0),
+            ENGINE_VERSION,
+            world::ENGINE_VERSION,
+        );
+        assert_eq!(default_field(&world).0.as_str(), ZONAL);
+        let height = Field {
+            values: Values::F32(vec![0.0; 6]),
+            categorical: false,
+            storage: Storage::Exact,
+        };
+        world.insert(FieldId(Code::of(HEIGHT)), height).unwrap();
+        assert_eq!(default_field(&world).0.as_str(), HEIGHT);
     }
 
     #[test]

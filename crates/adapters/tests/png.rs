@@ -340,6 +340,21 @@ fn the_material_ramp_has_a_stop_per_code() {
 }
 
 #[test]
+fn a_giants_ramps_tell_its_winds_and_its_bands_apart() {
+    let bands = Ramp::band().stops().to_vec();
+    assert!(bands.iter().enumerate().all(|(k, s)| s.0 == k as f32));
+    assert_eq!(bands.len(), 3);
+    // Calm air stays white when the winds of one direction are stronger.
+    let mut w = world();
+    let mut wind = vec![0.0; w.grid().cell_count()];
+    (wind[0], wind[1]) = (-400.0, 100.0);
+    let zonal = FieldId(Code::of(world::wind::ZONAL));
+    w.insert(zonal.clone(), continuous(wind)).unwrap();
+    let ramp = ramp_for(&w, &zonal, BiomeStyle::default());
+    assert_eq!(ramp.stops(), Ramp::zonal_wind(400.0).stops());
+}
+
+#[test]
 fn the_liquid_ramp_has_a_stop_per_code() {
     let stops = Ramp::liquid().stops().to_vec();
     assert_eq!(stops.len(), 5);
