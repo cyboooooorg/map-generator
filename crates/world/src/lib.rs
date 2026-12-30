@@ -116,8 +116,11 @@ use timeline::WorldEngine;
 /// gives the coast's air the sea's anomaly, and refits the erodibility
 /// table on it (#320); 47 lays the bare ground of an ice crust as ice
 /// instead of regolith, and takes the tidal episode of an icy moon out of
-/// the young lava (#1604, #1360, study 115).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(47);
+/// the young lava (#1604, #1360, study 115); 48 raises the plateau of a
+/// continental margin only where its continent advances on the trench
+/// fast enough, at every date, and reads the boundaries of a dated world
+/// on a smoothed plate map (#1593, study 114); 46 was never released.
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(48);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it
