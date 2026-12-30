@@ -1854,6 +1854,29 @@ albedo. Titan's N₂ comes from the ammonia its interior
 decomposes (*Titan's nitrogen* below), though ammonia dissolves in an
 ocean as well. Callisto stays too bright (#560).
 
+**Air of a melted icy moon** (#1554). A moon whose ice melts under a
+resonance's heat keeps the N₂ and CH₄ its interior brings up in its air:
+over 96 systems drawn (free seeds 1 to 64, `mercury-like` 1 to 32, system
+engine 124), 3 of 402 moons have 195 to 348 bar of them over an ocean whose
+surface is at 311 to 392 K. Beyond the share a deep ocean already withholds
+(`released_under_ocean`, 2 to 17 % here), two sinks are not computed, a
+departure:
+
+- **Solution.** With the Henry constants of the NIST Chemistry WebBook
+  (0.0014 mol/(kg bar) for CH₄ and 0.00065 for N₂ at 298 K), an ocean at
+  equilibrium with its air would hold 11 to 39 % of the CH₄ and 7 to 23 % of
+  the N₂, and 150 to 310 bar would be left. The high ends keep the constants
+  at 298 K; the low ends extrapolate their laws of temperature (1600 and
+  1300 K) to the surface's, past their data.
+- **Clathrates.** Under these pressures methane clathrate melts at 289 to
+  295 K (Levi, Sasselov and Podolak 2014, eq. 12), below the three
+  surfaces. At depth they are not excluded for the coolest of the three.
+
+Nor is the methane of a frozen moon capped at its clathrate's dissociation
+pressure: that pressure is already down to 0.06 bar at 150 K (Levi et al.
+2014), and Titan keeps 0.083 bar of methane, as a partial pressure, over ice
+at 94 K.
+
 **Cold trap** (`cold_trap`). A gas whose triple point lies above the
 body's equilibrium temperature frosts onto the ground until its partial
 pressure falls to its sublimation pressure, by Clausius–Clapeyron from
@@ -7150,6 +7173,9 @@ another paper, from memory) is said where it is used.
   properties of Pluto's and Charon's surfaces from Spitzer
   observations", *Icarus* 214, 701-716, the N₂ ice emissivity 0.8 (not
   read; cited through Meza et al. 2019).
+- Levi, Sasselov and Podolak 2014, arXiv:1407.7779, the melting of methane
+  clathrate under pressure (eq. 12) and its dissociation pressure at 150 K,
+  about 6 kPa.
 - Levi, Sasselov and Podolak 2017, arXiv:1609.08185, a CO₂ clathrate
   holds 5.75 H₂O per CO₂ at full occupancy (read).
 - McDonough 2003, *Treatise on Geochemistry* 2.15.
@@ -7253,6 +7279,8 @@ another paper, from memory) is said where it is used.
 - Nimmo 2015, the core's heat flow.
 - Nimmo and Stevenson 2000, doi:10.1029/1999JE001216.
 - NIST Atomic Spectra Database, the H I Lyman α multiplet.
+- NIST Chemistry WebBook, the Henry constants of CH₄ and N₂ in water
+  (R. Sander's compilation).
 - NIST CODATA, the Planck constant (exact).
 - NOAA Global Monitoring Laboratory, trends in atmospheric methane,
   gml.noaa.gov/ccgg/trends_ch4/ (read 2026-11-24): 1936 ppb, August
