@@ -227,8 +227,8 @@ class.
 *Legacy only: this part describes the legacy app (`legacy-final`) and
 its viewer (`web/`, paused during the engine phase). A giant's world in
 the rewrite holds its winds and its bands: see [The winds and bands of the
-rewrite](#the-winds-and-bands-of-the-rewrite). The laws of its clouds and
-colours are written, not yet on its map: see [The clouds and colours of the
+rewrite](#the-winds-and-bands-of-the-rewrite), and its clouds and its
+colours: see [The clouds and colours of the
 rewrite](#the-clouds-and-colours-of-the-rewrite). Its storms are still to
 come (track T3, #605). Two inputs already differ: the internal heat, which the rewrite
 reads from evolution tables (`science::giants`) instead of the power law
@@ -517,7 +517,11 @@ the winds; no law of it was found.
 
 These laws are in `science::giant_clouds` (study 119 of the Wiki, issue #298).
 They give the cloud a giant or a mini-Neptune shows and the colour of each
-belt and zone. No map uses them yet.
+belt and zone. `map-generator world` lays them beside the winds: `cloud.top`,
+the cloud (0 a clear air, 1 methane, 2 ammonia, 3 water, 4 haze, 5 deep
+silicates, 6 high ones), and `cloud.reflectance.red`, `.green` and `.blue`,
+the share of a white light sent back, in linear sRGB. The map of `wind.band`
+is drawn in these colours; with `--biome-style schematic`, in brown and cream.
 
 **The temperature.** A giant radiates its starlight, less the 30 % it
 reflects, and its own heat $F$:

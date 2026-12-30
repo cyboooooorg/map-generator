@@ -38,10 +38,9 @@ never reads the kind of the central object.
   world (the `MGWORLD` codec of `adapters`): nothing recomputes them on a
   cache hit. Surface layers, relief searches, precipitation and the erosion's
   cells run on rayon, same at any thread count.
-  A giant or a mini-Neptune has no ground: its world holds `wind::fields` alone
-  (engine 50, [the bands page](../../docs/science/gas-giant-bands.md#the-winds-and-bands-of-the-rewrite)):
-  `wind.zonal`, the eastward wind by latitude, m s⁻¹, `f32`, and `wind.band`,
-  `u8`, 0 none, 1 belt, 2 zone.
+  A giant or a mini-Neptune has no ground: its world holds `wind.zonal` (eastward
+  wind, m s⁻¹), `wind.band`, `cloud.top` (codes) and `cloud.reflectance.*`: see
+  [the bands page](../../docs/science/gas-giant-bands.md#the-winds-and-bands-of-the-rewrite).
 
 ## Fixtures
 
@@ -275,7 +274,7 @@ the error of `build`, displays the code of the error it wraps.
 | `world.missing` | `field` | A field the reader needs is absent |
 | `world.storage` | `field` | A storage mode that does not fit the field |
 | `world.relief.no-surface`, `world.surface.no-surface` | | The body has no solid surface (and, from `build`, is no giant or mini-Neptune) |
-| `world.wind.no-profile`, `.out-of-domain` | | An ice giant or mini-Neptune without its `wind_profile`; a radius, gravity, day or year not above 0, or a temperature below 0 K; fatal |
+| `world.wind.no-profile`, `.out-of-domain` | | An ice giant or mini-Neptune without its `wind_profile`; a radius, gravity, day, year or mass not above 0, or a temperature or a heat below it; fatal |
 | `world.relief.no-radius` | | The body's radius is not positive: no cell has a size |
 | `world.climate.no-zonal-profile` | | The keyframe has no zonal climate |
 | `world.climate.unknown-gas` | `gas` | The air holds a gas without a weight field in the radiation laws; fatal |
