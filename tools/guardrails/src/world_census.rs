@@ -191,7 +191,13 @@ lava-world: refused 0/16
             compare(committed, committed, 1.0),
             "world census: as the reference\n"
         );
-        let moved = committed.replacen("0.279/0.281/0.284", "0.279/0.291/0.284", 1);
+        // Its first quartiles, whatever a retake wrote.
+        let quartiles = committed
+            .lines()
+            .find(|line| line.starts_with("  ") && !line.starts_with("  refused "))
+            .and_then(|line| line.split_whitespace().last())
+            .unwrap();
+        let moved = committed.replacen(quartiles, "9.000/9.000/9.000", 1);
         assert!(compare(&moved, committed, 1.0).contains("1 lines past 1 IQR"));
     }
 
