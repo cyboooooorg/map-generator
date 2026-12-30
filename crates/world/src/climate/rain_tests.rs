@@ -1,6 +1,6 @@
 use super::*;
 use crate::climate::BAND_WIDTH;
-use crate::climate::sea_distance;
+use crate::climate::{coastal_air, sea_distance};
 use crate::stats::distance_to;
 use science::radiation::gases::Weights;
 use science::units::{
@@ -828,6 +828,10 @@ fn the_rain_does_not_depend_on_the_thread_count() {
     let surface: Vec<f32> = height.iter().map(|&h| h.max(0.0)).collect();
     let distance = sea_distance(&grid, radius, &sea);
     let f = forcing(|_| 288.0, varied);
+    // Seas from 4 K too cold to 4 K too warm.
+    let currents: Vec<f32> = (0..n)
+        .map(|k| f32::from(sea[k]) * ((k % 9) as f32 - 4.0))
+        .collect();
     let bits = |v: &[f32]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
     let on = |threads: usize| {
         rayon::ThreadPoolBuilder::new()
@@ -837,21 +841,14 @@ fn the_rain_does_not_depend_on_the_thread_count() {
             .install(|| {
                 let wind = upwind(&grid, radius, &surface, &wet, Radian(EDGE), UPWIND_WINDOW);
                 let rise = local_rise(&grid, radius, &surface, BASE_RADIUS);
-                let rain = precipitation(
-                    &f,
-                    &grid,
-                    radius,
-                    &height,
-                    &sea,
-                    &distance,
-                    &vec![0.0; grid.cell_count()],
-                )
-                .unwrap();
+                let rain =
+                    precipitation(&f, &grid, radius, &height, &sea, &distance, &currents).unwrap();
                 (
                     bits(&wind.shadow),
                     bits(&wind.crest),
                     bits(&rise),
                     bits(&rain.flux),
+                    bits(&coastal_air(&grid, radius, &sea, &currents)),
                 )
             })
     };

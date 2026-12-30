@@ -130,13 +130,14 @@ $f$ is 1 inside the Hadley cell and 0 outside, falling in a straight line
 from 5° before the cell's edge to 5° past it
 (`science::energy_balance::coast`).
 
-**In words.** Each degree of cold halves the rain, at sea and on the
-shore; 300 km inland a third of the cold is left. The rain is not lost:
+**In words.** Up to 5° before the edge of the cell, each degree of cold
+halves the rain, at sea and on the shore; 300 km inland a third of the cold is left. The rain is not lost:
 each band of latitude keeps the rain of the water cycle, so it falls
 elsewhere at the same latitude ([precipitation](precipitation.md)).
 
-**Orders of magnitude.** On a coast where the law makes the sea 2.6 °C too
-cold, the factor is 0.16: a desert, though less dry than the Atacama.
+**Orders of magnitude.** On Earth the law makes the sea 2.4 °C too cold at
+20–25° and 2.6 °C at 27.5°: the factors are 0.19 and, in the fade, 0.26.
+That is a dry coast, though less so than the Atacama.
 
 The **air** of the land takes the anomaly of the sea beside it, warm or
 cold, fading over 50 km. Without it, the map of the temperature would jump
@@ -176,7 +177,11 @@ rain and the same air.
   than its latitude): 0.49 per kelvin against the measured sea, 0.71
   against the law's.
 - **The 50 km of the air** were chosen among 50, 100, 200, 680 and
-  1500 km on the temperatures of CRU CL 2.0 from 8° to 30°.
+  1500 km on the temperatures of CRU CL 2.0 from 8° to 30°, with the
+  measured sea; a shorter reach was not tried. With the law's sea the air of
+  the map gets no closer to the measures (2.06 °C of error against 2.05 °C
+  without the rule): what the rule brings is a map without a step at the
+  shore. No published length was found.
 
 ### Where it departs from reality
 
@@ -194,6 +199,8 @@ rain and the same air.
   ([study 112](https://github.com/cyboooooorg/map-generator/wiki/112-surface-wind-stress)).
 - The seasons of the anomaly are left out: on Earth the swap moves from
   about 38° in January–March to 41° in July–September.
+- The Namib comes out drier than it is: 0.01 for a sea 6.7 °C too cold,
+  against 0.04 measured.
 - The trade winds also dry the west side of a continent. The fit cannot
   take their share away: part of it is counted as the sea's.
 - The law makes the sea off Western Australia 2.5 °C too cold, where it is

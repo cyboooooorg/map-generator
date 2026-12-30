@@ -47,10 +47,13 @@ fn a_narrow_land_goes_from_the_warm_sea_to_the_cold_one() {
     let grid = Grid::new(256);
     let (sea, currents) = between(&grid, 2.0);
     let out = coastal_air(&grid, RADIUS, &sea, &currents);
-    for k in (0..grid.cell_count()).filter(|&k| sea[k] == 0) {
-        let l = longitude(&grid, k);
-        if grid.point(k)[2].abs() < 0.1 && (l - 1.0).abs() < 0.1 {
-            assert!(out[k].abs() < 0.5, "{l}: {}", out[k]);
-        }
-    }
+    let mut row: Vec<(f64, f32)> = (0..grid.cell_count())
+        .filter(|&k| sea[k] == 0 && (0.0..0.005).contains(&grid.point(k)[2]))
+        .map(|k| (longitude(&grid, k), out[k]))
+        .collect();
+    row.sort_by(|a, b| a.0.total_cmp(&b.0));
+    // About 220 km of land: it cools all the way, from one sea to the other.
+    assert!(row.len() >= 5, "{row:?}");
+    assert!(row.windows(2).all(|w| w[1].1 < w[0].1), "{row:?}");
+    assert!(row[0].1 > 1.0 && row[row.len() - 1].1 < -1.0, "{row:?}");
 }
