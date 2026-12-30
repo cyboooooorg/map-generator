@@ -177,6 +177,43 @@ supercontinent and part again in a cycle "often considered to last
 of years, and half a supercontinent cycle, about 300 Myr, separates
 scattered continents from gathered ones.
 
+### What happens where continents meet
+
+When two continents meet, the plates slow and the crust between them
+shortens and thickens into a range. India's convergence
+with Asia "dramatically decreased from 16 cm/yr around 50 Ma to 5 cm/yr
+around 35 Ma" (van Hinsbergen et al. 2011) and goes on today; Asia has
+taken up "650 ± 100 km" of shortening since and the Himalaya 600 to
+900 km. The Western Alps hold "an estimated 240 km of collisional
+shortening" (Handy et al. 2010), the Zagros "~350 km" (McQuarrie & van
+Hinsbergen 2013). Continents then stay joined for a long time: Pangea
+lasted from about 325 to 200 Ma, Rodinia from about 950 to 800 Ma
+(Nance 2022). When one breaks, the rift first opens slowly, under
+10 mm/yr, and "the fast rift phase starts ~10 Myr before inception of
+break-up" (Brune et al. 2016).
+
+Where an ocean floor sinks under a continent instead, the continent's
+edge carries a chain of volcanoes, and sometimes much more. Such
+continental arcs make "∼30% today" of the subduction zones and made
+"40–50%" of them in the Jurassic and Cretaceous (Cao et al. 2017); with
+the 51 310 km of subduction zones Bird (2003) measures among 260 487 km
+of plate boundaries, that is about 15 000 km today. The high plateau of
+such a margin is the Altiplano and the Puna, which span "∼1800 km north
+to south and ∼200–450 km west to east" (Barnes & Ehlers 2009). It is
+old: "deformation and associated exhumation began ∼60–40 Ma", for 150
+to 530 km of shortening, and its rise is read either as "a rapid
+∼2.5 km elevation gain 10 to 6 Ma" or as steady since about 40 Ma. What
+shortens a margin is the continent's own advance on the trench rather
+than the speed at which the ocean floor arrives (Schellart 2017). No
+paper read gives a threshold that tells which margins raise a plateau,
+nor the heights of the other continental arcs ([study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 9).
+
+**In words.** Two continents that meet slow sharply, close by a few
+hundred to some 1 500 kilometres, and stay joined for a hundred million
+years or more; a
+continent that rides over an ocean floor always gets volcanoes, and a
+high plateau only rarely and slowly.
+
 ### Our neighbours
 
 - **The Moon, Mercury and Mars** have stagnant lids, yet "can still display
@@ -370,6 +407,15 @@ and 28 to 35 % beyond. The drift costs 0.4 s at 300 Myr and 4.6 s at
 4 Gyr. Past 300 Myr (`DRIFT_REACH_MYR`, half a supercontinent cycle) the
 world carries the note `world.relief.drift-past-reach`.
 
+A world at a date stands higher than the present's (same fixture and
+seeds, before erosion; [study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 2): 20.5 to 24.8 % of
+the present's land lies above 2 km (the quartiles across seeds),
+against medians of 32 to 43 % at the dates measured, from 300 Myr
+before the present to 1 Gyr after. The collision ranges are not longer at a date (30 000 to
+52 000 km against 42 000 km); the margins where an ocean closes on a
+continent are, 47 000 to 69 000 km against 7 000 km, and each one
+closing fast enough carries the Andean plateau. See the departures below.
+
 #### The rewrite: the regime
 
 The timeline's regime comes from `system::planet::regime`, a port of the
@@ -513,8 +559,27 @@ section 9):
   change a little all the time and keep a part of their motion for more
   than 100 Myr; the stages do neither.
 - **Continents are rigid.** Where two meet, one hides the other instead
-  of joining it and raising a range that lasts; the hidden crust comes
-  back when the plates part. No continent splits (#1581).
+  of slowing, closing by a few hundred to some 1 500 km, joining it and
+  raising a range that lasts; a seventh of the continents is hidden so, and comes
+  back when the plates part. No continent splits. Sutures and rifts are
+  studied ([study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 10) and wait for their design
+  (#1581).
+- **A date has too many Andean margins, each with a plateau.** At the
+  present a coast is almost never a plate boundary. Once the plates have
+  turned, a continent rides over another plate's floor along its whole
+  leading coast: a date has 47 000 to 69 000 km of Andean margin where
+  the present has 7 000 km and Earth about 15 000 km, and its boundaries
+  are half as long again as the present's, most likely because they
+  follow the coasts (not measured). Each margin closing fast enough
+  gets the Altiplano's plateau at once, where Earth's spans 1 800 km
+  and began to deform 40 to 60 Myr ago. About a third to two fifths of
+  a date's land stands above 2 km, against less than a quarter at the
+  present ([study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 2; #1593).
+- **Continental crust does not grow.** A planet has the present's
+  continental crust at every date. On Earth "at least 60–80% of the
+  present volume of the continental crust had been generated by 3 Ga"
+  (Dhuime et al. 2018): read as a straight line, a tenth of its volume
+  per billion years since ([study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 7; #1592).
 - **Plates are eternal.** Their number and their outlines on the crust
   are the present's at every date; on Earth plates are born and
   consumed.
@@ -779,9 +844,51 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
     Reviews Earth & Environment* 2, 358–374,
     [doi:10.1038/s43017-021-00160-0](https://doi.org/10.1038/s43017-021-00160-0).
     Read as the accepted manuscript.
-40. [Study 109 (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/109-continental-drift):
+40. van Hinsbergen, D. J. J., Steinberger, B., Doubrovine, P. V. &
+    Gassmöller, R. 2011, "Acceleration and deceleration of India-Asia
+    convergence since the Cretaceous: roles of mantle plumes and
+    continental collision", *Journal of Geophysical Research* 116,
+    B06101,
+    [doi:10.1029/2010JB008051](https://doi.org/10.1029/2010JB008051).
+41. Handy, M. R., Schmid, S. M., Bousquet, R., Kissling, E. &
+    Bernoulli, D. 2010, "Reconciling plate-tectonic reconstructions of
+    Alpine Tethys with the geological–geophysical record of spreading
+    and subduction in the Alps", *Earth-Science Reviews* 102, 121–158,
+    [doi:10.1016/j.earscirev.2010.06.002](https://doi.org/10.1016/j.earscirev.2010.06.002).
+42. McQuarrie, N. & van Hinsbergen, D. J. J. 2013, "Retrodeforming the
+    Arabia-Eurasia collision zone: age of collision versus magnitude of
+    continental subduction", *Geology* 41, 315–318,
+    [doi:10.1130/G33591.1](https://doi.org/10.1130/G33591.1).
+43. Nance, R. D. 2022, "The supercontinent cycle and Earth's long-term
+    climate", *Annals of the New York Academy of Sciences* 1515, 33–49,
+    [doi:10.1111/nyas.14849](https://doi.org/10.1111/nyas.14849).
+44. Brune, S., Williams, S. E., Butterworth, N. P. & Müller, R. D. 2016,
+    "Abrupt plate accelerations shape rifted continental margins",
+    *Nature* 536, 201–204,
+    [doi:10.1038/nature18319](https://doi.org/10.1038/nature18319).
+    Read as the accepted manuscript.
+45. Cao, W., Lee, C.-T. A. & Lackey, J. S. 2017, "Episodic nature of
+    continental arc activity since 750 Ma: a global compilation",
+    *Earth and Planetary Science Letters* 461, 85–95,
+    [doi:10.1016/j.epsl.2016.12.044](https://doi.org/10.1016/j.epsl.2016.12.044).
+46. Barnes, J. B. & Ehlers, T. A. 2009, "End member models for Andean
+    Plateau uplift", *Earth-Science Reviews* 97, 105–132,
+    [doi:10.1016/j.earscirev.2009.08.003](https://doi.org/10.1016/j.earscirev.2009.08.003).
+47. Schellart, W. P. 2017, "Andean mountain building and magmatic arc
+    migration driven by subduction-induced whole mantle flow", *Nature
+    Communications* 8, 2010,
+    [doi:10.1038/s41467-017-01847-z](https://doi.org/10.1038/s41467-017-01847-z).
+48. Dhuime, B., Hawkesworth, C. J., Delavault, H. & Cawood, P. A. 2018,
+    "Rates of generation and destruction of the continental crust:
+    implications for continental growth", *Philosophical Transactions of
+    the Royal Society A* 376, 20170403,
+    [doi:10.1098/rsta.2017.0403](https://doi.org/10.1098/rsta.2017.0403).
+49. [Study 109 (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/109-continental-drift):
     the drift of the plates round the present, its measures and what was
     searched.
+50. [Study 114 (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born):
+    continents that collide, split and are born; where the high ground
+    of a dated world comes from, and what was searched.
 
 ## See also
 
@@ -789,6 +896,9 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
   where the relief's numbers come from, and how W2 departs.
 - [Study 109 (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/109-continental-drift):
   the drift of the plates round the present.
+- [Study 114 (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born):
+  continents that collide, split and are born, and where the high
+  ground of a dated world comes from.
 - [08-geology (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/08-geology): the study behind
   the app's regimes, plates and drift, sections 1, 2, 4 and 8.
 - [How do impact craters form and fade?](impact-craters.md): how the regime
