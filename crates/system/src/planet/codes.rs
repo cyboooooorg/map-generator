@@ -353,8 +353,8 @@ pub(crate) const AIR_OUTGASSED_O2: &str = "planet.air.outgassed.o2";
 pub(crate) const AIR_OUTGASSED_AR: &str = "planet.air.outgassed.ar";
 /// Share of its air the planet keeps on the cosmic shoreline, from its
 /// escape velocity (the whole mass, the bulk's plus a water beyond the
-/// laws, and the bulk radius), the XUV fluence of its stars and its
-/// dynamo.
+/// laws, and the bulk radius), the XUV fluence of its stars, its dynamo
+/// and, for a moon, its planet's mass (a giant's moon is not shielded).
 pub(crate) const AIR_SHORELINE_KEPT: &str = "planet.air.shoreline-kept";
 /// Share of the SO2 the air keeps against its wash-out: wet or oxidising,
 /// a day and a half's worth; dry, in proportion to its column.

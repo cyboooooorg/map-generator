@@ -437,4 +437,8 @@ use timeline::EngineVersion;
 /// fallout of the methane its light destroyed, haze or not: the 13
 /// nitrogen seas of the drawn moons go, and 8 frozen moons warm by 3 to
 /// 14 K and gain a sea (3 of nitrogen, 5 of hydrocarbons).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(125);
+/// 126: #658: a giant's moon is not shielded by its own dynamo, so it
+/// loses its air on the shoreline as an unmagnetised body: the asked
+/// Callistos keep 0.03 bar at most (1.37 before), the Ganymedes 0.21 (6.7
+/// before). No planet, asked Titan or asked Triton moves.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(126);

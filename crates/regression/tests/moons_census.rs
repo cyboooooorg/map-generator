@@ -459,10 +459,16 @@ fn numbers_in(json: Option<&serde_json::Value>, out: &mut Vec<f64>) {
     }
 }
 
+/// Calibration: the most air an asked Callisto keeps, bar (the user's
+/// choice, 2026-12-30, #658), over the 0.030 of the highest of seeds 1 to 8.
+/// The real one has an exosphere of CO2, 8e14 molecules per cm2 (Carlson 1999,
+/// doi:10.1126/science.283.5403.820, as quoted by Sinclair & Wyatt 2022).
+const CALLISTO_AIR_MAX: f64 = 0.1;
+
 /// The failures of one request of moon archetypes: for each id, a moon
 /// of the table's ranges round a planet, with a radiogenic leaf of 0 dex,
 /// an inclination above 90 degrees for `triton-like`, and an ice lid for it
-/// and `enceladus-like`; all the moons
+/// and `enceladus-like`, and little air for `callisto-like`; all the moons
 /// of one request round the same planet.
 fn check_asked(seed: u64, ids: &[&'static str]) -> Vec<String> {
     let mut failures = Vec::new();
@@ -539,6 +545,12 @@ fn check_asked(seed: u64, ids: &[&'static str]) -> Vec<String> {
         });
         if matches!(*id, "triton-like" | "enceladus-like") && !lid {
             failures.push(format!("seed {seed} {id}: no ice lid"));
+        }
+        let air = state.surface.as_ref().and_then(|s| s.atmosphere.as_ref());
+        let pressure = air.map_or(0.0, |a| a.surface_pressure.value().0);
+        println!("seed {seed} {id}: {pressure:.2e} bar");
+        if *id == "callisto-like" && pressure >= CALLISTO_AIR_MAX {
+            failures.push(format!("seed {seed} {id}: {pressure} bar of air"));
         }
     }
     if hosts.windows(2).any(|w| w[0] != w[1]) {

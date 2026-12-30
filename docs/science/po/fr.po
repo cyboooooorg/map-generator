@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-30T17:22:47+01:00\n"
+"POT-Creation-Date: 2026-12-30T21:23:11+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -28882,6 +28882,22 @@ msgstr ""
 
 #: planet-interiors.md
 msgid ""
+"Since system engine 126 (#658) the giants' moons lose their air as bodies "
+"without a magnetic field ([The rewrite's giant moons, without their shield]"
+"(planet-atmospheres.md)), and most of the Callistos are bright and cold "
+"again. On the same eight seeds Callisto has 115 to 140 km of ice over 133 to "
+"165 km of ocean, and Ganymede 76 to 111 km over 132 to 159 km. Titan, Europa "
+"and Triton do not move."
+msgstr ""
+"Depuis le moteur system 126 (#658), les lunes des géantes perdent leur air "
+"comme des corps sans champ magnétique ([Les lunes de géantes de la "
+"réécriture, sans leur bouclier](planet-atmospheres.md)), et la plupart des "
+"Callisto sont de nouveau claires et froides. Sur les mêmes huit graines, "
+"Callisto a 115 à 140 km de glace sur 133 à 165 km d’océan, et Ganymède 76 à "
+"111 km sur 132 à 159 km. Titan, Europe et Triton ne bougent pas."
+
+#: planet-interiors.md
+msgid ""
 "**Europa against Juno.** Juno's microwave radiometer finds a conductive "
 "shell of 29 ± 10 km, for pure ice and over the region it saw, and 15 to 35 "
 "mW/m² through it (Levin et al. 2025). The sources disagree. Equilibrium "
@@ -30167,7 +30183,7 @@ msgid ""
 "ever measured in a moon's rock: L/LL is a model's choice from density and "
 "moment of inertia (Kuskov & Kronrod 2006; Kronrod et al. 2020, for Titan; "
 "study 94 lists the CI cores others take). It is 6 to 20 % high on Callisto "
-"and 25 % on Enceladus's bound, and it leaves an asked Ganymede 80 to 116 km "
+"and 25 % on Enceladus's bound, and it leaves an asked Ganymede 76 to 111 km "
 "of ice, under the about 150 km of Saur et al. 2015 (entry 188). Water bound "
 "in hydrated rock (Titan's core, perhaps 10 % and more) is counted as rock, "
 "which overstates its heat by that share; potassium leached into Titan's "
@@ -30182,7 +30198,7 @@ msgstr ""
 "est un choix du modèle, tiré de la densité et du moment d’inertie (Kuskov & "
 "Kronrod 2006 ; Kronrod et al. 2020, pour Titan ; l’étude 94 liste les noyaux "
 "CI que d’autres retiennent). Elle est trop haute de 6 à 20 % sur Callisto et "
-"de 25 % sur la borne d’Encelade, et laisse à une Ganymède demandée 80 à 116 "
+"de 25 % sur la borne d’Encelade, et laisse à une Ganymède demandée 76 à 111 "
 "km de glace, sous les quelque 150 km de Saur et al. 2015 (entrée 188). L’eau "
 "liée dans la roche hydratée (le noyau de Titan, peut-être 10 % et plus) est "
 "comptée comme roche, ce qui surestime sa chaleur de cette part ; le "
@@ -40261,9 +40277,9 @@ msgid ""
 "too, with little effect: with the CO₂ they outgassed before removed, they "
 "moved by at most 0.2 K and 0.003 of Bond albedo. Titan's N₂ comes from the "
 "ammonia its interior decomposes (_Titan's nitrogen_ below), though ammonia "
-"dissolves in an ocean as well. Callisto stayed too bright until #1565 (_Ice "
-"under an old fallout_ below). The table is #1328's; Ganymede and Callisto "
-"have moved since."
+"dissolves in an ocean as well. Callisto is too bright again since #658 took "
+"its air (_Ice under an old fallout_ below). The table is #1328's; Ganymede "
+"and Callisto have moved since."
 msgstr ""
 "**Écarts connus.** Triton perd sa glace de CO₂, alors que sa surface en "
 "montre (Cruikshank et al. 1993, Science 261, 742 ; Quirico et al. 1999, "
@@ -40275,9 +40291,10 @@ msgstr ""
 "peu d’effet : une fois retiré le CO₂ qu’elles dégazaient, elles ont bougé "
 "d’au plus 0,2 K et 0,003 d’albédo de Bond. L’azote de Titan vient de "
 "l’ammoniac que son intérieur décompose (_L’azote de Titan_ ci-dessous), bien "
-"que l’ammoniac se dissolve aussi dans un océan. Callisto est restée trop "
-"claire jusqu’à #1565 (_La glace sous d’anciennes retombées_ ci-dessous). Le "
-"tableau est celui de #1328 ; Ganymède et Callisto ont bougé depuis."
+"que l’ammoniac se dissolve aussi dans un océan. Callisto est de nouveau trop "
+"claire depuis que #658 lui a pris son air (_La glace sous d’anciennes "
+"retombées_ ci-dessous). Le tableau est celui de #1328 ; Ganymède et Callisto "
+"ont bougé depuis."
 
 #: planet-atmospheres.md
 msgid ""
@@ -41533,7 +41550,8 @@ msgid ""
 "**Calibration**, no source, for taking every giant's magnetosphere as "
 "enclosing its moons: it leaves Io airless (the core model gives it a dynamo, "
 "which the real Io lacks, and with it Io kept about 0.01 bar of N₂). The "
-"Moon, whose host is the Earth, keeps the planet rule."
+"Moon, whose host is the Earth, keeps the planet rule. The rewrite ports the "
+"rule (#658, below)."
 msgstr ""
 "_Dans la magnétosphère d’une géante, pas de bouclier._ Une lune de géante "
 "(un hôte de 10 M⊕ ou plus) subit l’échappement non protégé quelle que soit "
@@ -41543,7 +41561,131 @@ msgstr ""
 "tenir la magnétosphère de chaque géante pour englobante de ses lunes : elle "
 "laisse Io sans atmosphère (le modèle de noyau lui donne une dynamo, que le "
 "vrai Io n’a pas, et avec elle Io gardait environ 0,01 bar de N₂). La Lune, "
-"dont l’hôte est la Terre, garde la règle des planètes."
+"dont l’hôte est la Terre, garde la règle des planètes. La réécriture porte "
+"la règle (#658, ci-dessous)."
+
+#: planet-atmospheres.md
+msgid ""
+"**The rewrite's giant moons, without their shield** (#658; "
+"`system::planet::air`, step 2). A moon whose planet weighs "
+"`UNSHIELDING_HOST` or more meets the shoreline as a body without a dynamo, "
+"with the same factor `UNMAGNETISED_ESCAPE` of 2. Its core keeps its dynamo "
+"and its field: only the air ignores them. The share kept cites the planet's "
+"mass. **Calibration of `UNSHIELDING_HOST`** (10 M⊕, the user's choice of "
+"2026-12-30): the mass where the mini-Neptunes end. No source gives a mass, "
+"nor takes every giant's magnetosphere as enclosing its moons. In the "
+"measurement below, no moon changes round a planet under 89 M⊕, so 30 M⊕ "
+"would give the same result there."
+msgstr ""
+"**Les lunes de géantes de la réécriture, sans leur bouclier** (#658 ; "
+"`system::planet::air`, étape 2). Une lune dont la planète pèse "
+"`UNSHIELDING_HOST` ou plus rencontre le rivage comme un corps sans dynamo, "
+"avec le même facteur `UNMAGNETISED_ESCAPE` de 2. Son noyau garde sa dynamo "
+"et son champ : seul l’air les ignore. La part gardée cite la masse de la "
+"planète. **Calibration de `UNSHIELDING_HOST`** (10 M⊕, le choix de "
+"l’utilisateur du 2026-12-30) : la masse où finissent les mini-Neptunes. "
+"Aucune source ne donne de masse, ni ne tient la magnétosphère de chaque "
+"géante pour englobante de ses lunes. Dans la mesure ci-dessous, aucune lune "
+"ne change autour d’une planète de moins de 89 M⊕ : 30 M⊕ y donnerait donc le "
+"même résultat."
+
+#: planet-atmospheres.md
+msgid ""
+"Measured with system engine 125 against 126, on free seeds 1 to 32 and seven "
+"asked moons over seeds 1 to 8 (88 systems, 582 moons): 96 moons move by more "
+"than 1 K, 62 colder and 34 warmer, and two hydrocarbon seas and one water "
+"sea go. Of the 91 moons of the free seeds' planets of 10 M⊕ or more, 9 move "
+"by more than 1 K, and those with more than 0.01 bar go from 51 to 45."
+msgstr ""
+"Mesuré avec le moteur system 125 contre 126, sur les graines libres 1 à 32 "
+"et sept lunes demandées sur les graines 1 à 8 (88 systèmes, 582 lunes) : 96 "
+"lunes bougent de plus de 1 K, 62 vers le froid et 34 vers le chaud, et deux "
+"mers d’hydrocarbures et une mer d’eau disparaissent. Des 91 lunes des "
+"planètes de 10 M⊕ ou plus des graines libres, 9 bougent de plus de 1 K, et "
+"celles de plus de 0,01 bar passent de 51 à 45."
+
+#: planet-atmospheres.md
+msgid "Asked moon, seeds 1 to 8"
+msgstr "Lune demandée, graines 1 à 8"
+
+#: planet-atmospheres.md
+msgid "Air before, bar"
+msgstr "Air avant, bar"
+
+#: planet-atmospheres.md
+msgid "Air after, bar"
+msgstr "Air après, bar"
+
+#: planet-atmospheres.md
+msgid "0.047 to 1.37"
+msgstr "0,047 à 1,37"
+
+#: planet-atmospheres.md
+msgid "0.0007 to 0.030"
+msgstr "0,0007 à 0,030"
+
+#: planet-atmospheres.md
+msgid "0.19 to 6.7"
+msgstr "0,19 à 6,7"
+
+#: planet-atmospheres.md
+msgid "0.004 to 0.21"
+msgstr "0,004 à 0,21"
+
+#: planet-atmospheres.md plate-tectonics.md images/how-many-moons-zones.svg
+#: images/mountains-and-gravity-heights.svg
+msgid "Io"
+msgstr "Io"
+
+#: planet-atmospheres.md
+msgid "up to 0.049"
+msgstr "jusqu’à 0,049"
+
+#: planet-atmospheres.md
+msgid "up to 0.0013"
+msgstr "jusqu’à 0,0013"
+
+#: planet-atmospheres.md
+msgid "Titan, Triton"
+msgstr "Titan, Triton"
+
+#: planet-atmospheres.md
+msgid ""
+"Titan and Triton have no dynamo in the model, so they had no shield to lose. "
+"Known departures:"
+msgstr ""
+"Titan et Triton n’ont pas de dynamo dans le modèle : elles n’avaient donc "
+"pas de bouclier à perdre. Écarts connus :"
+
+#: planet-atmospheres.md
+msgid ""
+"The real Ganymede and Callisto have only exospheres. What is left waits for "
+"the non-thermal loss, still missing (#658)."
+msgstr ""
+"Les vraies Ganymède et Callisto n’ont que des exosphères. Ce qui reste "
+"attend la perte non thermique, encore absente (#658)."
+
+#: planet-atmospheres.md
+msgid ""
+"Seven Callistos of eight and two Ganymedes of eight fall under the 0.01 bar "
+"of the old fallout's rule (_Ice under an old fallout_ below): their ice is "
+"bright again, 0.60 where the real Callisto's is about 0.2, until #560 gives "
+"the ice of an airless moon its age."
+msgstr ""
+"Sept Callisto sur huit et deux Ganymède sur huit passent sous le 0,01 bar de "
+"la règle des anciennes retombées (_La glace sous d’anciennes retombées_ ci-"
+"dessous) : leur glace redevient claire, 0,60 là où celle de la vraie "
+"Callisto est d’environ 0,2, jusqu’à ce que #560 donne son âge à la glace "
+"d’une lune sans air."
+
+#: planet-atmospheres.md
+msgid ""
+"The rule is all or nothing at the planet's mass, and does not see how far "
+"the moon is: one outside the magnetosphere loses its shield too."
+msgstr ""
+"La règle est tout ou rien à la masse de la planète, et ne voit pas à quelle "
+"distance se trouve la lune : une lune hors de la magnétosphère perd aussi "
+"son bouclier."
 
 #: planet-atmospheres.md
 msgid ""
@@ -41578,11 +41720,6 @@ msgid ""
 msgstr ""
 "exosphères de 1e-12 (O₂) et 7,5e-12 bar (CO₂) ; albédo de Bond d’environ 0,4 "
 "et 0,2"
-
-#: planet-atmospheres.md plate-tectonics.md images/how-many-moons-zones.svg
-#: images/mountains-and-gravity-heights.svg
-msgid "Io"
-msgstr "Io"
 
 #: planet-atmospheres.md
 msgid ""
@@ -44912,7 +45049,7 @@ msgid ""
 "0.61 to 0.63, to 0.22 to 0.28, near the 0.2 of the real one; the eighth, "
 "whose thicker air (1.37 bar) scatters more light, from 0.71 to 0.49. Seven "
 "Ganymedes of eight warm by 14 to 17 K. The shells of both thin ([Planet "
-"interiors](planet-interiors.md)). Limitations:"
+"interiors](planet-interiors.md))."
 msgstr ""
 "Les 13 mers d’azote se trouvaient sur des lunes à 71 à 98 K qui avaient "
 "perdu leur méthane sous une glace propre et claire ; plus sombres, elles se "
@@ -44925,7 +45062,25 @@ msgstr ""
 "0,28, près du 0,2 de la vraie ; la huitième, dont l’air plus épais (1,37 "
 "bar) diffuse plus de lumière, de 0,71 à 0,49. Sept Ganymède sur huit se "
 "réchauffent de 14 à 17 K. Les coquilles des deux s’amincissent ([Intérieurs "
-"planétaires](planet-interiors.md)). Limites :"
+"planétaires](planet-interiors.md))."
+
+#: planet-atmospheres.md
+msgid ""
+"Since system engine 126 (#658) these moons lose most of their air, and the "
+"rule no longer holds for seven of the eight Callistos and two of the eight "
+"Ganymedes: they are back at 96 to 99 K under an ice of 0.60. The eighth "
+"Callisto keeps 0.030 bar, at 111 K and an albedo of 0.23. The six other "
+"Ganymedes stay dark, at 110 to 118 K."
+msgstr ""
+"Depuis le moteur system 126 (#658), ces lunes perdent la plus grande part de "
+"leur air, et la règle ne vaut plus pour sept des huit Callisto ni pour deux "
+"des huit Ganymède : elles sont revenues à 96 à 99 K sous une glace de 0,60. "
+"La huitième Callisto garde 0,030 bar, à 111 K et un albédo de 0,23. Les six "
+"autres Ganymède restent sombres, à 110 à 118 K."
+
+#: planet-atmospheres.md radiative-transfer.md
+msgid "Limitations:"
+msgstr "Limites :"
 
 #: planet-atmospheres.md
 msgid ""
@@ -44959,11 +45114,11 @@ msgstr ""
 
 #: planet-atmospheres.md
 msgid ""
-"The real Callisto has almost no air. The model gives it 0.05 to 1.37 bar of "
-"nitrogen (#658), which is what puts it under this rule."
+"The real Callisto is dark with almost no air, so this rule is not what "
+"darkens it: the ice of airless moons waits for #560."
 msgstr ""
-"La vraie Callisto n’a presque pas d’air. Le modèle lui donne 0,05 à 1,37 bar "
-"d’azote (#658), et c’est ce qui la place sous cette règle."
+"La vraie Callisto est sombre presque sans air : ce n’est donc pas cette "
+"règle qui l’assombrit, et la glace des lunes sans air attend #560."
 
 #: planet-atmospheres.md
 msgid "\\#1584 holds the related limits."
@@ -86647,10 +86802,6 @@ msgstr ""
 "depuis #1505, et à 94,66 K depuis #1550."
 
 #: radiative-transfer.md
-msgid "Limitations:"
-msgstr "Limites :"
-
-#: radiative-transfer.md
 msgid ""
 "_Two states of one Titan_ (#1510), measured over its clean ice, before "
 "\\#1550. Over the ground of 0.2, on 80 levels a decade, Titan's own light "
@@ -109234,6 +109385,13 @@ msgid ""
 msgstr ""
 "Excentricités : fiche NASA de la Lune (0,0549) ; éléments moyens JPL des "
 "satellites planétaires (Io 0,004)."
+
+#~ msgid ""
+#~ "The real Callisto has almost no air. The model gives it 0.05 to 1.37 bar "
+#~ "of nitrogen (#658), which is what puts it under this rule."
+#~ msgstr ""
+#~ "La vraie Callisto n’a presque pas d’air. Le modèle lui donne 0,05 à 1,37 "
+#~ "bar d’azote (#658), et c’est ce qui la place sous cette règle."
 
 #~ msgid ""
 #~ "**ice** where the snowpack is never emptied by its melt and its "

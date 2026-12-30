@@ -1728,6 +1728,13 @@ of ice (80 to 116 before) over 145 to 170 km of ocean, further from the about
 150 km of Saur et al. 2015; one of the eight does not move. Nor do Titan,
 Europa and Triton.
 
+Since system engine 126 (#658) the giants' moons lose their air as bodies
+without a magnetic field ([The rewrite's giant moons, without their
+shield](planet-atmospheres.md)), and most of the Callistos are bright and cold
+again. On the same eight seeds Callisto has 115 to 140 km of ice over 133 to
+165 km of ocean, and Ganymede 76 to 111 km over 132 to 159 km. Titan, Europa
+and Triton do not move.
+
 **Europa against Juno.** Juno's microwave radiometer finds a conductive shell of
 29 ± 10 km, for pure ice and over the region it saw, and 15 to 35 mW/m² through
 it (Levin et al. 2025). The sources disagree. Equilibrium models find 23 to 47
@@ -2220,7 +2227,7 @@ four are explained in "From layers to radius".
   from density and moment of inertia (Kuskov & Kronrod 2006; Kronrod et
   al. 2020, for Titan; study 94 lists the CI cores others take). It is 6
   to 20 % high on Callisto and 25 % on Enceladus's bound, and it leaves
-  an asked Ganymede 80 to 116 km of ice, under the about 150 km of Saur
+  an asked Ganymede 76 to 111 km of ice, under the about 150 km of Saur
   et al. 2015 (entry 188). Water bound in hydrated rock (Titan's core,
   perhaps 10 % and more) is counted as rock, which overstates its heat
   by that share; potassium leached into Titan's ocean (30 %, study 94)
