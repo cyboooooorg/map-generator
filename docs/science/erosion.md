@@ -197,16 +197,17 @@ The fit, on reference request 7's `earth-like` at its present keyframe
 `crates/regression/tests/erosion_census.rs` refits it and fails beyond
 1 %), in m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid
 water at Earth's gravity (the reference world's own factor
-$\rho_{\ell}\,g$ divided out), refitted at world engine 41 and system
-engine 121, whose closed hollows keep a quarter of their depth (#1433).
-The last fit, at world engine 36, gave 9.033, 7.493 and
-$6.081 \times 10^{-4}$:
+$\rho_{\ell}\,g$ divided out), refitted at world engine 45 and system
+engine 123, whose coasts beside a cold sea are dry (#320,
+[ocean currents](ocean-currents.md)): their rain falls elsewhere at the
+same latitude. The last fit, at world engine 41, gave 10.32, 7.771 and
+$6.143 \times 10^{-4}$:
 
 | Cell | $K$ |
 | --- | --- |
-| 15 km | $1.032 \times 10^{-3}$ |
-| 60 km | $7.771 \times 10^{-4}$ |
-| 240 km | $6.143 \times 10^{-4}$ |
+| 15 km | $1.007 \times 10^{-3}$ |
+| 60 km | $7.407 \times 10^{-4}$ |
+| 240 km | $5.772 \times 10^{-4}$ |
 
 Between the sizes $\ln K$ is linear in the logarithm of the cell size;
 outside them the nearest end holds. This form is a calibration too: no

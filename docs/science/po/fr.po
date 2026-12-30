@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-30T12:14:17+01:00\n"
+"POT-Creation-Date: 2026-12-30T12:19:11+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -72695,9 +72695,10 @@ msgid ""
 "regression/tests/erosion_census.rs` refits it and fails beyond 1 %), in "
 "m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid water at Earth's "
 "gravity (the reference world's own factor $\\rho_{\\ell}\\,g$ divided out), "
-"refitted at world engine 41 and system engine 121, whose closed hollows keep "
-"a quarter of their depth (#1433). The last fit, at world engine 36, gave "
-"9.033, 7.493 and $6.081 \\times 10^{-4}$:"
+"refitted at world engine 45 and system engine 123, whose coasts beside a "
+"cold sea are dry (#320, [ocean currents](ocean-currents.md)): their rain "
+"falls elsewhere at the same latitude. The last fit, at world engine 41, gave "
+"10.32, 7.771 and $6.143 \\times 10^{-4}$:"
 msgstr ""
 "L’ajustement, sur le `earth-like` de la requête de référence 7 à son image "
 "clé actuelle (`world::erodibility_fit` ; le test de niveau 3 "
@@ -72705,10 +72706,11 @@ msgstr ""
 "regression/tests/erosion_census.rs` le refait et échoue au-delà de 1 %), en "
 "m$^{1-3m}$ s$^{m}$ par an avec $Q$ en m³ s⁻¹, pour de l’eau liquide à la "
 "gravité terrestre (le facteur $\\rho_{\\ell}\\,g$ propre au monde de "
-"référence retiré), refait au moteur du monde 41 et au moteur système 121, "
-"dont les creux fermés gardent un quart de leur profondeur (#1433). Le "
-"dernier ajustement, au moteur du monde 36, donnait 9,033, 7,493 et $6.081 "
-"\\times 10^{-4}$ :"
+"référence retiré), refait au moteur du monde 45 et au moteur système 123, "
+"dont les côtes au bord d’une mer froide sont sèches (#320, [courants "
+"océaniques](ocean-currents.md)) : leur pluie tombe ailleurs à la même "
+"latitude. Le dernier ajustement, au moteur du monde 41, donnait 10,32, 7,771 "
+"et $6.143 \\times 10^{-4}$ :"
 
 #: erosion.md
 msgid "Cell"
@@ -72719,24 +72721,24 @@ msgid "15 km"
 msgstr "15 km"
 
 #: erosion.md
-msgid "$1.032 \\times 10^{-3}$"
-msgstr "$1.032 \\times 10^{-3}$"
+msgid "$1.007 \\times 10^{-3}$"
+msgstr "$1.007 \\times 10^{-3}$"
 
 #: erosion.md mountains-and-gravity.md
 msgid "60 km"
 msgstr "60 km"
 
 #: erosion.md
-msgid "$7.771 \\times 10^{-4}$"
-msgstr "$7.771 \\times 10^{-4}$"
+msgid "$7.407 \\times 10^{-4}$"
+msgstr "$7.407 \\times 10^{-4}$"
 
 #: erosion.md
 msgid "240 km"
 msgstr "240 km"
 
 #: erosion.md
-msgid "$6.143 \\times 10^{-4}$"
-msgstr "$6.143 \\times 10^{-4}$"
+msgid "$5.772 \\times 10^{-4}$"
+msgstr "$5.772 \\times 10^{-4}$"
 
 #: erosion.md
 msgid ""
@@ -108231,6 +108233,12 @@ msgid ""
 msgstr ""
 "Excentricités : fiche NASA de la Lune (0,0549) ; éléments moyens JPL des "
 "satellites planétaires (Io 0,004)."
+
+#~ msgid "$1.032 \\times 10^{-3}$"
+#~ msgstr "$1.032 \\times 10^{-3}$"
+
+#~ msgid "$6.143 \\times 10^{-4}$"
+#~ msgstr "$6.143 \\times 10^{-4}$"
 
 #~ msgid ""
 #~ "The narrow band of cold water along the east coast is not drawn (about 1 "
