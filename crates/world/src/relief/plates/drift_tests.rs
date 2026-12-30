@@ -87,7 +87,13 @@ fn each_stage_keeps_its_pole_and_takes_its_speed_from_its_own_slabs() {
     let drawn = Drawn::new(Seed::new(3));
     let crust = hemisphere(&speed_grid());
     let turn = SECONDS_PER_MYR / EARTH_MEAN_RADIUS.0;
-    let found = stages(&drawn, &crust, turn, STAGE_MYR);
+    let found = stages(
+        &drawn,
+        &drawn.plates_of(&speed_grid()),
+        &crust,
+        turn,
+        STAGE_MYR,
+    );
     assert_eq!(found.len(), 2);
     let (poles, speeds) = drawn.stage(1);
     let geometry = rms_factors(&speed_grid(), &drawn.plates_of(&speed_grid()), &poles);
@@ -113,7 +119,7 @@ fn a_step_of_one_myr_composes_the_rotations_within_a_kilometre() {
     let crust = hemisphere(&speed_grid());
     let turn = SECONDS_PER_MYR / EARTH_MEAN_RADIUS.0;
     let t = STAGE_MYR;
-    let found = stages(&drawn, &crust, turn, t);
+    let found = stages(&drawn, &drawn.plates_of(&speed_grid()), &crust, turn, t);
     let coarse = rotations(&found, turn, t);
     let steps = 750;
     let dt = t / f64::from(steps);
@@ -144,4 +150,49 @@ fn the_map_is_continuous_across_the_end_of_a_stage() {
         .filter(|(a, b)| a != b)
         .count();
     assert!(differing <= grid.cell_count() / 100, "{differing}");
+}
+
+#[test]
+fn a_smoothed_map_keeps_a_straight_boundary_and_drops_a_speck() {
+    // Two plates split at the equator, and a speck of the southern one
+    // 0.1 rad wide in the north: within 0.3 rad the speck never holds
+    // most of the area (a ninth of the disc at its own centre).
+    let coarse = Grid::new(16);
+    let speck = [0.6, 0.0, 0.8];
+    let sample: Vec<u16> = (0..coarse.cell_count())
+        .map(|k| {
+            let p = coarse.point(k);
+            u16::from(p[2] < 0.0 || dot(p, speck) > 0.1_f64.cos())
+        })
+        .collect();
+    assert!((0..coarse.cell_count()).any(|k| sample[k] == 1 && coarse.point(k)[2] > 0.5));
+    let grid = Grid::new(24);
+    let smooth = majority(&grid, &coarse, &sample, 2, 0.3);
+    for (k, &plate) in smooth.iter().enumerate() {
+        let z = grid.point(k)[2];
+        // Within a coarse cell (0.1 rad) of the equator either plate may win.
+        if z.abs() > 0.1 {
+            assert_eq!(plate, u16::from(z < 0.0), "cell {k} at z = {z}");
+        }
+    }
+}
+
+/// #1073: the smoothing runs on rayon's threads; the smoothed map does not
+/// depend on the thread count.
+#[test]
+fn the_smoothed_map_does_not_depend_on_the_thread_count() {
+    let coarse = Grid::new(16);
+    let sample: Vec<u16> = (0..coarse.cell_count()).map(|k| (k % 5) as u16).collect();
+    let grid = Grid::new(24);
+    let on = |threads: usize| {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .unwrap()
+            .install(|| majority(&grid, &coarse, &sample, 5, 0.3))
+    };
+    let one = on(1);
+    // Not vacuous: more than one plate wins somewhere.
+    assert!(one.iter().any(|&p| p != one[0]));
+    assert_eq!(one, on(4));
 }
