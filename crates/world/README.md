@@ -145,40 +145,36 @@ km of it (Daly et al. 2002's effective terrain), so a plateau rises only along
 its slopes. It scans a square of cells on the cell's own face that holds every
 cell within reach, and walks the neighbours only near a face's edge.
 
-`climate::precipitation` spreads the engine's band rain over the cells at
-each step: the band rain read linearly in `x = sin(lat)`, times the inland
-decay of the distance to the sea, the loss of rain on and beside a sea colder
-than its latitude (`science::energy_balance::coast`) and the relief weight (the `local_rise`
-and the upwind `shadow`, over a surface whose sea cells stand at 0, the
-lee's reach read from a table of the moist adiabat's saturation scale
-height by band, step and crest height). The weights are then scaled so
-each band's area-weighted mean is the engine's value, by a scale linear in
-`x` between the band centres over each run of consecutive bands with rain
-(a tridiagonal solve per run, constant beyond its outermost centres), so
-the rain does not step at the edges inside a run. It returns `None`
-without a water cycle; the weights fall back (decay and loss, band rain, relief)
-where they vanish, so a world without sea keeps its rain too. Such a band,
-a dry band, and a band whose node would go negative (peeled off its run,
-the rest solved again) keep one factor of their own.
+`climate::precipitation` spreads the engine's band rain over the cells at each
+step: the band rain read linearly in `x = sin(lat)`, times the inland decay of
+the distance to the sea, the loss on and beside a cold sea
+(`science::energy_balance::coast`) and the relief weight (the `local_rise` and
+the upwind `shadow`, over a surface whose sea cells stand at 0, the lee's reach
+read from a table of the moist adiabat's saturation scale height by band, step
+and crest height). The weights are then scaled so each band's area-weighted mean
+is the engine's value, by a scale linear in `x` between the band centres over
+each run of consecutive bands with rain (constant beyond its outermost centres),
+so the rain does not step at the edges inside a run. It returns `None` without a
+water cycle; the weights fall back (decay and loss, band rain, relief) where
+they vanish, so a world without sea keeps its rain too. Such a band, a dry band,
+and a band whose node would go negative (peeled off its run, the rest solved
+again) keep one factor of their own.
 
 A body with no zonal profile (no surface, locked, out of the EBM's domain) is
 `ClimateError::NoZonalProfile`, and the world holds its relief only.
 
 `climate::steps` lays the twelve step temperatures on every cell: the band rows
 read linearly in `x = sin(lat)` (`band_value`), a sea cell takes the sea row, a
-land cell `T_sea + (T_land -
-T_sea) w/<w>` (`coast_factors`: the coast weight at the distance to the nearest
-sea cell over the band's land mean, no cap), then `T -= Gamma_s h` (from the
-mean height under a sea that is not water, #773). `climate::sea_distance` is
-computed once per climate for `steps` and `precipitation`.
-`climate::steps_and_rain` is the one chain of both, for the erosion's first
-climate, the stored one and the censuses: it adds the currents' anomaly to the
-steps, on the sea and, faded over 50 km, on the land beside it (`coastal_air`). `climate::fields`
-stores, from `Seasons`, six fields, and `climate::precipitation_fields` three
-more from the rain. Since engine 7 `climate::seasons` reduces the steps once
-(with the heliocentric year, `PlanetState::year`, a planet's orbital period,
-passed by the caller), `climate::halves` the rain of each half-year, and
-`climate::half_fields` and `climate::koppen` store the rest:
+land cell `T_sea + (T_land - T_sea) w/<w>` (`coast_factors`: the coast weight at
+the distance to the nearest sea cell over the band's land mean, no cap), then
+loses `Gamma_s h` (from the mean height under a sea that is not water, #773).
+`climate::steps_and_rain` chains both, for the erosion, the stored climate and
+the censuses, with the currents' anomaly on the sea and the coasts
+(`coastal_air`). `climate::fields` stores, from `Seasons`, six fields, and
+`climate::precipitation_fields` three more from the rain. `climate::seasons`
+reduces the steps once (with the heliocentric year, `PlanetState::year`, a
+planet's orbital period, passed by the caller), `climate::halves` the rain of
+each half-year, and `climate::half_fields` and `climate::koppen` store the rest:
 
 | Code | Content |
 | --- | --- |
