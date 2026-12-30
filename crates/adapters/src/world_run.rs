@@ -325,9 +325,9 @@ where
     let (_, present) = timeline
         .present_keyframe()
         .ok_or(WorldRunError::NoPresentKeyframe(PresentError(body)))?;
-    if !matches!(present.state(), BodyState::Planet(_)) {
+    let BodyState::Planet(now) = present.state() else {
         return Err(WorldRefusal::NotAPlanet(body).into());
-    }
+    };
     // The present's keyframe is the timeline's; another date's is computed
     // on demand and cached by body and date, as `body_at` does.
     let asked = match date.filter(|date| date.0.to_bits() != timeline.present.0.to_bits()) {
@@ -367,7 +367,8 @@ where
     let ((world, notes), world_cached) = match WorldCache::get(store, &key)? {
         Some(cached) => (cached, true),
         None => {
-            let (world, notes) = world::build(state, timeline.seed, grid, key.body, key.engine)?;
+            let (world, notes) =
+                world::build(state, now, timeline.seed, grid, key.body, key.engine)?;
             let built = (world, render_notes(&notes));
             if request.store {
                 WorldCache::put(store, &key, &built)?;

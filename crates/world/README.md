@@ -28,10 +28,10 @@ never reads the kind of the central object.
   `relief.height` of one body, in metres **above sea level**, and its sea
   mask `relief.sea` (see below), and the metres of its volcanoes pass per
   cell (`cones`, in memory only, never stored in the world).
-- `build(state, seed, grid, body, engine)`: the whole flow of one
-  planet keyframe to its `World` (the relief, a first climate, the erosion of
-  `eroded_relief`, the climate again, the surface layers) and its notes, typed
-  `world::Note` values (`NoZonalProfile`, `TemperatureOutOfRange`,
+- `build(state, present, seed, grid, body, engine)`: the whole flow of one
+  planet state to its `World` (the relief, drifted from `present`'s, a first
+  climate, the erosion, the climate again, the surface layers) and its notes,
+  `world::Note` values (`NoZonalProfile`, `DriftPastReach`, `TemperatureOutOfRange`,
   `NoWaterCycle`, `PrecipitationClamped`, then `NoPlants`, `NoOutlet`) in that
   order, rendered as `world.*` codes by `adapters::render_note`. `FIELDS`
   lists every code it can store, for a caller to refuse others early. A caller
@@ -66,10 +66,10 @@ the body seed (no shared stream):
 1. `continents` (`relief.continents`): fractal noise of the analogue's
    Hurst exponent, the crust line (area quantile of the thick-crust
    share), Airy's step between the crusts, the continental slope.
-2. Plates (`relief.plates`, plate worlds only): `PlateMap::draw` and
-   `PlateMap::relief` add trenches, arcs, rifts and ridges by boundary
-   strength levels; `raise_orogens` lifts continental columns to the
-   Andean plateau's or the collision range's elevation. Without plates,
+2. Plates (`relief.plates`, plate worlds only): `PlateMap::draw` (speeds
+   read on a grid of 128 cells a side; `plates::Drift` at a date, note
+   `world.relief.drift-past-reach`) and `PlateMap::relief` add relief by
+   strength levels; `raise_orogens` lifts continental columns. Without plates,
    `highlands` (`relief.mountains` / `highlands`) takes their place.
 3. `mountains` (`relief.mountains`): ridged noise weighted by the
    orogeny, bounded at `MOUNTAIN_RELIEF`.
