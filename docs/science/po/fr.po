@@ -23384,24 +23384,27 @@ msgstr ""
 msgid ""
 "_Legacy only: this part describes the legacy app (`legacy-final`) and its "
 "viewer (`web/`, paused during the engine phase). The rewrite generates no "
-"giant-atmosphere world yet: that world kind is track T3 (#605). Two inputs "
-"already differ: the internal heat, which the rewrite reads from evolution "
-"tables (`science::giants`) instead of the power law of step 1, and the spin "
-"of step 2, which it draws as a fraction of the break-up rate "
-"(`system::spin`), then braked by the star's tides to a pseudo-synchronous "
-"rate at most, never locked; an asked giant of the Solar System takes its "
-"measured day instead (#1535)._"
+"giant-atmosphere world yet: that world kind is track T3 (#605). Its laws are "
+"written: see [The winds and bands of the rewrite](#the-winds-and-bands-of-"
+"the-rewrite). Two inputs already differ: the internal heat, which the "
+"rewrite reads from evolution tables (`science::giants`) instead of the power "
+"law of step 1, and the spin of step 2, which it draws as a fraction of the "
+"break-up rate (`system::spin`), then braked by the star's tides to a pseudo-"
+"synchronous rate at most, never locked; an asked giant of the Solar System "
+"takes its measured day instead (#1535)._"
 msgstr ""
 "_Ancien code seulement : cette partie décrit l’application de l’ancien code "
 "(`legacy-final`) et son visualiseur (`web/`, en pause pendant la phase "
 "moteur). La réécriture ne génère pas encore de monde à atmosphère de "
-"géante : ce type de monde relève de la piste T3 (#605). Deux entrées "
-"diffèrent déjà : la chaleur interne, que la réécriture lit dans des tables "
-"d’évolution (`science::giants`) au lieu de la loi de puissance de l’étape 1, "
-"et la rotation de l’étape 2, qu’elle tire comme une fraction de la vitesse "
-"de rupture (`system::spin`), puis freinée par les marées de l’étoile au plus "
-"jusqu’à un taux pseudo-synchrone, jamais verrouillée ; une géante demandée "
-"du Système solaire prend plutôt son jour mesuré (#1535)._"
+"géante : ce type de monde relève de la piste T3 (#605). Ses lois sont "
+"écrites : voir [Les vents et les bandes de la réécriture](#the-winds-and-"
+"bands-of-the-rewrite). Deux entrées diffèrent déjà : la chaleur interne, que "
+"la réécriture lit dans des tables d’évolution (`science::giants`) au lieu de "
+"la loi de puissance de l’étape 1, et la rotation de l’étape 2, qu’elle tire "
+"comme une fraction de la vitesse de rupture (`system::spin`), puis freinée "
+"par les marées de l’étoile au plus jusqu’à un taux pseudo-synchrone, jamais "
+"verrouillée ; une géante demandée du Système solaire prend plutôt son jour "
+"mesuré (#1535)._"
 
 #: gas-giant-bands.md
 msgid ""
@@ -23724,6 +23727,332 @@ msgstr ""
 "avant que les bords soient stockés reçoit des bandes régulièrement espacées."
 
 #: gas-giant-bands.md
+msgid "The winds and bands of the rewrite"
+msgstr ""
+"Les vents et les bandes de la réécriture {#the-winds-and-bands-of-the-"
+"rewrite}"
+
+#: gas-giant-bands.md
+msgid ""
+"These laws are in `science::giant_winds` (study 117 of the Wiki, issues "
+"\\#1605, #294 and #295). No world reads them yet. They replace steps 2 to 4 "
+"above, most of whose numbers had no source."
+msgstr ""
+"Ces lois sont dans `science::giant_winds` (étude 117 du wiki, tickets "
+"\\#1605, #294 et #295). Aucun monde ne les lit encore. Elles remplacent les "
+"étapes 2 à 4 ci-dessus, dont la plupart des nombres n’avaient pas de source."
+
+#: gas-giant-bands.md
+msgid ""
+"**A cold gas giant.** Its winds blow down to where hydrogen begins to "
+"conduct, near $10^5$ bar: about 3,000 km on Jupiter and three times more on "
+"Saturn (Kaspi et al. 2020). The law takes that depth as the inverse of the "
+"gravity $GM/a^2$, which gives Saturn 7,120 km, and holds it at 0.16 of the "
+"radius, Saturn's share, the deepest measured:"
+msgstr ""
+"**Une géante gazeuse froide.** Ses vents soufflent jusqu’à la profondeur où "
+"l’hydrogène commence à conduire, près de $10^5$ bar : environ 3 000 km sur "
+"Jupiter et trois fois plus sur Saturne (Kaspi et al. 2020). La loi prend "
+"cette profondeur comme l’inverse de la gravité $GM/a^2$, ce qui donne 7 120 "
+"km à Saturne, et la limite à 0,16 du rayon, la part de Saturne, la plus "
+"profonde mesurée :"
+
+#: gas-giant-bands.md
+msgid ""
+"$$\n"
+"d = 3000\\,\\text{km} \\times \\frac{24.79\\,\\text{m/s}^2}{g},\n"
+"\\qquad\n"
+"\\cos\\varphi_e = 1 - \\frac{d}{a}\n"
+"$$"
+msgstr ""
+"$$\n"
+"d = 3000\\,\\text{km} \\times \\frac{24{,}79\\,\\text{m/s}^2}{g},\n"
+"\\qquad\n"
+"\\cos\\varphi_e = 1 - \\frac{d}{a}\n"
+"$$"
+
+#: gas-giant-bands.md
+msgid ""
+"**In words.** The equatorial jet fills the cylinder that touches the bottom "
+"of the winds, and $\\varphi_e$ is the latitude where that cylinder comes "
+"out. A light giant has deep winds and a wide jet."
+msgstr ""
+"**En clair.** Le jet équatorial remplit le cylindre qui touche le bas des "
+"vents, et $\\varphi_e$ est la latitude où ce cylindre ressort. Une géante "
+"légère a des vents profonds et un jet large."
+
+#: gas-giant-bands.md
+msgid ""
+"The speed of that jet is proportional to its depth in simulations (Duer et "
+"al. 2024): 126 m/s for 3,000 km, fitted on Jupiter. It holds between two "
+"peaks at 0.37 of the way to the edge, for both planets have \"a similar "
+"double-peaked wind structure about the equator\" (Fletcher et al. 2020). The "
+"wind changes sign at the edge. Beyond, jets alternate at the Rhines scale $"
+"\\pi(2U/\\beta)^{1/2}$, which simulated jets follow within a factor of two "
+"(Lian & Showman 2010), taken between two jets of the same sign: eastward at "
+"0.22 of the equatorial speed and westward at 0.15. $U$ is the mean of these "
+"two speeds. The equator always blows eastward, as on both planets, though a "
+"theory allows either way for winds as deep as Jupiter's (Duer-Milner et al. "
+"2025)."
+msgstr ""
+"La vitesse de ce jet est proportionnelle à sa profondeur dans les "
+"simulations (Duer et al. 2024) : 126 m/s pour 3 000 km, calée sur Jupiter. "
+"Elle se maintient entre deux pics placés à 0,37 du chemin vers le bord, car "
+"les deux planètes ont « une structure de vent semblable, à double pic autour "
+"de l’équateur » (Fletcher et al. 2020). Le vent change de sens au bord. Au-"
+"delà, les jets alternent à l’échelle de Rhines $\\pi(2U/\\beta)^{1/2}$, que "
+"les jets simulés suivent à un facteur deux près (Lian & Showman 2010), prise "
+"entre deux jets de même sens : vers l’est à 0,22 de la vitesse équatoriale "
+"et vers l’ouest à 0,15. $U$ est la moyenne de ces deux vitesses. L’équateur "
+"souffle toujours vers l’est, comme sur les deux planètes, bien qu’une "
+"théorie permette les deux sens pour des vents aussi profonds que ceux de "
+"Jupiter (Duer-Milner et al. 2025)."
+
+#: gas-giant-bands.md
+msgid "Jupiter, law"
+msgstr "Jupiter, loi"
+
+#: gas-giant-bands.md
+msgid "Jupiter, measured"
+msgstr "Jupiter, mesuré"
+
+#: gas-giant-bands.md
+msgid "Saturn, law"
+msgstr "Saturne, loi"
+
+#: gas-giant-bands.md
+msgid "Saturn, measured"
+msgstr "Saturne, mesuré"
+
+#: gas-giant-bands.md
+msgid "Peaks of the equatorial jet"
+msgstr "Pics du jet équatorial"
+
+#: gas-giant-bands.md
+msgid "126 m/s"
+msgstr "126 m/s"
+
+#: gas-giant-bands.md
+msgid "144 and 109"
+msgstr "144 et 109"
+
+#: gas-giant-bands.md
+msgid "299 m/s"
+msgstr "299 m/s"
+
+#: gas-giant-bands.md
+msgid "280 and 298"
+msgstr "280 et 298"
+
+#: gas-giant-bands.md
+msgid "Its edge"
+msgstr "Son bord"
+
+#: gas-giant-bands.md
+msgid "16.7°"
+msgstr "16,7°"
+
+#: gas-giant-bands.md
+msgid "15 to 16°"
+msgstr "15 à 16°"
+
+#: gas-giant-bands.md
+msgid "28.1°"
+msgstr "28,1°"
+
+#: gas-giant-bands.md
+msgid "28 to 29°"
+msgstr "28 à 29°"
+
+#: gas-giant-bands.md
+msgid "Eastward jets, pole to pole"
+msgstr "Jets vers l’est, d’un pôle à l’autre"
+
+#: gas-giant-bands.md biomes.md
+msgid "15"
+msgstr "15"
+
+#: gas-giant-bands.md planet-atmospheres.md biomes.md
+msgid "13"
+msgstr "13"
+
+#: gas-giant-bands.md planet-atmospheres.md biomes.md
+#: images/ring-extent-giants.svg
+msgid "7"
+msgstr "7"
+
+#: gas-giant-bands.md
+msgid "at least 10"
+msgstr "au moins 10"
+
+#: gas-giant-bands.md
+msgid ""
+"The equatorial jet counts as one, for all its two peaks. Saturn's speeds are "
+"those of a day of 10 h 33 min 38 s, from the waves in its rings (Mankovich "
+"et al. 2019); the 400 m/s given above are those of the older radio day."
+msgstr ""
+"Le jet équatorial compte pour un seul, malgré ses deux pics. Les vitesses de "
+"Saturne sont celles d’un jour de 10 h 33 min 38 s, tiré des ondes de ses "
+"anneaux (Mankovich et al. 2019) ; les 400 m/s donnés plus haut sont ceux de "
+"l’ancien jour radio."
+
+#: gas-giant-bands.md
+msgid ""
+"**A cold ice giant.** No law gives its speed. It takes one of the two "
+"measured profiles, times the ratio of the speeds of rotation at the equator: "
+"Uranus's (Sromovsky et al. 2015, -40 m/s at the equator, 260 at 56°) or "
+"Neptune's (step 4 above, brought to zero from 75° to the pole, as Soyuer et "
+"al. 2023 do; the straight line is a choice of this project)."
+msgstr ""
+"**Une géante de glaces froide.** Aucune loi ne donne sa vitesse. Elle prend "
+"l’un des deux profils mesurés, multiplié par le rapport des vitesses de "
+"rotation à l’équateur : celui d’Uranus (Sromovsky et al. 2015, -40 m/s à "
+"l’équateur, 260 à 56°) ou celui de Neptune (étape 4 ci-dessus, ramené à zéro "
+"de 75° au pôle, comme le font Soyuer et al. 2023 ; la ligne droite est un "
+"choix de ce projet)."
+
+#: gas-giant-bands.md
+msgid ""
+"**A hot giant.** One eastward jet, as a heat engine drives it (Koll & "
+"Komacek 2018), with $\\eta = 0.2$ and $p = 1$ bar:"
+msgstr ""
+"**Une géante chaude.** Un seul jet vers l’est, entraîné comme par une "
+"machine thermique (Koll & Komacek 2018), avec $\\eta = 0{,}2$ et $p = 1$ "
+"bar :"
+
+#: gas-giant-bands.md
+msgid ""
+"$$\n"
+"U = 1.1\\left(2\\pi a\\,\\eta\\,\\sigma T^4\\,\\frac{g}{p}\\right)^{1/3}\n"
+"$$"
+msgstr ""
+"$$\n"
+"U = 1{,}1\\left(2\\pi a\\,\\eta\\,\\sigma T^4\\,\\frac{g}{p}\\right)^{1/3}\n"
+"$$"
+
+#: gas-giant-bands.md
+msgid ""
+"**In words.** The star's heat does work on the air, and the work is lost "
+"over a length as long as the equator. The authors trust it to a factor of "
+"two. For HD 189733b it gives 1,540 m/s, measured at 1,900 (+700, -600). The "
+"jet falls to $1/e$ over the equatorial Rossby radius (26° there), which is "
+"comparable to its half-width (Showman et al. 2015), and a cosine of the "
+"latitude brings it to nothing at the pole."
+msgstr ""
+"**En clair.** La chaleur de l’étoile met l’air en mouvement, et ce travail "
+"se perd sur une longueur égale au tour de l’équateur. Les auteurs s’y fient "
+"à un facteur deux près. Pour HD 189733b, elle donne 1 540 m/s, mesurés à 1 "
+"900 (+700, -600). Le jet tombe à $1/e$ sur le rayon de Rossby équatorial "
+"(26° dans ce cas), comparable à sa demi-largeur (Showman et al. 2015), et un "
+"cosinus de la latitude l’annule au pôle."
+
+#: gas-giant-bands.md
+msgid ""
+"**Between the two.** The regime changes where the air's radiative time "
+"equals the solar day (Showman et al. 2015):"
+msgstr ""
+"**Entre les deux.** Le régime change là où le temps radiatif de l’air égale "
+"le jour solaire (Showman et al. 2015) :"
+
+#: gas-giant-bands.md
+msgid ""
+"$$\n"
+"\\tau = \\frac{p\\,c_p}{4 g \\sigma T^3},\n"
+"\\qquad\n"
+"\\text{hot share} = \\frac{1}{1 + \\tau / \\text{solar day}}\n"
+"$$"
+msgstr ""
+"$$\n"
+"\\tau = \\frac{p\\,c_p}{4 g \\sigma T^3},\n"
+"\\qquad\n"
+"\\text{part chaude} = \\frac{1}{1 + \\tau / \\text{jour solaire}}\n"
+"$$"
+
+#: gas-giant-bands.md
+msgid ""
+"**Orders of magnitude.** The hot share is 0.001 for Jupiter, 0.08 for a "
+"Jupiter at 500 K that turns in 10 hours, and 1 for a planet that keeps one "
+"face to its star. Its solar day grows without a jump as it slows, so the "
+"wind has no step at the locking limit."
+msgstr ""
+"**Ordres de grandeur.** La part chaude vaut 0,001 pour Jupiter, 0,08 pour "
+"une Jupiter à 500 K qui tourne en 10 heures, et 1 pour une planète qui garde "
+"une face vers son étoile. Son jour solaire s’allonge sans saut à mesure "
+"qu’elle ralentit, donc le vent n’a pas de marche au seuil du verrouillage."
+
+#: gas-giant-bands.md
+msgid ""
+"**The bands.** \"Eastward (prograde) jets are observed on the equatorward "
+"side of belts, and westward (retrograde) jets on their poleward sides\" "
+"(Fletcher et al. 2020): each band runs from the peak of one jet to the next, "
+"a zone where the wind grows eastward towards the pole, a belt where it "
+"falls. Between the two peaks of the equatorial jet lies the equatorial zone. "
+"The bands are read on the cold wind alone, and a giant whose hot share is "
+"half or more has none: no band was ever observed on a hot giant."
+msgstr ""
+"**Les bandes.** « On observe les jets vers l’est (progrades) du côté "
+"équatorial des ceintures, et les jets vers l’ouest (rétrogrades) de leur "
+"côté polaire » (Fletcher et al. 2020) : chaque bande va du pic d’un jet au "
+"suivant, une zone là où le vent croît vers l’est en allant vers le pôle, une "
+"ceinture là où il décroît. Entre les deux pics du jet équatorial se trouve "
+"la zone équatoriale. Les bandes se lisent sur le seul vent froid, et une "
+"géante dont la part chaude atteint la moitié n’en a pas : aucune bande n’a "
+"jamais été observée sur une géante chaude."
+
+#: gas-giant-bands.md
+msgid ""
+"**A mini-Neptune.** It is treated as an ice giant when cold and by the hot "
+"law when hot. This is a guess: no wind of a mini-Neptune was ever measured, "
+"and the simulations of a same planet disagree."
+msgstr ""
+"**Une mini-Neptune.** Elle est traitée comme une géante de glaces quand elle "
+"est froide, et par la loi chaude quand elle est chaude. C’est une "
+"supposition : aucun vent de mini-Neptune n’a jamais été mesuré, et les "
+"simulations d’une même planète se contredisent."
+
+#: gas-giant-bands.md
+msgid ""
+"**Calibrations.** No source was found for a law of: the speed of 126 m/s "
+"(the mean of Jupiter's two peaks); the peaks' place, 0.37 (0.44 on Jupiter, "
+"0.31 on Saturn); the shares 0.22 and 0.15 (0.23 and 0.13 on Jupiter without "
+"its jet at 24° N, 0.21 and 0.17 on Saturn); the speed $U$ of the spacing, "
+"and the spacing taken between jets of the same sign; the limit of the depth; "
+"the form of the hot share; the limit of the hot jet at the speed of sound, "
+"beyond which winds can end in shocks."
+msgstr ""
+"**Calibrations.** Aucune source n’a été trouvée pour une loi donnant : la "
+"vitesse de 126 m/s (la moyenne des deux pics de Jupiter) ; la place des "
+"pics, 0,37 (0,44 sur Jupiter, 0,31 sur Saturne) ; les parts 0,22 et 0,15 "
+"(0,23 et 0,13 sur Jupiter sans son jet à 24° N, 0,21 et 0,17 sur Saturne) ; "
+"la vitesse $U$ de l’espacement, et l’espacement pris entre jets de même "
+"sens ; la limite de la profondeur ; la forme de la part chaude ; la limite "
+"du jet chaud à la vitesse du son, au-delà de laquelle les vents peuvent "
+"finir en chocs."
+
+#: gas-giant-bands.md
+msgid ""
+"**Limits.** The laws give neither the dip of Jupiter's wind at the equator "
+"(69 m/s) nor its lone jet at 24° N, and too few jets on Saturn. The bands of "
+"an ice giant are three broad ones, not the fine pale ones seen. A giant of "
+"10 Jupiter masses gets 13 m/s, an extrapolation. Warm giants (300 to 1,000 "
+"K) were never measured, and their simulations have mid-latitude jets that "
+"this mix does not give. Above about 1,400 K the magnetic field should brake "
+"the winds; no law of it was found."
+msgstr ""
+"**Limites.** Les lois ne donnent ni le creux du vent de Jupiter à l’équateur "
+"(69 m/s) ni son jet isolé à 24° N, et trop peu de jets sur Saturne. Les "
+"bandes d’une géante de glaces sont trois larges bandes, et non les fines "
+"bandes pâles observées. Une géante de 10 masses de Jupiter reçoit 13 m/s, "
+"une extrapolation. Les géantes tièdes (300 à 1 000 K) n’ont jamais été "
+"mesurées, et leurs simulations ont des jets aux latitudes moyennes que ce "
+"mélange ne donne pas. Au-dessus d’environ 1 400 K, le champ magnétique "
+"devrait freiner les vents ; aucune loi n’en a été trouvée."
+
+#: gas-giant-bands.md
+msgid "_This list is about the legacy app._"
+msgstr "_Cette liste porte sur l’ancienne application._"
+
+#: gas-giant-bands.md
 msgid ""
 "**The jet count rests on a scaling derived for the app.** The eddy speed $U$ "
 "comes from an energy balance (a share of the radiated flux feeds the eddies, "
@@ -23769,12 +24098,11 @@ msgstr ""
 #: gas-giant-bands.md
 msgid ""
 "**Every ice giant has Neptune's profile.** Uranus's eastward peak is the "
-"larger and its westward flow weaker (no readable table of its profile was "
-"found)."
+"larger and its westward flow weaker; the rewrite can take Uranus's own."
 msgstr ""
 "**Toute géante de glaces a le profil de Neptune.** Le pic vers l’est "
-"d’Uranus est plus grand et son flux vers l’ouest plus faible (aucune table "
-"lisible de son profil n’a été trouvée)."
+"d’Uranus est plus grand et son flux vers l’ouest plus faible ; la réécriture "
+"peut prendre celui d’Uranus."
 
 #: gas-giant-bands.md
 msgid ""
@@ -24158,14 +24486,15 @@ msgid ""
 "rotation\", _The Astronomical Journal_ 165, 27, [doi:10.3847/1538-3881/"
 "aca08d](https://doi.org/10.3847/1538-3881/aca08d), preprint "
 "[arXiv:2210.17389](https://arxiv.org/abs/2210.17389). Winds of up to 200 and "
-"400 m/s on Uranus and Neptune."
+"400 m/s on Uranus and Neptune, and Neptune's wind brought to zero past 75°."
 msgstr ""
 "Soyuer, D., Neuenschwander, B. & Helled, R. 2023, \"Zonal winds of Uranus "
 "and Neptune: gravitational harmonics, dynamic self-gravity, shape, and "
 "rotation\", _The Astronomical Journal_ 165, 27, [doi:10.3847/1538-3881/"
 "aca08d](https://doi.org/10.3847/1538-3881/aca08d), preprint "
-"[arXiv:2210.17389](https://arxiv.org/abs/2210.17389). Vents allant jusqu’à "
-"200 et 400 m/s sur Uranus et Neptune."
+"[arXiv:2210.17389](https://arxiv.org/abs/2210.17389). Des vents allant "
+"jusqu’à 200 et 400 m/s sur Uranus et Neptune, et le vent de Neptune ramené à "
+"zéro au-delà de 75°."
 
 #: gas-giant-bands.md
 msgid ""
@@ -24201,12 +24530,139 @@ msgstr ""
 
 #: gas-giant-bands.md
 msgid ""
+"Kaspi, Y. et al. 2020, \"Comparison of the deep atmospheric dynamics of "
+"Jupiter and Saturn in light of the Juno and Cassini gravity measurements\", "
+"_Space Science Reviews_ 216, 84, preprint [arXiv:1908.09613](https://"
+"arxiv.org/abs/1908.09613). The depth of the winds. This source and the next "
+"ones were read in part (study 117)."
+msgstr ""
+"Kaspi, Y. et al. 2020, \"Comparison of the deep atmospheric dynamics of "
+"Jupiter and Saturn in light of the Juno and Cassini gravity measurements\", "
+"_Space Science Reviews_ 216, 84, preprint [arXiv:1908.09613](https://"
+"arxiv.org/abs/1908.09613). La profondeur des vents. Cette source et les "
+"suivantes ont été lues en partie (étude 117)."
+
+#: gas-giant-bands.md
+msgid ""
+"Duer, K. et al. 2024, _Geophysical Research Letters_ 51, "
+"[doi:10.1029/2023GL107354](https://doi.org/10.1029/2023GL107354), preprint "
+"[arXiv:2410.21929](https://arxiv.org/abs/2410.21929). The wind against its "
+"depth."
+msgstr ""
+"Duer, K. et al. 2024, _Geophysical Research Letters_ 51, "
+"[doi:10.1029/2023GL107354](https://doi.org/10.1029/2023GL107354), preprint "
+"[arXiv:2410.21929](https://arxiv.org/abs/2410.21929). Le vent selon sa "
+"profondeur."
+
+#: gas-giant-bands.md
+msgid ""
+"Duer-Milner, K. et al. 2025, \"From gas to ice giants: a unified mechanism "
+"for equatorial jets\", _Science Advances_, [doi:10.1126/sciadv.ads8899]"
+"(https://doi.org/10.1126/sciadv.ads8899), preprint [arXiv:2510.08020]"
+"(https://arxiv.org/abs/2510.08020). Saturn's depth as a share of its radius."
+msgstr ""
+"Duer-Milner, K. et al. 2025, \"From gas to ice giants: a unified mechanism "
+"for equatorial jets\", _Science Advances_, [doi:10.1126/sciadv.ads8899]"
+"(https://doi.org/10.1126/sciadv.ads8899), preprint [arXiv:2510.08020]"
+"(https://arxiv.org/abs/2510.08020). La profondeur de Saturne en part de son "
+"rayon."
+
+#: gas-giant-bands.md
+msgid ""
+"Fletcher, L. N. et al. 2020, _Space Science Reviews_ 216, 30, [doi:10.1007/"
+"s11214-019-0631-9](https://doi.org/10.1007/s11214-019-0631-9), preprint "
+"[arXiv:1907.01822](https://arxiv.org/abs/1907.01822). Belts, zones and jets "
+"of gas giants."
+msgstr ""
+"Fletcher, L. N. et al. 2020, _Space Science Reviews_ 216, 30, [doi:10.1007/"
+"s11214-019-0631-9](https://doi.org/10.1007/s11214-019-0631-9), preprint "
+"[arXiv:1907.01822](https://arxiv.org/abs/1907.01822). Ceintures, zones et "
+"jets des géantes gazeuses."
+
+#: gas-giant-bands.md
+msgid ""
+"Lian, Y. & Showman, A. P. 2010, \"Generation of equatorial jets by large-"
+"scale latent heating on the giant planets\", _Icarus_, [doi:10.1016/"
+"j.icarus.2009.10.006](https://doi.org/10.1016/j.icarus.2009.10.006), "
+"preprint [arXiv:0910.3065](https://arxiv.org/abs/0910.3065). The spacing of "
+"the jets."
+msgstr ""
+"Lian, Y. & Showman, A. P. 2010, \"Generation of equatorial jets by large-"
+"scale latent heating on the giant planets\", _Icarus_, [doi:10.1016/"
+"j.icarus.2009.10.006](https://doi.org/10.1016/j.icarus.2009.10.006), "
+"preprint [arXiv:0910.3065](https://arxiv.org/abs/0910.3065). L’espacement "
+"des jets."
+
+#: gas-giant-bands.md
+msgid ""
+"Sromovsky, L. A. et al. 2015, _Icarus_ 258, 192, [doi:10.1016/"
+"j.icarus.2015.05.029](https://doi.org/10.1016/j.icarus.2015.05.029), "
+"preprint [arXiv:1512.05009](https://arxiv.org/abs/1512.05009). Uranus's "
+"profile, \"Fit 1\"."
+msgstr ""
+"Sromovsky, L. A. et al. 2015, _Icarus_ 258, 192, [doi:10.1016/"
+"j.icarus.2015.05.029](https://doi.org/10.1016/j.icarus.2015.05.029), "
+"preprint [arXiv:1512.05009](https://arxiv.org/abs/1512.05009). Le profil "
+"d’Uranus, « Fit 1 »."
+
+#: gas-giant-bands.md
+msgid ""
+"Koll, D. D. B. & Komacek, T. D. 2018, _The Astrophysical Journal_ 853, 133, "
+"[doi:10.3847/1538-4357/aaa3de](https://doi.org/10.3847/1538-4357/aaa3de), "
+"preprint [arXiv:1712.07643](https://arxiv.org/abs/1712.07643). The winds of "
+"hot giants, and the measurement of HD 189733b (Louden & Wheatley 2015)."
+msgstr ""
+"Koll, D. D. B. & Komacek, T. D. 2018, _The Astrophysical Journal_ 853, 133, "
+"[doi:10.3847/1538-4357/aaa3de](https://doi.org/10.3847/1538-4357/aaa3de), "
+"preprint [arXiv:1712.07643](https://arxiv.org/abs/1712.07643). Les vents des "
+"géantes chaudes, et la mesure de HD 189733b (Louden & Wheatley 2015)."
+
+#: gas-giant-bands.md
+msgid ""
+"Showman, A. P., Lewis, N. K. & Fortney, J. J. 2015, preprint "
+"[arXiv:1411.4731](https://arxiv.org/abs/1411.4731). The radiative time "
+"against the solar day, and the width of the hot jet."
+msgstr ""
+"Showman, A. P., Lewis, N. K. & Fortney, J. J. 2015, preprint "
+"[arXiv:1411.4731](https://arxiv.org/abs/1411.4731). Le temps radiatif face "
+"au jour solaire, et la largeur du jet chaud."
+
+#: gas-giant-bands.md
+msgid ""
+"Jupiter's and Saturn's measured profiles: Tollefson, J. et al. 2017, "
+"_Icarus_ 296, 163, [doi:10.1016/j.icarus.2017.06.007](https://doi.org/"
+"10.1016/j.icarus.2017.06.007), and García-Melendo, E. et al. 2011, _Icarus_ "
+"215, 62 (its data, not the paper), in the frame of a day of 10 h 33 min 38 "
+"s: Mankovich, C. et al. 2019, [doi:10.3847/1538-4357/aaf798](https://doi.org/"
+"10.3847/1538-4357/aaf798), preprint [arXiv:1805.10286](https://arxiv.org/abs/"
+"1805.10286)."
+msgstr ""
+"Profils mesurés de Jupiter et de Saturne : Tollefson, J. et al. 2017, "
+"_Icarus_ 296, 163, [doi:10.1016/j.icarus.2017.06.007](https://doi.org/"
+"10.1016/j.icarus.2017.06.007), et García-Melendo, E. et al. 2011, _Icarus_ "
+"215, 62 (ses données, pas l’article), dans le repère d’un jour de 10 h 33 "
+"min 38 s : Mankovich, C. et al. 2019, [doi:10.3847/1538-4357/aaf798](https://"
+"doi.org/10.3847/1538-4357/aaf798), preprint [arXiv:1805.10286](https://"
+"arxiv.org/abs/1805.10286)."
+
+#: gas-giant-bands.md
+msgid ""
 "[12-gas-giants (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/12-"
 "gas-giants): the study behind the app's giant planets and giant worlds."
 msgstr ""
 "[12-gas-giants (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/12-"
 "gas-giants) : l’étude derrière les planètes géantes et les mondes géants de "
 "l’application."
+
+#: gas-giant-bands.md
+msgid ""
+"[117-giant-winds-and-bands (Wiki)](https://github.com/cyboooooorg/map-"
+"generator/wiki/117-giant-winds-and-bands): the study behind the rewrite's "
+"winds and bands."
+msgstr ""
+"[117-giant-winds-and-bands (wiki)](https://github.com/cyboooooorg/map-"
+"generator/wiki/117-giant-winds-and-bands) : l’étude derrière les vents et "
+"les bandes de la réécriture."
 
 #: gas-giant-bands.md
 msgid ""
@@ -36963,10 +37419,6 @@ msgstr "5,5"
 msgid "8.5"
 msgstr "8,5"
 
-#: planet-atmospheres.md biomes.md
-msgid "13"
-msgstr "13"
-
 #: planet-atmospheres.md biomes.md images/impact-craters-transition.svg
 #: images/mountains-and-gravity-heights.svg
 msgid "20"
@@ -45034,10 +45486,6 @@ msgstr "Azote"
 #: planet-atmospheres.md
 msgid "Hydrocarbons"
 msgstr "Hydrocarbures"
-
-#: planet-atmospheres.md biomes.md images/ring-extent-giants.svg
-msgid "7"
-msgstr "7"
 
 #: planet-atmospheres.md biomes.md
 msgid "12"
@@ -75248,10 +75696,6 @@ msgstr "steppe"
 #: biomes.md
 msgid "BSh, BSk"
 msgstr "BSh, BSk"
-
-#: biomes.md
-msgid "15"
-msgstr "15"
 
 #: biomes.md
 msgid "mediterranean scrub"
