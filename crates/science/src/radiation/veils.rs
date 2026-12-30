@@ -93,6 +93,12 @@ pub fn sulphuric_deck(surface: Kelvin, so2: Bar) -> Fraction {
     })
 }
 
+/// Strength of the methane haze of an air of `gases`, for the ground its
+/// organics fall on. See [`haze`].
+pub fn methane_haze(gases: &PartialPressures) -> Fraction {
+    Fraction::new(haze(gases)).expect("the strength is a share")
+}
+
 /// Strength of a methane haze in `gases`, 0 to 1: its methane's
 /// `1 − e^(−CH₄ / HAZE_CH4_BAR)` ([`HAZE_CH4_BAR`]) times its ratio of
 /// methane to CO₂, none under [`HAZE_ONSET_CH4_PER_CO2`], whole from

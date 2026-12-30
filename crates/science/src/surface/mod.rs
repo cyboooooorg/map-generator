@@ -30,9 +30,9 @@ mod vegetation;
 pub use basin::lake_area;
 pub use condense::{Condensed, cold_trapped, condensables, condense, condensed_air};
 pub use cover::{
-    Cover, ICE_COVERED_TEMPERATURE, ICE_FREE_TEMPERATURE, ICE_LINE_TEMPERATURE, Ice,
-    N2_ICE_EMISSIVITY, RELATIVE_HUMIDITY, Sea, cover, frost_emissivity, ground_albedo, ice_reach,
-    ocean_fraction, surface_vapour,
+    Cover, FALLOUT_ALBEDO, ICE_ALBEDO, ICE_COVERED_TEMPERATURE, ICE_FREE_TEMPERATURE,
+    ICE_LINE_TEMPERATURE, Ice, N2_ICE_EMISSIVITY, RELATIVE_HUMIDITY, Sea, cover, frost_emissivity,
+    ground_albedo, ice_reach, ocean_fraction, surface_vapour,
 };
 pub use erosion::{
     DEPOSITION, DISCHARGE_EXPONENT, EARTH_RATE, RESPONSE_YEARS, SLOPE_EXPONENT, deposition,
