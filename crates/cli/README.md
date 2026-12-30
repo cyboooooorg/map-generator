@@ -180,17 +180,16 @@ The `system` flags (`--seed` and the others) mean what they mean for
 after the command's name. Only `world` reads them so far; `system` shows
 them in its help and ignores them (#787).
 
-`--body` takes the body part only: the command builds the full designation
-(`MGS 99401 c`) from the drawn system's number. A text that is not a body part
-is refused before the system is drawn (`adapters.world.invalid-body`); the
-star `A` is refused once it is drawn (`adapters.world.not-a-planet`), and so
-is a planet with neither a solid surface nor winds (`world.relief.no-surface`). A moon's body
-part (`--body "b I"`, upper-case Roman numerals from `I`) names one of a
-planet's moons, closest first: a giant's regular moons (#1296) or its
-captured Triton-like moon (#1316, an ice giant's last one), or a rocky
-planet's impact, debris and captured moons (#1297), whose world is built as a
-planet's; a moon the
-system does not have ends the run with `adapters.world.no-such-body`.
+`--body` takes the body part only: the command builds the full designation (`MGS
+99401 c`) from the drawn system's number. A text that is not a body part is
+refused before the system is drawn (`adapters.world.invalid-body`); the star `A`
+is refused once it is drawn (`adapters.world.not-a-planet`), and so is a planet
+with neither a solid surface nor winds (`world.relief.no-surface`). A moon's
+body part (`--body "b I"`, upper-case Roman numerals from `I`) names one of a
+planet's moons, closest first: a giant's regular moons (#1296) or its captured
+Triton-like moon (#1316, an ice giant's last one), or a rocky planet's impact,
+debris and captured moons (#1297), whose world is built as a planet's; a moon
+the system does not have ends the run with `adapters.world.no-such-body`.
 Multiple-star systems (#585) will name their stars `A`, `B`… with no change to
 the flag.
 
