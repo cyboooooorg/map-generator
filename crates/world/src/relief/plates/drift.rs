@@ -107,8 +107,14 @@ impl Drift {
         let stages = stages(&drawn, &there, crust, turn, offset_myr);
         let turned = rotations(&stages, turn, offset_myr);
         let here = drawn.plates_of(grid);
+        // Ocean floor that went under another plate on the way is gone:
+        // its plate no longer claims the place it would lie at.
+        let gone = consumed(&coarse, &there, crust, &stages, turn, offset_myr);
         let (plate, origin) = cells(grid, &turned, |o| {
             let k = grid.index_of(o);
+            if !continental[k] && gone[coarse.index_of(o)] {
+                return (u16::MAX, false);
+            }
             (here[k], continental[k])
         });
         // The boundaries are read on a smoothed map, the crust keeps its
@@ -119,6 +125,9 @@ impl Drift {
         } else {
             let (sample, _) = cells(&coarse, &turned, |o| {
                 let k = coarse.index_of(o);
+                if gone[k] {
+                    return (u16::MAX, false);
+                }
                 (there[k], crust[k])
             });
             let reach = BOUNDARY_SMOOTHING.0 / radius.0;
@@ -246,6 +255,124 @@ fn rotations(stages: &[Vec<[f64; 3]>], turn: f64, t: f64) -> Vec<Matrix> {
             })
         })
         .collect()
+}
+
+/// The cells of the speed grid `coarse` whose ocean floor has gone under
+/// another plate between the present and `offset_myr`: `present` the
+/// plate of each cell at the present, `crust` whether its crust is
+/// continental. Every [`STEP_MYR`] on the way, where two plates claim
+/// the same place, the one [`cells`] would hide there loses its floor
+/// for good; continental crust is never lost. Without it a floor hidden at
+/// one date showed again at the next, and half of the present's ocean
+/// floor outlived a billion years (study 118, sections 3 and 8).
+fn consumed(
+    coarse: &Grid,
+    present: &[u16],
+    crust: &[bool],
+    stages: &[Vec<[f64; 3]>],
+    turn: f64,
+    offset_myr: f64,
+) -> Vec<bool> {
+    let n = coarse.cell_count();
+    let mut gone = vec![false; n];
+    let dt = STEP_MYR.copysign(offset_myr);
+    let steps = (offset_myr.abs() / STEP_MYR).ceil() as usize;
+    let caps = caps(coarse, present, stages[0].len());
+    let mut turned = vec![IDENTITY; stages[0].len()];
+    // The ocean floor still there, in the order of the cells.
+    let mut floor: Vec<usize> = (0..n).filter(|&o| !crust[o]).collect();
+    // The date itself is left to `cells`, which hides the loser there.
+    for i in 0..steps.saturating_sub(1) {
+        for (plate, r) in turned.iter_mut().enumerate() {
+            let omega = rotation_at(stages, plate, (i as f64 + 0.5) * dt);
+            *r = multiply(&rotation(scale(omega, turn * dt)), r);
+        }
+        // Where each plate's cap lies now: `turned` carries a unit
+        // vector of the present to its place at this step.
+        let now: Vec<([f64; 3], f64)> = caps
+            .iter()
+            .zip(&turned)
+            .map(|(&(centre, reach), r)| (r.map(|row| dot(row, centre)), reach))
+            .collect();
+        // Read on the floor still there before this step, so the order
+        // of the cells, and the thread count, do not matter.
+        let lost: Vec<usize> = floor
+            .par_iter()
+            .copied()
+            .filter(|&o| under(coarse, present, crust, &gone, &turned, &now, o))
+            .collect();
+        for &o in &lost {
+            gone[o] = true;
+        }
+        floor.retain(|&o| !gone[o]);
+    }
+    gone
+}
+
+/// Per plate, a cap that holds all its cells of `present`: its centre, a
+/// unit vector, and the cosine of its angular radius (the whole sphere,
+/// cosine −1, for a plate with no cell or cells all around).
+fn caps(coarse: &Grid, present: &[u16], count: usize) -> Vec<([f64; 3], f64)> {
+    let mut sums = vec![[0.0; 3]; count];
+    for (c, &k) in present.iter().enumerate() {
+        let p = coarse.point(c);
+        sums[usize::from(k)] = [0, 1, 2].map(|i| sums[usize::from(k)][i] + p[i]);
+    }
+    let centres: Vec<[f64; 3]> = sums
+        .iter()
+        .map(|&v| {
+            let length = dot(v, v).sqrt();
+            if length > 0.0 {
+                scale(v, 1.0 / length)
+            } else {
+                v
+            }
+        })
+        .collect();
+    let mut reach = vec![1.0_f64; count];
+    for (c, &k) in present.iter().enumerate() {
+        let k = usize::from(k);
+        reach[k] = reach[k].min(dot(coarse.point(c), centres[k]));
+    }
+    // A cell's centre stands for its whole cell: widen by a cell.
+    let cell = (4.0 * std::f64::consts::PI / coarse.cell_count() as f64).sqrt();
+    centres
+        .into_iter()
+        .zip(reach)
+        .map(|(centre, cos)| {
+            let angle = cos.clamp(-1.0, 1.0).acos() + cell;
+            let cos = if dot(centre, centre) > 0.0 && angle < std::f64::consts::PI {
+                angle.cos()
+            } else {
+                -1.0
+            };
+            (centre, cos)
+        })
+        .collect()
+}
+
+/// Whether the ocean floor of the present cell `o` lies under another
+/// plate, the plates turned by `turned` and their caps lying at `caps`:
+/// whether [`cells`] would keep another claim on its place, continental
+/// crust first, then the lower plate index.
+fn under(
+    coarse: &Grid,
+    present: &[u16],
+    crust: &[bool],
+    gone: &[bool],
+    turned: &[Matrix],
+    caps: &[([f64; 3], f64)],
+    o: usize,
+) -> bool {
+    let own = usize::from(present[o]);
+    let p = turned[own].map(|row| dot(row, coarse.point(o)));
+    turned.iter().enumerate().any(|(k, r)| {
+        if k == own || dot(p, caps[k].0) < caps[k].1 {
+            return false;
+        }
+        let other = coarse.index_of(back(r, p));
+        usize::from(present[other]) == k && !gone[other] && (crust[other] || k < own)
+    })
 }
 
 /// The rotation by the vector `v`: about its direction, by its length

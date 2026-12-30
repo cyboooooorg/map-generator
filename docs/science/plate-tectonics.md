@@ -396,8 +396,12 @@ both dates (`world::relief::plates::drift`, a port of the legacy's
    the stage, outward from the present.
 3. **Cells.** A cell at the date belongs to the plates whose crust has
    come to lie there: continental crust overrides oceanic crust, then
-   the lower plate index wins. Where no plate lies, the plates have
-   parted and the cell is new oceanic crust of the nearest plate.
+   the lower plate index wins. Ocean floor that went under another
+   plate on the way is gone: every 1 Myr from the present to the date,
+   on the speed grid, where two plates lie on the same place the one
+   hidden there loses its floor for good (#1586). Continental crust is
+   never lost. Where no plate lies, the plates have parted or the floor
+   is gone, and the cell is new oceanic crust of the nearest plate.
    The boundaries are then read on a smoothed map: each cell takes the
    plate that holds most of the area within 375 km
    (`BOUNDARY_SMOOTHING`), counted on the speed grid. The crust is not
@@ -410,11 +414,16 @@ both dates (`world::relief::plates::drift`, a port of the legacy's
 
 Measured on an Earth fixture (eight seeds, 120 km cells): continental
 crust covers 41 % of the sphere at the present, a median of 37 % at
-75 Myr and of 32 to 36 % from 150 Myr to 4 Gyr, the rest hidden under
-another continent; new crust is a quarter of the sphere after one stage
-and 28 to 36 % beyond. The drift costs 0.5 s at 300 Myr and 4.6 s at
-4 Gyr, the smoothing of a date's boundaries included. Past 300 Myr (`DRIFT_REACH_MYR`, half a supercontinent cycle) the
-world carries the note `world.relief.drift-past-reach`.
+75 Myr and of 34 to 37 % from 150 Myr to 4 Gyr, the rest hidden under
+another continent. New crust is a median of 34 to 37 % of the sphere
+after one stage, half at 150 Myr, 60 % at 300 Myr and 62 to 68 %
+beyond; the present's ocean floor still covers 29 to 31 % of the sphere
+after one stage, 16 to 18 % at 150 Myr, 6 to 7 % at 300 Myr and 2 %
+beyond, along the coasts, where the world's grid and the speed grid
+disagree on the crust. The drift costs 1.2 s at 300 Myr and 5.1 s at
+4 Gyr, the smoothing of a date's boundaries and the floor's consumption
+included. Past 300 Myr (`DRIFT_REACH_MYR`, half a supercontinent
+cycle) the world carries the note `world.relief.drift-past-reach`.
 
 A world at a date stands higher than the present's, by less than
 before the two rules above (#1593; same fixture and seeds, 15 km cells,
@@ -631,10 +640,14 @@ section 9):
   at the date. The legacy laid it smoother, at its old floor's depth,
   with the swell of the ridge it formed at; a floor that deepens with
   its age needs the age of the crust, which the drift does not keep.
-  Nor is old floor consumed for good: a plate hides another's floor
-  only where they overlap at the date, so half of the present's ocean
-  floor is still there after 1 Gyr, a third of the sphere, where the
-  mean age of Earth's is 64.2 Myr (Seton et al. 2020; [study 118](https://github.com/cyboooooorg/map-generator/wiki/118-what-the-drift-must-remember), section 3).
+  The present's floor is consumed where it goes under another plate,
+  slower than Earth's, whose mean age is 64.2 Myr (Seton et al. 2020):
+  a third of it is left at 150 Myr and a tenth at 300 Myr. New floor is
+  not consumed in turn, since no plate carries it, and its oldest parts
+  outlive Earth's oldest floor; the stages' speeds are still read on
+  maps that keep the floor
+  ([study 118](https://github.com/cyboooooorg/map-generator/wiki/118-what-the-drift-must-remember),
+  sections 3 and 8).
 - **The present's crust is read at the date's radius.** The noise's
   octaves follow the planet's radius, the date's. A planet that keeps
   its plates keeps its radius within 300 Myr of the present (study 109,
