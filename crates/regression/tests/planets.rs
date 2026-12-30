@@ -932,6 +932,13 @@ fn a_planet_at_a_date() {
             ages, 1,
             "a_planet_at_a_date: {body} spin cites {ages} star ages"
         );
+        if let (Some(then), Some(now)) = (&state.wind_profile, &present_state.wind_profile) {
+            assert_eq!(
+                then.value(),
+                now.value(),
+                "a_planet_at_a_date: {body} winds"
+            );
+        }
         enveloped += 1;
     }
     assert!(enveloped > 0, "a_planet_at_a_date: no enveloped planet");

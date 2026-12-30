@@ -523,8 +523,8 @@ the winds; no law of it was found.
   against 200. A Saturn-like giant's westward flank (-130 to -170 m/s) is
   stronger than the real one.
 - **Every ice giant has Neptune's profile.** Uranus's eastward peak is the
-  larger and its westward flow weaker; the rewrite can take
-  Uranus's own.
+  larger and its westward flow weaker; the rewrite gives
+  Uranus's own to half of them.
 - **Odd corners of the calibration.** A giant that tidal locking stops
   (the rule locks a Jupiter-mass giant at 0.5 AU of a G2V star, which is
   doubtful) loses its Rossby wind and keeps the irradiation floor, a drop

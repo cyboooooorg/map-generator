@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-30T22:39:34+01:00\n"
+"POT-Creation-Date: 2026-12-30T22:50:54+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -24104,11 +24104,12 @@ msgstr ""
 #: gas-giant-bands.md
 msgid ""
 "**Every ice giant has Neptune's profile.** Uranus's eastward peak is the "
-"larger and its westward flow weaker; the rewrite can take Uranus's own."
+"larger and its westward flow weaker; the rewrite gives Uranus's own to half "
+"of them."
 msgstr ""
 "**Toute géante de glaces a le profil de Neptune.** Le pic vers l’est "
 "d’Uranus est plus grand et son flux vers l’ouest plus faible ; la réécriture "
-"peut prendre celui d’Uranus."
+"donne à la moitié d’entre elles celui d’Uranus."
 
 #: gas-giant-bands.md
 msgid ""

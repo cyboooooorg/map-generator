@@ -474,7 +474,8 @@ pub(crate) fn uniform_draw(seed: Seed) -> f64 {
 
 /// Calibration: the odds of Uranus's winds against Neptune's, even: the
 /// Solar System has one of each, and no law says which an ice giant blows
-/// (Wiki study 117 § 4 and choice 3, the user's of 2026-12-30;
+/// (Wiki study 117 § 4 and choice 3, and choice 5 for a mini-Neptune, taken
+/// as an ice giant by a guess; the user's of 2026-12-30;
 /// `docs/science/gas-giant-bands.md`).
 const URANUS_WINDS_CHANCE: f64 = 0.5;
 

@@ -68,15 +68,13 @@ impl Spin {
     /// A held state has the rotation period [`SpinState::period`] gives
     /// on `orbit`, exactly; a resonance with a zero term is refused. A
     /// `Free` or a `Corotating` spin (its moon's orbital period) keeps any
-    /// finite period above zero.
+    /// period above zero.
     pub fn validate(&self, orbit: &Orbit) -> Result<(), ContractError> {
         let state = *self.state.value();
-        let rotation = self.rotation_period.value().0;
         match state.period(*orbit.period.value()) {
             Some(period) if period == *self.rotation_period.value() => Ok(()),
             None if matches!(state, SpinState::Free | SpinState::Corotating { .. })
-                && rotation.is_finite()
-                && rotation > 0.0 =>
+                && self.rotation_period.value().0 > 0.0 =>
             {
                 Ok(())
             }
@@ -824,9 +822,9 @@ contract_enum! {
 }
 
 contract_enum! {
-    /// The measured winds an ice giant or a mini-Neptune blows without its
-    /// star, scaled by its rotation: Uranus's or Neptune's (#1605). No law
-    /// gives them (Wiki study 117).
+    /// The measured winds an ice giant, a hot Neptune or a mini-Neptune
+    /// blows without its star, scaled by its rotation: Uranus's or Neptune's
+    /// (#1605). No law gives them (Wiki study 117).
     WindProfile {
         Uranus => "uranus",
         Neptune => "neptune",

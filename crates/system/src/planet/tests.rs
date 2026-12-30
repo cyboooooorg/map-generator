@@ -1949,7 +1949,7 @@ fn half_of_the_ice_giants_blow_as_uranus() {
             profile == WindProfile::Uranus
         })
         .count();
-    // Even odds over 1 000 seeds, within 4 standard deviations of 15.8.
+    // Even odds (`URANUS_WINDS_CHANCE`, study 117) over 1 000 seeds, within 4 standard deviations of 15.8.
     assert!((437..=563).contains(&uranus), "{uranus} of 1 000");
 }
 

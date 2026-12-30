@@ -68,7 +68,7 @@ pub enum ContractError {
     /// and `step`.
     NegativeAvailable { band: usize, step: usize },
     /// A spin whose rotation period is not the one its state holds on
-    /// its orbit (`SpinState::period`).
+    /// its orbit (`SpinState::period`), or is not above zero.
     SpinStateMismatch,
     /// A planet state on an orbit round the star whose year is not its
     /// orbital period.
