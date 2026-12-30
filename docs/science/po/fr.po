@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-30T21:24:21+01:00\n"
+"POT-Creation-Date: 2026-12-30T21:29:16+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -23728,7 +23728,9 @@ msgstr ""
 
 #: gas-giant-bands.md
 msgid "The winds and bands of the rewrite"
-msgstr "Les vents et les bandes de la réécriture"
+msgstr ""
+"Les vents et les bandes de la réécriture {#the-winds-and-bands-of-the-"
+"rewrite}"
 
 #: gas-giant-bands.md
 msgid ""
@@ -109676,15 +109678,6 @@ msgid ""
 msgstr ""
 "Excentricités : fiche NASA de la Lune (0,0549) ; éléments moyens JPL des "
 "satellites planétaires (Io 0,004)."
-
-#~ msgid "311 m/s"
-#~ msgstr "311 m/s"
-
-#~ msgid "28.7°"
-#~ msgstr "28,7°"
-
-#~ msgid "10 to 12"
-#~ msgstr "10 à 12"
 
 #~ msgid ""
 #~ "**ice** where the snowpack is never emptied by its melt and its "
