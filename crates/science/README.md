@@ -163,7 +163,7 @@ Laws: [mountains and gravity](../../docs/science/mountains-and-gravity.md),
 
 ## Surface
 
-`science::surface`: `cover` and `ground_albedo` (ocean, land, ice, frost),
+`science::surface`: `cover` and `ground_albedo` (ocean, land, ice under haze, frost),
 `RELATIVE_HUMIDITY`, and `liquid`, `frost`, `melting` (the freezing of methane
 and nitrogen seas included), all on an air of `Weights`; `surface::condense`:
 `condense` keeps in the air the weight whose partial pressure a gas's saturation

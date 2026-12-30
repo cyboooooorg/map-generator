@@ -18,7 +18,7 @@ use super::tests::{
     larger_exposed, reference_trial, trial, with_fluence,
 };
 use crate::Trial;
-use crate::archetype::ArchetypeId;
+use crate::archetype::{ArchetypeId, TITAN_STOCK_FACTOR};
 use crate::sources::{light, sources};
 use crate::star::star;
 use science::constants::{PASCALS_PER_BAR, TITAN_METHANE_SEEN, TITAN_N2};
@@ -979,7 +979,7 @@ const METAL_RICH_ORBIT: f64 = 7.62;
 
 /// #1372: round a metal-rich star, whose ultraviolet is stronger for its
 /// light, a Titan at the rule's methane keeps none, and an asked one, whose
-/// outgassing alone is scaled, keeps Titan's stock.
+/// outgassing alone is scaled, keeps the stock it aims at.
 #[test]
 fn an_asked_titan_keeps_its_methane_round_a_metal_rich_star() {
     let mut free = lit_titan(SolarMass(1.0), Some(METAL_RICH), METAL_RICH_ORBIT);
@@ -994,11 +994,8 @@ fn an_asked_titan_keeps_its_methane_round_a_metal_rich_star() {
     assert_eq!(free_air.methane_target, None);
     let stock = photolysed(&titan, &air);
     let left = number(&titan.trace, stock);
-    assert!(
-        (left / TITAN_METHANE_SEEN.0 - 1.0).abs() < SOLVED,
-        "{left} against {}",
-        TITAN_METHANE_SEEN.0
-    );
+    let aim = TITAN_METHANE_SEEN.0 * TITAN_STOCK_FACTOR;
+    assert!((left / aim - 1.0).abs() < SOLVED, "{left} against {aim}");
     // The outcome derives from the goal and the stock, the outgassed CH4
     // from the goal, the shoreline and the star's light, under its whole
     // inventory, and the kept CH4 is still the outgassed one times the
