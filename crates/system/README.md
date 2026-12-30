@@ -10,7 +10,7 @@ request, the archetype targets, the present date.
 | Module | Owner | Content |
 | --- | --- | --- |
 | `inputs` | shared | `Inputs`, `Request`, `SystemRequest`, `BodyRequest` |
-| `archetype` | mapgen3, mapgen1 | `ArchetypeId`; placement half (draw; `ocean-world` and `super-earth` cut their insolation band at the host's runaway limit, `Band::BelowRunaway`, #1066, and `super-earth` also raises its low end to the flux at the host's ice line, `Band::Dry`, #1065), composition half (`composition(id)`, read by the planet chain: the values an archetype imposes replace the draws as input leaves; `earth-like`, `mars-like`, `mercury-like` and `venus-like` set their core (the last two stay dry), `ocean-world` and `super-earth` no envelope and their migration flag, `earth-like`, `mars-like` and `venus-like` the volatile factors their backward search starts from and the present air it aims at (`AirTarget`, #1079, Wiki study 74: `planet::chain` scales the factors until the air lands within 1 %, at most three runs, and publishes each target's outcome in `PlanetState::targets`), the eight Solar System planets their body's measured spin (`AskedRotation` in the placement half: a day, or a resonance for `mercury-like`, #1533, #1535), `earth-like` and `ocean-world` their temperate state, `earth-like` its radiogenic abundance, #695, #985; `mini-neptune` only a floor of 0.01 under its envelope draw, still a drawn leaf, #1100; `host_classes` bounds an asked `super-earth`'s host to M, K and G and an asked `hot-neptune`'s to M, K, G and F (#1100); `kept_classes` names the classes an asked archetype must end with: `hot-jupiter` (#701), `hot-neptune` (#1111), `lava-world`, `ocean-world`, `super-earth` (a super-Earth or an ocean world) and `venus-like` (a runaway greenhouse, #1134)) |
+| `archetype` | mapgen3, mapgen1 | `ArchetypeId`; placement half (draw; `ocean-world` and `super-earth` cut their insolation band at the host's runaway limit, `Band::BelowRunaway`, #1066, and `super-earth` also raises its low end to the flux at the host's ice line, `Band::Dry`, #1065), composition half (`composition(id)`, read by the planet chain: the values an archetype imposes replace the draws as input leaves; `earth-like`, `mars-like`, `mercury-like` and `venus-like` set their core (the last two stay dry), `ocean-world` and `super-earth` no envelope and their migration flag, `earth-like`, `mars-like` and `venus-like` the volatile factors their backward search starts from and the present air it aims at (`AirTarget`, #1079, Wiki study 74: `planet::chain` scales the factors until the air lands within 1 %, at most three runs, and publishes each target's outcome in `PlanetState::targets`), the eight Solar System planets their body's measured spin (`AskedRotation` in the placement half: a day, or a resonance for `mercury-like`, #1533, #1535), `earth-like` and `ocean-world` their temperate state, `earth-like` its radiogenic abundance, #695, #985; `mini-neptune` only a floor of 0.01 under its envelope draw, still a drawn leaf, #1100; `uranus-like` and `neptune-like` their own measured winds, #1605; `host_classes` bounds an asked `super-earth`'s host to M, K and G and an asked `hot-neptune`'s to M, K, G and F (#1100); `kept_classes` names the classes an asked archetype must end with: `hot-jupiter` (#701), `hot-neptune` (#1111), `lava-world`, `ocean-world`, `super-earth` (a super-Earth or an ocean world) and `venus-like` (a runaway greenhouse, #1134)) |
 | `placement` | shared | `Trial` (with the mass of the host whose tides heat and brake it and whose Roche lobe bounds its escape, and a moon's heliocentric orbit, `Trial::star_orbit`, which the year, the seasons, the disc's temperature, the impactors and the hot-giant test read), `Placement`, `TrialOutcome`, `Classified`, `Classify`: the seam (the outcome holds plain values, since the chain runs on a scratch trace; `Classified` adds the kept chain, `Placement::chain` carries it to `planet::model`) |
 | `draw` | mapgen3 | `draw_with(inputs, trace, classify: impl Classify) -> Drawn`: the star, its system number, the family and one `Placement` per planet; a body request is `BodyRequestNotDrawn` |
 | `families` | mapgen3 | `Family`: the five system architectures, untraced engine data carried by `Drawn`; `families::table` holds every count range |
@@ -99,15 +99,15 @@ the science are in [the science page](../../docs/science/system-architectures.md
 
 ## Planet interior
 
-A trial's composition is drawn from the seed its caller passes (the trial
-seed, for `model` and `Chain` alike), each value from its own
+A trial's composition is drawn from the trial seed, each value from its own
 sub-seed and uniform between published bounds: core mass fraction 0 to 0.8,
-water log-uniform 1e-5 to 1e-2 inside the ice line and uniform
-0.1 to 0.67 beyond it or when migrated (chance 0.1, calibrated), radiogenic
-abundance ±0.5 dex. `planet::envelope` draws the hydrogen-helium share by
-mass (none under 0.1 M⊕, Lammer et al. 2014 bounds up to 5 M⊕, capped at
-0.20 under 30 M⊕, then a giant's heavy-element mass around the
-Thorngren et al. 2016 fit, inside the cores of the Fortney et al. 2007 tables).
+water log-uniform 1e-5 to 1e-2 inside the ice line and uniform 0.1 to 0.67
+beyond it or when migrated (chance 0.1, calibrated), radiogenic abundance ±0.5
+dex; Uranus's or Neptune's winds at even odds (`planet/winds`).
+`planet::envelope` draws the hydrogen-helium share by mass (none under 0.1 M⊕,
+Lammer et al. 2014 bounds up to 5 M⊕, capped at 0.20 under 30 M⊕, then a giant's
+heavy-element mass around the Thorngren et al. 2016 fit, inside the cores of the
+Fortney et al. 2007 tables).
 
 `planet::interior` dispatches on the envelope. Without one, the layers
 are core alloy and mantle (holding a dry planet's water, 0.085 of which

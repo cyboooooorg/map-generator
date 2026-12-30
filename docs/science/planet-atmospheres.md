@@ -2437,7 +2437,7 @@ round a planet under 89 M⊕, so 30 M⊕ would give the same result there; but
 only two moons with a dynamo orbit a planet of 10 to 89 M⊕, and both keep all
 their air under either rule.
 
-Measured with system engine 125 against 126, on free seeds 1 to 32 and seven
+Measured with system engine 125, without and with this rule, on free seeds 1 to 32 and seven
 asked moons over seeds 1 to 8 (88 systems, 377 distinct moons, those shared by
 several requests counted once): 67 moons move by more than 1 K, 43 colder and
 24 warmer. The colder ones lose their air's greenhouse or their dark ice; the
@@ -3773,7 +3773,7 @@ to 0.28, near the 0.2 of the real one; the eighth, whose thicker air (1.37
 bar) scatters more light, from 0.71 to 0.49. Seven Ganymedes of eight warm by 14 to 17
 K. The shells of both thin ([Planet interiors](planet-interiors.md)).
 
-Since system engine 126 (#658) these moons lose most of their air, and the rule
+Since system engine 128 (#658) these moons lose most of their air, and the rule
 no longer holds for seven of the eight Callistos and two of the eight
 Ganymedes: they are back at 96 to 99 K under an ice of 0.60. The eighth
 Callisto keeps 0.030 bar, at 111 K and an albedo of 0.23. The six other

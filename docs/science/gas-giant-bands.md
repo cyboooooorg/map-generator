@@ -440,6 +440,9 @@ measured profiles, times the ratio of the speeds of rotation at the
 equator: Uranus's (Sromovsky et al. 2015, -40 m/s at the equator, 260 at
 56°) or Neptune's (step 4 above, brought to zero from 75° to the pole,
 as Soyuer et al. 2023 do; the straight line is a choice of this project).
+The system engine draws which one, once for each planet
+(`planet.wind-profile`), at even odds; an asked Uranus or Neptune keeps its
+own.
 
 **A hot giant.** One eastward jet, as a heat engine drives it (Koll &
 Komacek 2018), with $\eta = 0.2$ and $p = 1$ bar:
@@ -487,7 +490,8 @@ and the simulations of a same planet disagree.
 its jet at 24° N, 0.21 and 0.17 on Saturn); the speed $U$ of the spacing,
 and the spacing taken between jets of the same sign; the limit of the depth;
 the form of the hot share; the limit of the hot jet at the speed of sound,
-beyond which winds can end in shocks.
+beyond which winds can end in shocks; the even odds of the two ice giants'
+profiles, for the Solar System has one of each.
 
 **Limits.** The laws give neither the dip of Jupiter's wind at the equator
 (69 m/s) nor its lone jet at 24° N, and too few jets on Saturn. The bands of
@@ -519,8 +523,8 @@ the winds; no law of it was found.
   against 200. A Saturn-like giant's westward flank (-130 to -170 m/s) is
   stronger than the real one.
 - **Every ice giant has Neptune's profile.** Uranus's eastward peak is the
-  larger and its westward flow weaker; the rewrite can take
-  Uranus's own.
+  larger and its westward flow weaker; the rewrite gives
+  Uranus's own to half of them.
 - **Odd corners of the calibration.** A giant that tidal locking stops
   (the rule locks a Jupiter-mass giant at 0.5 AU of a G2V star, which is
   doubtful) loses its Rossby wind and keeps the irradiation floor, a drop

@@ -1728,7 +1728,7 @@ of ice (80 to 116 before) over 145 to 170 km of ocean, further from the about
 150 km of Saur et al. 2015; one of the eight does not move. Nor do Titan,
 Europa and Triton.
 
-Since system engine 126 (#658) the giants' moons lose their air as bodies
+Since system engine 128 (#658) the giants' moons lose their air as bodies
 without a magnetic field ([The rewrite's giant moons, without their
 shield](planet-atmospheres.md)), and most of the Callistos are bright and cold
 again. On the same eight seeds Callisto has 115 to 140 km of ice over 133 to

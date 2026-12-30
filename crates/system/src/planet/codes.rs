@@ -129,6 +129,10 @@ pub(crate) const ENVELOPE_RUNAWAY: &str = "planet.envelope.runaway";
 /// fraction kept after the escape. A history, not a class: the class
 /// reads what the planet is now. Recorded for every planet.
 pub(crate) const REMNANT_CORE: &str = "planet.remnant-core";
+/// Definition (Wiki study 117 § 4 and choice 3, #1605): the measured winds,
+/// Uranus's or Neptune's, an ice giant, a hot Neptune or a mini-Neptune
+/// blows without its star: drawn, or an input of an asked `uranus-like` or `neptune-like`.
+pub(crate) const WIND_PROFILE: &str = "planet.wind-profile";
 /// Mass of the planet once the escape has taken its share: `M - lost`, or
 /// `M - f M` for a planet stripped of its whole envelope (under the floor,
 /// or a giant that runs away).
