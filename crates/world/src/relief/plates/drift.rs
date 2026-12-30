@@ -182,13 +182,7 @@ fn stages(
     let coarse = super::speed_grid();
     let sign = if offset_myr < 0.0 { -1.0 } else { 1.0 };
     let last = (offset_myr.abs() / STAGE_MYR).ceil() as i64;
-    let mut stages = vec![pulled(
-        &coarse,
-        present,
-        crust,
-        &drawn.poles,
-        &drawn.speeds,
-    )];
+    let mut stages = vec![pulled(&coarse, present, crust, &drawn.poles, &drawn.speeds)];
     for stage in 1..=last {
         let (poles, speeds) = drawn.stage(sign as i64 * stage);
         // The stage's own map needs its rotation, so its speeds: the
