@@ -729,8 +729,7 @@ fn an_asked_europa_has_an_ocean_in_its_system() {
 /// The legacy surface-age checks of the Galilean moons (`ganymede_has_grooved_terrain`,
 /// `callisto_has_one_old_unit`, `europa_and_io_stay_young`), with the
 /// tidal episode of a Laplace chain (#965): Ganymede two units, Callisto
-/// one old, Europa young, Io not an episode; a Ganymede with a liquid
-/// cycle is skipped and printed (#1361). Also prints how many drawn
+/// one old, Europa young, Io not an episode. Also prints how many drawn
 /// icy moons carry an episode (legacy: 58 of 449, 13 %).
 #[test]
 #[ignore = "heavy: draws 4 moon archetypes over 8 seeds"]
@@ -739,11 +738,6 @@ fn asked_moon_terrain() {
     for seed in MOON_SEEDS {
         let (units, age) = moon_terrain(seed, "ganymede-like");
         match units.as_slice() {
-            // An asked Ganymede can keep air and a liquid cycle, which renews
-            // its surface before any ice lid (#1361): skipped, printed.
-            [(Renewal::LiquidCycle, ..)] => {
-                println!("seed {seed} ganymede-like: a liquid cycle, skipped (#1361)");
-            }
             // A weak tide leaves the lid the larger unit, so either order.
             [
                 (Renewal::TidalEpisode, share, episode),

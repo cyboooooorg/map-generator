@@ -1234,7 +1234,7 @@ kept = 1 / (1 + (s I / I_line)^6)
 
 with `s = 2` for a body without a dynamo, whose upper air the stellar wind
 strips (`UNMAGNETISED_ESCAPE`, a calibration with no source, tied to issue
-#344). The normalisation 6.5 km/s, the steepness 6 and `s` are calibrations on
+#344), and for a giant's moon, dynamo or not (#658). The normalisation 6.5 km/s, the steepness 6 and `s` are calibrations on
 the Solar System bodies ([study
 21](https://github.com/cyboooooorg/map-generator/wiki/21-escape-outgassing-audit)):
 the line passes close to Mars, as in the paper, Titan keeps a bar, and `s` is
@@ -2390,8 +2390,8 @@ which the core model gives a weak deep dynamo, 0.047 bar, where both are
 airless. Before methane photolysis they also kept 0.15 and 0.47 bar of
 CH₄. As moons (below), they come out airless.
 
-**Moons** (`planet::derive_moon_model`). *Legacy only: the rewrite has
-neither of the two rules below yet.* A round moon goes through the
+**Moons** (`planet::derive_moon_model`). *Legacy, but for the second of
+the two rules below, which the rewrite ports (#658).* A round moon goes through the
 same chain under its star's light at its planet's orbit (the same XUV
 fluence and shoreline), with two rules of its own:
 
@@ -2433,12 +2433,18 @@ air ignores them. The share kept cites the planet's mass. **Calibration of
 `UNSHIELDING_HOST`** (10 M⊕, the user's choice of 2026-12-30): the mass where
 the mini-Neptunes end. No source gives a mass, nor takes every giant's
 magnetosphere as enclosing its moons. In the measurement below, no moon changes
-round a planet under 89 M⊕, so 30 M⊕ would give the same result there.
+round a planet under 89 M⊕, so 30 M⊕ would give the same result there; but
+only two moons with a dynamo orbit a planet of 10 to 89 M⊕, and both keep all
+their air under either rule.
 
 Measured with system engine 125 against 126, on free seeds 1 to 32 and seven
-asked moons over seeds 1 to 8 (88 systems, 582 moons): 96 moons move by more
-than 1 K, 62 colder and 34 warmer, and two hydrocarbon seas and one water sea
-go. Of the 91 moons of the free seeds' planets of 10 M⊕ or more, 9 move by more
+asked moons over seeds 1 to 8 (88 systems, 377 distinct moons, those shared by
+several requests counted once): 67 moons move by more than 1 K, 43 colder and
+24 warmer. The colder ones lose their air's greenhouse or their dark ice; the
+warmer ones all reflect less light, such as the Io of seed 4 (97 to 118 K, its
+albedo from 0.75 to 0.33). Two hydrocarbon seas go, and one water sea: a moon
+of a 1027 M⊕ planet (free seed 2) goes from 2.8 to 0.32 bar and from 280 to
+236 K, and freezes. Of the 91 moons of the free seeds' planets of 10 M⊕ or more, 9 move by more
 than 1 K, and those with more than 0.01 bar go from 51 to 45.
 
 | Asked moon, seeds 1 to 8 | Air before, bar | Air after, bar |
@@ -2446,9 +2452,9 @@ than 1 K, and those with more than 0.01 bar go from 51 to 45.
 | Callisto | 0.047 to 1.37 | 0.0007 to 0.030 |
 | Ganymede | 0.19 to 6.7 | 0.004 to 0.21 |
 | Io | up to 0.049 | up to 0.0013 |
-| Titan, Triton | unchanged | unchanged |
+| Europa, Titan, Triton, Enceladus | unchanged | unchanged |
 
-Titan and Triton have no dynamo in the model, so they had no shield to lose.
+These last four have no dynamo in the model, so they had no shield to lose.
 Known departures:
 
 - The real Ganymede and Callisto have only exospheres. What is left waits for
