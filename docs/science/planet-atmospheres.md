@@ -1599,7 +1599,8 @@ outruns it at every age, pulse included, and it keeps none. `legacy-final`, with
 0.11 bar in the air, the vapour of its seas (see **Methane** under the
 climate below), and Ganymede and Callisto outgas 0.15 and 0.47 bar. Destroyed
 methane is gone: its hydrogen escapes and its carbon ends in heavier
-hydrocarbons on the ground, which the model does not carry. Two
+hydrocarbons on the ground, which the model does not carry; it only darkens
+the ice under them (*Ice under an old fallout*, below). Two
 departures: the outgassing is spread evenly over the age but for one
 pulse of fixed share and window on every body, where Tobie et al.'s
 episodes are three and Titan's own; and the larger Lyman α share of an
@@ -1852,7 +1853,9 @@ since #1462, store their CO₂ too, with little effect: with the CO₂ they
 outgassed before removed, they moved by at most 0.2 K and 0.003 of Bond
 albedo. Titan's N₂ comes from the ammonia its interior
 decomposes (*Titan's nitrogen* below), though ammonia dissolves in an
-ocean as well. Callisto stays too bright (#560).
+ocean as well. Callisto stayed too bright until #1565 (*Ice under an old
+fallout* below). The table is #1328's; Ganymede and Callisto have moved
+since.
 
 **Air of a melted icy moon** (#1554). A moon whose ice melts under a
 resonance's heat keeps the N₂ and CH₄ its interior brings up in its air:
@@ -3372,7 +3375,7 @@ disc, and the climate and the albedo are solved together as a fixed point
 the column absorbs at). The disc is split, planet-wide, into open ocean
 (0.06), bare land (0.25 under an air, the regolith's 0.11 on an airless
 body, shielded from space weathering by `1 - exp(-p / 1e-4 bar)`), water
-ice and snow (0.6, down to 0.2 under a methane haze, see "Calibration
+ice and snow (0.6, down to 0.2 under a methane haze or an old fallout, see "Calibration
 of `FALLOUT_ALBEDO`"; since #796, from the planet's own annual energy
 balance profile for a rapid rotator, [How warm is each
 latitude?](energy-balance-climate.md), and from the ice line at -5 °C
@@ -3674,10 +3677,10 @@ reference Titan at 91.74 K; it settles at 94.66 K, 1.0 K over Huygens's
 (section 2) derives from the brightness temperatures of Jennings et al.
 2011. Bare land, the ocean and the frosts keep their albedos. Limitations:
 
-- The ice follows the haze of the present air, not the fallout already
-  laid: it darkens at once, whatever its age, and brightens at once when
-  the methane freezes out or the CO₂ outgrows it. A warmer surface holds
-  more methane, so a thicker haze and a darker ice, a feedback in the
+- Where no old fallout covers the ice (below), it follows the haze of the
+  present air: it darkens at once, whatever its age, and brightens at once
+  when the methane freezes out or the CO₂ outgrows it. A warmer surface
+  holds more methane, so a thicker haze and a darker ice, a feedback in the
   range where a methane sweep already showed two climates (measured before
   this law, below).
 - On a frozen hazy planet warm enough for snow, fresh snow would bury the
@@ -3685,6 +3688,63 @@ reference Titan at 91.74 K; it settles at 94.66 K, 1.0 K over Huygens's
 - Under a whole haze the ice, 0.2, is darker than bare land, 0.25: on a
   body with little open sea (under about 26 % of its disc, derived)
   growing ice warms the ground instead of cooling it.
+
+**Ice under an old fallout** (#1565; `science::photochemistry::fallout_covers`,
+recorded as `planet.air.fallout`). A moon that has lost its methane to
+the light has no haze left, but the organics it made are still on the ground.
+All of its water ice then takes `FALLOUT_ALBEDO`, haze or not, when three
+conditions hold:
+
+- the photolysis destroyed at least `FALLOUT_METHANE` of methane, 0.1 kg/m²
+  (the methane the shoreline kept less what the photolysis left, over the
+  gravity);
+- the equilibrium temperature is under `METHANE_SURVIVES`: warmer, the
+  methane ends as CO₂ and not as organics;
+- the air the chain made weighs `ERODING_PRESSURE` (0.01 bar) or more. Under
+  a thinner one the ice's albedo belongs to its age (#560).
+
+**Calibration of `FALLOUT_METHANE`** (0.1 kg/m², the user's choice of
+2026-12-29). Neish et al. 2015 write that a "few-micron-thick layer" of
+Titan's aerosols "could obscure" what it covers. On Titan the haze takes 3.2 ×
+10⁻¹⁴ g cm⁻² s⁻¹ in the photochemical model of Wilson & Atreya 2003, who quote
+0.5 to 2 × 10⁻¹⁴ from microphysical ones (McKay et al. 2001, not read). The
+light destroys 1.5 × 10¹⁰ molecules of methane per cm² and second (Yung et al.
+1984), 4.0 × 10⁻¹³ g: 1.2 to 8 % of that mass ends as haze. A layer of 3 µm at 1000 kg/m³ then
+takes 0.04 to 0.24 kg/m² of methane.
+
+Measured on 96 systems (free seeds 1 to 64, `mercury-like` 1 to 32), system
+engine 124 against 125: 59 of 402 moons move by more than 1 K, and no planet.
+
+| Seas of the 402 moons | Before | After |
+| --- | --- | --- |
+| Nitrogen | 13 | 3 |
+| Hydrocarbons | 7 | 12 |
+| Water | 11 | 11 |
+
+The 13 nitrogen seas were on moons at 71 to 98 K that had lost their methane
+under a clean, bright ice; darker, they warm by 12 to 23 K and their nitrogen
+goes back to the air. The other way, 8 moons frozen at 51 to 63 K warm to 64
+to 66 K, where 3 have nitrogen seas and 5 hydrocarbon ones. Of the asked
+moons, Titan (32 seeds) keeps its seas and moves by 0.01 K at most, and Europa
+and Triton do not move. The eight Callistos of seeds 1 to 8 go from 97 to 101
+K, to 114 to 118 K. Seven of them go from an albedo of 0.61 to 0.63, to 0.22
+to 0.28, near the 0.2 of the real one; the eighth, whose thicker air (1.37
+bar) scatters more light, from 0.71 to 0.49. Seven Ganymedes of eight warm by 14 to 17
+K. The shells of both thin ([Planet interiors](planet-interiors.md)).
+Limitations:
+
+- Nothing buries the fallout: no snow, no fresh frost of water, no ice brought
+  up by geysers or a renewed crust. A resurfaced ice should win once #560
+  gives the ice its age.
+- The cover is whole or absent, with no share between, and the fallout never
+  wears away or burns. The surface darkens as if it were laid today, whatever
+  the age at which the methane went.
+- The 8 frozen moons that warm could stay in either state: their nitrogen
+  frost, once laid, hides the dark ice, and the climate finds the warm state.
+- The real Callisto has almost no air. The model gives it 0.05 to 1.37 bar of
+  nitrogen (#658), which is what puts it under this rule.
+
+#1584 holds the related limits.
 
 **Calibration of `FROST_ALBEDO`** (0.75, kept, flagged by study 24).
 Fitted on Pluto, 0.72 ± 0.07, with Triton's gap stated in the doc
@@ -3987,6 +4047,10 @@ methane frost (0.75) melts off a much darker ground: 74.59 to 75.17 K,
 with the Bond albedo falling from 0.392 to 0.346, at 0.804 of Titan's
 light. A grid with steps of 0.004 % of that light still shows it, so it
 is not the sweep's resolution; every climate on both sides settles.
+Under an old fallout (#1565) the ice stays at 0.2 as the haze thins, and the
+step becomes a bistability: followed up the light, the frost holds to 0.817 of
+Titan's (74.7 K, Bond albedo 0.39); followed down, the sea holds to 0.751
+(75.7 K, 0.22). Every climate of both branches settles.
 
 The rewrite's climate does not smooth that step away: across nitrogen's
 triple point its sweep jumps from the frost to the liquid. It is a
@@ -4307,7 +4371,8 @@ chance (`snowball`), run by the chain step `planet::settled`.
 `science::surface::liquids`
 holds the surface liquid and the frosts. The cloud cover stays out of
 `Cover`: the caller builds `Underneath { ground, clouds, deck }` from
-`ground_albedo` (with `veils::methane_haze`),
+`ground_albedo` (with `veils::methane_haze` or
+`photochemistry::fallout_covers`),
 `radiation::clouds::cloud_cover` and `veils::sulphuric_deck`. `system::planet::volcanism` holds the
 volcanic intensity.
 
@@ -7265,6 +7330,9 @@ another paper, from memory) is said where it is used.
   share of potassium (as Mougeot 2025 quotes it).
 - Neukum, Ivanov and Hartmann 2001, the crater
   chronology.
+- Neish et al. 2015, *Geophys. Res. Lett.* 42, 3746,
+  doi:10.1002/2015GL063824, how thin a layer of aerosols hides Titan's
+  ground.
 - Nicholls, Pierrehumbert, Lichtenberg, Soucasse and Smeets 2024,
   *MNRAS* 536, 2957, doi:10.1093/mnras/stae2772, arXiv:2412.11987,
   convective shutdown over lava worlds, HD 63433 d (§ 3 read).
@@ -7544,6 +7612,8 @@ another paper, from memory) is said where it is used.
 - Wiki study 82, a convective layer cut off from the ground, and a
   balance that returns its lower bound (#850): why the grey body is no
   balance under an upper profile, and when it still is.
+- Wilson and Atreya 2003, *Planet. Space Sci.* 51, 1017,
+  doi:10.1016/j.pss.2003.06.003, the haze Titan's photochemistry makes.
 - Winn, Sanchis-Ojeda and Rappaport 2018, *New Astron. Rev.* 83, 37,
   doi:10.1016/j.newar.2019.03.006, arXiv:1803.03303 (abstract read),
   ultra-short-period planets as the exposed rocky cores of gas dwarfs.

@@ -220,6 +220,7 @@ pub(crate) fn record(
         surface.volcanism.node(),
         surface.outgassed_co2.node(),
         surface.frozen_co2.node(),
+        surface.fallout.node(),
         rotation.obliquity.node(),
         rotation.locked.node(),
     ]);
@@ -543,8 +544,8 @@ pub(crate) fn sea_share(
 }
 
 /// The causes of a zonal climate that lie outside the climate: the nodes
-/// of the spin, the orbit, the stars' fluxes, the water, the radius and
-/// the ocean share.
+/// of the spin, the orbit, the stars' fluxes, the water, the radius, the
+/// ocean share and the ice's old fallout.
 pub(crate) struct ZonalCauses {
     /// The water's inventory: the slope holds its vapour, and its sheets'
     /// reach caps the ice share.
@@ -565,6 +566,8 @@ pub(crate) struct ZonalCauses {
     pub insolation: Option<NodeId>,
     /// The share of the surface under water, when it has one.
     pub ocean_share: Option<NodeId>,
+    /// Whether an old fallout darkens its ice (`planet.air.fallout`).
+    pub fallout: NodeId,
 }
 
 /// The water cycle of a zonal climate, as `zonal_of` solved it: the
@@ -854,6 +857,7 @@ fn water_nodes(
     let mut from = vec![temperature, pressure, sheets];
     from.extend(dry_gas_nodes(climate));
     from.extend(&causes.fluxes);
+    from.push(causes.fallout);
     let light = trace.record(
         Code::of(codes::ZONAL_WATER_SURFACE_LIGHT),
         inputs.surface_light,

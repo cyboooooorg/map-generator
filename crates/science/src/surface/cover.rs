@@ -4,7 +4,8 @@
 //! `ocean_fraction`, `ice_line_share`, `frost_cover`, and the ground of
 //! `shortwave_budget`). The cloud cover stays out of [`Cover`]: the
 //! caller builds [`crate::radiation::albedo::Underneath`] from
-//! [`ground_albedo`] (with `radiation::veils::methane_haze`),
+//! [`ground_albedo`] (with `radiation::veils::methane_haze` or
+//! `photochemistry::fallout_covers`),
 //! `radiation::clouds::cloud_cover` and
 //! `radiation::veils::sulphuric_deck`.
 
@@ -395,13 +396,16 @@ pub fn cover(t: Kelvin, sea: Sea, radius: Metre, frost: &Weights, ice: Ice) -> C
 /// ratio. The land's albedo goes from [`REGOLITH_ALBEDO`] without air to
 /// [`SOIL_ALBEDO`] under an air that shields the regolith,
 /// `1 - exp(-air / SHIELD_PRESSURE)`. The ice's goes from [`ICE_ALBEDO`]
-/// to [`FALLOUT_ALBEDO`] with the strength of the air's `haze`
-/// ([`methane_haze`](crate::radiation::veils::methane_haze)), whose
-/// organics fall on it (#1550); no snow buries them here, a limitation.
-pub fn ground_albedo(cover: &Cover, air: Bar, haze: Fraction) -> Fraction {
+/// to [`FALLOUT_ALBEDO`] with the share of it that organic `fallout`
+/// covers, the caller's: the strength of the air's
+/// [`methane_haze`](crate::radiation::veils::methane_haze) (#1550), or all
+/// of it under an old fallout
+/// ([`fallout_covers`](crate::photochemistry::fallout_covers), #1565); no
+/// snow buries it here, a limitation.
+pub fn ground_albedo(cover: &Cover, air: Bar, fallout: Fraction) -> Fraction {
     let shield = 1.0 - (-air.0.max(0.0) / SHIELD_PRESSURE.0).exp();
     let land = REGOLITH_ALBEDO + (SOIL_ALBEDO - REGOLITH_ALBEDO) * shield;
-    let ice = ICE_ALBEDO + (FALLOUT_ALBEDO - ICE_ALBEDO) * haze.get();
+    let ice = ICE_ALBEDO + (FALLOUT_ALBEDO - ICE_ALBEDO) * fallout.get();
     let frost = cover.frost.get();
     let sunlit = cover.ice_sunlit.get();
     let bare = cover.ocean.get() + cover.land.get();

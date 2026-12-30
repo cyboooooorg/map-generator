@@ -128,6 +128,32 @@ fn titans_ice_lies_under_its_haze() {
     assert_eq!(ground(&earth(), EARTH_SURFACE), ICE_ALBEDO);
 }
 
+/// #1565: the ice under an old fallout is as dark without a haze in the
+/// air: Titan's, its methane gone.
+#[test]
+fn an_old_fallout_darkens_the_ice_without_a_haze() {
+    let ground = |fallout: bool| {
+        let titan = titan();
+        assert!(titan.fallout);
+        let air = Weights {
+            ch4: 0.0,
+            ..titan.air
+        };
+        let inputs = ClimateInputs {
+            air,
+            fallout,
+            ..titan
+        };
+        let mut body = ClimateBody::new(&inputs, Numerics::DEFAULT);
+        body.underneath(HUYGENS_SURFACE, &air, Ice::Pure)
+            .ground
+            .get()
+    };
+    assert!((ground(true) - FALLOUT_ALBEDO).abs() < 1e-12);
+    assert!((ground(false) - ICE_ALBEDO).abs() < 1e-12);
+    assert!(!earth().fallout);
+}
+
 #[test]
 fn the_albedo_is_the_flux_weighted_budgets() {
     // Earth's air with its O₂, so that each star's light crosses the
