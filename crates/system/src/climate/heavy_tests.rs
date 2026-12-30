@@ -153,6 +153,11 @@ const SPAN_K: f64 = 3.0;
 /// `the_fixed_point_converges_across_*`).
 const SWEEP_COUNT: usize = 200;
 
+/// Definition: the climates the methane sweep takes, 300: over the ice
+/// its haze darkens (#1550) the melting band spans less light, and 200
+/// left 10 climates in it, under [`BAND_CLIMATES`].
+const METHANE_SWEEP_COUNT: usize = 300;
+
 /// Definition: the thin nitrogen air of the methane sweep, 0.1 bar
 /// (legacy `thin_titan`): a gas down to nitrogen's triple point, so that
 /// the sweep crosses the methane sea's freezing point alone.
@@ -168,8 +173,9 @@ const NITROGEN_WORLD_N2: Bar = Bar(0.5);
 /// 78.7 K; 1.5 reaches 79.7 K (measured, as legacy widened its nitrogen
 /// sweep when its column changed, issue #523; 78.87 K on `main` before
 /// N₂ condensed in the column and since, #741, which moved its cold end
-/// from 61.77 to 61.49 K).
-const METHANE_SWEEP: (f64, f64) = (0.7, 1.5);
+/// from 61.77 to 61.49 K). 1.21 since the haze darkens the ice (#1550):
+/// the sweep spans 72.52 to 78.81 K, against 84.07 K at 1.5.
+const METHANE_SWEEP: (f64, f64) = (0.7, 1.21);
 
 /// Definition: the light, against Titan's, over which the nitrogen
 /// world's surface spans nitrogen's triple point ± 3 K. Legacy's 0.7 to
@@ -742,15 +748,20 @@ fn greenhouse_steps_is_converged() {
 
 /// Titan's body under `air`, its light scaled by each of `count` factors
 /// from `low` to `high`: the flux and the settled climate.
-fn sweep_of(inputs: &ClimateInputs, air: Weights, (low, high): (f64, f64)) -> Vec<(f64, Settle)> {
+fn sweep_of(
+    inputs: &ClimateInputs,
+    air: Weights,
+    (low, high): (f64, f64),
+    count: usize,
+) -> Vec<(f64, Settle)> {
     let base = ClimateInputs {
         air,
         ..inputs.clone()
     };
     let flux = base.sources[0].flux.0;
-    (0..SWEEP_COUNT)
+    (0..count)
         .map(|i| {
-            let f = low + (high - low) * i as f64 / (SWEEP_COUNT - 1) as f64;
+            let f = low + (high - low) * i as f64 / (count - 1) as f64;
             let at = lit(&base, flux * f);
             (flux * f, settled(&at, Numerics::DEFAULT))
         })
@@ -804,15 +815,20 @@ fn settles_across(
 }
 
 #[test]
-#[ignore = "heavy: 200 climates of a methane world across its sea's freezing point"]
+#[ignore = "heavy: 300 climates of a methane world across its sea's freezing point"]
 fn the_fixed_point_converges_across_the_methane_freezing_point() {
+    // The sweep may step inside the band: where the methane frost (0.75)
+    // melts off the ice its haze darkened (0.2, #1550), the ground
+    // darkens faster than the light rises. Measured: 74.59 K to 75.17 K
+    // (Bond albedo 0.392 to 0.346) between two climates 0.004 % of light
+    // apart; none over the clean ice (0.6).
     let reference = titan();
     let air = Weights {
         n2: THIN_N2.0,
         ..reference.air
     };
     let freezes = methane_freezes(THIN_N2).0;
-    let sweep = sweep_of(&reference, air, METHANE_SWEEP);
+    let sweep = sweep_of(&reference, air, METHANE_SWEEP, METHANE_SWEEP_COUNT);
     settles_across(&sweep, freezes, f64::INFINITY, &|_, _| false);
     let melting = sweep
         .iter()
@@ -872,7 +888,7 @@ fn the_fixed_point_converges_until_the_nitrogen_frost_melts() {
         air,
         ..reference.clone()
     };
-    let sweep = sweep_of(&reference, air, NITROGEN_SWEEP);
+    let sweep = sweep_of(&reference, air, NITROGEN_SWEEP, SWEEP_COUNT);
     // What a climate of the sweep absorbs at its own flux, and what it
     // sends to space, ε OLR(T) of its column as the balance takes it.
     let cache = std::cell::RefCell::new(ColumnCache::default());

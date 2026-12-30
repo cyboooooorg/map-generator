@@ -10,8 +10,10 @@ use crate::radiation::clouds::cloud_cover;
 use crate::radiation::gases::PartialPressures;
 use crate::radiation::ozone::ozone_column;
 use crate::radiation::starlight::SOLAR_METALLICITY;
-use crate::radiation::test_points::{EARTH_AIR, EARTH_SURFACE_K, earth_annual, earth_ice};
-use crate::radiation::veils::sulphuric_deck;
+use crate::radiation::test_points::{
+    EARTH_AIR, EARTH_SURFACE_K, TITAN_SURFACE_AIR, earth_annual, earth_ice,
+};
+use crate::radiation::veils::{methane_haze, sulphuric_deck};
 use crate::units::{Degree, Dex, Radian};
 
 /// Source: Earth's mean obliquity at J2000, 84 381.406 arcseconds, the
@@ -33,6 +35,9 @@ const THIN_AIR: Bar = Bar(1e-5);
 
 /// Definition: the temperature of a cold airless body of the tests, K.
 const COLD_BODY_K: f64 = 100.0;
+
+/// Definition: an air without haze.
+const CLEAR: Fraction = Fraction::new(0.0).unwrap();
 
 fn no_frost() -> Weights {
     Weights::default()
@@ -134,7 +139,7 @@ fn bond_albedo_clear(cover: &Cover, air: &PartialPressures, t: f64) -> f64 {
         SOLAR_EFFECTIVE_TEMPERATURE,
         Dex(SOLAR_METALLICITY),
         Underneath {
-            ground: ground_albedo(cover, Bar(air.total())),
+            ground: ground_albedo(cover, Bar(air.total()), methane_haze(air)),
             clouds: Fraction::new(0.0).unwrap(),
             deck: Fraction::new(0.0).unwrap(),
         },
@@ -218,8 +223,8 @@ fn bare_rock_is_all_land() {
         assert_eq!(c.ice.get(), 0.0, "{t}: {c:?}");
         assert_eq!(c.frost.get(), 0.0, "{t}: {c:?}");
         assert_eq!(c.so2_frost.get(), 0.0, "{t}: {c:?}");
-        assert!((ground_albedo(&c, Bar(0.0)).get() - REGOLITH_ALBEDO).abs() < TIGHT);
-        assert!((ground_albedo(&c, Bar(1.0)).get() - SOIL_ALBEDO).abs() < 1e-3);
+        assert!((ground_albedo(&c, Bar(0.0), CLEAR).get() - REGOLITH_ALBEDO).abs() < TIGHT);
+        assert!((ground_albedo(&c, Bar(1.0), CLEAR).get() - SOIL_ALBEDO).abs() < 1e-3);
     }
 }
 
@@ -231,19 +236,19 @@ fn frost_brightens_a_body_in_proportion_to_its_amount() {
     assert!((half.land.get() - 0.5).abs() < TIGHT, "{half:?}");
     let thin = at(&nitrogen(FROST_LAYER.0 / 10.0));
     let air = THIN_AIR;
-    assert!(ground_albedo(&half, air).get() > ground_albedo(&thin, air).get());
-    assert!(ground_albedo(&thin, air).get() > ground_albedo(&dry(40.0), air).get());
+    assert!(ground_albedo(&half, air, CLEAR).get() > ground_albedo(&thin, air, CLEAR).get());
+    assert!(ground_albedo(&thin, air, CLEAR).get() > ground_albedo(&dry(40.0), air, CLEAR).get());
     let full = at(&nitrogen(FROST_LAYER.0));
     let deep = at(&nitrogen(10.0));
-    let a_full = ground_albedo(&full, Bar(10.0)).get();
-    assert!((a_full - ground_albedo(&deep, Bar(10.0)).get()).abs() < TIGHT);
+    let a_full = ground_albedo(&full, Bar(10.0), CLEAR).get();
+    assert!((a_full - ground_albedo(&deep, Bar(10.0), CLEAR).get()).abs() < TIGHT);
     assert!((a_full - FROST_ALBEDO).abs() < TIGHT, "{a_full}");
     let sulphur = at(&Weights {
         so2: 10.0,
         ..Weights::default()
     });
     assert_eq!(sulphur.so2_frost.get(), 1.0);
-    assert!((ground_albedo(&sulphur, Bar(10.0)).get() - SO2_FROST_ALBEDO).abs() < TIGHT);
+    assert!((ground_albedo(&sulphur, Bar(10.0), CLEAR).get() - SO2_FROST_ALBEDO).abs() < TIGHT);
     // A quarter of the layer over the ice of a frozen ocean.
     let iced = cover(
         Kelvin(40.0),
@@ -254,6 +259,33 @@ fn frost_brightens_a_body_in_proportion_to_its_amount() {
     );
     assert!((iced.ice.get() - 0.75).abs() < TIGHT, "{iced:?}");
     assert_eq!(iced.ocean.get(), 0.0);
+}
+
+/// #1550: the haze's fallout darkens the ice alone, by its strength.
+#[test]
+fn a_haze_darkens_the_ice_and_nothing_else() {
+    let ground = |cover: &Cover, haze: f64| {
+        ground_albedo(cover, Bar(1.0), Fraction::new(haze).unwrap()).get()
+    };
+    let at = |sea: Sea, frost: &Weights, ice: Ice| {
+        cover(Kelvin(COLD_BODY_K), sea, EARTH_MEAN_RADIUS, frost, ice)
+    };
+    let sea = Sea::of(oceans(1.0), BASIN_OCEANS);
+    let iced = at(sea, &no_frost(), Ice::Pure);
+    assert!((ground(&iced, 0.0) - ICE_ALBEDO).abs() < TIGHT);
+    assert!((ground(&iced, 1.0) - FALLOUT_ALBEDO).abs() < TIGHT);
+    let half = (ICE_ALBEDO + FALLOUT_ALBEDO) / 2.0;
+    assert!((ground(&iced, 0.5) - half).abs() < TIGHT);
+    for other in [
+        dry(COLD_BODY_K),
+        at(sea, &no_frost(), Ice::None),
+        at(sea, &nitrogen(FROST_LAYER.0), Ice::Pure),
+    ] {
+        assert_eq!(ground(&other, 1.0), ground(&other, 0.0), "{other:?}");
+    }
+    // Titan's air holds a whole haze, Earth's none.
+    assert!(methane_haze(&TITAN_SURFACE_AIR).get() > 0.99);
+    assert_eq!(methane_haze(&EARTH_AIR).get(), 0.0);
 }
 
 #[test]
@@ -276,7 +308,7 @@ fn earth_keeps_its_bond_albedo() {
         "Earth: ice {:.4}, sunlit ice {:.4}, ground {:.4}",
         c.ice.get(),
         c.ice_sunlit.get(),
-        ground_albedo(&c, Bar(air.total())).get()
+        ground_albedo(&c, Bar(air.total()), methane_haze(&air)).get()
     );
     let bond = shortwave_budget(
         &air,
@@ -286,7 +318,7 @@ fn earth_keeps_its_bond_albedo() {
         SOLAR_EFFECTIVE_TEMPERATURE,
         Dex(SOLAR_METALLICITY),
         Underneath {
-            ground: ground_albedo(&c, Bar(air.total())),
+            ground: ground_albedo(&c, Bar(air.total()), methane_haze(&air)),
             clouds: cloud_cover(t, h2o),
             deck: sulphuric_deck(t, Bar(air.so2)),
         },
@@ -341,7 +373,7 @@ fn no_frost_divides_nothing() {
         earth_at(250.0),
     );
     assert_eq!(wet.so2_frost.get(), 0.0);
-    assert!(ground_albedo(&wet, Bar(1.0)).get().is_finite());
+    assert!(ground_albedo(&wet, Bar(1.0), CLEAR).get().is_finite());
     // A fully iced disc divides nothing either.
     let iced = cover(
         Kelvin(200.0),
@@ -350,7 +382,7 @@ fn no_frost_divides_nothing() {
         &no_frost(),
         Ice::Full,
     );
-    assert!(ground_albedo(&iced, Bar(1.0)).get().is_finite());
+    assert!(ground_albedo(&iced, Bar(1.0), CLEAR).get().is_finite());
 }
 
 #[test]
