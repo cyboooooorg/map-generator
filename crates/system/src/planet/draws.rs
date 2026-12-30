@@ -1,7 +1,7 @@
 //! The draws of a planet's composition, each from its own sub-seed of the
 //! seed the caller passes (`planet/cmf`, `planet/water`,
 //! `planet/radiogenic`, `planet/envelope`, `planet/volatiles`,
-//! `planet/snowball`), so that changing one draw never moves another.
+//! `planet/snowball`, `planet/winds`), so that changing one draw never moves another.
 //! `Chain` and `model` both pass the trial seed.
 //!
 //! Why a planet is a water world is recorded beside its water: a flag
@@ -37,7 +37,7 @@ use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
 use science::units::{Dex, EarthMass, Fraction, KilogramPerCubicMetre};
 use science::volatiles::VOLATILE_SPREAD;
-use timeline::{Code, NodeId, Provenance, Seed, Trace, Traced};
+use timeline::{Code, NodeId, Provenance, Seed, Trace, Traced, WindProfile};
 
 /// Source: Elkins-Tanton & Seager 2008, "Coreless Terrestrial Exoplanets"
 /// (arXiv:0808.1908), section 2, p. 2-3: a planet may form with no
@@ -185,6 +185,7 @@ pub(crate) struct Labels {
     pub snowball: &'static str,
     pub life: &'static str,
     pub terrain: &'static str,
+    pub winds: &'static str,
 }
 
 /// The labels of the engine.
@@ -197,6 +198,7 @@ pub(crate) const LABELS: Labels = Labels {
     snowball: "planet/snowball",
     life: "planet/life",
     terrain: "planet/terrain",
+    winds: "planet/winds",
 };
 
 /// What an archetype's backward search changes in a draw (#1079): `dex`
@@ -468,6 +470,29 @@ pub(crate) fn radiogenic_abundance(seed: Seed) -> f64 {
 pub(crate) fn uniform_draw(seed: Seed) -> f64 {
     let mut rng = ChaCha8Rng::seed_from_u64(seed.get());
     uniform(&mut rng)
+}
+
+/// Calibration: the odds of Uranus's winds against Neptune's, even: the
+/// Solar System has one of each, and no law says which an ice giant blows
+/// (Wiki study 117 § 4 and choice 3, and choice 5 for a mini-Neptune, taken
+/// as an ice giant by a guess; the user's of 2026-12-30;
+/// `docs/science/gas-giant-bands.md`).
+const URANUS_WINDS_CHANCE: f64 = 0.5;
+
+/// The winds of `trial` without its star, if it is an enveloped planet and
+/// no gas giant: its archetype's, or drawn on its `planet/winds` sub-seed,
+/// the same at every date.
+pub(crate) fn wind_profile(trial: &Trial) -> Leaf<WindProfile> {
+    let asked = trial.archetype.as_ref().and_then(archetype::composition);
+    if let Some(profile) = asked.and_then(|a| a.wind_profile) {
+        return (profile, Provenance::Input);
+    }
+    let profile = if uniform_draw(trial.seed.derive(LABELS.winds)) < URANUS_WINDS_CHANCE {
+        WindProfile::Uranus
+    } else {
+        WindProfile::Neptune
+    };
+    (profile, Provenance::Drawn)
 }
 
 /// The snowball draw of `trial` with its provenance: [`uniform_draw`] of

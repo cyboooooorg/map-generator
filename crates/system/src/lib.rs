@@ -437,4 +437,8 @@ use timeline::EngineVersion;
 /// fallout of the methane its light destroyed, haze or not: the 13
 /// nitrogen seas of the drawn moons go, and 8 frozen moons warm by 3 to
 /// 14 K and gain a sea (3 of nitrogen, 5 of hydrocarbons).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(125);
+/// 127: #1605 (Wiki study 117): an ice giant, a hot Neptune or a
+/// mini-Neptune publishes the measured winds it blows without its star,
+/// Uranus's or Neptune's, drawn on a sub-seed of its own. No other value
+/// moves. (126 is #658's.)
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(127);

@@ -20,7 +20,7 @@ use science::units::{
 };
 use timeline::{
     BandLight, Code, LayerPhase, Material, MatterState, NodeValueOf, Orbit, Origin, Provenance,
-    Seed, StellarSource, StellarSources, Trace, Traced,
+    Seed, StellarSource, StellarSources, Trace, Traced, WindProfile,
 };
 
 /// Source: the 1901 definition of standard gravity by the 3rd CGPM,
@@ -1922,6 +1922,35 @@ fn an_asked_snowball_state_imposes_the_draw() {
     );
     t.archetype = Some(ArchetypeId(Code::of("earth-like")));
     assert_eq!(draws::snowball_draw(&t), (1.0, Provenance::Imposed));
+}
+
+#[test]
+fn an_asked_ice_giant_keeps_its_own_winds() {
+    let mut trace = Trace::new();
+    let mut t = trial(&mut trace, 4, 15.0, 19.0, 0.0);
+    for (id, profile) in [
+        ("uranus-like", WindProfile::Uranus),
+        ("neptune-like", WindProfile::Neptune),
+    ] {
+        t.archetype = Some(ArchetypeId(Code::of(id)));
+        assert_eq!(draws::wind_profile(&t), (profile, Provenance::Input));
+    }
+}
+
+#[test]
+fn half_of_the_ice_giants_blow_as_uranus() {
+    let mut trace = Trace::new();
+    let mut t = trial(&mut trace, 4, 15.0, 19.0, 0.0);
+    let uranus = (0..1000)
+        .filter(|seed| {
+            t.seed = Seed::new(*seed);
+            let (profile, provenance) = draws::wind_profile(&t);
+            assert_eq!(provenance, Provenance::Drawn);
+            profile == WindProfile::Uranus
+        })
+        .count();
+    // Even odds (`URANUS_WINDS_CHANCE`, study 117) over 1 000 seeds, within 4 standard deviations of 15.8.
+    assert!((437..=563).contains(&uranus), "{uranus} of 1 000");
 }
 
 /// Source: Davies & Davies 2010 (Solid Earth 1, 5), Earth's total surface
