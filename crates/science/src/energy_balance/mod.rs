@@ -9,6 +9,7 @@
 //! study 44's, `docs/science/precipitation.md`.
 
 pub mod annual;
+pub mod coast;
 pub mod diffusion;
 #[cfg(test)]
 pub(crate) mod earth_tests;

@@ -2,7 +2,8 @@
 
 Seen from: the map of the mean temperature (`climate.temperature.mean`),
 where the sea at one latitude is warmer along one coast than along the
-other.
+other, and the map of the rain (`climate.precipitation.mean`), where the
+cold coast is a desert.
 
 ## Short answer
 
@@ -12,6 +13,9 @@ side of the ocean (the Gulf Stream, the Kuroshio) and cool water towards
 the equator along its east side (the Canary, Humboldt and Benguela
 currents). Closer to the pole another loop turns the other way, and the
 two sides swap: Labrador is cold, western Europe mild.
+
+In the subtropics it hardly rains beside the cold side: the Atacama and
+the Namib are deserts at the edge of an ocean.
 
 ## The science
 
@@ -38,6 +42,31 @@ along the coast adds about 1 °C in the first 50 km.
 A gyre needs a coast on each side to turn the water back. In a sea that
 goes all the way round the planet the current runs along the parallels
 and no boundary current forms (Ji, Chen & Yang 2018).
+
+### A desert beside the sea
+
+Cold water cools the air above it, which then stays low: it makes low
+clouds and fog, and little rain. The yearly rain of the land within 50 km
+of a coast that faces west, over the mean of the land at its latitude
+(CRU CL 2.0), beside the sea of the World Ocean Atlas
+([study 113](https://github.com/cyboooooorg/map-generator/wiki/113-coasts-beside-a-cold-sea)):
+
+| Coast | Sea against its latitude | Rain |
+| --- | --- | --- |
+| Namib | −6.7 °C | 0.04 |
+| Atacama | −4.9 °C | 0.04 |
+| Western Sahara | −4.5 °C | 0.08 |
+| Baja California | −4.5 °C | 0.25 |
+| Western Australia | +0.8 °C | 0.47 |
+
+- **It is the cold, not only the side of the continent.** Australia's west
+  coast, beside a warm sea, is dry but far less so. In a climate model,
+  giving the sea off Chile the mean temperature of its latitude brings the
+  rain back along the coast; lowering the Andes, or warming every sea by
+  2.5 °C, does not (Garreaud, Molina & Farias 2010).
+- **A warm sea does not add rain** to its coast.
+- **Only in the tropics and subtropics.** Past about 35° the rain no
+  longer follows the sea beside it.
 
 ## What the map does
 
@@ -85,6 +114,36 @@ and over 500 km from the coast, that is 2.6 °C.
 Worlds with no water cycle, with a sea of another liquid, or with one face
 always towards their star have no anomaly.
 
+### The rain and the air of the coast
+
+The rain of each cell is multiplied by
+
+$$
+\exp\left(-s\,f(\varphi)\,C\right), \qquad
+C = \max_i\,\max(-T'_i, 0)\,e^{-d_i/\lambda}
+$$
+
+with $C$ the cold of the sea felt at the cell: over the sea cells $i$ at
+the distance $d_i$, the largest of how much colder they are than their
+latitude, fading over $\lambda$ = 300 km. $s$ is 0.70 per kelvin, and
+$f$ is 1 inside the Hadley cell and 0 outside, falling in a straight line
+from 5° before the cell's edge to 5° past it
+(`science::energy_balance::coast`).
+
+**In words.** Up to 5° before the edge of the cell, each degree of cold
+halves the rain, at sea and on the shore; 300 km inland a third of the cold is left. The rain is not lost:
+each band of latitude keeps the rain of the water cycle, so it falls
+elsewhere at the same latitude ([precipitation](precipitation.md)).
+
+**Orders of magnitude.** On Earth the law makes the sea 2.4 °C too cold at
+20–25° and 2.6 °C at 27.5°: the factors are 0.19 and, in the fade, 0.26.
+That is a dry coast, though less so than the Atacama.
+
+The **air** of the land takes the anomaly of the sea beside it, warm or
+cold, fading over 50 km. Without it, the map of the temperature would jump
+by up to 3 °C at the shore. The rivers that carve the relief read the same
+rain and the same air.
+
 ### Calibrations
 
 - **$D$ = 16.6° and $\varphi_0$ = 40° on Earth**, fitted together by least
@@ -104,6 +163,26 @@ always towards their star have no anomaly.
   The ratio is Earth's, and its use elsewhere is an assumption: the winds
   that drive the gyres move with the cell.
 
+- **The loss of rain, $s$ = 0.70 per kelvin over $\lambda$ = 300 km**, was
+  fitted by least squares on CRU CL 2.0's yearly rain within 400 km of the
+  coasts and the measured sea, from 8° to 45°, on Earth's oceans but the
+  North Indian. It explains 61 % of the variance, and 57 % on an ocean left
+  out of the fit; $s$ is then 0.58 to 0.77 and $\lambda$ 200 to 400 km. No
+  published law was found.
+- **The fade of 5° around the Hadley edge** was chosen among 0, 2.5, 5, 7.5
+  and 10°, for the fit. That it follows the edge on other planets is an
+  assumption.
+- **The same rule at sea.** The rain over the oceans, not used in the fit,
+  follows the sea's anomaly alike (GPCP, 8 to 30°, where the sea is colder
+  than its latitude): 0.49 per kelvin against the measured sea, 0.71
+  against the law's.
+- **The 50 km of the air** were chosen among 50, 100, 200, 680 and
+  1500 km on the temperatures of CRU CL 2.0 from 8° to 30°, with the
+  measured sea; a shorter reach was not tried. With the law's sea the air of
+  the map gets no closer to the measures (2.06 °C of error against 2.05 °C
+  without the rule): what the rule brings is a map without a step at the
+  shore. No published length was found.
+
 ### Where it departs from reality
 
 - The south of the Indian Ocean does not follow the law.
@@ -112,12 +191,23 @@ always towards their star have no anomaly.
 - The edge of the sea ice follows the latitude only, so the map can show
   ice on a sea its anomaly brings above freezing.
 - The narrow band of cold water along the east coast is not drawn (about
-  1 °C in 50 km).
+  1 °C in 50 km). The rules tried for it brought the sea near the coasts
+  further from the measures than no band
+  ([study 111](https://github.com/cyboooooorg/map-generator/wiki/111-cold-coastal-tongue)),
+  and a rule driven by the wind needs a wind law that holds on planets that
+  turn slowly
+  ([study 112](https://github.com/cyboooooorg/map-generator/wiki/112-surface-wind-stress)).
 - The seasons of the anomaly are left out: on Earth the swap moves from
   about 38° in January–March to 41° in July–September.
-- The air over the coast and the rain do not read the anomaly yet, so no
-  fog desert such as the Atacama comes of it
-  ([#320](https://github.com/cyboooooorg/map-generator/issues/320)).
+- The Namib comes out drier than it is: 0.01 for a sea 6.7 °C too cold,
+  against 0.04 measured.
+- The trade winds also dry the west side of a continent. The fit cannot
+  take their share away: part of it is counted as the sea's.
+- The law makes the sea off Western Australia 2.5 °C too cold, where it is
+  measured 0.8 °C too warm: a coast placed like this one comes out too dry.
+- From 35° to 60° the sea's anomaly goes far inland on Earth, carried by the
+  westerlies: Europe's mild winters. The map stops it at the coast.
+- The fog itself is not drawn.
 
 ## Sources
 
@@ -127,3 +217,14 @@ always towards their star have no anomaly.
 2. Ji, W., Chen, R. & Yang, J. 2018, *Idealized Wind-driven Ocean
    Circulations On Exoplanets*, arXiv:1809.01376:
    <https://arxiv.org/abs/1809.01376>.
+3. New, M., Lister, D., Hulme, M. & Makin, I. 2002, *A high-resolution data
+   set of surface climate over global land areas*, Climate Research 21, 1–25
+   (CRU CL 2.0, 10′, mean of 1961–1990):
+   <https://crudata.uea.ac.uk/cru/data/hrg/tmc/>.
+4. Garreaud, R. D., Molina, A. & Farias, M. 2010, *Andean uplift, ocean
+   cooling and Atacama hyperaridity: a climate modeling perspective*, Earth
+   and Planetary Science Letters 292, 39–50 (read in part):
+   <https://met.dgf.uchile.cl/~rgarreau/PUBS/atacama_plasim_final.pdf>.
+5. Global Precipitation Climatology Project (GPCP), monthly rain, 2.5°, mean
+   of 1991–2020, NOAA Physical Sciences Laboratory:
+   <https://psl.noaa.gov/data/gridded/data.gpcp.html>.

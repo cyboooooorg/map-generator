@@ -271,7 +271,7 @@ fn erosion_water(
     {
         return Ok(None);
     }
-    let (steps, Some(rain)) = steps_and_rain(forcing, grid, radius, height, sea) else {
+    let (steps, Some(rain)) = climate::steps_and_rain(forcing, grid, radius, height, sea) else {
         return Ok(None);
     };
     let (precipitation_mm, pet_mm, ice) = surface::water(
@@ -353,25 +353,6 @@ fn zonal_note(forcing: &Result<Forcing, ClimateError>) -> Vec<Note> {
 /// The climate fields and the notes of [`climate_outcome`].
 type Outcome = (Vec<(FieldId, Field)>, Vec<Note>);
 
-/// The climate's steps ([`climate::steps`]) and its rain
-/// ([`climate::precipitation`], `None` without a water cycle) on `height`
-/// and `sea`, from their distance to the sea: the one chain of the
-/// erosion's first climate ([`erosion_water`]) and of the climate
-/// [`build`] stores ([`climate_outcome`], which adds the ocean currents to
-/// the sea's steps), #1363.
-fn steps_and_rain(
-    forcing: &Forcing,
-    grid: &Grid,
-    radius: Metre,
-    height: &[f32],
-    sea: &[u8],
-) -> (climate::Steps, Option<climate::Rain>) {
-    let distance = climate::sea_distance(grid, radius, sea);
-    let steps = climate::steps(forcing, grid, height, sea, &distance);
-    let rain = climate::precipitation(forcing, grid, radius, height, sea, &distance);
-    (steps, rain)
-}
-
 /// The climate fields of a relief and the notes of what left them out:
 ///
 /// - the six of [`climate::fields`] (`year` is the orbital period, which
@@ -409,9 +390,7 @@ fn climate_outcome(
     let (Values::F32(height), Values::U8(sea)) = (height, sea) else {
         unreachable!("the relief stores its height as f32 and its sea mask as u8")
     };
-    let (steps, rain) = steps_and_rain(&forcing, grid, radius, height, sea);
-    // Not in the erosion's first climate, which reads the land only.
-    let steps = steps.with_currents(&climate::currents(&forcing, grid, radius, sea));
+    let (steps, rain) = climate::steps_and_rain(&forcing, grid, radius, height, sea);
     let seasons = climate::seasons(&steps, year);
     let (mut fields, mut notes, seasons) = match seasons
         .and_then(|seasons| Ok((climate::fields(&seasons, &forcing, grid, sea)?, seasons)))

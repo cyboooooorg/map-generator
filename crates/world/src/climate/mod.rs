@@ -10,6 +10,7 @@
 //! forcings: it never feeds anything back into the system engine.
 
 mod band;
+mod coast;
 mod currents;
 mod fields;
 mod rain;
@@ -23,10 +24,12 @@ use std::fmt;
 
 use science::energy_balance::spatial::surface_lapse_rate;
 use science::radiation::gases::Weights;
-use science::units::{Bar, MetrePerSecondSquared};
+use science::units::{Bar, Metre, MetrePerSecondSquared};
 use timeline::{
     Atmosphere, IceEdge, LiquidKind, PlanetState, SeasonalProfile, ZONAL_BANDS, ZonalWater,
 };
+
+use crate::grid::Grid;
 
 pub use fields::{
     COLDEST, KOPPEN, MEAN, PRECIPITATION_DRIEST, PRECIPITATION_MEAN, PRECIPITATION_SUMMER_DRIEST,
@@ -35,7 +38,7 @@ pub use fields::{
     WARM_SEASON, WARMEST, class_code, class_from_code, fields, koppen, precipitation_fields,
 };
 pub(crate) use fields::{half_fields, iced};
-pub use rain::{Rain, precipitation};
+pub use rain::Rain;
 pub use seasons::{Halves, Seasons, Wetness, halves, seasons, wetness};
 #[cfg(any(test, feature = "testing"))]
 pub use steps::{Steps, coast_factors, sea_distance, steps};
@@ -46,7 +49,9 @@ pub(crate) use steps::{Steps, sea_distance, steps};
 pub use band::band_value;
 #[cfg(not(any(test, feature = "testing")))]
 pub(crate) use band::band_value;
-pub(crate) use currents::currents;
+use coast::coastal_air;
+use currents::currents;
+use rain::precipitation;
 pub(crate) use terrain::local_rise;
 pub(crate) use wind::upwind;
 
@@ -162,6 +167,26 @@ impl Forcing {
                 .is_some_and(|l| *l.kind.value() != LiquidKind::Water),
         })
     }
+}
+
+/// The temperature ([`steps()`], with the ocean currents on the sea and
+/// its coasts) and the rain ([`precipitation`], `None` without a water
+/// cycle) of every cell at every step, on `height` and `sea`: the one
+/// chain of the erosion's first climate and of the climate a world stores
+/// (#1363).
+pub fn steps_and_rain(
+    forcing: &Forcing,
+    grid: &Grid,
+    radius: Metre,
+    height: &[f32],
+    sea: &[u8],
+) -> (Steps, Option<Rain>) {
+    let distance = sea_distance(grid, radius, sea);
+    let currents = currents(forcing, grid, radius, sea);
+    let steps = steps(forcing, grid, height, sea, &distance)
+        .with_currents(&coastal_air(grid, radius, sea, &currents));
+    let rain = precipitation(forcing, grid, radius, height, sea, &distance, &currents);
+    (steps, rain)
 }
 
 /// The weights of the gases of `atmosphere`, bar

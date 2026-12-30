@@ -15,8 +15,8 @@ use timeline::{BodyState, Code, IceEdge, Renewal, SEASON_STEPS, Timeline, ZONAL_
 use world::Grid;
 use world::Values;
 use world::climate::{
-    BAND_WIDTH, Forcing, band_of, band_value, coast_factors, halves, koppen, precipitation,
-    precipitation_fields, sea_distance, seasons, steps, wetness,
+    BAND_WIDTH, Forcing, band_of, band_value, coast_factors, halves, koppen, precipitation_fields,
+    sea_distance, seasons, steps_and_rain, wetness,
 };
 use world::eroded_relief;
 use world::surface::{self, LIQUID, MATERIAL, VEGETATION};
@@ -161,14 +161,7 @@ fn the_precipitation_census() {
                 println!("{name}: no zonal climate, skipped");
                 continue;
             };
-            let Some(rain) = precipitation(
-                &forcing,
-                &grid,
-                radius,
-                height,
-                sea,
-                &sea_distance(&grid, radius, sea),
-            ) else {
+            let Some(rain) = steps_and_rain(&forcing, &grid, radius, height, sea).1 else {
                 println!("{name}: no water cycle, skipped");
                 continue;
             };
@@ -388,12 +381,11 @@ fn the_koppen_census() {
             else {
                 panic!("the height is f32 and the sea mask u8")
             };
-            let distance = sea_distance(&grid, radius, sea);
-            let Some(rain) = precipitation(&forcing, &grid, radius, height, sea, &distance) else {
+            let (map, rain) = steps_and_rain(&forcing, &grid, radius, height, sea);
+            let Some(rain) = rain else {
                 println!("{name}: no water cycle, skipped");
                 continue;
             };
-            let map = steps(&forcing, &grid, height, sea, &distance);
             let seasons = seasons(&map, *state.year.value()).unwrap();
             let (_, field) = koppen(
                 &seasons,
@@ -517,12 +509,11 @@ fn the_surface_census() {
             else {
                 panic!("the height is f32 and the sea mask u8")
             };
-            let distance = sea_distance(&grid, radius, sea);
-            let Some(rain) = precipitation(&climate, &grid, radius, height, sea, &distance) else {
+            let (map, rain) = steps_and_rain(&climate, &grid, radius, height, sea);
+            let Some(rain) = rain else {
                 println!("{name}: no water cycle, skipped");
                 continue;
             };
-            let map = steps(&climate, &grid, height, sea, &distance);
             let layers = surface::layers(
                 &forcing,
                 &climate,
@@ -787,9 +778,7 @@ fn the_mars_like_material_census() {
         else {
             panic!("the height is f32 and the sea mask u8")
         };
-        let distance = sea_distance(&grid, radius, sea);
-        let rain = precipitation(&climate, &grid, radius, height, sea, &distance);
-        let map = steps(&climate, &grid, height, sea, &distance);
+        let (map, rain) = steps_and_rain(&climate, &grid, radius, height, sea);
         let layers = surface::layers(
             &forcing,
             &climate,
