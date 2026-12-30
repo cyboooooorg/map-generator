@@ -515,7 +515,8 @@ More choices and departures of the rewrite:
   of the Altiplano's 350-400 km (Allmendinger et al. 1997); where a
   plateau starts relative to the arc is a modelling choice bounded by
   the Altiplano, not a published value. It is in the study's calibration
-  list.
+  list. Only a margin whose continent advances on its trench raises it
+  (see [plate tectonics](plate-tectonics.md)).
 - **The plateau and the arc apply on continental crust only,** and
   orogen heights are elevations above sea level: a range lifts a column
   to them (the weight times what is missing), it never adds them on top.

@@ -198,16 +198,16 @@ The fit, on reference request 7's `earth-like` at its present keyframe
 1 %), in m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid
 water at Earth's gravity (the reference world's own factor
 $\rho_{\ell}\,g$ divided out), refitted at world engine 49 and system
-engine 124, whose rain fades inland over 1500 km instead of 600 (#1582,
+engine 125, whose rain fades inland over 1500 km instead of 600 (#1582,
 [how rain fades inland](precipitation.md#how-rain-fades-inland)): more
 rain on the land needs less erodibility for the same erosion. The last
-fit, at world engine 45, gave 10.06, 7.411 and $5.911 \times 10^{-4}$:
+fit, at world engine 48, gave 11.41, 7.948 and $6.464 \times 10^{-4}$:
 
 | Cell | $K$ |
 | --- | --- |
-| 15 km | $9.061 \times 10^{-4}$ |
-| 60 km | $6.214 \times 10^{-4}$ |
-| 240 km | $4.389 \times 10^{-4}$ |
+| 15 km | $1.012 \times 10^{-3}$ |
+| 60 km | $6.603 \times 10^{-4}$ |
+| 240 km | $4.723 \times 10^{-4}$ |
 
 Between the sizes $\ln K$ is linear in the logarithm of the cell size;
 outside them the nearest end holds. This form is a calibration too: no

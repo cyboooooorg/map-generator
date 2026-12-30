@@ -31,8 +31,9 @@ pub struct WorldCommand {
     /// The date of the world, in Gyr since the star formed, instead of
     /// the present: from the ZAMS to the end of the star's life. The
     /// planet's state is computed at that date (as `system --body
-    /// --date`) and cached; the relief is the same draw under that state
-    /// (no drift yet, #314). A moon is refused at a date other than the
+    /// --date`) and cached; the relief is the same draw under that state,
+    /// its plates and continents drifted from the present's on a planet
+    /// with plates (#314). A moon is refused at a date other than the
     /// present (#1527).
     #[arg(long, value_name = "GYR", allow_negative_numbers = true)]
     pub date: Option<f64>,

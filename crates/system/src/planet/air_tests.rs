@@ -29,12 +29,12 @@ use science::photochemistry::{
 };
 use science::radiation::gases::{AR_MOLAR_MASS, PartialPressures, Weights};
 use science::units::{
-    AstronomicalUnit, Bar, Dex, Fraction, Gyr, Kilogram, Metre, Pascal, SolarMass,
+    AstronomicalUnit, Bar, Dex, EarthFlux, Fraction, Gyr, Kilogram, Metre, Pascal, SolarMass,
 };
 use science::volatiles::{ICE_CH4, ICE_CO2, ROCK_CO2};
 use timeline::{
-    Atmosphere, Code, Gas, NodeId, Provenance, Seed, TargetOutcome, TectonicRegime, Trace, Traced,
-    Water,
+    Atmosphere, Code, Gas, NodeId, Provenance, Seed, StellarSources, TargetOutcome, TectonicRegime,
+    Trace, Traced, Water,
 };
 
 /// Definition: the surface pressure below which a world is airless, no
@@ -748,6 +748,25 @@ fn a_young_titan_has_released_part_of_its_methane() {
     let ch4 = methane_citing_the_age(&asked, &air.atmosphere);
     let inventory = methane_inventory(&asked);
     assert!(ch4 > share * inventory, "{ch4} {inventory}");
+}
+
+/// #1565: the fallout is that of the methane destroyed, neither the kept
+/// nor the left: Titan's covers its ground, and the same Titan whose star
+/// sends it no light destroys none and stays clean.
+#[test]
+fn only_destroyed_methane_leaves_a_fallout() {
+    let mut titan = planet(&TITAN);
+    assert!(*titan.made().fallout.value());
+    let mut dark = planet(&TITAN);
+    let mut source = dark.trial.sources.primary().clone();
+    source.flux = dark
+        .trace
+        .leaf(Code::of("test.dark"), EarthFlux(0.0), Provenance::Input)
+        .unwrap();
+    dark.trial.sources = StellarSources::new(vec![source]).unwrap();
+    let air = dark.made();
+    assert!(partial(&air.atmosphere, Gas::Ch4) > TITAN_METHANE_MIN);
+    assert!(!*air.fallout.value());
 }
 
 #[test]
