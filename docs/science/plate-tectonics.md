@@ -412,8 +412,8 @@ Measured on an Earth fixture (eight seeds, 120 km cells): continental
 crust covers 41 % of the sphere at the present, a median of 37 % at
 75 Myr and of 32 to 36 % from 150 Myr to 4 Gyr, the rest hidden under
 another continent; new crust is a quarter of the sphere after one stage
-and 28 to 35 % beyond. The drift costs 0.4 s at 300 Myr and 4.6 s at
-4 Gyr. Past 300 Myr (`DRIFT_REACH_MYR`, half a supercontinent cycle) the
+and 28 to 36 % beyond. The drift costs 0.5 s at 300 Myr and 4.6 s at
+4 Gyr, the smoothing of a date's boundaries included. Past 300 Myr (`DRIFT_REACH_MYR`, half a supercontinent cycle) the
 world carries the note `world.relief.drift-past-reach`.
 
 A world at a date stands higher than the present's, by less than
@@ -624,13 +624,17 @@ section 9):
 - **The mountains do not travel.** Their noise is drawn where they
   stand at the date, on the ranges the date's boundaries raise: a range
   does not keep its ridges from one date to another, and none outlasts
-  its boundary.
+  its boundary (#1586; [study 118](https://github.com/cyboooooorg/map-generator/wiki/118-what-the-drift-must-remember), sections 5 and 6).
 - **New crust is the old floor's noise.** The floor the plates uncover
   takes the continents' noise of its own place, folded under the crust
   line: as rough as the old floor, with a ridge where the plates part
   at the date. The legacy laid it smoother, at its old floor's depth,
   with the swell of the ridge it formed at; a floor that deepens with
   its age needs the age of the crust, which the drift does not keep.
+  Nor is old floor consumed for good: a plate hides another's floor
+  only where they overlap at the date, so half of the present's ocean
+  floor is still there after 1 Gyr, a third of the sphere, where the
+  mean age of Earth's is 64.2 Myr (Seton et al. 2020; [study 118](https://github.com/cyboooooorg/map-generator/wiki/118-what-the-drift-must-remember), section 3).
 - **The present's crust is read at the date's radius.** The noise's
   octaves follow the planet's radius, the date's. A planet that keeps
   its plates keeps its radius within 300 Myr of the present (study 109,
@@ -928,7 +932,7 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
     *Earth and Planetary Science Letters* 461, 85–95,
     [doi:10.1016/j.epsl.2016.12.044](https://doi.org/10.1016/j.epsl.2016.12.044).
 46. Barnes, J. B. & Ehlers, T. A. 2009, "End member models for Andean
-    Plateau uplift", *Earth-Science Reviews* 97, 105–132,
+    Plateau uplift", *Earth-Science Reviews* 97, 117–144,
     [doi:10.1016/j.earscirev.2009.08.003](https://doi.org/10.1016/j.earscirev.2009.08.003).
 47. Schellart, W. P. 2017, "Andean mountain building and magmatic arc
     migration driven by subduction-induced whole mantle flow", *Nature
