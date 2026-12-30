@@ -72,7 +72,7 @@ const UNDER_RELAXATION: f64 = 0.5;
 /// found (study 84 § 4; the user's decision, 2026-12-14, #635). Refitted
 /// with the dry coasts beside the cold seas (world engine 45, #320). See
 /// `docs/science/erosion.md#calibrations`.
-const ERODIBILITY: [(f64, f64); 3] = [(15e3, 1.007e-3), (60e3, 7.407e-4), (240e3, 5.772e-4)];
+const ERODIBILITY: [(f64, f64); 3] = [(15e3, 1.006e-3), (60e3, 7.411e-4), (240e3, 5.911e-4)];
 
 /// The erodibility of a grid of cells of `cell` m ([`ERODIBILITY`]):
 /// linear in `ln K` against `ln cell` between the table's sizes, the end

@@ -1005,6 +1005,7 @@ fn the_biome_census() {
                 }
                 let Ok((world, _)) = world::build(
                     &state,
+                    &state,
                     timeline.seed,
                     grid.clone(),
                     timeline.body,

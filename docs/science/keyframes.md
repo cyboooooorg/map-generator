@@ -109,8 +109,9 @@ and a second call does not draw again.
 
 `map-generator world --body <body> --date <Gyr>` maps a planet at such a
 date: the planet computed at that date, with the relief drawn from the
-same seed under that date's tectonic regime and ocean (its plates do not
-drift yet).
+same seed under that date's tectonic regime and ocean, its plates
+drifted from where they lie at the present (see [Do all rocky planets
+have plate tectonics?](plate-tectonics.md#the-rewrite-the-drift)).
 
 ### How it computes them
 
@@ -319,16 +320,15 @@ What the measures do not cover:
   (#1534).
 - **A world at a date knows no history.** `world --date` builds the map
   from the planet's state at that date alone, as if that state had
-  always held: the erosion is run whole under that date's climate, the
-  regimes the planet went through before are not read, and the plates
-  do not drift. The relief is drawn from the planet's seed under that
-  date's tectonic regime and ocean share: the continents are the
-  present's while the regime is the present's, with coasts that follow
-  the ocean, and another draw once the regime differs (a planet that
-  has plates today and none at that date). Dating such a change is an
-  event's work (#1549), and so is a rule for the continents across it:
-  the drift (#314) will move the plates only while the planet has them
-  at the present and at the date.
+  always held: the erosion is run whole under that date's climate, and
+  the regimes the planet went through before are not read. The relief
+  is drawn from the planet's seed under that date's tectonic regime and
+  ocean share: the continents are the present's, carried by their
+  plates, while the planet has plates at the present and at the date,
+  with coasts that follow the ocean, and another draw once the regime
+  differs (a planet that has plates today and none at that date).
+  Dating such a change is an event's work (#1549), and so is a rule for
+  the continents across it.
 - **The corona's date.** The star's state holds neither its XUV nor a
   corona flag. A planet at a date reads them from the star's history up
   to that date (`science::xuv::history`), and has the corona's light

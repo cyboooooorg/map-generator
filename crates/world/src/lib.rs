@@ -107,9 +107,13 @@ use timeline::WorldEngine;
 /// plate world whose sea can cover its thin crust, and refits the
 /// erodibility table on the reference world's new relief (#1433); 42
 /// cools one side of the oceans and warms the other, as the gyres do
-/// (#321); 45 dries the land beside a cold sea and gives its air the sea's
-/// anomaly, and refits the erodibility table on it (#320); 43 and 44 are
-/// #314's.
+/// (#321); 43 reads the plates' speeds (their sinking edges and their
+/// geometry) on a fixed grid of 128 cells a side instead of the world's
+/// own, so that a body's plates move the same way at every cell size
+/// (#314, study 109); 44 drifts the plates of a world at a date other
+/// than the present, with the continents on them (#314): the present's
+/// worlds are unchanged; 45 dries the land beside a cold sea and gives its
+/// air the sea's anomaly, and refits the erodibility table on it (#320).
 pub const ENGINE_VERSION: WorldEngine = WorldEngine(45);
 
 /// Every field code [`build()`] can store: a world holds a subset of

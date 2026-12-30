@@ -290,20 +290,38 @@ fn displaced(p: [f64; 3], angle: f64) -> [f64; 3] {
 /// A dry world has no sea to level its plains, and no step: its noise is
 /// [`DRY_PLAINS`] per unit of the legacy's noise ([`LEGACY_PLAINS_OCTAVES`])
 /// times [`relief_scale`], not centred.
+#[cfg(test)]
 pub(crate) fn continent_noise(grid: &Grid, seed: Seed, forcing: &Forcing) -> (Vec<f32>, Vec<bool>) {
+    continent_noise_at(grid, seed, forcing, None)
+}
+
+/// Where the crust of each cell lay at the present, given the present's
+/// continental cells: `None` for crust made since.
+pub(crate) type Carry<'a> = &'a mut dyn FnMut(&[bool]) -> Vec<Option<[f64; 3]>>;
+
+/// [`continent_noise`] of a crust the plates have carried (`carry`): a
+/// cell takes the noise of the place its crust lay at, against the
+/// present's crust line, so that a continent keeps its outline and its
+/// plains as it drifts. New crust takes the noise of its own place,
+/// folded under the crust line: it is oceanic, as rough as the old
+/// floor.
+fn continent_noise_at(
+    grid: &Grid,
+    seed: Seed,
+    forcing: &Forcing,
+    carry: Option<Carry>,
+) -> (Vec<f32>, Vec<bool>) {
     let h = hurst(forcing.analogue);
-    let spectrum = Spectrum {
-        hurst: h,
-        octaves: octaves(forcing.radius, Metre(cell_length(grid, forcing.radius)))
-            .expect("Forcing::read refuses a radius of zero"),
-        base_frequency: BASE_FREQUENCY,
-    };
-    let octs = Octaves::new(seed, &spectrum);
-    let unit: Vec<f32> = (0..grid.cell_count())
-        .map(|k| octs.fbm(grid.point(k)) as f32)
-        .collect();
-    let share = continental_share(forcing.analogue).get();
-    let cut = area_quantile(grid, &unit, 1.0 - share);
+    let (octs, mut unit, cut) = crust_line(grid, seed, forcing);
+    if let Some(carry) = carry {
+        let present: Vec<bool> = unit.iter().map(|&v| v > cut).collect();
+        for (v, origin) in unit.iter_mut().zip(carry(&present)) {
+            *v = match origin {
+                Some(origin) => octs.fbm(origin) as f32,
+                None => cut - (*v - cut).abs(),
+            };
+        }
+    }
     let mask: Vec<bool> = unit.iter().map(|&v| v > cut).collect();
     let line = f64::from(cut);
     if forcing.ocean_share.is_none() {
@@ -333,6 +351,33 @@ pub(crate) fn continent_noise(grid: &Grid, seed: Seed, forcing: &Forcing) -> (Ve
         })
         .collect();
     (noise, mask)
+}
+
+/// The octaves of the continents' noise on `grid`, its value per cell
+/// and the crust line: the area quantile that leaves
+/// [`continental_share`] of the surface above it.
+fn crust_line(grid: &Grid, seed: Seed, forcing: &Forcing) -> (Octaves, Vec<f32>, f32) {
+    let spectrum = Spectrum {
+        hurst: hurst(forcing.analogue),
+        octaves: octaves(forcing.radius, Metre(cell_length(grid, forcing.radius)))
+            .expect("Forcing::read refuses a radius of zero"),
+        base_frequency: BASE_FREQUENCY,
+    };
+    let octs = Octaves::new(seed, &spectrum);
+    let unit: Vec<f32> = (0..grid.cell_count())
+        .map(|k| octs.fbm(grid.point(k)) as f32)
+        .collect();
+    let share = continental_share(forcing.analogue).get();
+    let cut = area_quantile(grid, &unit, 1.0 - share);
+    (octs, unit, cut)
+}
+
+/// Whether the crust of each cell of `grid` is continental: the mask of
+/// [`continents`] without its heights, for the grid the plates' speeds
+/// are read on. Uses the seed `body.derive("relief.continents")`.
+pub(crate) fn continental_crust(grid: &Grid, body: Seed, forcing: &Forcing) -> Vec<bool> {
+    let (_, unit, cut) = crust_line(grid, body.derive("relief.continents"), forcing);
+    unit.iter().map(|&v| v > cut).collect()
 }
 
 /// The mean step, in metres, between the thick and the thin crust that
@@ -409,7 +454,19 @@ pub(crate) fn haar_fluctuation(grid: &Grid, octs: &Octaves, forcing: &Forcing, h
 /// Panics on a `forcing` of a radius that is not positive, which
 /// [`Forcing::read`] refuses.
 pub fn continents(grid: &Grid, body: Seed, forcing: &Forcing) -> (Vec<f32>, Vec<bool>) {
-    let (noise, mask) = continent_noise(grid, body.derive("relief.continents"), forcing);
+    continents_at(grid, body, forcing, None)
+}
+
+/// [`continents`] of a crust the plates have carried (`carry`, see
+/// [`Carry`]): the noise and the crust travel with it, the platform and
+/// its slope are laid again round the continents where they lie.
+pub(crate) fn continents_at(
+    grid: &Grid,
+    body: Seed,
+    forcing: &Forcing,
+    carry: Option<Carry>,
+) -> (Vec<f32>, Vec<bool>) {
+    let (noise, mask) = continent_noise_at(grid, body.derive("relief.continents"), forcing, carry);
     if forcing.ocean_share.is_none() {
         return (noise, mask);
     }

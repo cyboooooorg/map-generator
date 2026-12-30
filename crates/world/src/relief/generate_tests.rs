@@ -1,6 +1,6 @@
 use super::*;
 use crate::fields::{Storage, Values};
-use science::units::{Fraction, Kilogram};
+use science::units::{Fraction, Gyr, Kilogram};
 use science::volatiles::{LIQUID_METHANE_DENSITY, LIQUID_NITROGEN_DENSITY};
 use timeline::fixtures::{earth_like_fixture, leaf};
 use timeline::{LiquidKind, Seed, Trace};
@@ -427,4 +427,53 @@ fn lava_without_an_inventory_makes_no_sea() {
     let state = other_liquid(&mut trace, LiquidKind::Lava, 1.0, 0.0);
     let relief = generate(&state, Seed::new(3), &grid).unwrap();
     assert_eq!(relief.sea.values, Values::U8(vec![0; grid.cell_count()]));
+}
+
+/// `state` 100 Myr later.
+fn later(state: &PlanetState) -> PlanetState {
+    let mut then = state.clone();
+    then.age = leaf(
+        &mut Trace::new(),
+        "planet.age",
+        Gyr(state.age.value().0 + 0.1),
+    );
+    then
+}
+
+#[test]
+fn only_a_planet_with_plates_at_both_dates_drifts() {
+    let mut trace = Trace::new();
+    let earth = crate::fixtures::earth_relief_fixture(&mut trace);
+    let mars = crate::fixtures::mars_relief_fixture(&mut trace, None);
+    assert!((drift_myr(&later(&earth), &earth) - 100.0).abs() < 1e-9);
+    assert!((drift_myr(&earth, &later(&earth)) + 100.0).abs() < 1e-9);
+    assert_eq!(drift_myr(&earth, &earth), 0.0);
+    assert_eq!(drift_myr(&later(&mars), &mars), 0.0);
+    let mut lost = later(&earth);
+    lost.surface = mars.surface.clone();
+    assert_eq!(drift_myr(&lost, &earth), 0.0);
+    assert_eq!(drift_myr(&earth, &lost), 0.0);
+}
+
+#[test]
+fn the_relief_of_a_plate_world_moves_with_the_date() {
+    // 100 m on a quarter of the cells: a change that shows, not a law.
+    let earth = crate::fixtures::earth_relief_fixture(&mut Trace::new());
+    let grid = Grid::new(12);
+    let heights = |state: &PlanetState| match generate_at(state, &earth, Seed::new(4), &grid)
+        .unwrap()
+        .height
+        .values
+    {
+        Values::F32(values) => values,
+        other => panic!("{other:?}"),
+    };
+    let present = heights(&earth);
+    let then = heights(&later(&earth));
+    let moved = present
+        .iter()
+        .zip(&then)
+        .filter(|(a, b)| (*a - *b).abs() > 100.0)
+        .count();
+    assert!(moved > grid.cell_count() / 4, "{moved}");
 }
