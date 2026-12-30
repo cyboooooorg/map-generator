@@ -227,7 +227,8 @@ class.
 *Legacy only: this part describes the legacy app (`legacy-final`) and
 its viewer (`web/`, paused during the engine phase). The rewrite
 generates no giant-atmosphere world yet: that world kind is track T3
-(#605). Two inputs already differ: the internal heat, which the rewrite
+(#605). Its laws are written: see [The winds and bands of the
+rewrite](#the-winds-and-bands-of-the-rewrite). Two inputs already differ: the internal heat, which the rewrite
 reads from evolution tables (`science::giants`) instead of the power law
 of step 1, and the spin of step 2, which it draws as a fraction of the
 break-up rate (`system::spin`), then braked by the star's tides to a
@@ -391,7 +392,114 @@ the zone, belt and polar colours between the band edges the generated giant
 will have, in linear colours like the globe's. A system saved before the
 edges were stored gets evenly spaced bands.
 
+### The winds and bands of the rewrite
+
+These laws are in `science::giant_winds` (study 117 of the Wiki, issues
+#1605, #294 and #295). No world reads them yet. They replace steps 2 to 4
+above, most of whose numbers had no source.
+
+**A cold gas giant.** Its winds blow down to where hydrogen begins to
+conduct, near $10^5$ bar: about 3,000 km on Jupiter and three times more on
+Saturn (Kaspi et al. 2020). The law takes that depth as the inverse of the
+gravity $GM/a^2$, which gives Saturn 7,120 km, and holds it at 0.16 of the
+radius, Saturn's share, the deepest measured:
+
+$$
+d = 3000\,\text{km} \times \frac{24.79\,\text{m/s}^2}{g},
+\qquad
+\cos\varphi_e = 1 - \frac{d}{a}
+$$
+
+**In words.** The equatorial jet fills the cylinder that touches the bottom
+of the winds, and $\varphi_e$ is the latitude where that cylinder comes
+out. A light giant has deep winds and a wide jet.
+
+The speed of that jet is proportional to its depth in simulations (Duer et
+al. 2024): 126 m/s for 3,000 km, fitted on Jupiter. It holds between two
+peaks at 0.37 of the way to the edge, for both planets have "a similar
+double-peaked wind structure about the equator" (Fletcher et al. 2020).
+The wind changes sign at the edge. Beyond, jets alternate at the Rhines
+scale $\pi(2U/\beta)^{1/2}$, which simulated jets follow within a factor of
+two (Lian & Showman 2010), taken between two jets of the same sign: eastward at 0.22 of the
+equatorial speed and westward at 0.15. $U$ is the mean of these two speeds.
+The equator always blows eastward, as on both planets, though a theory
+allows either way for winds as deep as Jupiter's (Duer-Milner et al. 2025).
+
+| | Jupiter, law | Jupiter, measured | Saturn, law | Saturn, measured |
+| --- | --- | --- | --- | --- |
+| Peaks of the equatorial jet | 126 m/s | 144 and 109 | 299 m/s | 280 and 298 |
+| Its edge | 16.7° | 15 to 16° | 28.1° | 28 to 29° |
+| Eastward jets, pole to pole | 15 | 13 | 7 | at least 10 |
+
+The equatorial jet counts as one, for all its two peaks. Saturn's speeds are
+those of a day of 10 h 33 min 38 s, from the waves in its rings (Mankovich et
+al. 2019); the 400 m/s given above are those of the older radio day.
+
+**A cold ice giant.** No law gives its speed. It takes one of the two
+measured profiles, times the ratio of the speeds of rotation at the
+equator: Uranus's (Sromovsky et al. 2015, -40 m/s at the equator, 260 at
+56°) or Neptune's (step 4 above, brought to zero from 75° to the pole,
+as Soyuer et al. 2023 do; the straight line is a choice of this project).
+
+**A hot giant.** One eastward jet, as a heat engine drives it (Koll &
+Komacek 2018), with $\eta = 0.2$ and $p = 1$ bar:
+
+$$
+U = 1.1\left(2\pi a\,\eta\,\sigma T^4\,\frac{g}{p}\right)^{1/3}
+$$
+
+**In words.** The star's heat does work on the air, and the work is lost
+over a length as long as the equator. The authors trust it to a factor of
+two. For HD 189733b it gives 1,540 m/s, measured at 1,900 (+700, -600). The
+jet falls to $1/e$ over the equatorial Rossby radius (26° there), which is
+comparable to its half-width (Showman et al. 2015), and a cosine of the
+latitude brings it to nothing at the pole.
+
+**Between the two.** The regime changes where the air's radiative time
+equals the solar day (Showman et al. 2015):
+
+$$
+\tau = \frac{p\,c_p}{4 g \sigma T^3},
+\qquad
+\text{hot share} = \frac{1}{1 + \tau / \text{solar day}}
+$$
+
+**Orders of magnitude.** The hot share is 0.001 for Jupiter, 0.08 for a
+Jupiter at 500 K that turns in 10 hours, and 1 for a planet that keeps one
+face to its star. Its solar day grows without a jump as it slows, so the
+wind has no step at the locking limit.
+
+**The bands.** "Eastward (prograde) jets are observed on the equatorward
+side of belts, and westward (retrograde) jets on their poleward sides"
+(Fletcher et al. 2020): each band runs from the peak of one jet to the
+next, a zone where the wind grows eastward towards the pole, a belt where
+it falls. Between the two peaks of the equatorial jet lies the equatorial
+zone. The bands are read on the cold wind alone, and a giant whose hot
+share is half or more has none: no band was ever observed on a hot giant.
+
+**A mini-Neptune.** It is treated as an ice giant when cold and by the hot
+law when hot. This is a guess: no wind of a mini-Neptune was ever measured,
+and the simulations of a same planet disagree.
+
+**Calibrations.** No source was found for a law of: the speed of 126 m/s
+(the mean of Jupiter's two peaks); the peaks' place, 0.37 (0.44 on Jupiter,
+0.31 on Saturn); the shares 0.22 and 0.15 (0.23 and 0.13 on Jupiter without
+its jet at 24° N, 0.21 and 0.17 on Saturn); the speed $U$ of the spacing,
+and the spacing taken between jets of the same sign; the limit of the depth;
+the form of the hot share; the limit of the hot jet at the speed of sound,
+beyond which winds can end in shocks.
+
+**Limits.** The laws give neither the dip of Jupiter's wind at the equator
+(69 m/s) nor its lone jet at 24° N, and too few jets on Saturn. The bands of
+an ice giant are three broad ones, not the fine pale ones seen. A giant of
+10 Jupiter masses gets 13 m/s, an extrapolation. Warm giants (300 to 1,000
+K) were never measured, and their simulations have mid-latitude jets that
+this mix does not give. Above about 1,400 K the magnetic field should brake
+the winds; no law of it was found.
+
 ### Where it departs from the science
+
+*This list is about the legacy app.*
 
 - **The jet count rests on a scaling derived for the app.** The eddy speed
   $U$ comes from an energy balance (a share of the radiated flux feeds the
@@ -411,8 +519,8 @@ edges were stored gets evenly spaced bands.
   against 200. A Saturn-like giant's westward flank (-130 to -170 m/s) is
   stronger than the real one.
 - **Every ice giant has Neptune's profile.** Uranus's eastward peak is the
-  larger and its westward flow weaker (no readable table of its profile was
-  found).
+  larger and its westward flow weaker; the rewrite can take
+  Uranus's own.
 - **Odd corners of the calibration.** A giant that tidal locking stops
   (the rule locks a Jupiter-mass giant at 0.5 AU of a G2V star, which is
   doubtful) loses its Rossby wind and keeps the irradiation floor, a drop
@@ -559,7 +667,8 @@ edges were stored gets evenly spaced bands.
     shape, and rotation", *The Astronomical Journal* 165, 27,
     [doi:10.3847/1538-3881/aca08d](https://doi.org/10.3847/1538-3881/aca08d),
     preprint [arXiv:2210.17389](https://arxiv.org/abs/2210.17389). Winds
-    of up to 200 and 400 m/s on Uranus and Neptune.
+    of up to 200 and 400 m/s on Uranus and Neptune, and Neptune's wind
+    brought to zero past 75°.
 18. Lindal, G. F. et al. 1981, "The atmosphere of Jupiter: an analysis of
     the Voyager radio occultation measurements", *Journal of Geophysical
     Research* 86, 8721–8727,
@@ -573,11 +682,56 @@ edges were stored gets evenly spaced bands.
     [doi:10.1029/98JE01766](https://doi.org/10.1029/98JE01766). Read in the
     abstract: the Galileo probe found the tropopause at 260 mbar, with an
     isothermal layer of about 112 K just above it.
+20. Kaspi, Y. et al. 2020, "Comparison of the deep atmospheric dynamics of
+    Jupiter and Saturn in light of the Juno and Cassini gravity
+    measurements", *Space Science Reviews* 216, 84, preprint
+    [arXiv:1908.09613](https://arxiv.org/abs/1908.09613). The depth of the
+    winds. This source and the next ones were read in part (study 117).
+21. Duer, K. et al. 2024, *Geophysical Research Letters* 51,
+    [doi:10.1029/2023GL107354](https://doi.org/10.1029/2023GL107354),
+    preprint [arXiv:2410.21929](https://arxiv.org/abs/2410.21929). The wind
+    against its depth.
+22. Duer-Milner, K. et al. 2025, "From gas to ice giants: a unified
+    mechanism for equatorial jets", *Science Advances*,
+    [doi:10.1126/sciadv.ads8899](https://doi.org/10.1126/sciadv.ads8899),
+    preprint [arXiv:2510.08020](https://arxiv.org/abs/2510.08020). Saturn's
+    depth as a share of its radius.
+23. Fletcher, L. N. et al. 2020, *Space Science Reviews* 216, 30,
+    [doi:10.1007/s11214-019-0631-9](https://doi.org/10.1007/s11214-019-0631-9),
+    preprint [arXiv:1907.01822](https://arxiv.org/abs/1907.01822). Belts,
+    zones and jets of gas giants.
+24. Lian, Y. & Showman, A. P. 2010, "Generation of equatorial jets by
+    large-scale latent heating on the giant planets", *Icarus*,
+    [doi:10.1016/j.icarus.2009.10.006](https://doi.org/10.1016/j.icarus.2009.10.006),
+    preprint [arXiv:0910.3065](https://arxiv.org/abs/0910.3065). The spacing
+    of the jets.
+25. Sromovsky, L. A. et al. 2015, *Icarus* 258, 192,
+    [doi:10.1016/j.icarus.2015.05.029](https://doi.org/10.1016/j.icarus.2015.05.029),
+    preprint [arXiv:1512.05009](https://arxiv.org/abs/1512.05009). Uranus's
+    profile, "Fit 1".
+26. Koll, D. D. B. & Komacek, T. D. 2018, *The Astrophysical Journal* 853,
+    133, [doi:10.3847/1538-4357/aaa3de](https://doi.org/10.3847/1538-4357/aaa3de),
+    preprint [arXiv:1712.07643](https://arxiv.org/abs/1712.07643). The winds
+    of hot giants, and the measurement of HD 189733b (Louden & Wheatley
+    2015).
+27. Showman, A. P., Lewis, N. K. & Fortney, J. J. 2015, preprint
+    [arXiv:1411.4731](https://arxiv.org/abs/1411.4731). The radiative time
+    against the solar day, and the width of the hot jet.
+28. Jupiter's and Saturn's measured profiles: Tollefson, J. et al. 2017,
+    *Icarus* 296, 163,
+    [doi:10.1016/j.icarus.2017.06.007](https://doi.org/10.1016/j.icarus.2017.06.007),
+    and García-Melendo, E. et al. 2011, *Icarus* 215, 62 (its data, not the
+    paper), in the frame of a day of 10 h 33 min 38 s: Mankovich, C. et al.
+    2019, [doi:10.3847/1538-4357/aaf798](https://doi.org/10.3847/1538-4357/aaf798),
+    preprint [arXiv:1805.10286](https://arxiv.org/abs/1805.10286).
 
 ## See also
 
 - [12-gas-giants (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/12-gas-giants): the study
   behind the app's giant planets and giant worlds.
+- [117-giant-winds-and-bands
+  (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/117-giant-winds-and-bands):
+  the study behind the rewrite's winds and bands.
 - [Why are giant planets far from their star, and what is a hot
   Jupiter?](giant-planet-placement.md)
 - [How far can rings reach?](ring-extent.md) and [Why are ring moons so

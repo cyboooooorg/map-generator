@@ -17,6 +17,7 @@ pub mod eos;
 #[doc(hidden)]
 pub mod error_codes;
 pub mod escape;
+pub mod giant_winds;
 pub mod giants;
 pub mod habitable;
 pub mod heat;
