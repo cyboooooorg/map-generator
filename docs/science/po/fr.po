@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-30T21:16:57+01:00\n"
+"POT-Creation-Date: 2026-12-30T21:21:03+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -73246,10 +73246,11 @@ msgid ""
 "regression/tests/erosion_census.rs` refits it and fails beyond 1 %), in "
 "m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid water at Earth's "
 "gravity (the reference world's own factor $\\rho_{\\ell}\\,g$ divided out), "
-"refitted at world engine 45 and system engine 123, whose coasts beside a "
-"cold sea are dry (#320, [ocean currents](ocean-currents.md)): their rain "
-"falls elsewhere at the same latitude. The last fit, at world engine 43, gave "
-"10.33, 7.798 and $6.316 \\times 10^{-4}$:"
+"refitted at world engine 48 and system engine 125, where a continental "
+"margin raises its plateau only when its continent advances on the trench "
+"(#1593, [plate tectonics](plate-tectonics.md)): the reference world has less "
+"high ground to erode. The last fit, at world engine 45, gave 10.06, 7.411 "
+"and $5.911 \\times 10^{-4}$:"
 msgstr ""
 "L’ajustement, sur le `earth-like` de la requête de référence 7 à son image "
 "clé actuelle (`world::erodibility_fit` ; le test de niveau 3 "
@@ -73257,11 +73258,11 @@ msgstr ""
 "regression/tests/erosion_census.rs` le refait et échoue au-delà de 1 %), en "
 "m$^{1-3m}$ s$^{m}$ par an avec $Q$ en m³ s⁻¹, pour de l’eau liquide à la "
 "gravité terrestre (le facteur $\\rho_{\\ell}\\,g$ propre au monde de "
-"référence retiré), refait au moteur du monde 45 et au moteur système 123, "
-"dont les côtes au bord d’une mer froide sont sèches (#320, [courants "
-"océaniques](ocean-currents.md)) : leur pluie tombe ailleurs à la même "
-"latitude. Le dernier ajustement, au moteur du monde 43, donnait 10,33, 7,798 "
-"et $6.316 \\times 10^{-4}$ :"
+"référence retiré), refait au moteur du monde 48 et au moteur système 125, où "
+"une marge continentale ne lève son plateau que si son continent avance sur "
+"la fosse (#1593, [tectonique des plaques](plate-tectonics.md)) : le monde de "
+"référence a moins de hautes terres à éroder. Le dernier ajustement, au "
+"moteur du monde 45, donnait 10,06, 7,411 et $5.911 \\times 10^{-4}$ :"
 
 #: erosion.md
 msgid "Cell"
@@ -73272,24 +73273,24 @@ msgid "15 km"
 msgstr "15 km"
 
 #: erosion.md
-msgid "$1.006 \\times 10^{-3}$"
-msgstr "$1.006 \\times 10^{-3}$"
+msgid "$1.141 \\times 10^{-3}$"
+msgstr "$1.141 \\times 10^{-3}$"
 
 #: erosion.md mountains-and-gravity.md
 msgid "60 km"
 msgstr "60 km"
 
 #: erosion.md
-msgid "$7.411 \\times 10^{-4}$"
-msgstr "$7.411 \\times 10^{-4}$"
+msgid "$7.948 \\times 10^{-4}$"
+msgstr "$7.948 \\times 10^{-4}$"
 
 #: erosion.md
 msgid "240 km"
 msgstr "240 km"
 
 #: erosion.md
-msgid "$5.911 \\times 10^{-4}$"
-msgstr "$5.911 \\times 10^{-4}$"
+msgid "$6.464 \\times 10^{-4}$"
+msgstr "$6.464 \\times 10^{-4}$"
 
 #: erosion.md
 msgid ""
@@ -109343,6 +109344,15 @@ msgstr ""
 "Excentricités : fiche NASA de la Lune (0,0549) ; éléments moyens JPL des "
 "satellites planétaires (Io 0,004)."
 
+#~ msgid "$1.006 \\times 10^{-3}$"
+#~ msgstr "$1.006 \\times 10^{-3}$"
+
+#~ msgid "$7.411 \\times 10^{-4}$"
+#~ msgstr "$7.411 \\times 10^{-4}$"
+
+#~ msgid "$5.911 \\times 10^{-4}$"
+#~ msgstr "$5.911 \\times 10^{-4}$"
+
 #~ msgid ""
 #~ "**A date has too many Andean margins, each with a plateau.** At the "
 #~ "present a coast is almost never a plate boundary. Once the plates have "
@@ -109406,12 +109416,6 @@ msgstr ""
 
 #~ msgid "$1.033 \\times 10^{-3}$"
 #~ msgstr "$1.033 \\times 10^{-3}$"
-
-#~ msgid "$7.798 \\times 10^{-4}$"
-#~ msgstr "$7.798 \\times 10^{-4}$"
-
-#~ msgid "$6.316 \\times 10^{-4}$"
-#~ msgstr "$6.316 \\times 10^{-4}$"
 
 #~ msgid ""
 #~ "**Continents are rigid.** Where two meet, one hides the other instead of "
