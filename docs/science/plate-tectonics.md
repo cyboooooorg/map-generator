@@ -417,7 +417,7 @@ world carries the note `world.relief.drift-past-reach`.
 
 A world at a date stands higher than the present's, by less than
 before the two rules above (#1593; same fixture and seeds, 15 km cells,
-before erosion; [study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 2): 18.0 to 19.2 % of
+before erosion; [study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 11): 18.0 to 19.2 % of
 the present's land lies above 2 km (the quartiles across seeds),
 against medians of 25 to 28 % at the dates measured, where they were
 near 50 %. See the departures below.
@@ -594,7 +594,9 @@ section 9):
   (same fixture, eight seeds, before erosion) 18.0 to 19.2 % of the
   present's land lies above 2 km, against medians of 25 to 28 % at
   75 Myr ahead, 150 Myr back and 300 Myr ahead; above 4 km, 6.2 to
-  6.8 % against 7.7 to 8.8 %. Without any boundary relief a date
+  6.8 % against 7.7 to 8.8 %. The erosion does not close the gap: on
+  60 km cells it leaves 17.6 to 21.1 % at the present against medians
+  of 25 to 26 %. Without any boundary relief a date
   already stands higher: the continents that hide one another leave
   the sea less crust to cover, and it keeps its share of the sphere, so
   more of the continents stands above it (study 114, section 11; #1581,
