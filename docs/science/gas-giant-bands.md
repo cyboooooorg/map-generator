@@ -229,9 +229,8 @@ its viewer (`web/`, paused during the engine phase). A giant's world in
 the rewrite holds its winds and its bands: see [The winds and bands of the
 rewrite](#the-winds-and-bands-of-the-rewrite), and its clouds and its
 colours: see [The clouds and colours of the
-rewrite](#the-clouds-and-colours-of-the-rewrite). What its storms
-follow from is in [The storms of the rewrite](#the-storms-of-the-rewrite);
-its maps do not show them yet. Two inputs already differ: the internal heat (see
+rewrite](#the-clouds-and-colours-of-the-rewrite), and its storms: see [The
+storms of the rewrite](#the-storms-of-the-rewrite). Two inputs already differ: the internal heat (see
 [The heat of the rewrite](#the-heat-of-the-rewrite)), which replaces the
 power law of step 1, and the spin of step 2, which it draws as a fraction of the
 break-up rate (`system::spin`), then braked by the star's tides to a
@@ -704,7 +703,11 @@ treatment of convection, the rain cools the outside instead of warming it
 ### The storms of the rewrite
 
 These rules are in `science::giant_storms` (study 121 of the Wiki, issue
-#1606). The maps do not show the storms yet.
+#1606). `map-generator world` lays the storms over the clouds: `storm.kind`
+gives the storm of each place (0 none, 1 a great spot, 2 a white oval, 3 a
+large oval, 4 a great white spot, 5 a hexagon, 6 a polar cyclone, 7 a dark
+spot), and `cloud.reflectance.*` the colour of those that have a known one,
+shown by the map of `wind.band`.
 
 **Which giant has what.** Jupiter has a great spot, and rings of cyclones
 round its poles. Saturn has neither: it has a hexagon round one pole, and a
@@ -713,7 +716,7 @@ takes after one or the other, at even odds, drawn once
 (`planet.storm.profile`), with the side of its spots, that of the hexagon
 too, and where it is in their cycle. An asked Jupiter or Saturn keeps its
 own, as in 2026. No storm was ever seen on a hot giant: one whose star's jet
-makes half of its wind or more will show none, whatever it takes after.
+makes half of its wind or more shows none, whatever it takes after.
 
 **The great spot at a date.** Simon et al. (2018) fitted its size from 1979
 to 2017, with $Y$ the year:
@@ -756,19 +759,73 @@ apart.
 | Saturn, north | 136 | 1,728 | 1,728 (a choice) |
 | Saturn, south | 174 | 2,541 | 2,541 (a choice) |
 
-The law gives where the ring is and how many cyclones fit: 8.5 and 5.6 at Jupiter's poles, where eight
-and five are seen, and no ring on Saturn.
+The law gives where the ring is and how many cyclones fit: 8.5 and 5.6 at
+Jupiter's poles, where eight and five are seen, and no ring on Saturn. The
+map shows as many as fit. Saturn's north pole is just short of a ring: a
+planet 2 % wider, with the same day, gets four cyclones there. The radius the
+engine draws for an asked Saturn varies more than that: about one in three
+has a ring of 4 or 5, which the real one has not. On a giant whose spots are on
+the other side, the two poles are swapped.
+
+**Where the storms lie.** Jets hold the large ovals of Jupiter, so each lies
+in the middle of a zone of the [law of the winds](#the-winds-and-bands-of-the-rewrite),
+counted from the equatorial jet:
+
+| Storm | On Jupiter | On the map | Length, width |
+| --- | --- | --- | --- |
+| Great spot | 22° S | first zone, side of the spot | by date |
+| Large oval, "BA" | 33° S | second zone, same side | 11.0°, 6.8° |
+| Chain of 6 to 9 white ovals | 40.5° S | third zone, same side | 3.6°, 2.7° |
+| Lone white oval | 19° N | first zone, other side | 8.9°, 4.6° |
+
+On another giant they are as many times smaller as its first zone is
+narrower than Jupiter's, 4.0° by the same law, and never larger. One that has
+fewer zones lacks the storms of the missing ones. Saturn's hexagon has its
+corners at 74.7° (planetocentric), on any planet. Its Great White Spots circle the planet: each fills
+one of the six bands of latitude that the known ones filled, drawn anew.
+
+**Neptune's dark spots.** An ice giant with Neptune's winds gets a new dark
+spot every 5 years (4 to 6 in Hsu et al. 2019). Each lasts 1 to 6
+years and has the latitude and the size of one of the six known ones (Wong
+et al. 2018, 2022; Simon et al. 2019). One shows about half of the time. Uranus and the
+mini-Neptunes get none.
+
+**The colours of the storms** are those measured on Jupiter and on Neptune.
+On a planet of another colour, they keep their ratio to Jupiter's equatorial
+zone or to Neptune's disc:
+
+| Storm | Red, green, blue | Ratio to |
+| --- | --- | --- |
+| Great spot | 193, 178, 142 | Jupiter's zones, 197, 201, 191 |
+| Large oval | 197, 193, 167 | the same |
+| White ovals | 201, 204, 192 | the same |
+| Dark spot | 140, 172, 187 | Neptune, 141, 183, 202 |
+
+Jupiter's come from Hubble's map of 2015 (OPAL). The air round its ovals was
+191, 190, 174 there, darker than the equatorial zone that gives the map its
+zones: the white ovals barely show on it. The dark spot is the one of
+2018, 10 % darker than its surroundings at 390 nm, 17 % at 467 and 12 % at
+547 (Wong et al. 2022). No colour was found for the White Spots, the hexagon
+and the polar cyclones: they show in `storm.kind` only.
 
 **Calibrations** (study 121). Searched and not found: how often a giant has a
 great spot, a hexagon or a ring; what ends a spot. Chosen instead: the even
 odds between Jupiter and Saturn; the end of a spot once round; the gap of 118
 years, seen once; the line held outside the years it was fitted on; even odds
 between north and south, one side for the hexagon and the White Spots; the
-cyclones of a ring on a planet like Saturn, as large as the polar one.
+cyclones of a ring on a planet like Saturn, as large as the polar one; the
+ovals sized by the zone, no larger than on Jupiter; the width of a chain
+oval, drawn round; the hexagon at the same latitude on every planet;
+the lives of the dark spots, even in the logarithm; the dark spot no darker
+in the red, at 657 nm, where it was not measured; the same contrasts on a
+planet of another colour.
 
 **Limits.** The line of 1979 to 2017 is 0.7° too long for 2024 (Simon et al.
 2024), and 3 to 7° too long for 1879. The wind and the size of a polar cyclone
-are Jupiter's or Saturn's, whatever the planet: no law gives them.
+are Jupiter's or Saturn's, whatever the planet: no law gives them. The
+large oval, the chain and the lone oval are there at every date, though the
+real ones have only been known for 20 to 40 years. The storms stay at one longitude: their
+drift is not followed. The winds of the map pass through them unchanged.
 
 ### Where it departs from the science
 
@@ -1064,6 +1121,29 @@ are Jupiter's or Saturn's, whatever the planet: no law gives them.
 49. Gavriel, N. & Kaspi, Y. 2021, *Nature Geoscience* 14, 559, preprint
     [arXiv:2110.09422](https://arxiv.org/abs/2110.09422). The rings of
     cyclones.
+50. Choi, D. S., Showman, A. P. & Vasavada, A. R. 2010, *Icarus* 207, 359,
+    preprint [arXiv:1301.6126](https://arxiv.org/abs/1301.6126). Oval BA.
+51. Barrado-Izagirre, N. et al. 2021, *Icarus* 361, 114394, preprint
+    [arXiv:2103.13168](https://arxiv.org/abs/2103.13168). The lone oval of
+    the north.
+52. Rogers, J. H. et al. 2006, *Icarus* 185, 244,
+    [doi:10.1016/j.icarus.2006.05.022](https://doi.org/10.1016/j.icarus.2006.05.022),
+    and Rogers, J. & Hansen, C. 2024, EPSC2024-378 (abstract). The chain of
+    white ovals.
+53. Sánchez-Lavega, A. et al. 2014, *Geophysical Research Letters* 41, 1425,
+    preprint [arXiv:2402.06371](https://arxiv.org/abs/2402.06371). Saturn's
+    hexagon.
+54. Hsu, A. I., Wong, M. H. & Simon, A. A. 2019, *The Astronomical Journal*
+    157, 152, [doi:10.3847/1538-3881/ab0747](https://doi.org/10.3847/1538-3881/ab0747).
+    The rate and the lives of Neptune's dark spots.
+55. Wong, M. H. et al. 2018, *The Astronomical Journal* 155, 117,
+    [doi:10.3847/1538-3881/aaa6d6](https://doi.org/10.3847/1538-3881/aaa6d6),
+    and 2022, *Icarus* 387, 115123,
+    [doi:10.1016/j.icarus.2022.115123](https://doi.org/10.1016/j.icarus.2022.115123).
+    Their places, sizes and contrasts.
+56. Simon, A. A. et al. 2019, *Geophysical Research Letters* 46, 3108,
+    [doi:10.1029/2019GL081961](https://doi.org/10.1029/2019GL081961)
+    (abstract). The size of the dark spot of 2018.
 
 ## See also
 

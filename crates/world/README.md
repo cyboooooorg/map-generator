@@ -36,10 +36,10 @@ never reads the kind of the central object.
   lists every code it can store, for a caller to refuse others early. A caller
   adds only the cache, the store and the export, and stores the notes with the
   world (the `MGWORLD` codec of `adapters`): nothing recomputes them on a
-  cache hit. Surface layers, relief searches, precipitation and the erosion's
-  cells run on rayon, same at any thread count.
-  A giant or a mini-Neptune has no ground: its world holds `wind.zonal` (eastward
-  wind, m s⁻¹), `wind.band`, `cloud.top` (codes) and `cloud.reflectance.*`: see
+  cache hit. Surface layers, relief searches, precipitation, the erosion's
+  cells and a projection's rows run on rayon, same at any thread count.
+  A giant or a mini-Neptune has no ground: its world holds `wind.zonal` (eastward,
+  m s⁻¹), `wind.band`, `cloud.top`, `storm.kind` (codes), `cloud.reflectance.*`:
   [the bands page](../../docs/science/gas-giant-bands.md#the-winds-and-bands-of-the-rewrite).
 
 ## Fixtures

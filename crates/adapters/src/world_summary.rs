@@ -39,11 +39,12 @@ pub struct WorldSummary {
     world: PathBuf,
     png: PathBuf,
     /// The stops of the ramp the PNG is coloured with, as
-    /// `[value, [r, g, b]]` in the field's unit: its legend.
+    /// `[value, [r, g, b]]` in the field's unit: its legend. The true colours
+    /// of `wind.band` leave out the giant's storms, which the PNG shows.
     ramp: Vec<(f32, [u8; 3])>,
     /// The name of each class code (`[1.0, "Af"]`), for `climate.koppen`,
-    /// `surface.liquid`, `surface.material`, `surface.biome`, `wind.band`
-    /// and `cloud.top`.
+    /// `surface.liquid`, `surface.material`, `surface.biome`, `wind.band`,
+    /// `cloud.top` and `storm.kind`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     labels: Vec<(f32, &'static str)>,
     /// Codes of non-fatal outcomes (a world without climate fields);

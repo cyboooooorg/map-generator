@@ -131,8 +131,9 @@ pub fn layer_label(layer: &Layer) -> String {
 
 /// The legend's class names: the 30 of `climate.koppen`, the materials
 /// of `surface.material`, the liquids of `surface.liquid`, the bands of
-/// `wind.band`, the clouds of `cloud.top` and the English names of the
-/// biomes of `surface.biome`, none for another field.
+/// `wind.band`, the clouds of `cloud.top`, the storms of `storm.kind` and
+/// the English names of the biomes of `surface.biome`, none for another
+/// field.
 pub fn field_labels(field: &FieldId) -> Vec<(f32, &'static str)> {
     match field.0.as_str() {
         climate::KOPPEN => Class::ALL
@@ -167,6 +168,16 @@ pub fn field_labels(field: &FieldId) -> Vec<(f32, &'static str)> {
             (5.0, "deep silicates"),
             (6.0, "silicates"),
         ],
+        world::storm::KIND => vec![
+            (0.0, "none"),
+            (1.0, "great spot"),
+            (2.0, "white oval"),
+            (3.0, "large oval"),
+            (4.0, "great white spot"),
+            (5.0, "hexagon"),
+            (6.0, "polar cyclone"),
+            (7.0, "dark spot"),
+        ],
         _ => Vec::new(),
     }
 }
@@ -179,6 +190,7 @@ mod tests {
     use timeline::fixtures::leaf;
     use timeline::{Code, Trace};
     use world::relief::HEIGHT;
+    use world::storm::StormKind;
 
     const MATERIALS: [Material; 8] = [
         Material::Iron,
@@ -365,6 +377,21 @@ mod tests {
                 (code(Cloud::Haze), "haze"),
                 (code(Cloud::DeepSilicate), "deep silicates"),
                 (code(Cloud::Silicate), "silicates"),
+            ]
+        );
+        let storms = field_labels(&FieldId(Code::of(world::storm::KIND)));
+        let code = |kind| f32::from(world::storm::storm_code(kind));
+        assert_eq!(
+            storms,
+            [
+                (code(None), "none"),
+                (code(Some(StormKind::GreatSpot)), "great spot"),
+                (code(Some(StormKind::WhiteOval)), "white oval"),
+                (code(Some(StormKind::LargeOval)), "large oval"),
+                (code(Some(StormKind::GreatWhiteSpot)), "great white spot"),
+                (code(Some(StormKind::Hexagon)), "hexagon"),
+                (code(Some(StormKind::PolarCyclone)), "polar cyclone"),
+                (code(Some(StormKind::DarkSpot)), "dark spot"),
             ]
         );
         let biome = field_labels(&FieldId(Code::of(surface::BIOME)));

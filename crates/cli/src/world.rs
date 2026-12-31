@@ -75,11 +75,13 @@ pub struct WorldCommand {
     /// and liquid water at the surface. A giant or a mini-Neptune has no
     /// ground and holds other fields only: `wind.zonal` (the wind along the
     /// parallels, m s-1, eastward above 0), `wind.band` (0 none, 1 belt,
-    /// 2 zone, drawn in the planet's true colours), `cloud.top` (0 clear
-    /// air, 1 methane, 2 ammonia, 3 water, 4 haze, 5 deep silicates, 6
-    /// silicates), `cloud.reflectance.red`, `cloud.reflectance.green` and
+    /// 2 zone, drawn in the planet's true colours, its storms too),
+    /// `cloud.top` (0 clear air, 1 methane, 2 ammonia, 3 water, 4 haze, 5
+    /// deep silicates, 6 silicates), `storm.kind` (0 none, 1 great spot, 2
+    /// white oval, 3 large oval, 4 great white spot, 5 hexagon, 6 polar
+    /// cyclone, 7 dark spot), `cloud.reflectance.red`, `cloud.reflectance.green` and
     /// `cloud.reflectance.blue` (0 to 1, linear, under a white light); the
-    /// summary's `labels` name the codes of the band and the cloud. [default: relief.height, or wind.zonal without ground]
+    /// summary's `labels` name the codes of the band, the cloud and the storm. [default: relief.height, or wind.zonal without ground]
     #[arg(long, value_name = "CODE", value_parser = parse_field)]
     pub field: Option<FieldId>,
     /// The PNG width in pixels, even, from 2 to 16384; the height is half.

@@ -59,8 +59,8 @@ cargo run -q -p map-generator -- system --seed 7 --archetype earth-like=1 \
 
 `map-generator world` builds the world of one planet of that system, at
 its present or at `--date <Gyr>` (the relief, its sea mask, the
-temperature statistics and the sea ice; the winds, the bands and the
-true colours of a giant), writes a world file and an
+temperature statistics and the sea ice; the winds, the bands, the
+storms and the true colours of a giant), writes a world file and an
 equirectangular PNG to `--out`, and keeps the system, its timelines and
 the world in a store (`--root`, default `$XDG_DATA_HOME/map-generator`,
 else `~/.local/share/map-generator`) whose cache stays under

@@ -443,6 +443,7 @@ mod tests {
     use world::cloud::{BLUE, GREEN, RED, TOP};
     use world::fixtures::giant_fixture;
     use world::relief::{self, SEA};
+    use world::storm::KIND;
     use world::surface::{self, LIQUID};
     use world::wind::BAND;
     use world::{Field, Storage, Values};
@@ -1013,7 +1014,7 @@ mod tests {
         assert!(again.world_cached);
         let (world, _) = decode(&std::fs::read(&again.exported.world).unwrap()).unwrap();
         let codes: Vec<&str> = world.fields().map(|(id, _)| id.0.as_str()).collect();
-        assert_eq!(codes, [BLUE, GREEN, RED, TOP, BAND, ZONAL]);
+        assert_eq!(codes, [BLUE, GREEN, RED, TOP, KIND, BAND, ZONAL]);
     }
 
     #[cfg(unix)]

@@ -165,3 +165,26 @@ fn a_giant_without_mass_light_or_heat_has_no_clouds() {
     assert!(new(318.0, f64::NAN, 1.0).is_none());
     assert!(new(318.0, 100.0, f64::NAN).is_none());
 }
+
+/// Source: Jupiter's storms on a Hubble map of 2015 (study 121 of the Wiki,
+/// § 7), and the contrasts of Neptune's dark spot, -0.166 at 467 nm and -0.119
+/// at 547 nm (Wong et al. 2022, Table 3), close to the blue and the green: the
+/// tolerance, 0.03, covers the width of the two colours. That of Jupiter, 1.5
+/// of 255, covers the bands of `solar_system`, close to Jupiter's but not it.
+#[test]
+fn storms_have_their_measured_colours() {
+    let [jupiter, _, _, neptune] = solar_system();
+    for (tint, expected) in [
+        (Tint::GreatSpot, [193.0, 178.0, 142.0]),
+        (Tint::OvalBa, [197.0, 193.0, 167.0]),
+        (Tint::WhiteOval, [201.0, 204.0, 192.0]),
+    ] {
+        for (f, e) in srgb(jupiter.storm_colour(tint)).iter().zip(expected) {
+            assert!((f - e).abs() < 1.5, "{tint:?}: {f} against {e}");
+        }
+    }
+    let (spot, calm) = (neptune.storm_colour(Tint::DarkSpot), neptune.colour(None));
+    let contrast = |i: usize| spot[i] / calm[i] - 1.0;
+    assert!((contrast(1) + 0.119).abs() < 0.03, "{}", contrast(1));
+    assert!((contrast(2) + 0.166).abs() < 0.03, "{}", contrast(2));
+}

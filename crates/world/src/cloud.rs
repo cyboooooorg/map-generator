@@ -2,7 +2,7 @@
 //! (`science::giant_clouds`, `docs/science/gas-giant-bands.md`).
 
 use rayon::prelude::*;
-use science::giant_clouds::{Cloud, GiantClouds, Reflectance};
+use science::giant_clouds::{Cloud, GiantClouds, Reflectance, Tint};
 use science::giant_winds::{ColdWinds, GiantWinds};
 use science::relief::volcanoes::heat_flux;
 use science::units::Metre;
@@ -10,6 +10,7 @@ use timeline::{Code, PlanetState};
 
 use crate::fields::{Field, FieldId, Storage, Values};
 use crate::grid::Grid;
+use crate::storm::StormKind;
 use crate::wind::{equilibrium, latitude};
 
 /// The cloud on top: [`cloud_code`], the same everywhere.
@@ -46,11 +47,32 @@ pub fn clouds(state: &PlanetState, kind: ColdWinds) -> Option<GiantClouds> {
     GiantClouds::new(kind, mass, equilibrium(state), heat)
 }
 
-/// The four fields of `clouds` on `grid`, in the bands of `winds`.
-pub fn fields(clouds: &GiantClouds, winds: &GiantWinds, grid: &Grid) -> [(FieldId, Field); 4] {
+/// The storm of `kind` whose colour is known; `None` for one that shows in
+/// `storm.kind` alone.
+fn tint(kind: StormKind) -> Option<Tint> {
+    match kind {
+        StormKind::GreatSpot => Some(Tint::GreatSpot),
+        StormKind::LargeOval => Some(Tint::OvalBa),
+        StormKind::WhiteOval => Some(Tint::WhiteOval),
+        StormKind::DarkSpot => Some(Tint::DarkSpot),
+        StormKind::GreatWhiteSpot | StormKind::Hexagon | StormKind::PolarCyclone => None,
+    }
+}
+
+/// The four fields of `clouds` on `grid`, in the bands of `winds` and under
+/// `storms`, the storm of each cell.
+pub fn fields(
+    clouds: &GiantClouds,
+    winds: &GiantWinds,
+    storms: &[Option<StormKind>],
+    grid: &Grid,
+) -> [(FieldId, Field); 4] {
     let colours: Vec<Reflectance> = (0..grid.cell_count())
         .into_par_iter()
-        .map(|k| clouds.colour(winds.band(latitude(grid, k))))
+        .map(|k| match storms[k].and_then(tint) {
+            Some(tint) => clouds.storm_colour(tint),
+            None => clouds.colour(winds.band(latitude(grid, k))),
+        })
         .collect();
     let field = |code, values, categorical| {
         let field = Field {
