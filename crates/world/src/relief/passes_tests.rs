@@ -184,7 +184,7 @@ fn a_dry_world_rolls_on_its_plains_and_the_highlands_gate_its_mountains() {
     assert!(weight.iter().all(|w| (0.0..=1.0).contains(w)));
     let share = area_quantile(&grid, &weight, 0.5);
     assert_eq!(share, 0.0, "highlands are the minority");
-    let m = mountains(&grid, Seed::new(6), &forcing, &weight);
+    let m = mountains(&grid, Seed::new(6), &forcing, &weight, |k| grid.point(k));
     assert!(m.iter().all(|&v| v >= 0.0));
     assert!(m.iter().zip(&weight).all(|(&v, &w)| w > 0.0 || v == 0.0));
 }
@@ -422,12 +422,12 @@ fn the_highest_crest_stands_at_the_mountain_relief() {
     let grid = Grid::new(24);
     let forcing = earth();
     let full = vec![1.0_f32; grid.cell_count()];
-    let m = mountains(&grid, Seed::new(11), &forcing, &full);
+    let m = mountains(&grid, Seed::new(11), &forcing, &full, |k| grid.point(k));
     let top = f64::from(m.iter().copied().fold(0.0, f32::max));
     let want = MOUNTAIN_RELIEF.0 * relief_scale(forcing.gravity);
     assert!((top - want).abs() < 1.0, "{top} against {want}");
     let half = vec![0.5_f32; grid.cell_count()];
-    let m = mountains(&grid, Seed::new(11), &forcing, &half);
+    let m = mountains(&grid, Seed::new(11), &forcing, &half, |k| grid.point(k));
     let top = f64::from(m.iter().copied().fold(0.0, f32::max));
     assert!((top - want / 2.0).abs() < 1.0, "{top}");
 }
@@ -519,4 +519,23 @@ fn cones_keep_their_published_shape() {
     let low = cone_size(draws[0], draws[2]);
     let high = cone_size(draws[4], draws[2]);
     assert!(high.radius > low.radius && high.height > low.height);
+}
+
+#[test]
+fn a_range_read_at_another_place_has_that_places_crests() {
+    // #1586 (N1): a carried cell reads the noise where its crust lies at
+    // the present, so it has the crest that place has at the present.
+    let grid = Grid::new(8);
+    let forcing = earth();
+    let full = vec![1.0_f32; grid.cell_count()];
+    let n = grid.cell_count();
+    let from = |k: usize| (k + 7) % n;
+    let here = mountains(&grid, Seed::new(11), &forcing, &full, |k| grid.point(k));
+    let moved = mountains(&grid, Seed::new(11), &forcing, &full, |k| {
+        grid.point(from(k))
+    });
+    assert!(here.iter().any(|&h| h > 0.0));
+    for k in 0..n {
+        assert_eq!(moved[k], here[from(k)], "cell {k}");
+    }
 }

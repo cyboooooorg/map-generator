@@ -411,11 +411,13 @@ both dates (`world::relief::plates::drift`, a port of the legacy's
    plate that holds most of the area within 375 km
    (`BOUNDARY_SMOOTHING`), counted on the speed grid. The crust is not
    smoothed, so a coast keeps its outline.
-4. **What travels.** The crust and the continents' noise are read where
-   the crust lay at the present: a continent keeps its outline and its
-   plains. Everything else is laid again at the date: the continental
-   platform and its slope, the relief of the boundaries as they lie and
-   move then, the mountains, the volcanoes, the erosion and the climate.
+4. **What travels.** The crust, the continents' noise and the mountains'
+   ridged noise are read where the crust lay at the present: a continent
+   keeps its outline and its plains, and a range the crests it has at the
+   present for as long as a boundary raises it. Everything else is laid
+   again at the date: the continental platform and its slope, the relief
+   of the boundaries as they lie and move then, so where the mountains
+   stand and how high, the volcanoes, the erosion and the climate.
 5. **The ocean floor's depth.** At a date the floor stands by its age
    (Parsons & Sclater's relation, as at a ridge of the present), not by
    its distance to a ridge of the date: new crust by the age of step 3,
@@ -445,7 +447,7 @@ A world at a date no longer stands higher than the present's in the
 median (#1593, #1586; same fixture and seeds, 15 km cells, before
 erosion; [study 118](https://github.com/cyboooooorg/map-generator/wiki/118-what-the-drift-must-remember),
 section 10): 18.1 to 20.9 % of the present's land lies above 2 km (the
-quartiles across seeds), against medians of 18.4 to 19.3 % at the dates
+quartiles across seeds), against medians of 18.4 to 19.4 % at the dates
 measured. They were about 23 % before the floor stood by its age, 25
 to 28 % before it was consumed, and 48 to 49 % at 75 Myr with the
 plateau's rule alone (two seeds;
@@ -631,11 +633,11 @@ section 9):
 - **A date's high ground spreads wider than the present's.** On 15 km
   cells (same fixture, eight seeds, before erosion) 18.1 to 20.9 % of
   the present's land lies above 2 km (the quartiles across seeds),
-  against 16.0 to 23.7 % at 75 Myr ahead, 13.5 to 21.1 % at 150 Myr
-  back and 13.7 to 27.7 % at 300 Myr ahead; the medians, 18.4 to
-  19.3 %, are within a point of the present's (about 23 % before the floor stood by its
+  against 16.2 to 24.0 % at 75 Myr ahead, 13.6 to 21.1 % at 150 Myr
+  back and 13.7 to 27.8 % at 300 Myr ahead; the medians, 18.4 to
+  19.4 %, are within a point of the present's (about 23 % before the floor stood by its
   age, 25 to 28 % before it was consumed, #1586). Above 4 km, 6.3 to
-  7.0 % against medians of 4.4 to 6.3 %. The medians meet because
+  7.0 % against medians of 4.2 to 6.2 %. The medians meet because
   young floor lifts the sea, not because the land is lower: without
   any boundary relief a date
   already stands higher: the continents that hide one another leave
@@ -657,10 +659,13 @@ section 9):
   the cycle of about 600 Myr (Mitchell et al. 2021). Within 300 Myr of
   the present the map reads as the present's continents moved; beyond,
   as a plausible arrangement of them, not their history.
-- **The mountains do not travel.** Their noise is drawn where they
-  stand at the date, on the ranges the date's boundaries raise: a range
-  does not keep its ridges from one date to another, and none outlasts
-  its boundary (#1586; [study 118](https://github.com/cyboooooorg/map-generator/wiki/118-what-the-drift-must-remember), sections 5 and 6).
+- **A range does not outlast its boundary.** The mountains' noise
+  travels with the crust, so a range keeps its crests from one date to
+  another, but its weight is the date's: it stands only where a boundary
+  of the date raises it, and is gone as soon as that boundary is. The
+  crests are scaled by the highest one among the date's ranges, so their
+  heights can shift a little between dates (#1586;
+  [study 118](https://github.com/cyboooooorg/map-generator/wiki/118-what-the-drift-must-remember), sections 5 and 6).
 - **New crust is the old floor's noise.** The floor the plates uncover
   takes the continents' noise of its own place, folded under the crust
   line: as rough as the old floor. It stands by its age, but only to
