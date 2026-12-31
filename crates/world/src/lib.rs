@@ -128,8 +128,11 @@ use timeline::WorldEngine;
 /// change to the other worlds; 55 takes for good, at a date other than
 /// the present, the ocean floor that went under another plate on the way
 /// (#1586, study 118): the present's worlds are unchanged; 51 and 52 were
-/// never released and 54 is #1582's.
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(55);
+/// never released and 54 is #1582's; 57 lays the ocean floor of a date
+/// other than the present by its age, new floor by the time since its
+/// ridge made it (#1586, study 118): the present's worlds are unchanged;
+/// 56 is #1582's.
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(57);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

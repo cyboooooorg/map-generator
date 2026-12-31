@@ -477,3 +477,75 @@ fn the_relief_of_a_plate_world_moves_with_the_date() {
         .count();
     assert!(moved > grid.cell_count() / 4, "{moved}");
 }
+
+#[test]
+fn the_floor_of_a_date_next_to_the_present_stands_as_the_presents() {
+    // A thousand years away the plates have not moved by a cell: the
+    // carried floor is its present age and a thousand years old, which
+    // lowers the crest by 350 m × √0.001 = 11 m and older floor by less.
+    // Where two ridges add up at the present past the crest's own height
+    // (Parsons & Sclater 1977: 2928 m above the floor 70 Ma old), the
+    // floor of a date stands at the crest.
+    let earth = crate::fixtures::earth_relief_fixture(&mut Trace::new());
+    let forcing = Forcing::read(&earth).unwrap();
+    let (grid, seed) = (Grid::new(24), Seed::new(4));
+    let crust = continental_crust(&plates::speed_grid(), seed, &forcing);
+    let (_, before) = continents(&grid, seed, &forcing);
+    let plates_seed = seed.derive("relief.plates");
+    let drift = plates::Drift::draw(&grid, plates_seed, forcing.radius, 1e-3, &before, &crust);
+    let floor = dated_floor(&grid, seed, &forcing, 1e-3, &drift, &before, &crust);
+    let present = PlateMap::draw(&grid, plates_seed, &before, &crust)
+        .relief_of(&grid, forcing.radius, forcing.gravity, &[Boundary::Ridge])
+        .height;
+    let mut raised = 0;
+    for c in 0..grid.cell_count() {
+        if drift.origin[c].is_some_and(|o| grid.index_of(o) == c) {
+            let crest = floor_height(Gyr(0.0)).0 as f32;
+            assert!(
+                (floor[c] - present[c].min(crest)).abs() < 12.0,
+                "cell {c}: {} against {}",
+                floor[c],
+                present[c]
+            );
+            raised += usize::from(present[c] > 1000.0);
+        }
+    }
+    assert!(
+        raised > 10,
+        "{raised} cells stand a kilometre above the old floor"
+    );
+}
+
+#[test]
+fn floor_carried_for_seventy_million_years_is_old_floor() {
+    let earth = crate::fixtures::earth_relief_fixture(&mut Trace::new());
+    let forcing = Forcing::read(&earth).unwrap();
+    let (grid, seed) = (Grid::new(24), Seed::new(4));
+    let crust = continental_crust(&plates::speed_grid(), seed, &forcing);
+    let (_, before) = continents(&grid, seed, &forcing);
+    let drift = plates::Drift::draw(
+        &grid,
+        seed.derive("relief.plates"),
+        forcing.radius,
+        75.0,
+        &before,
+        &crust,
+    );
+    let floor = dated_floor(&grid, seed, &forcing, 75.0, &drift, &before, &crust);
+    let mut young = 0;
+    for (c, (&height, age)) in floor.iter().zip(&drift.age).enumerate() {
+        match age {
+            // Parsons & Sclater 1977: 2928 m at the crest, none at 70 Ma.
+            Some(age) => {
+                let expected = floor_height(Gyr(f64::from(*age) / 1e3)).0 as f32;
+                assert_eq!(height, expected);
+                young += usize::from(height > 1000.0);
+            }
+            None => assert_eq!(height, 0.0, "cell {c}"),
+        }
+    }
+    assert!(
+        young > 10,
+        "{young} cells of new floor stand a kilometre up"
+    );
+}
