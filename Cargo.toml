@@ -60,3 +60,11 @@ opt-level = 3
 # reordered at any opt-level, so the results stay bit-identical.
 [profile.dev.package.science]
 opt-level = 3
+
+# World too: the drift follows the ocean floor every 1 Myr on a 128-cell
+# grid (#1586), which put two drift tests at 9 and 11 s unoptimised,
+# around tier 1's 10 s per-test cap. Level 3 brings them to 2.4 and
+# 2.9 s and the crate's tier 1 from 31.6 s to 6.3 s, for 2 to 4 s on an
+# incremental rebuild instead of 1.8 s (#1616).
+[profile.dev.package.world]
+opt-level = 3

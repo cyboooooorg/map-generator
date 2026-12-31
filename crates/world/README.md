@@ -69,8 +69,8 @@ the body seed (no shared stream):
    Hurst exponent, the crust line (area quantile of the thick-crust
    share), Airy's step between the crusts, the continental slope.
 2. Plates (`relief.plates`, plate worlds only): `PlateMap::draw` (speeds on a
-   128-cell grid; `plates::Drift` at a date, boundaries smoothed over 375 km,
-   note `world.relief.drift-past-reach`), `PlateMap::relief` (an Andean
+   128-cell grid; `plates::Drift` at a date: floor gone under a plate stays
+   gone, boundaries smoothed over 375 km), `PlateMap::relief` (an Andean
    plateau only where the continent advances), `raise_orogens` lifts
    continental columns. Without plates, `highlands` takes their place.
 3. `mountains` (`relief.mountains`): ridged noise weighted by the
