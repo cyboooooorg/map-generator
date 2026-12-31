@@ -459,10 +459,16 @@ fn numbers_in(json: Option<&serde_json::Value>, out: &mut Vec<f64>) {
     }
 }
 
+/// Calibration: the most air an asked Callisto keeps, bar (the user's
+/// choice, 2026-12-30, #658), over the 0.030 of the highest of seeds 1 to 8.
+/// The real one has an exosphere of CO2, 8e14 molecules per cm2 (Carlson 1999,
+/// doi:10.1126/science.283.5403.820, as quoted by Sinclair & Wyatt 2022).
+const CALLISTO_AIR_MAX: f64 = 0.1;
+
 /// The failures of one request of moon archetypes: for each id, a moon
 /// of the table's ranges round a planet, with a radiogenic leaf of 0 dex,
 /// an inclination above 90 degrees for `triton-like`, and an ice lid for it
-/// and `enceladus-like`; all the moons
+/// and `enceladus-like`, and little air for `callisto-like`; all the moons
 /// of one request round the same planet.
 fn check_asked(seed: u64, ids: &[&'static str]) -> Vec<String> {
     let mut failures = Vec::new();
@@ -539,6 +545,12 @@ fn check_asked(seed: u64, ids: &[&'static str]) -> Vec<String> {
         });
         if matches!(*id, "triton-like" | "enceladus-like") && !lid {
             failures.push(format!("seed {seed} {id}: no ice lid"));
+        }
+        let air = state.surface.as_ref().and_then(|s| s.atmosphere.as_ref());
+        let pressure = air.map_or(0.0, |a| a.surface_pressure.value().0);
+        println!("seed {seed} {id}: {pressure:.2e} bar");
+        if *id == "callisto-like" && pressure >= CALLISTO_AIR_MAX {
+            failures.push(format!("seed {seed} {id}: {pressure} bar of air"));
         }
     }
     if hosts.windows(2).any(|w| w[0] != w[1]) {
@@ -717,8 +729,7 @@ fn an_asked_europa_has_an_ocean_in_its_system() {
 /// The legacy surface-age checks of the Galilean moons (`ganymede_has_grooved_terrain`,
 /// `callisto_has_one_old_unit`, `europa_and_io_stay_young`), with the
 /// tidal episode of a Laplace chain (#965): Ganymede two units, Callisto
-/// one old, Europa young, Io not an episode; a Ganymede with a liquid
-/// cycle is skipped and printed (#1361). Also prints how many drawn
+/// one old, Europa young, Io not an episode. Also prints how many drawn
 /// icy moons carry an episode (legacy: 58 of 449, 13 %).
 #[test]
 #[ignore = "heavy: draws 4 moon archetypes over 8 seeds"]
@@ -727,11 +738,6 @@ fn asked_moon_terrain() {
     for seed in MOON_SEEDS {
         let (units, age) = moon_terrain(seed, "ganymede-like");
         match units.as_slice() {
-            // An asked Ganymede can keep air and a liquid cycle, which renews
-            // its surface before any ice lid (#1361): skipped, printed.
-            [(Renewal::LiquidCycle, ..)] => {
-                println!("seed {seed} ganymede-like: a liquid cycle, skipped (#1361)");
-            }
             // A weak tide leaves the lid the larger unit, so either order.
             [
                 (Renewal::TidalEpisode, share, episode),

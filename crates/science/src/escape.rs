@@ -228,7 +228,8 @@ pub const SHORELINE_STEEPNESS: f64 = 6.0;
 /// No factor is published (Zahnle & Catling 2017, section 6, on the
 /// solar wind's erosion of Mars, is the nearest read and gives none);
 /// kept small enough that Venus, with no dynamo, keeps its air. Tied to
-/// issue #344 (study 21, part 7).
+/// issue #344 (study 21, part 7). A giant's moon meets it too, whatever its
+/// dynamo (#658).
 pub const UNMAGNETISED_ESCAPE: f64 = 2.0;
 
 /// Mass a body of `radius` and `mass` can lose to the XUV energy per
@@ -343,7 +344,8 @@ pub fn escape_velocity(mass: Kilogram, radius: Metre) -> MetrePerSecond {
 ///
 /// with `φ` the fluence over [`EARTH_XUV_FLUENCE`], `v₀`
 /// [`SHORELINE_VELOCITY`], `k` [`SHORELINE_STEEPNESS`] and `s` 1 for a
-/// `magnetised` body, [`UNMAGNETISED_ESCAPE`] for one without a dynamo.
+/// `magnetised` body, [`UNMAGNETISED_ESCAPE`] for one without a dynamo
+/// or that its dynamo does not shield (a giant's moon, #658).
 /// Half on the line, nearly all well below it, nearly nothing well above.
 /// Every gas is kept in the same share: the shoreline is a bulk rule, not
 /// a species-by-species escape. No fluence keeps all the air, whatever

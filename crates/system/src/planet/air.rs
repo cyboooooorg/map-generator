@@ -19,6 +19,7 @@
 
 use std::collections::BTreeMap;
 
+use super::MINI_NEPTUNE_MAX_MASS;
 use super::chain::within;
 use super::codes::{self, AIR_GASES};
 use super::core::CoreRecord;
@@ -41,11 +42,12 @@ use science::photochemistry::{
 };
 use science::radiation::gases::Weights;
 use science::surface::cold_trapped;
-use science::units::{Bar, Dex, Fraction, Kelvin, Kilogram, Metre, WattPerSquareMetre};
+use science::units::{Bar, Dex, EarthMass, Fraction, Kelvin, Kilogram, Metre, WattPerSquareMetre};
 use science::volatiles::{disc_temperature, ice_stores_co2, inventory, traps_nitrogen};
 use science::xuv::{History, history};
 use timeline::{
-    Atmosphere, Code, Gas, NodeId, Provenance, TargetOutcome, TectonicRegime, Trace, Traced, Water,
+    Atmosphere, BodyPath, Code, Gas, NodeId, Provenance, TargetOutcome, TectonicRegime, Trace,
+    Traced, Water,
 };
 
 /// The air of a planet with a surface, and what its making leaves.
@@ -127,11 +129,12 @@ pub(crate) struct Air {
 ///    mass plus a water beyond the laws ([`Body::whole_mass`]); for a
 ///    steam world's pass on its envelope (`settled::steam_world`), the
 ///    envelope's radius and its whole mass, core and steam; under the
-///    XUV fluence of all the stars, with the dynamo. Each partial
+///    XUV fluence of all the stars, with the dynamo, which does not
+///    shield a giant's moon ([`UNSHIELDING_HOST`]). Each partial
 ///    (`planet.air.kept.<gas>`) is its outgassed one times that share.
 ///    The escape velocity has no node (ledger ruling 1): the share
-///    derives from the whole mass and the radius, the fluences and the
-///    dynamo.
+///    derives from the whole mass and the radius, the fluences, the
+///    dynamo and, for a moon, its planet's mass.
 /// 3. **Photolysis** (`planet.air.photolysed.ch4`): [`methane_left`] of
 ///    the kept CH4 on the bulk surface gravity under every star's present
 ///    flux and Lyman α history ([`history`] at the star's mass and the
@@ -809,6 +812,15 @@ pub(super) fn lyman_sources<'a>(trial: &Trial, histories: &'a [History]) -> Vec<
         .collect()
 }
 
+/// Calibration: mass of a planet from which its moons' own dynamos do not
+/// shield their air: they orbit inside its magnetosphere, whose plasma
+/// reaches their upper air (Kivelson et al. 2004, in *Jupiter: The Planet,
+/// Satellites and Magnetosphere*, ch. 21, not checked). No source takes
+/// every giant's magnetosphere as enclosing its moons, nor gives this mass:
+/// it is where the mini-Neptunes end (the user's choice, 2026-12-30, #658;
+/// legacy's `GIANT_MIN_MASS_EARTH`).
+const UNSHIELDING_HOST: EarthMass = EarthMass(MINI_NEPTUNE_MAX_MASS);
+
 /// The share of its air the planet keeps on the cosmic shoreline (step 2
 /// of [`air`]).
 fn shoreline(
@@ -824,9 +836,15 @@ fn shoreline(
     from.push(radius.node());
     from.push(fluence.node());
     from.push(core.dynamo.node());
+    let mut shielded = *core.dynamo.value();
+    if matches!(trial.orbit.host, BodyPath::Planet { .. }) {
+        let host = Kilogram::from(*trial.host_mass.value());
+        shielded &= host.0 < Kilogram::from(UNSHIELDING_HOST).0;
+        from.push(trial.host_mass.node());
+    }
     Ok(trace.record(
         Code::of(codes::AIR_SHORELINE_KEPT),
-        shoreline_kept(velocity, *fluence.value(), *core.dynamo.value())
+        shoreline_kept(velocity, *fluence.value(), shielded)
             .map_err(InteriorError::NotAFraction)?,
         &from,
     )?)
