@@ -25,6 +25,7 @@ pub mod relief;
 pub mod stats;
 #[cfg(not(any(test, feature = "testing")))]
 mod stats;
+pub mod storm;
 pub mod surface;
 pub mod wind;
 
@@ -128,8 +129,10 @@ use timeline::WorldEngine;
 /// change to the other worlds; 55 takes for good, at a date other than
 /// the present, the ocean floor that went under another plate on the way
 /// (#1586, study 118): the present's worlds are unchanged; 51 and 52 were
-/// never released and 54 is #1582's.
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(55);
+/// never released and 54 is #1582's; 58 lays the storms of a giant over its
+/// clouds (#1606, study 121): the other worlds are unchanged. 56 is #1582's
+/// and 57 #1586's.
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(58);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it
@@ -165,6 +168,7 @@ pub const FIELDS: &[&str] = &[
     cloud::RED,
     cloud::GREEN,
     cloud::BLUE,
+    storm::KIND,
 ];
 
 pub use build::{BuildError, Note, build, erode_relief, eroded_relief, erodibility_fit};

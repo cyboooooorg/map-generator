@@ -7,11 +7,12 @@ use std::path::{Path, PathBuf};
 use catalogue::SystemId;
 use timeline::Code;
 use world::climate::SEA_ICE;
+use world::cloud::{BLUE, GREEN, RED};
 use world::relief::SEA;
 use world::surface::{LIQUID, SNOW_SEASON, VEGETATION};
 use world::{FieldId, World, WorldError, project};
 
-use crate::png::{LAND, Ramp, SEA_PIXEL, encode_png};
+use crate::png::{LAND, Ramp, SEA_PIXEL, encode_png, encode_reflectance};
 use crate::store::paths::export_stem;
 use crate::store::write_atomic;
 use crate::world_codec::encode;
@@ -120,7 +121,13 @@ pub fn export(
     let png_path = out.join(format!("{stem}-{}.png", field.0.as_str()));
     // The PNG first: a failure of the second write leaves a PNG alone,
     // never a `.world` whose PNG is missing.
-    write_atomic(&png_path, &encode_png(&raster, ramp))?;
+    let png = if ramp.own_colours() {
+        let channel = |code| project(world, &FieldId(Code::of(code)), width);
+        encode_reflectance(&[channel(RED)?, channel(GREEN)?, channel(BLUE)?])
+    } else {
+        encode_png(&raster, ramp)
+    };
+    write_atomic(&png_path, &png)?;
     write_atomic(&world_path, &encode(world, notes))?;
     Ok(Exported {
         world: world_path,

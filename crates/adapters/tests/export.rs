@@ -2,7 +2,7 @@
 
 use std::fs;
 
-use adapters::{ExportError, Ramp, decode, export};
+use adapters::{BiomeStyle, ExportError, Ramp, decode, export, ramp_for};
 use catalogue::SystemId;
 use tempfile::TempDir;
 use timeline::{Code, Designation, EngineVersion, SystemNumber, WorldEngine};
@@ -292,4 +292,47 @@ fn a_failed_png_write_leaves_no_world_without_its_png() {
     let result = export(&out, &world, &[], system(), &field, 16, &Ramp::relief());
     assert!(matches!(result, Err(ExportError::Io(_))));
     assert!(!first.world.exists(), "a .world without its PNG");
+}
+
+#[test]
+fn the_map_of_a_giants_bands_shows_its_storms() {
+    let mut world = sample();
+    let grid = world.grid().n();
+    let cells = Grid::new(grid).cell_count();
+    let codes = |values| Field {
+        values: Values::U8(values),
+        categorical: true,
+        storage: Storage::Exact,
+    };
+    // One zone, of 0.2140 (the middle grey of sRGB, 127.5: IEC 61966-2-1),
+    // and a storm in white over its first half.
+    let stormy = |k: usize| k < cells / 2;
+    let kind = (0..cells).map(|k| u8::from(stormy(k))).collect();
+    world
+        .insert(id("wind.band"), codes(vec![2; cells]))
+        .unwrap();
+    world.insert(id("storm.kind"), codes(kind)).unwrap();
+    for code in ["red", "green", "blue"] {
+        let light = |k| if stormy(k) { 1.0 } else { 0.2140 };
+        let field = Field {
+            values: Values::F32((0..cells).map(light).collect()),
+            categorical: false,
+            storage: Storage::Exact,
+        };
+        let code = format!("cloud.reflectance.{code}");
+        world.insert(id(&code), field).unwrap();
+    }
+    let band = id("wind.band");
+    let ramp = ramp_for(&world, &band, BiomeStyle::Realistic);
+    // The legend is the zone's colour, not the storm's.
+    assert_eq!(ramp.stops().len(), 1);
+    assert!((127..=128).contains(&ramp.stops()[0].1[0]));
+    let dir = TempDir::new().unwrap();
+    let exported = export(dir.path(), &world, &[], system(), &band, 16, &ramp).unwrap();
+    let decoder = png::Decoder::new(std::io::Cursor::new(fs::read(&exported.png).unwrap()));
+    let mut reader = decoder.read_info().unwrap();
+    let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
+    reader.next_frame(&mut pixels).unwrap();
+    assert!(pixels.contains(&255), "no storm");
+    assert!(pixels.iter().any(|v| (127..=128).contains(v)), "no zone");
 }

@@ -39,7 +39,8 @@ never reads the kind of the central object.
   cache hit. Surface layers, relief searches, precipitation and the erosion's
   cells run on rayon, same at any thread count.
   A giant or a mini-Neptune has no ground: its world holds `wind.zonal` (eastward
-  wind, m s⁻¹), `wind.band`, `cloud.top` (codes) and `cloud.reflectance.*`: see
+  wind, m s⁻¹), `wind.band`, `cloud.top`, `storm.kind` (codes) and
+  `cloud.reflectance.*`: see
   [the bands page](../../docs/science/gas-giant-bands.md#the-winds-and-bands-of-the-rewrite).
 
 ## Fixtures

@@ -12,7 +12,7 @@ mod geysers;
 mod hollows;
 mod noise;
 mod passes;
-mod plates;
+pub(crate) mod plates;
 mod stripes;
 
 use crate::fields::{Field, Storage, Values};
