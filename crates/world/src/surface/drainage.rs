@@ -89,7 +89,10 @@ pub(crate) fn fill(around: &Around, height: &[f32], sea: &[u8]) -> Vec<f32> {
     for k in (0..n).filter(|&k| sea[k] != 0) {
         level[k] = height[k];
         reached[k] = true;
-        queue.push(key(height[k], k));
+        // The open sea reaches no land: only its coast waits in the heap.
+        if around.of(k).any(|(j, _)| sea[j] == 0) {
+            queue.push(key(height[k], k));
+        }
     }
     // A cell at or under the level it is reached from goes to a plain
     // queue, taken before the heap: its level is that of the cell it was
@@ -131,15 +134,9 @@ pub(super) struct Depressions {
 }
 
 impl Depressions {
-    /// The depressions of `height` with the sea cells of `sea` (non-zero)
-    /// as its outlets, as [`Drainage::with`] finds them.
-    pub(super) fn of(around: &Around, height: &[f32], sea: &[u8]) -> Depressions {
-        Depressions::under(around, height, sea, &fill(around, height, sea))
-    }
-
     /// The depressions under the filled `level` ([`fill`]): the connected
     /// land cells filled above their height.
-    fn under(around: &Around, height: &[f32], sea: &[u8], level: &[f32]) -> Depressions {
+    pub(super) fn under(around: &Around, height: &[f32], sea: &[u8], level: &[f32]) -> Depressions {
         let n = height.len();
         let low = |k: usize| sea[k] == 0 && level[k] > height[k];
         let mut depression: Vec<Option<u32>> = vec![None; n];

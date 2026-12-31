@@ -9,7 +9,7 @@ use science::surface::{
     DISCHARGE_EXPONENT, EARTH_RATE, RESPONSE_YEARS, SLOPE_EXPONENT, deposition, runoff_mm,
 };
 
-use super::breach::breach;
+use super::breach::{breach, links};
 use super::drainage::{Around, Depressions};
 use super::{Drainage, discharge_scale, lakes};
 use crate::grid::Grid;
@@ -309,7 +309,7 @@ pub(crate) fn erode(
     // overflow, and the water it sets running may make another overflow
     // (Wiki studies 92 and 104). No outlet wears down without erodibility.
     if erodibility > 0.0 {
-        open(&around, &mut h, sea, |single| {
+        open(&around, &mut h, sea, |single, _| {
             let drainage = Drainage::with(&around, single, sea)?;
             let (held, _) = lakes(
                 grid,
@@ -337,8 +337,8 @@ pub(crate) fn erode(
         // A basin its sediment has filled overflows and opens, whatever its
         // lake evaporated (García-Castellanos 2006; Wiki study 116, § 11).
         if filled.contains(&true) {
-            open(&around, &mut h, sea, |single| {
-                let depressions = Depressions::of(&around, single, sea);
+            open(&around, &mut h, sea, |single, level| {
+                let depressions = Depressions::under(&around, single, sea, level);
                 let full = |floor: &Vec<usize>| full(floor, &routing.drainage, &filled);
                 let ending = depressions.floors().iter().map(full).collect();
                 Some((depressions, ending))
@@ -362,19 +362,21 @@ fn full(floor: &[usize], before: &Drainage, filled: &[bool]) -> bool {
 }
 
 /// Cuts the outlets of the depressions of `h` that `ending` finds in the
-/// heights in single precision and marks, one flag per floor, until a pass
+/// heights in single precision and their filled level, and marks, one flag
+/// per floor, until a pass
 /// changes nothing, at most [`BREACH_PASSES`] times. `None` when `ending`
 /// gives none.
 fn open(
     around: &Around,
     h: &mut [f64],
     sea: &[u8],
-    ending: impl Fn(&[f32]) -> Option<(Depressions, Vec<bool>)>,
+    ending: impl Fn(&[f32], &[f32]) -> Option<(Depressions, Vec<bool>)>,
 ) -> Option<()> {
     for _ in 0..BREACH_PASSES {
         let single: Vec<f32> = h.iter().map(|&x| x as f32).collect();
-        let (depressions, ending) = ending(&single)?;
-        if !breach(around, &depressions, &ending, &single, h, sea) {
+        let (level, from) = links(around, &single, sea);
+        let (depressions, ending) = ending(&single, &level)?;
+        if !breach(&from, &depressions, &ending, h, sea) {
             break;
         }
     }

@@ -15,8 +15,9 @@ use super::erosion::base;
 /// Each cell's back-link: the neighbour the priority-flood from the sea
 /// reached it from, `u32::MAX` on the sea and where not reached. Followed
 /// from a pit, the links lead down the flood's path to the sea (Soille,
-/// Vogt & Colombo 2003; Lindsay 2016, "Algorithm description").
-fn links(around: &Around, height: &[f32], sea: &[u8]) -> Vec<u32> {
+/// Vogt & Colombo 2003; Lindsay 2016, "Algorithm description"). With them,
+/// the filled level of each cell, the same as [`super::fill`]'s.
+pub(super) fn links(around: &Around, height: &[f32], sea: &[u8]) -> (Vec<f32>, Vec<u32>) {
     let n = height.len();
     let mut level = vec![f32::INFINITY; n];
     let mut from = vec![u32::MAX; n];
@@ -26,7 +27,9 @@ fn links(around: &Around, height: &[f32], sea: &[u8]) -> Vec<u32> {
     for k in (0..n).filter(|&k| sea[k] != 0) {
         level[k] = height[k];
         reached[k] = true;
-        queue.push(key(height[k], k));
+        if around.of(k).any(|(j, _)| sea[j] == 0) {
+            queue.push(key(height[k], k));
+        }
     }
     while let Some(Reverse(entry)) = queue.pop() {
         let k = (entry & u64::from(u32::MAX)) as usize;
@@ -39,7 +42,7 @@ fn links(around: &Around, height: &[f32], sea: &[u8]) -> Vec<u32> {
             }
         }
     }
-    from
+    (level, from)
 }
 
 /// Depression `d`'s outlet path from its pit `pit`, down the back-links
@@ -79,30 +82,25 @@ fn outlet(
 /// flat the drainage then resolves. No cell is raised: a floor under its base level
 /// stays a depression, for the sediment to fill (#1468). The other
 /// depressions keep their rim: evaporation closes them (García-Castellanos
-/// 2006). `single` is `height` in single precision, as `depressions` read
-/// it. Returns whether a height changed.
+/// 2006). `from` holds the back-links of [`links`] on the same
+/// relief. Returns whether a height changed.
 ///
 /// # Panics
 ///
 /// Panics when `ending` does not hold one flag per floor, or
-/// `height`, `single` or `sea` one value per cell.
+/// `from`, `height` or `sea` one value per cell.
 pub(super) fn breach(
-    around: &Around,
+    from: &[u32],
     depressions: &Depressions,
     ending: &[bool],
-    single: &[f32],
     height: &mut [f64],
     sea: &[u8],
 ) -> bool {
     let floors = depressions.floors();
     assert_eq!(ending.len(), floors.len(), "one flag per floor");
-    if !ending.contains(&true) {
-        return false;
-    }
-    let from = links(around, single, sea);
     let mut changed = false;
     for (d, floor) in floors.iter().enumerate().filter(|(d, _)| ending[*d]) {
-        let (path, level) = outlet(&from, depressions, ending, sea, height, d, floor[0]);
+        let (path, level) = outlet(from, depressions, ending, sea, height, d, floor[0]);
         for k in path {
             if height[k] > level {
                 height[k] = level;
