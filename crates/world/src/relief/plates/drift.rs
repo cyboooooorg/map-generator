@@ -15,7 +15,7 @@
 //! went under another plate on the way is gone for good ([`consumed`],
 //! #1586). Where no plate lies, the plates have parted or the floor is
 //! gone: new oceanic crust, which joins the nearest plate and has the
-//! age of its making at a ridge ([`floor_age`]). The boundaries are then
+//! age of its making at a ridge ([`new_floor_age`]). The boundaries are then
 //! read on a smoothed map ([`BOUNDARY_SMOOTHING`], #1593): the crust
 //! keeps its place.
 
@@ -78,7 +78,7 @@ pub(crate) struct Drift {
     /// Where the crust of each cell lies at the present, a unit vector;
     /// `None` for the new crust of a gap.
     pub origin: Vec<Option<[f64; 3]>>,
-    /// The age in Myr of the new crust of a gap ([`floor_age`]); `None`
+    /// The age in Myr of the new crust of a gap ([`new_floor_age`]); `None`
     /// for the crust the plates carried.
     pub age: Vec<Option<f32>>,
 }
@@ -123,8 +123,21 @@ impl Drift {
             }
             (here[k], continental[k])
         });
-        let age = floor_age(
-            grid, &coarse, &there, crust, &way, &turned, &plate, &origin, offset_myr,
+        // The plate holding crust at a place of the present, the floor
+        // lost by step `s` left out: what `cells` read above, step by step.
+        let holds = |o: [f64; 3], s: u32| {
+            let k = grid.index_of(o);
+            (continental[k] || way.lost[coarse.index_of(o)] > s).then_some(here[k])
+        };
+        let age = new_floor_age(
+            grid,
+            &caps(&coarse, &there, count),
+            holds,
+            &way.states,
+            &turned,
+            &plate,
+            &origin,
+            offset_myr,
         );
         // The boundaries are read on a smoothed map, the crust keeps its
         // own place (`origin`). The present's map is the drawn one,
@@ -345,12 +358,12 @@ impl Consumed {
     }
 }
 
-/// Definition: the points of the ring [`floor_age`] looks for another
+/// Definition: the points of the ring [`new_floor_age`] looks for another
 /// plate's crust on, one every 45°. A discretisation of the circle, not a
 /// physical value.
 const RING: usize = 8;
 
-/// Definition: the steps [`floor_age`] strides back at a time before it
+/// Definition: the steps [`new_floor_age`] strides back at a time before it
 /// looks at each step of the stride it stopped in. A truncation of the
 /// search, which can miss crust that lay near a point for fewer steps;
 /// not a physical value.
@@ -363,18 +376,19 @@ const STRIDE: usize = 4;
 /// rides its plate from then on: `plate`, the plate of the nearest
 /// carried crust. Carried back with that plate, a point was made when the
 /// crust of another plate lay as near as its own plate's does at the
-/// date, or when crust lay on the point itself: the latest step at which
-/// one of [`RING`] points around it, that far away, or its own place,
-/// was under a plate. `way` gives the floor lost on the way and the
-/// plates' rotations at each step, `turned` those at the date; `present`
-/// and `crust` are [`consumed`]'s (study 118, sections 4 and 10).
+/// date, or when crust lay on the point itself: between the latest step
+/// at which one of [`RING`] points around it, that far away, or its own
+/// place, was under a plate, and the step after. `holds` gives the plate
+/// that holds crust at a place of the present, the floor lost by a step
+/// left out, as [`cells`] reads it; `caps` are the plates' caps at the
+/// present, `states` their rotations at each step ([`consumed`]) and
+/// `turned` those at the date (study 118, sections 4 and 10).
 #[allow(clippy::too_many_arguments)]
-fn floor_age(
+fn new_floor_age(
     grid: &Grid,
-    coarse: &Grid,
-    present: &[u16],
-    crust: &[bool],
-    way: &Consumed,
+    caps: &[([f64; 3], f64)],
+    holds: impl Fn([f64; 3], u32) -> Option<u16> + Sync,
+    states: &[Vec<Matrix>],
     turned: &[Matrix],
     plate: &[u16],
     origin: &[Option<[f64; 3]>],
@@ -400,15 +414,14 @@ fn floor_age(
         }
     }
     let cell = (4.0 * std::f64::consts::PI / n as f64).sqrt();
-    let caps = caps(coarse, present, turned.len());
-    let last = way.states.len();
-    let state = |s: usize| if s == last { turned } else { &way.states[s] };
+    let last = states.len();
+    let state = |s: usize| if s == last { turned } else { &states[s] };
     // Where each plate's cap lies at each step.
     let lids: Vec<Vec<[f64; 3]>> = (0..=last)
         .map(|s| {
             state(s)
                 .iter()
-                .zip(&caps)
+                .zip(caps)
                 .map(|(r, &(centre, _))| r.map(|row| dot(row, centre)))
                 .collect()
         })
@@ -419,8 +432,7 @@ fn floor_age(
         if dot(x, lids[s][j]) < caps[j].1 {
             return false;
         }
-        let o = coarse.index_of(back(&state(s)[j], x));
-        usize::from(present[o]) == j && (crust[o] || way.lost[o] > s as u32)
+        holds(back(&state(s)[j], x), s as u32) == Some(j as u16)
     };
     (0..n)
         .into_par_iter()
@@ -430,7 +442,6 @@ fn floor_age(
             }
             let k = usize::from(plate[c]);
             let p = grid.point(c);
-            // The carried cell reaches half a cell nearer than its centre.
             // The walk counts cells, not kilometres: slide along the
             // carried crust to the cell that is nearest on the sphere.
             let mut near = (dot(p, grid.point(source[c])), source[c]);
@@ -442,6 +453,7 @@ fn floor_age(
             {
                 near = nearer;
             }
+            // The carried cell reaches half a cell nearer than its centre.
             let reach = near.0.clamp(-1.0, 1.0).acos();
             let reach = (reach - cell / 2.0).max(0.0);
             // The point and its ring, where they lie on the plate at the
@@ -488,7 +500,9 @@ fn floor_age(
                 }
                 s = next;
             };
-            Some((offset_myr.abs() - step as f64 * STEP_MYR) as f32)
+            // Made between that step and the next: half way.
+            let made_at = ((step as f64 + 0.5) * STEP_MYR).min(offset_myr.abs());
+            Some((offset_myr.abs() - made_at) as f32)
         })
         .collect()
 }

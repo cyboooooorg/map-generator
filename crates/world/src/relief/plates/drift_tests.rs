@@ -316,8 +316,20 @@ fn parted(grid: &Grid, omega: f64, myr: f64) -> (Vec<Option<f32>>, Vec<Option<[f
         }
         (present[k], false)
     });
-    let age = floor_age(
-        grid, &coarse, &present, &ocean, &way, &turned, &plate, &origin, myr,
+    let holds = |o: [f64; 3], s: u32| {
+        let k = coarse.index_of(o);
+        (way.lost[k] > s).then_some(present[k])
+    };
+    let caps = caps(&coarse, &present, 2);
+    let age = new_floor_age(
+        grid,
+        &caps,
+        holds,
+        &way.states,
+        &turned,
+        &plate,
+        &origin,
+        myr,
     );
     (age, origin)
 }
@@ -373,4 +385,27 @@ fn the_floors_age_does_not_depend_on_the_thread_count() {
     let one = on(1);
     assert!(one.iter().any(Option::is_some));
     assert_eq!(one, on(4));
+}
+
+#[test]
+fn new_floor_at_the_edge_of_a_gap_is_not_newly_made() {
+    // On a grid finer than the speed grid, the two grids put a plate's
+    // edge a little apart. New floor against carried crust is the oldest
+    // of its gap, made as the plates parted: after 75 Myr almost none of
+    // it is a few million years old (a ridge that has just opened there).
+    let grid = Grid::new(192);
+    let drifted = drift(&grid, 3, 75.0);
+    let (mut edge, mut young) = (0, 0);
+    for c in 0..grid.cell_count() {
+        let Some(age) = drifted.age[c] else { continue };
+        if grid.neighbours(c).any(|j| drifted.origin[j].is_some()) {
+            edge += 1;
+            young += usize::from(age < 5.0);
+        }
+    }
+    assert!(edge > 1000, "{edge}");
+    assert!(
+        young * 10 < edge,
+        "{young} of {edge} edge cells are under 5 Myr old"
+    );
 }

@@ -480,12 +480,13 @@ fn the_relief_of_a_plate_world_moves_with_the_date() {
 
 #[test]
 fn the_floor_of_a_date_next_to_the_present_stands_as_the_presents() {
-    // A thousand years away the plates have not moved by a cell: the
-    // carried floor is its present age and a thousand years old, which
-    // lowers the crest by 350 m × √0.001 = 11 m and older floor by less.
-    // Where two ridges add up at the present past the crest's own height
-    // (Parsons & Sclater 1977: 2928 m above the floor 70 Ma old), the
-    // floor of a date stands at the crest.
+    // A thousand years away the plates have not moved by a cell, and the
+    // carried floor has its present age plus a thousand years: it stands
+    // at most 350 m × √0.001 = 11 m lower than at the present (the crest;
+    // older floor sinks by less), 12 m with the rounding. `present` is
+    // capped at the crest's own height (Parsons & Sclater 1977: 2928 m
+    // above the floor 70 Ma old), which the floor of a date cannot pass
+    // and two ridges that add up at the present can.
     let earth = crate::fixtures::earth_relief_fixture(&mut Trace::new());
     let forcing = Forcing::read(&earth).unwrap();
     let (grid, seed) = (Grid::new(24), Seed::new(4));
@@ -517,7 +518,8 @@ fn the_floor_of_a_date_next_to_the_present_stands_as_the_presents() {
 }
 
 #[test]
-fn floor_carried_for_seventy_million_years_is_old_floor() {
+fn past_seventy_million_years_carried_floor_is_old_and_new_floor_stands_by_its_age() {
+    // The wiring: the value of `floor_height` is pinned in `science`.
     let earth = crate::fixtures::earth_relief_fixture(&mut Trace::new());
     let forcing = Forcing::read(&earth).unwrap();
     let (grid, seed) = (Grid::new(24), Seed::new(4));
@@ -544,6 +546,8 @@ fn floor_carried_for_seventy_million_years_is_old_floor() {
             None => assert_eq!(height, 0.0, "cell {c}"),
         }
     }
+    // New floor is a fifth of the cells after 75 Myr, most of it under
+    // 40 Myr old, so over a kilometre up.
     assert!(
         young > 10,
         "{young} cells of new floor stand a kilometre up"
