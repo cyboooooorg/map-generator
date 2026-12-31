@@ -74,8 +74,8 @@ the body seed (no shared stream):
    the ocean floor stands by its age, not by a ridge's distance; an Andean
    plateau only where the continent advances), `raise_orogens` lifts
    continental columns. Without plates, `highlands` takes their place.
-3. `mountains` (`relief.mountains`): ridged noise (read at a date where
-   the crust lies at the present) times the orogeny, to `MOUNTAIN_RELIEF`.
+3. `mountains` (`relief.mountains`): ridged noise (read where the crust
+   lies at the present) weighted by the orogeny, up to `MOUNTAIN_RELIEF`.
 4. `volcanoes` (`relief.volcanoes`): cones from the heat flux, and along
    the arcs.
 5. `geysers` and `stripes` (`relief.geysers`): where the ice shell has a

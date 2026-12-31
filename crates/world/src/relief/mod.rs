@@ -281,14 +281,15 @@ pub fn generate_drifted(
         _ => continents(grid, seed, &forcing),
     };
     // Where each cell's crust lies at the present, at a date.
-    let carried = drift.as_ref().map(|d| d.origin.clone());
+    let mut carried = None;
     let (weight, arcs) = if let Some(crust) = &crust {
         let relief =
             match (drift, before) {
-                (Some(drift), Some(before)) => {
+                (Some(mut drift), Some(before)) => {
                     // At a date the ocean floor stands by its age, not by its
                     // distance to a ridge.
                     let floor = dated_floor(grid, seed, &forcing, offset, &drift, &before, crust);
+                    carried = Some(std::mem::take(&mut drift.origin));
                     let plates = drift.into_map(continental.clone());
                     let relief = plates.relief_off_ridges(grid, forcing.radius, forcing.gravity);
                     for ((h, add), land) in height.iter_mut().zip(&floor).zip(&continental) {
@@ -322,10 +323,7 @@ pub fn generate_drifted(
     // A range keeps its crests while its plate carries it: the noise is
     // read where the crust lies at the present.
     let ranges = mountains(grid, seed, &forcing, &weight, |k| {
-        carried
-            .as_ref()
-            .and_then(|origin| origin[k])
-            .unwrap_or_else(|| grid.point(k))
+        noise_place(grid, carried.as_deref(), k)
     });
     let cones = volcanoes(grid, seed, &forcing, &arcs);
     for ((h, m), c) in height.iter_mut().zip(&ranges).zip(&cones) {
@@ -397,6 +395,15 @@ pub(crate) fn plateless_weight(
     } else {
         weight
     }
+}
+
+/// Where the mountains' noise of cell `k` is read: where its crust lies at
+/// the present (`origin`, [`plates::Drift::origin`]) at a date, the cell's
+/// own place at the present and on crust the drift made since.
+fn noise_place(grid: &Grid, origin: Option<&[Option<[f64; 3]>]>, k: usize) -> [f64; 3] {
+    origin
+        .and_then(|origin| origin[k])
+        .unwrap_or_else(|| grid.point(k))
 }
 
 /// A mountains' weight (the orogeny of the plates, or the highlands of a
