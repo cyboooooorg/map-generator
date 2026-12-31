@@ -1720,7 +1720,15 @@ fn an_airless_ice_darkens_with_its_terrain() {
             .sum();
         assert!((ice.albedo.value().get() - mixed).abs() < 1e-12, "{mixed}");
         let bond = state.surface.as_ref().unwrap().climate.bond_albedo;
-        println!("{}: {mixed} {bond:?}", moon.name);
+        // The climate and its zonal light name that albedo among their causes.
+        let light = nodes_of(&trace, crate::climate::codes::ZONAL_WATER_SURFACE_LIGHT);
+        assert_eq!(light.len(), 1, "{}", moon.name);
+        for node in light.iter().map(|(id, _)| *id).chain([bond.node()]) {
+            let Origin::Derived { from } = &trace.node(node).unwrap().origin else {
+                panic!("{}: a climate is derived", moon.name);
+            };
+            assert!(from.contains(&ice.albedo.node()), "{}", moon.name);
+        }
         Some(bond.value().get())
     };
     let callisto = albedo(&CALLISTO_LIKE, 1).unwrap();
