@@ -460,7 +460,8 @@ fn numbers_in(json: Option<&serde_json::Value>, out: &mut Vec<f64>) {
 }
 
 /// Calibration: the most air an asked Callisto keeps, bar (the user's
-/// choice, 2026-12-30, #658), over the 0.030 of the highest of seeds 1 to 8.
+/// choice, 2026-12-30, #658), over the 0.030 of the highest of seeds 1 to 8
+/// then; since #559 they keep the vapour of their ice, under 1e-14.
 /// The real one has an exosphere of CO2, 8e14 molecules per cm2 (Carlson 1999,
 /// doi:10.1126/science.283.5403.820, as quoted by Sinclair & Wyatt 2022).
 const CALLISTO_AIR_MAX: f64 = 0.1;

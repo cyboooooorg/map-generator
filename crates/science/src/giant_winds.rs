@@ -249,6 +249,19 @@ impl GiantWinds {
         Some(if slope >= 0.0 { Band::Zone } else { Band::Belt })
     }
 
+    /// The south and north edges, in one hemisphere, of the zone `n` of a gas
+    /// giant from the equator, 1 the first one past the equatorial jet;
+    /// `None` past the last, and for an ice giant.
+    pub fn zone(&self, n: usize) -> Option<(Degree, Degree)> {
+        let Profile::Jets(peaks) = &self.cold else {
+            return None;
+        };
+        // Two peaks of the equatorial jet, then a westward and an eastward
+        // one for each zone.
+        let (low, high) = (peaks.get(2 * n)?, peaks.get(2 * n + 1)?);
+        Some((Degree(low.0), Degree(high.0)))
+    }
+
     /// The share of the star-driven jet in the wind, 0 to 1.
     pub fn hot_share(&self) -> f64 {
         self.hot_share

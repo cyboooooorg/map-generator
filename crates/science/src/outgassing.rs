@@ -149,7 +149,7 @@ pub const NITROGEN_RECYCLED_UNDER_PLATES: f64 = 0.7965;
 /// present air for a slowly rotating young Sun, 0.48 to 2.02 for a
 /// moderate or fast one (Erkaev et al. 2020, Table 3). With that loss in
 /// place of the shoreline's, `ξ` would be 0.26 to 0.53: the fitted 0.224
-/// lies below that range (#658). It is an effective share: it also holds
+/// lies below that range. It is an effective share: it also holds
 /// the N2 of Titan's organics, for which the model has no reservoir
 /// (study 96, #690). See the calibration on the page
 /// `docs/science/planet-atmospheres.md` (*Titan's nitrogen*) and study 28.

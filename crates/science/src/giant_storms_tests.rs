@@ -1,4 +1,7 @@
 use super::*;
+use crate::constants::JUPITER_SIDEREAL_DAY;
+use crate::giant_winds::{ColdWinds, Giant, GiantWinds};
+use crate::units::{Kelvin, MetrePerSecondSquared};
 
 /// The great spot in the year `year`.
 fn spot(year: f64) -> Option<Oval> {
@@ -38,11 +41,11 @@ fn the_great_spot_lives_until_it_is_round() {
 fn a_white_spot_comes_every_generation() {
     // Source: the storm of 2010 lasted 7 months, none is active in 2026, and
     // six broke out from 1876.9 to 2010.9 (Sánchez-Lavega et al. 2018).
-    assert!(white_spot(Year(6.9 / 12.0)));
-    assert!(!white_spot(Year(7.1 / 12.0)));
+    assert_eq!(white_spot(Year(6.9 / 12.0)), Some(0));
+    assert_eq!(white_spot(Year(7.1 / 12.0)), None);
     assert!((WHITE_SPOT_CYCLE.0 - 26.8).abs() < 1e-9);
-    assert!(!white_spot(SATURN_SPOT_AGE));
-    assert!(white_spot(Year(-WHITE_SPOT_CYCLE.0)));
+    assert_eq!(white_spot(SATURN_SPOT_AGE), None);
+    assert_eq!(white_spot(Year(-WHITE_SPOT_CYCLE.0)), Some(-1));
 }
 
 #[test]
@@ -72,4 +75,32 @@ fn jupiters_poles_hold_their_rings_and_saturns_none() {
     // Too slow to hold the cyclones within 30° of its pole.
     let slow = Second(200.0 * saturn_day.0);
     assert_eq!(cyclone_ring(&SATURN_CYCLONES[1], saturn, slow), None);
+}
+
+#[test]
+fn the_spot_of_jupiter_lies_in_its_zone_at_its_size() {
+    // Source: Jupiter's equatorial radius, `G M / R²` there and year (NASA
+    // Jupiter Fact Sheet).
+    let winds = GiantWinds::new(&Giant {
+        cold: ColdWinds::Gas,
+        radius: Metre(71_492e3),
+        gravity: MetrePerSecondSquared(24.79),
+        rotation: JUPITER_SIDEREAL_DAY,
+        year: Second(4332.589 * 86_400.0),
+        equilibrium: Kelvin(0.0),
+    })
+    .unwrap();
+    let zone = winds.zone(1).unwrap();
+    // Source: between jets at 19.5° and 26.5° (Simon et al. 2018, § 3.1).
+    assert!(zone.0.0 > 19.5 && zone.1.0 < 26.5, "{zone:?}");
+    // Twice as wide a zone holds no larger an oval, half as wide a half one.
+    let south = zone.0;
+    let wide = |share: f64| (south, south + (zone.1 - south) * share);
+    assert_eq!(OVAL_BA.on(wide(2.0)), OVAL_BA);
+    assert!((OVAL_BA.on(wide(0.5)).length.0 - 5.5).abs() < 0.01);
+    let same = OVAL_BA.on(zone);
+    assert!(
+        (same.length.0 / OVAL_BA.length.0 - 1.0).abs() < 2e-3,
+        "{same:?}"
+    );
 }

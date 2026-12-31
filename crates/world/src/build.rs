@@ -15,6 +15,7 @@ use timeline::{Code, Designation, EngineVersion, LiquidKind, PlanetState, Seed};
 use crate::climate::{self, ClimateError, Forcing};
 use crate::cloud;
 use crate::relief::{self, HEIGHT, Relief, ReliefError, SEA};
+use crate::storm;
 use crate::surface::{self, LIQUID, SurfaceError};
 use crate::wind::{self, WindError};
 use crate::{ENGINE_VERSION, Field, FieldId, Grid, Values, World, WorldError};
@@ -111,7 +112,8 @@ impl From<WorldError> for BuildError {
 /// those fields, last.
 ///
 /// A giant or a mini-Neptune has no ground: its world holds the fields of
-/// [`wind::fields`] and [`cloud::fields`] alone, with no note.
+/// [`wind::fields`], [`cloud::fields`] and [`storm::field`] alone, with no
+/// note.
 ///
 /// The notes are the non-fatal outcomes, in this order:
 /// [`Note::NoZonalProfile`] when the keyframe has no zonal
@@ -137,9 +139,11 @@ pub fn build(
     {
         let winds = wind::winds(state, kind).map_err(BuildError::Wind)?;
         let clouds = cloud::clouds(state, kind).ok_or(BuildError::Wind(WindError::OutOfDomain))?;
+        let storms = storm::cells(&storm::storms(state, &winds, seed), &grid);
         let fields = wind::fields(&winds, &grid)
             .into_iter()
-            .chain(cloud::fields(&clouds, &winds, &grid));
+            .chain(cloud::fields(&clouds, &winds, &storms, &grid))
+            .chain([storm::field(&storms)]);
         let mut world = World::new(grid, body, *state.age.value(), engine, ENGINE_VERSION);
         for (id, field) in fields {
             world.insert(id, field)?;

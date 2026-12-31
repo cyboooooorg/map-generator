@@ -25,6 +25,7 @@ pub mod relief;
 pub mod stats;
 #[cfg(not(any(test, feature = "testing")))]
 mod stats;
+pub mod storm;
 pub mod surface;
 pub mod wind;
 
@@ -130,11 +131,12 @@ use timeline::WorldEngine;
 /// present's worlds are unchanged; 57 lays the ocean floor of a date
 /// other than the present by its age, new floor by the time since its
 /// ridge made it (#1586, study 118): the present's worlds are unchanged;
-/// 59 fades the rain inland over 1500 km instead of 600, fitted on Earth's
-/// measured rain, leaves the hollows of the land a fifth of their depth,
-/// opens the closed basins their sediment fills, and refits the
-/// erodibility table on them (#1582, study 116); 46, 49, 51, 52, 54 and 56
-/// were never released; 58 is #1606's.
+/// 58 lays the storms of a giant over its clouds (#1606, study 121): the
+/// other worlds are unchanged; 59 fades the rain inland over 1500 km
+/// instead of 600, fitted on Earth's measured rain, leaves the hollows of
+/// the land a fifth of their depth, opens the closed basins their sediment
+/// fills, and refits the erodibility table on them (#1582, study 116); 46,
+/// 49, 51, 52, 54 and 56 were never released.
 pub const ENGINE_VERSION: WorldEngine = WorldEngine(59);
 
 /// Every field code [`build()`] can store: a world holds a subset of
@@ -171,6 +173,7 @@ pub const FIELDS: &[&str] = &[
     cloud::RED,
     cloud::GREEN,
     cloud::BLUE,
+    storm::KIND,
 ];
 
 pub use build::{BuildError, Note, build, erode_relief, eroded_relief, erodibility_fit};

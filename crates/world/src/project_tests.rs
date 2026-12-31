@@ -226,3 +226,22 @@ fn two_widths_agree_on_area_statistics() {
     );
     assert!((share_a - share_b).abs() < 0.01, "96 vs 384 share: {msg}");
 }
+
+#[test]
+fn a_projection_is_the_same_on_any_number_of_threads() {
+    let varied = |k: usize| (k * 7 % 11) as u8;
+    let cells = Grid::new(16).cell_count();
+    let classes = world_with(16, Values::U8((0..cells).map(varied).collect()), true);
+    let means = f32_world(16, |k, _| f32::from(varied(k)) / 3.0);
+    for world in [&classes, &means] {
+        let on = |threads: usize| {
+            let pool = rayon::ThreadPoolBuilder::new().num_threads(threads);
+            pool.build()
+                .unwrap()
+                .install(|| project(world, &id(), 64).unwrap())
+        };
+        let one = on(1);
+        assert_eq!(one, on(2));
+        assert_eq!(one, on(7));
+    }
+}

@@ -15094,7 +15094,7 @@ msgstr "159"
 msgid "1.59 M☉"
 msgstr "1.59 M☉"
 
-#: keyframes.md images/axial-tilt-climate-insolation.svg
+#: keyframes.md planet-atmospheres.md images/axial-tilt-climate-insolation.svg
 msgid "150"
 msgstr "150"
 
@@ -23387,30 +23387,27 @@ msgid ""
 "rewrite holds its winds and its bands: see [The winds and bands of the "
 "rewrite](#the-winds-and-bands-of-the-rewrite), and its clouds and its "
 "colours: see [The clouds and colours of the rewrite](#the-clouds-and-colours-"
-"of-the-rewrite). What its storms follow from is in [The storms of the "
-"rewrite](#the-storms-of-the-rewrite); its maps do not show them yet. Two "
-"inputs already differ: the internal heat (see [The heat of the rewrite](#the-"
-"heat-of-the-rewrite)), which replaces the power law of step 1, and the spin "
-"of step 2, which it draws as a fraction of the break-up rate "
-"(`system::spin`), then braked by the star's tides to a pseudo-synchronous "
-"rate at most, never locked; an asked giant of the Solar System takes its "
-"measured day instead (#1535)._"
+"of-the-rewrite), and its storms: see [The storms of the rewrite](#the-storms-"
+"of-the-rewrite). Two inputs already differ: the internal heat (see [The heat "
+"of the rewrite](#the-heat-of-the-rewrite)), which replaces the power law of "
+"step 1, and the spin of step 2, which it draws as a fraction of the break-up "
+"rate (`system::spin`), then braked by the star's tides to a pseudo-"
+"synchronous rate at most, never locked; an asked giant of the Solar System "
+"takes its measured day instead (#1535)._"
 msgstr ""
 "_Ancien code seulement : cette partie décrit l’application de l’ancien code "
 "(`legacy-final`) et son visualiseur (`web/`, en pause pendant la phase "
 "moteur). Dans la réécriture, le monde d’une géante porte ses vents et ses "
 "bandes : voir [Les vents et les bandes de la réécriture](#the-winds-and-"
-"bands-of-the-rewrite), ainsi que ses nuages et ses couleurs : voir [Les "
-"nuages et les couleurs de la réécriture](#the-clouds-and-colours-of-the-"
-"rewrite). Ce dont dépendent ses tempêtes est dans [Les tempêtes de la "
-"réécriture](#the-storms-of-the-rewrite) ; ses cartes ne les montrent pas "
-"encore. Deux entrées diffèrent déjà : la chaleur interne (voir [La chaleur "
-"de la réécriture](#the-heat-of-the-rewrite)), qui remplace la loi de "
-"puissance de l’étape 1, et la rotation de l’étape 2, qu’elle tire comme une "
-"fraction de la vitesse de rupture (`system::spin`), puis freinée par les "
-"marées de l’étoile au plus jusqu’à un taux pseudo-synchrone, jamais "
-"verrouillée ; une géante demandée du Système solaire prend plutôt son jour "
-"mesuré (#1535)._"
+"bands-of-the-rewrite), ses nuages et ses couleurs : voir [Les nuages et les "
+"couleurs de la réécriture](#the-clouds-and-colours-of-the-rewrite), et ses "
+"tempêtes : voir [Les tempêtes de la réécriture](#the-storms-of-the-rewrite). "
+"Deux entrées diffèrent déjà : la chaleur interne (voir [La chaleur de la "
+"réécriture](#the-heat-of-the-rewrite)), qui remplace la loi de puissance de "
+"l’étape 1, et la rotation de l’étape 2, qu’elle tire comme une fraction de "
+"la vitesse de rupture (`system::spin`), puis freinée par les marées de "
+"l’étoile au plus jusqu’à un taux pseudo-synchrone, jamais verrouillée ; une "
+"géante demandée du Système solaire prend plutôt son jour mesuré (#1535)._"
 
 #: gas-giant-bands.md
 msgid ""
@@ -24688,10 +24685,19 @@ msgstr "Les tempêtes de la réécriture {#the-storms-of-the-rewrite}"
 #: gas-giant-bands.md
 msgid ""
 "These rules are in `science::giant_storms` (study 121 of the Wiki, issue "
-"\\#1606). The maps do not show the storms yet."
+"\\#1606). `map-generator world` lays the storms over the clouds: "
+"`storm.kind` gives the storm of each place (0 none, 1 a great spot, 2 a "
+"white oval, 3 a large oval, 4 a great white spot, 5 a hexagon, 6 a polar "
+"cyclone, 7 a dark spot), and `cloud.reflectance.*` the colour of those that "
+"have a known one, shown by the map of `wind.band`."
 msgstr ""
 "Ces règles sont dans `science::giant_storms` (étude 121 du Wiki, ticket "
-"\\#1606). Les cartes ne montrent pas encore les tempêtes."
+"\\#1606). `map-generator world` pose les tempêtes sur les nuages : "
+"`storm.kind` donne la tempête de chaque endroit (0 aucune, 1 une grande "
+"tache, 2 un ovale blanc, 3 un grand ovale, 4 une grande tache blanche, 5 un "
+"hexagone, 6 un cyclone polaire, 7 une tache sombre), et "
+"`cloud.reflectance.*` la couleur de celles dont elle est connue, que montre "
+"la carte de `wind.band`."
 
 #: gas-giant-bands.md
 msgid ""
@@ -24702,7 +24708,7 @@ msgid ""
 "(`planet.storm.profile`), with the side of its spots, that of the hexagon "
 "too, and where it is in their cycle. An asked Jupiter or Saturn keeps its "
 "own, as in 2026. No storm was ever seen on a hot giant: one whose star's jet "
-"makes half of its wind or more will show none, whatever it takes after."
+"makes half of its wind or more shows none, whatever it takes after."
 msgstr ""
 "**Quelle géante a quoi.** Jupiter a une grande tache et des anneaux de "
 "cyclones autour de ses pôles. Saturne n’a ni l’une ni les autres : elle a un "
@@ -24713,7 +24719,7 @@ msgstr ""
 "l’hexagone, et leur position dans leur cycle. Une Jupiter ou une Saturne "
 "demandée garde les siennes, comme en 2026. Aucune tempête n’a jamais été vue "
 "sur une géante chaude : celle dont le jet créé par l’étoile fait au moins la "
-"moitié du vent n’en montrera aucune, de qui qu’elle tienne."
+"moitié du vent n’en montre aucune, de qui qu’elle tienne."
 
 #: gas-giant-bands.md
 msgid ""
@@ -24879,11 +24885,213 @@ msgstr "2 541 (un choix)"
 #: gas-giant-bands.md
 msgid ""
 "The law gives where the ring is and how many cyclones fit: 8.5 and 5.6 at "
-"Jupiter's poles, where eight and five are seen, and no ring on Saturn."
+"Jupiter's poles, where eight and five are seen, and no ring on Saturn. The "
+"map shows as many as fit. Saturn's north pole is just short of a ring: a "
+"planet 2 % wider, with the same day, gets four cyclones there. The radius "
+"the engine draws for an asked Saturn varies more than that: about one in "
+"three has a ring of 4 or 5, which the real one has not. On a giant whose "
+"spots are on the other side, the two poles are swapped."
 msgstr ""
 "La loi donne la place de l’anneau et le nombre de cyclones qui y tiennent : "
 "8,5 et 5,6 aux pôles de Jupiter, où l’on en voit huit et cinq, et aucun "
-"anneau sur Saturne."
+"anneau sur Saturne. La carte en montre autant qu’il en tient. Le pôle nord "
+"de Saturne est tout près d’avoir un anneau : une planète 2 % plus large, "
+"avec le même jour, y a quatre cyclones. Le rayon que le moteur tire pour une "
+"Saturne demandée varie davantage : environ une sur trois a un anneau de 4 ou "
+"5, que la vraie n’a pas. Sur une géante dont les taches sont de l’autre "
+"côté, les deux pôles sont échangés."
+
+#: gas-giant-bands.md
+msgid ""
+"**Where the storms lie.** Jets hold the large ovals of Jupiter, so each lies "
+"in the middle of a zone of the [law of the winds](#the-winds-and-bands-of-"
+"the-rewrite), counted from the equatorial jet:"
+msgstr ""
+"**La place des tempêtes.** Les jets retiennent les grands ovales de "
+"Jupiter : chacun est donc au milieu d’une zone de la [loi des vents](#the-"
+"winds-and-bands-of-the-rewrite), comptée depuis le jet équatorial :"
+
+#: gas-giant-bands.md
+msgid "Storm"
+msgstr "Tempête"
+
+#: gas-giant-bands.md
+msgid "On Jupiter"
+msgstr "Sur Jupiter"
+
+#: gas-giant-bands.md
+msgid "On the map"
+msgstr "Sur la carte"
+
+#: gas-giant-bands.md
+msgid "Length, width"
+msgstr "Longueur, largeur"
+
+#: gas-giant-bands.md
+msgid "Great spot"
+msgstr "Grande tache"
+
+#: gas-giant-bands.md
+msgid "22° S"
+msgstr "22° S"
+
+#: gas-giant-bands.md
+msgid "first zone, side of the spot"
+msgstr "première zone, côté de la tache"
+
+#: gas-giant-bands.md
+msgid "by date"
+msgstr "selon la date"
+
+#: gas-giant-bands.md
+msgid "Large oval, \"BA\""
+msgstr "Grand ovale, « BA »"
+
+#: gas-giant-bands.md
+msgid "33° S"
+msgstr "33° S"
+
+#: gas-giant-bands.md
+msgid "second zone, same side"
+msgstr "deuxième zone, même côté"
+
+#: gas-giant-bands.md
+msgid "11.0°, 6.8°"
+msgstr "11,0°, 6,8°"
+
+#: gas-giant-bands.md
+msgid "Chain of 6 to 9 white ovals"
+msgstr "Chaîne de 6 à 9 ovales blancs"
+
+#: gas-giant-bands.md
+msgid "40.5° S"
+msgstr "40,5° S"
+
+#: gas-giant-bands.md
+msgid "third zone, same side"
+msgstr "troisième zone, même côté"
+
+#: gas-giant-bands.md
+msgid "3.6°, 2.7°"
+msgstr "3,6°, 2,7°"
+
+#: gas-giant-bands.md
+msgid "Lone white oval"
+msgstr "Ovale blanc isolé"
+
+#: gas-giant-bands.md
+msgid "19° N"
+msgstr "19° N"
+
+#: gas-giant-bands.md
+msgid "first zone, other side"
+msgstr "première zone, autre côté"
+
+#: gas-giant-bands.md
+msgid "8.9°, 4.6°"
+msgstr "8,9°, 4,6°"
+
+#: gas-giant-bands.md
+msgid ""
+"On another giant they are as many times smaller as its first zone is "
+"narrower than Jupiter's, 4.0° by the same law, and never larger. One that "
+"has fewer zones lacks the storms of the missing ones. Saturn's hexagon has "
+"its corners at 74.7° (planetocentric), on any planet. Its Great White Spots "
+"circle the planet: each fills one of the six bands of latitude that the "
+"known ones filled, drawn anew."
+msgstr ""
+"Sur une autre géante, ils sont réduits autant de fois que sa première zone "
+"est plus étroite que celle de Jupiter, 4,0° par la même loi, et jamais "
+"agrandis. Une géante qui a moins de zones n’a pas les tempêtes de celles qui "
+"manquent. L’hexagone de Saturne a ses coins à 74,7° (planétocentrique), sur "
+"toute planète. Ses Grandes Taches Blanches font le tour de la planète : "
+"chacune remplit l’une des six bandes de latitude qu’ont remplies celles que "
+"l’on connaît, tirée à chaque fois."
+
+#: gas-giant-bands.md
+msgid ""
+"**Neptune's dark spots.** An ice giant with Neptune's winds gets a new dark "
+"spot every 5 years (4 to 6 in Hsu et al. 2019). Each lasts 1 to 6 years and "
+"has the latitude and the size of one of the six known ones (Wong et al. "
+"2018, 2022; Simon et al. 2019). One shows about half of the time. Uranus and "
+"the mini-Neptunes get none."
+msgstr ""
+"**Les taches sombres de Neptune.** Une géante de glace qui a les vents de "
+"Neptune reçoit une nouvelle tache sombre tous les 5 ans (4 à 6 dans Hsu et "
+"al. 2019). Chacune dure de 1 à 6 ans et a la latitude et la taille de l’une "
+"des six connues (Wong et al. 2018, 2022 ; Simon et al. 2019). On en voit une "
+"environ la moitié du temps. Uranus et les mini-Neptunes n’en ont aucune."
+
+#: gas-giant-bands.md
+msgid ""
+"**The colours of the storms** are those measured on Jupiter and on Neptune. "
+"On a planet of another colour, they keep their ratio to Jupiter's equatorial "
+"zone or to Neptune's disc:"
+msgstr ""
+"**Les couleurs des tempêtes** sont celles mesurées sur Jupiter et sur "
+"Neptune. Sur une planète d’une autre couleur, elles gardent leur rapport à "
+"la zone équatoriale de Jupiter ou au disque de Neptune :"
+
+#: gas-giant-bands.md
+msgid "Ratio to"
+msgstr "Rapport à"
+
+#: gas-giant-bands.md
+msgid "193, 178, 142"
+msgstr "193, 178, 142"
+
+#: gas-giant-bands.md
+msgid "Jupiter's zones, 197, 201, 191"
+msgstr "les zones de Jupiter, 197, 201, 191"
+
+#: gas-giant-bands.md
+msgid "Large oval"
+msgstr "Grand ovale"
+
+#: gas-giant-bands.md
+msgid "197, 193, 167"
+msgstr "197, 193, 167"
+
+#: gas-giant-bands.md
+msgid "the same"
+msgstr "les mêmes"
+
+#: gas-giant-bands.md
+msgid "White ovals"
+msgstr "Ovales blancs"
+
+#: gas-giant-bands.md
+msgid "201, 204, 192"
+msgstr "201, 204, 192"
+
+#: gas-giant-bands.md
+msgid "Dark spot"
+msgstr "Tache sombre"
+
+#: gas-giant-bands.md
+msgid "140, 172, 187"
+msgstr "140, 172, 187"
+
+#: gas-giant-bands.md
+msgid "Neptune, 141, 183, 202"
+msgstr "Neptune, 141, 183, 202"
+
+#: gas-giant-bands.md
+msgid ""
+"Jupiter's come from Hubble's map of 2015 (OPAL). The air round its ovals was "
+"191, 190, 174 there, darker than the equatorial zone that gives the map its "
+"zones: the white ovals barely show on it. The dark spot is the one of 2018, "
+"10 % darker than its surroundings at 390 nm, 17 % at 467 and 12 % at 547 "
+"(Wong et al. 2022). No colour was found for the White Spots, the hexagon and "
+"the polar cyclones: they show in `storm.kind` only."
+msgstr ""
+"Celles de Jupiter viennent de la carte de Hubble de 2015 (OPAL). L’air "
+"autour de ses ovales y était à 191, 190, 174, plus sombre que la zone "
+"équatoriale qui donne leur couleur aux zones de la carte : les ovales blancs "
+"s’y voient à peine. La tache sombre est celle de 2018, plus sombre que ce "
+"qui l’entoure de 10 % à 390 nm, de 17 % à 467 et de 12 % à 547 (Wong et al. "
+"2022). Aucune couleur n’a été trouvée pour les Taches Blanches, l’hexagone "
+"et les cyclones polaires : ils n’apparaissent que dans `storm.kind`."
 
 #: gas-giant-bands.md
 msgid ""
@@ -24893,7 +25101,11 @@ msgid ""
 "of 118 years, seen once; the line held outside the years it was fitted on; "
 "even odds between north and south, one side for the hexagon and the White "
 "Spots; the cyclones of a ring on a planet like Saturn, as large as the polar "
-"one."
+"one; the ovals sized by the zone, no larger than on Jupiter; the width of a "
+"chain oval, drawn round; the hexagon at the same latitude on every planet; "
+"the lives of the dark spots, even in the logarithm; the dark spot no darker "
+"in the red, at 657 nm, where it was not measured; the same contrasts on a "
+"planet of another colour."
 msgstr ""
 "**Calibrations** (étude 121). Cherché sans être trouvé : la fréquence des "
 "grandes taches, des hexagones ou des anneaux ; ce qui met fin à une tache. "
@@ -24902,18 +25114,30 @@ msgstr ""
 "droite prolongée hors des années où elle a été ajustée ; une chance sur deux "
 "entre nord et sud, un seul côté pour l’hexagone et les Taches Blanches ; sur "
 "une planète comme Saturne, des cyclones d’anneau aussi grands que celui du "
-"pôle."
+"pôle ; la taille des ovales, réglée sur la zone, jamais plus grande que sur "
+"Jupiter ; la largeur d’un ovale de la chaîne, dessiné rond ; l’hexagone à la "
+"même latitude sur toute planète ; la durée des taches sombres, uniforme en "
+"logarithme ; la tache sombre pas plus sombre dans le rouge, à 657 nm, où "
+"elle n’a pas été mesurée ; les mêmes contrastes sur une planète d’une autre "
+"couleur."
 
 #: gas-giant-bands.md
 msgid ""
 "**Limits.** The line of 1979 to 2017 is 0.7° too long for 2024 (Simon et al. "
 "2024), and 3 to 7° too long for 1879. The wind and the size of a polar "
-"cyclone are Jupiter's or Saturn's, whatever the planet: no law gives them."
+"cyclone are Jupiter's or Saturn's, whatever the planet: no law gives them. "
+"The large oval, the chain and the lone oval are there at every date, though "
+"the real ones have only been known for 20 to 40 years. The storms stay at "
+"one longitude: their drift is not followed. The winds of the map pass "
+"through them unchanged."
 msgstr ""
 "**Limites.** La droite de 1979 à 2017 est trop longue de 0,7° pour 2024 "
 "(Simon et al. 2024), et de 3 à 7° pour 1879. Le vent et la taille d’un "
 "cyclone polaire sont ceux de Jupiter ou de Saturne, quelle que soit la "
-"planète : aucune loi ne les donne."
+"planète : aucune loi ne les donne. Le grand ovale, la chaîne et l’ovale "
+"isolé sont là à toute date, alors que les vrais ne sont connus que depuis 20 "
+"à 40 ans. Les tempêtes restent à une seule longitude : leur dérive n’est pas "
+"suivie. Les vents de la carte les traversent sans changer."
 
 #: gas-giant-bands.md
 msgid "_This list is about the legacy app._"
@@ -25717,6 +25941,79 @@ msgstr ""
 "Gavriel, N. & Kaspi, Y. 2021, _Nature Geoscience_ 14, 559, prépublication "
 "[arXiv:2110.09422](https://arxiv.org/abs/2110.09422). Les anneaux de "
 "cyclones."
+
+#: gas-giant-bands.md
+msgid ""
+"Choi, D. S., Showman, A. P. & Vasavada, A. R. 2010, _Icarus_ 207, 359, "
+"preprint [arXiv:1301.6126](https://arxiv.org/abs/1301.6126). Oval BA."
+msgstr ""
+"Choi, D. S., Showman, A. P. & Vasavada, A. R. 2010, _Icarus_ 207, 359, "
+"prépublication [arXiv:1301.6126](https://arxiv.org/abs/1301.6126). L’ovale "
+"BA."
+
+#: gas-giant-bands.md
+msgid ""
+"Barrado-Izagirre, N. et al. 2021, _Icarus_ 361, 114394, preprint "
+"[arXiv:2103.13168](https://arxiv.org/abs/2103.13168). The lone oval of the "
+"north."
+msgstr ""
+"Barrado-Izagirre, N. et al. 2021, _Icarus_ 361, 114394, prépublication "
+"[arXiv:2103.13168](https://arxiv.org/abs/2103.13168). L’ovale isolé du nord."
+
+#: gas-giant-bands.md
+msgid ""
+"Rogers, J. H. et al. 2006, _Icarus_ 185, 244, [doi:10.1016/"
+"j.icarus.2006.05.022](https://doi.org/10.1016/j.icarus.2006.05.022), and "
+"Rogers, J. & Hansen, C. 2024, EPSC2024-378 (abstract). The chain of white "
+"ovals."
+msgstr ""
+"Rogers, J. H. et al. 2006, _Icarus_ 185, 244, [doi:10.1016/"
+"j.icarus.2006.05.022](https://doi.org/10.1016/j.icarus.2006.05.022), et "
+"Rogers, J. & Hansen, C. 2024, EPSC2024-378 (résumé). La chaîne d’ovales "
+"blancs."
+
+#: gas-giant-bands.md
+msgid ""
+"Sánchez-Lavega, A. et al. 2014, _Geophysical Research Letters_ 41, 1425, "
+"preprint [arXiv:2402.06371](https://arxiv.org/abs/2402.06371). Saturn's "
+"hexagon."
+msgstr ""
+"Sánchez-Lavega, A. et al. 2014, _Geophysical Research Letters_ 41, 1425, "
+"prépublication [arXiv:2402.06371](https://arxiv.org/abs/2402.06371). "
+"L’hexagone de Saturne."
+
+#: gas-giant-bands.md
+msgid ""
+"Hsu, A. I., Wong, M. H. & Simon, A. A. 2019, _The Astronomical Journal_ 157, "
+"152, [doi:10.3847/1538-3881/ab0747](https://doi.org/10.3847/1538-3881/"
+"ab0747). The rate and the lives of Neptune's dark spots."
+msgstr ""
+"Hsu, A. I., Wong, M. H. & Simon, A. A. 2019, _The Astronomical Journal_ 157, "
+"152, [doi:10.3847/1538-3881/ab0747](https://doi.org/10.3847/1538-3881/"
+"ab0747). La fréquence et la durée des taches sombres de Neptune."
+
+#: gas-giant-bands.md
+msgid ""
+"Wong, M. H. et al. 2018, _The Astronomical Journal_ 155, 117, "
+"[doi:10.3847/1538-3881/aaa6d6](https://doi.org/10.3847/1538-3881/aaa6d6), "
+"and 2022, _Icarus_ 387, 115123, [doi:10.1016/j.icarus.2022.115123](https://"
+"doi.org/10.1016/j.icarus.2022.115123). Their places, sizes and contrasts."
+msgstr ""
+"Wong, M. H. et al. 2018, _The Astronomical Journal_ 155, 117, "
+"[doi:10.3847/1538-3881/aaa6d6](https://doi.org/10.3847/1538-3881/aaa6d6), et "
+"2022, _Icarus_ 387, 115123, [doi:10.1016/j.icarus.2022.115123](https://"
+"doi.org/10.1016/j.icarus.2022.115123). Leurs places, leurs tailles et leurs "
+"contrastes."
+
+#: gas-giant-bands.md
+msgid ""
+"Simon, A. A. et al. 2019, _Geophysical Research Letters_ 46, 3108, "
+"[doi:10.1029/2019GL081961](https://doi.org/10.1029/2019GL081961) (abstract). "
+"The size of the dark spot of 2018."
+msgstr ""
+"Simon, A. A. et al. 2019, _Geophysical Research Letters_ 46, 3108, "
+"[doi:10.1029/2019GL081961](https://doi.org/10.1029/2019GL081961) (résumé). "
+"La taille de la tache sombre de 2018."
 
 #: gas-giant-bands.md
 msgid ""
@@ -30481,6 +30778,22 @@ msgstr ""
 "Encelade, plus claire et plus froide de 10 K, passe de 18 à 25 km à 20 à 28 "
 "km, dont 4,3 à 6,2 km aux pôles (3,9 à 5,6 avant), toujours un quart de sa "
 "moyenne ou moins. Les croûtes d’Europe changent de 0,7 km au plus."
+
+#: planet-interiors.md
+msgid ""
+"Since system engine 132 (#559) the giant's plasma takes the air of these "
+"moons ([Plasma loss of a giant's moon](planet-atmospheres.md)). On the same "
+"eight seeds, six Ganymedes cool and thicken by 3 to 6 km: Ganymede has 80 to "
+"108 km of ice over 135 to 154 km of ocean. One Callisto thins by 4 km; "
+"Callisto has 103 to 115 km over 156 to 182 km. Titan, Europa, Enceladus and "
+"Triton do not move."
+msgstr ""
+"Depuis le moteur system 132 (#559), le plasma de la géante prend l’air de "
+"ces lunes ([Perte par plasma de la lune d’une géante](planet-"
+"atmospheres.md)). Sur les huit mêmes graines, six Ganymède refroidissent et "
+"s’épaississent de 3 à 6 km : Ganymède a 80 à 108 km de glace sur 135 à 154 "
+"km d’océan. Une Callisto s’amincit de 4 km ; Callisto a 103 à 115 km sur 156 "
+"à 182 km. Titan, Europe, Encelade et Triton ne bougent pas."
 
 #: planet-interiors.md
 msgid ""
@@ -40239,11 +40552,11 @@ msgid ""
 "shoreline (`science::escape::shoreline_kept`), the runaway's steam and the "
 "wash-out (`science::outgassing::so2_kept`) on the pre-steam trial and the "
 "post-steam body, then the photolysis, the icy bodies' CO₂ test, the cold "
-"trap and the photochemistry. The non-thermal loss waits for #658; the "
-"climate is the solver's (2d-3a, see \"The climate solver of the rewrite\" "
-"below), and the climate is solved again after oxygenation (planet PR 2d-4, "
-"#659). The carbonate thermostat of the climate takes Earth's CO₂ away "
-"afterwards, and life adds the oxygen."
+"trap, the photochemistry and, for a giant's moon, the plasma loss (#559); "
+"the climate is the solver's (2d-3a, see \"The climate solver of the "
+"rewrite\" below), and the climate is solved again after oxygenation (planet "
+"PR 2d-4, #659). The carbonate thermostat of the climate takes Earth's CO₂ "
+"away afterwards, and life adds the oxygen."
 msgstr ""
 "`planet::atmosphere` (appelée par `planet_model`) donne les pressions "
 "partielles en surface, en bar, de N₂, CO₂, H₂O, CH₄, NH₃, SO₂, O₂ et Ar "
@@ -40259,11 +40572,12 @@ msgstr ""
 "(`science::escape::shoreline_kept`), la vapeur de l’emballement et le "
 "lessivage (`science::outgassing::so2_kept`) sur l’essai d’avant la vapeur et "
 "le corps d’après la vapeur, puis la photolyse, le test du CO₂ des corps "
-"glacés, le piège froid et la photochimie. La perte non thermique attend "
-"#658 ; le climat est celui du solveur (2d-3a, voir « Le solveur de climat de "
-"la réécriture » ci-dessous), et le climat est résolu de nouveau après "
-"l’oxygénation (PR planète 2d-4, #659). Le thermostat des carbonates du "
-"climat retire ensuite le CO₂ de la Terre, et la vie ajoute l’oxygène."
+"glacés, le piège froid, la photochimie et, pour la lune d’une géante, la "
+"perte par plasma (#559) ; le climat est celui du solveur (2d-3a, voir « Le "
+"solveur de climat de la réécriture » ci-dessous), et le climat est résolu de "
+"nouveau après l’oxygénation (PR planète 2d-4, #659). Le thermostat des "
+"carbonates du climat retire ensuite le CO₂ de la Terre, et la vie ajoute "
+"l’oxygène."
 
 #: planet-atmospheres.md
 msgid ""
@@ -40551,23 +40865,25 @@ msgstr ""
 #: planet-atmospheres.md
 msgid ""
 "**Non-thermal loss** (`non_thermal_loss`, after the shoreline, on the whole "
-"stock, frosts to come included). _Legacy only: the rewrite has no non-"
-"thermal loss yet (#658)._ A thin air is an atmosphere only if the body "
-"supplies it faster than it loses it. Inside a giant's magnetosphere (a moon "
-"of a host of 10 M⊕ to 13 Jupiter masses, the heaviest giant drawn, "
-"`HOST_PLASMA_MAX_MASS_EARTH`, `LossContext.host`; a heavier host is the star "
-"whose tides a planet's model reads), each molecule at the top of the air "
-"meets a loss per m² that does not depend on how much air there is:"
+"stock, frosts to come included). _Legacy only: the rewrite has a loss of its "
+"own (#559), \"Plasma loss of a giant's moon\" below._ A thin air is an "
+"atmosphere only if the body supplies it faster than it loses it. Inside a "
+"giant's magnetosphere (a moon of a host of 10 M⊕ to 13 Jupiter masses, the "
+"heaviest giant drawn, `HOST_PLASMA_MAX_MASS_EARTH`, `LossContext.host`; a "
+"heavier host is the star whose tides a planet's model reads), each molecule "
+"at the top of the air meets a loss per m² that does not depend on how much "
+"air there is:"
 msgstr ""
 "**Perte non thermique** (`non_thermal_loss`, après le rivage cosmique, sur "
 "tout le stock, givres à venir compris). _Ancien code seulement : la "
-"réécriture n’a pas encore de perte non thermique (#658)._ Un air mince n’est "
-"une atmosphère que si le corps le fournit plus vite qu’il ne le perd. À "
-"l’intérieur de la magnétosphère d’un géant (une lune d’un hôte de 10 M⊕ à 13 "
-"masses de Jupiter, le plus lourd géant tiré, `HOST_PLASMA_MAX_MASS_EARTH`, "
-"`LossContext.host` ; un hôte plus lourd est l’étoile dont le modèle d’une "
-"planète lit les marées), chaque molécule au sommet de l’air rencontre une "
-"perte par m² qui ne dépend pas de la quantité d’air :"
+"réécriture a sa propre perte (#559), « Perte par plasma de la lune d’une "
+"géante » ci-dessous._ Un air mince n’est une atmosphère que si le corps le "
+"fournit plus vite qu’il ne le perd. À l’intérieur de la magnétosphère d’un "
+"géant (une lune d’un hôte de 10 M⊕ à 13 masses de Jupiter, le plus lourd "
+"géant tiré, `HOST_PLASMA_MAX_MASS_EARTH`, `LossContext.host` ; un hôte plus "
+"lourd est l’étoile dont le modèle d’une planète lit les marées), chaque "
+"molécule au sommet de l’air rencontre une perte par m² qui ne dépend pas de "
+"la quantité d’air :"
 
 #: planet-atmospheres.md
 msgid ""
@@ -40705,8 +41021,8 @@ msgid ""
 "the CO₂ frost that brightened them (`surface::frost` reads what the cold "
 "trap froze out of what is left), and the carbon cycle's inventory is what is "
 "left of their CO₂. Since #1328 the rewrite's bodies with a water layer under "
-"150 K, Ganymede and Callisto among them, outgas no CO₂, so the port of this "
-"loss (#658) must check its calibration on Callisto's CO₂ again."
+"150 K, Ganymede and Callisto among them, outgas no CO₂, so this calibration "
+"does not hold there."
 msgstr ""
 "L’air perd ses gaz en proportion de leur part de sa colonne `Σ p / (m g)` : "
 "un air dont la colonne est inférieure à sa perte pondérée par les parts sur "
@@ -40726,8 +41042,8 @@ msgstr ""
 "éclaircissait (`surface::frost` lit ce que le piège froid a gelé de ce qui "
 "reste), et l’inventaire du cycle du carbone est ce qui reste de leur CO₂. "
 "Depuis #1328, les corps de la réécriture qui ont une couche d’eau sous 150 "
-"K, dont Ganymède et Callisto, ne dégazent aucun CO₂ : le portage de cette "
-"perte (#658) devra donc revérifier son étalonnage sur le CO₂ de Callisto."
+"K, dont Ganymède et Callisto, ne dégazent aucun CO₂ : cet étalonnage n’y "
+"vaut donc pas."
 
 #: planet-atmospheres.md
 msgid ""
@@ -40805,6 +41121,320 @@ msgstr ""
 "deviennent des exosphères ; aucune classe ne change, et les airs épais des "
 "lunes tirées (jusqu’à 36 bar autour de géants de 4 à 12 masses de Jupiter) "
 "restent."
+
+#: planet-atmospheres.md
+msgid ""
+"**Plasma loss of a giant's moon** (#559; `science::plasma_loss`, "
+"`system::planet::air`, step 8). The rewrite does not port the legacy loss "
+"above, calibrated on a CO₂ the rewrite's Callisto no longer outgasses "
+"(#1328). It takes the air that Johnson 2004 (_ApJ_ 609, L99, "
+"doi:10.1086/422912, read) gives for the Galilean moons. The ions of the "
+"giant's plasma, and those it picks up from the air, knock molecules out of "
+"the exobase. The mass lost per unit area does not depend on the air, as long "
+"as there is one. For a moon of a planet of `UNSHIELDING_HOST` (10 M⊕) or "
+"more:"
+msgstr ""
+"**Perte par plasma de la lune d’une géante** (#559 ; `science::plasma_loss`, "
+"`system::planet::air`, étape 8). La réécriture ne porte pas la perte de "
+"l’ancien générateur ci-dessus, étalonnée sur un CO₂ que sa Callisto ne "
+"dégaze plus (#1328). Elle prend l’air que Johnson 2004 (_ApJ_ 609, L99, "
+"doi:10.1086/422912, lu) donne pour les lunes galiléennes. Les ions du plasma "
+"de la géante, et ceux qu’il capture dans l’air, éjectent des molécules de "
+"l’exobase. La masse perdue par unité de surface ne dépend pas de l’air, tant "
+"qu’il y en a. Pour la lune d’une planète de `UNSHIELDING_HOST` (10 M⊕) ou "
+"plus :"
+
+#: planet-atmospheres.md
+msgid ""
+"`σ` is Johnson's loss in 4 Gyr (his Table 2), interpolated in log-log "
+"against the orbit in radii of the giant. `ΔP` for the real moons:"
+msgstr ""
+"`σ` est la perte de Johnson en 4 milliards d’années (son tableau 2), "
+"interpolée en log-log selon l’orbite en rayons de la géante. `ΔP` pour les "
+"vraies lunes :"
+
+#: planet-atmospheres.md
+msgid "Orbit, radii"
+msgstr "Orbite, rayons"
+
+#: planet-atmospheres.md
+msgid "`σ`, 1e26 u/cm²"
+msgstr "`σ`, 1e26 u/cm²"
+
+#: planet-atmospheres.md
+msgid "`ΔP` in 4 Gyr, bar"
+msgstr "`ΔP` en 4 milliards d’années, bar"
+
+#: planet-atmospheres.md plate-tectonics.md images/how-many-moons-zones.svg
+#: images/mountains-and-gravity-heights.svg
+msgid "Io"
+msgstr "Io"
+
+#: planet-atmospheres.md
+msgid "5.9"
+msgstr "5,9"
+
+#: planet-atmospheres.md
+msgid "2000"
+msgstr "2000"
+
+#: planet-atmospheres.md
+msgid "60"
+msgstr "60"
+
+#: planet-atmospheres.md images/how-many-moons-zones.svg
+msgid "Europa"
+msgstr "Europe"
+
+#: planet-atmospheres.md
+msgid "9.4"
+msgstr "9,4"
+
+#: planet-atmospheres.md
+msgid "5.3"
+msgstr "5,3"
+
+#: planet-atmospheres.md images/how-many-moons-zones.svg
+msgid "Ganymede"
+msgstr "Ganymède"
+
+#: planet-atmospheres.md
+msgid "15.0"
+msgstr "15,0"
+
+#: planet-atmospheres.md precipitation.md
+msgid "0.42"
+msgstr "0,42"
+
+#: planet-atmospheres.md images/how-many-moons-zones.svg
+msgid "Callisto"
+msgstr "Callisto"
+
+#: planet-atmospheres.md
+msgid "26.4"
+msgstr "26,4"
+
+#: planet-atmospheres.md surface-layers.md
+msgid "0.046"
+msgstr "0,046"
+
+#: planet-atmospheres.md
+msgid "20.3"
+msgstr "20,3"
+
+#: planet-atmospheres.md nitrogen-phases.md
+msgid "0.3"
+msgstr "0,3"
+
+#: planet-atmospheres.md
+msgid "0.007"
+msgstr "0,007"
+
+#: planet-atmospheres.md
+msgid ""
+"Io's is twice its present loss, for a wider and looser air. Johnson scales "
+"the other three from it by the pressure of the plasma alone, \"a very rough "
+"estimate\". The law adds the escape energy, which his section 3 puts in the "
+"loss: Europa, at 0.021 eV/u, loses 1.6 times his figure; the others move by "
+"12 % at most."
+msgstr ""
+"Celle d’Io vaut deux fois sa perte actuelle, pour un air plus étendu et "
+"moins lié. Johnson en tire les trois autres par la seule pression du plasma, "
+"« une estimation très grossière ». La loi ajoute l’énergie d’échappement, "
+"que sa section 3 fait entrer dans la perte : Europe, à 0,021 eV/u, perd 1,6 "
+"fois son chiffre ; les autres changent de 12 % au plus."
+
+#: planet-atmospheres.md
+msgid ""
+"**Calibrations** (the user's choices of 2026-12-31): the power 2.4 of the "
+"giant's mass, set on Titan's line alone, no source giving the plasma of "
+"another giant; above Jupiter's mass, Jupiter's loss, since nothing measured "
+"holds the power there; inside Io's orbit, Io's loss. Outside Callisto's, the "
+"segment from Ganymede to Callisto goes on, no loss being published there."
+msgstr ""
+"**Étalonnages** (choix de l’utilisateur du 31 décembre 2026) : la puissance "
+"2,4 de la masse de la géante, réglée sur la seule ligne de Titan, aucune "
+"source ne donnant le plasma d’une autre géante ; au-dessus de la masse de "
+"Jupiter, la perte de Jupiter, car aucune mesure n’y soutient la puissance ; "
+"à l’intérieur de l’orbite d’Io, la perte d’Io. Au-delà de celle de Callisto, "
+"le segment de Ganymède à Callisto se prolonge, aucune perte n’y étant "
+"publiée."
+
+#: planet-atmospheres.md
+msgid ""
+"The loss comes after the photochemistry, on the final gases, each in "
+"proportion to its weight. A gas the light destroys or the cold freezes "
+"therefore does not shield the others. What no gas is left to give comes off "
+"the frozen CO₂, which sublimes. The CO₂ it takes leaves the stock of the "
+"carbon cycle too, which could bring it back. A runaway's vapour goes with "
+"the other gases. An exhausted air is 0 bar; a moon with ice then keeps the "
+"vapour of its ice. The nodes are `planet.air.plasma-loss`, "
+"`planet.air.spared.<gas>` and `planet.air.spared.carbon`, for these moons "
+"only."
+msgstr ""
+"La perte vient après la photochimie, sur les gaz finals, chacun en "
+"proportion de son poids. Un gaz que la lumière détruit ou que le froid gèle "
+"ne protège donc pas les autres. Ce qu’aucun gaz ne peut plus donner est pris "
+"au CO₂ gelé, qui se sublime. Le CO₂ qu’elle prend quitte aussi le stock du "
+"cycle du carbone, qui pourrait le ramener. La vapeur d’un emballement part "
+"avec les autres gaz. Un air épuisé vaut 0 bar ; une lune qui a de la glace "
+"garde alors la vapeur de sa glace. Les nœuds sont `planet.air.plasma-loss`, "
+"`planet.air.spared.<gas>` et `planet.air.spared.carbon`, pour ces lunes "
+"seulement."
+
+#: planet-atmospheres.md
+msgid ""
+"Measured with system engine 130, without and with this loss, on free seeds 1 "
+"to 32 and seven asked moons over seeds 1 to 8 (88 systems, 380 distinct "
+"moons):"
+msgstr ""
+"Mesuré avec le moteur system 130, sans puis avec cette perte, sur les "
+"graines libres 1 à 32 et sept lunes demandées sur les graines 1 à 8 (88 "
+"systèmes, 380 lunes distinctes) :"
+
+#: planet-atmospheres.md
+msgid "Asked moon, seeds 1 to 8"
+msgstr "Lune demandée, graines 1 à 8"
+
+#: planet-atmospheres.md
+msgid "Air before, bar"
+msgstr "Air avant, bar"
+
+#: planet-atmospheres.md
+msgid "Air after, bar"
+msgstr "Air après, bar"
+
+#: planet-atmospheres.md
+msgid "0.00005 to 0.0013"
+msgstr "0,00005 à 0,0013"
+
+#: planet-atmospheres.md
+msgid "up to 0.00003"
+msgstr "jusqu’à 0,00003"
+
+#: planet-atmospheres.md
+msgid "under 1e-19"
+msgstr "moins de 1e-19"
+
+#: planet-atmospheres.md
+msgid "0.004 to 0.21"
+msgstr "0,004 à 0,21"
+
+#: planet-atmospheres.md
+msgid "under 1e-16"
+msgstr "moins de 1e-16"
+
+#: planet-atmospheres.md
+msgid "0.0008 to 0.030"
+msgstr "0,0008 à 0,030"
+
+#: planet-atmospheres.md
+msgid "under 1e-14"
+msgstr "moins de 1e-14"
+
+#: planet-atmospheres.md
+msgid "1.5"
+msgstr "1,5"
+
+#: planet-atmospheres.md
+msgid "1.5, for a loss of 0.0065 to 0.012"
+msgstr "1,5, pour une perte de 0,0065 à 0,012"
+
+#: planet-atmospheres.md
+msgid "Triton"
+msgstr "Triton"
+
+#: planet-atmospheres.md
+msgid "0.00003"
+msgstr "0,00003"
+
+#: planet-atmospheres.md
+msgid "unchanged, the vapour of its frost"
+msgstr "inchangé, la vapeur de son givre"
+
+#: planet-atmospheres.md
+msgid ""
+"Six Ganymedes of eight get cooler, by 3 to 7 K, and brighter, their albedo "
+"going from 0.20–0.31 to 0.34–0.38: an airless ice has the albedo of its age "
+"(_Icy albedo from surface age_ below), near the observed 0.4. The eighth "
+"Callisto joins the others, from 111 to 115 K. The Ios lose their CO₂ frost "
+"and warm by 8 to 29 K, to 121 to 125 K, under a bare rock of albedo 0.11."
+msgstr ""
+"Six Ganymède sur huit refroidissent, de 3 à 7 K, et s’éclaircissent, leur "
+"albédo passant de 0,20–0,31 à 0,34–0,38 : une glace sans air a l’albédo de "
+"son âge (_Albédo de la glace selon l’âge de la surface_ ci-dessous), proche "
+"du 0,4 observé. La huitième Callisto rejoint les autres, de 111 à 115 K. Les "
+"Io perdent leur givre de CO₂ et se réchauffent de 8 à 29 K, jusqu’à 121 à "
+"125 K, sous une roche nue d’albédo 0,11."
+
+#: planet-atmospheres.md
+msgid ""
+"Of the 380 moons, 82 move by more than 1 K, 48 warmer and 34 colder. Those "
+"with at least 0.01 bar go from 88 to 55, those with at least 1 bar from 40 "
+"to 35. Two water seas of eight go, and one hydrocarbon sea of fourteen. The "
+"largest loss is 163 bar. Without the bound at Jupiter's mass it would be 10 "
+"900 bar, and 34 moons would keep 0.01 bar."
+msgstr ""
+"Sur les 380 lunes, 82 changent de plus de 1 K, 48 plus chaudes et 34 plus "
+"froides. Celles qui ont au moins 0,01 bar passent de 88 à 55, celles qui ont "
+"au moins 1 bar de 40 à 35. Deux mers d’eau sur huit disparaissent, et une "
+"mer d’hydrocarbures sur quatorze. La plus grande perte est de 163 bar. Sans "
+"la borne à la masse de Jupiter, elle serait de 10 900 bar, et 34 lunes "
+"garderaient 0,01 bar."
+
+#: planet-atmospheres.md
+msgid "Known departures:"
+msgstr "Écarts connus :"
+
+#: planet-atmospheres.md
+msgid ""
+"Io is too dark, 0.11 for the observed 0.63: its volcanic SO₂ frost is not in "
+"the rewrite (#678)."
+msgstr ""
+"Io est trop sombre, 0,11 pour le 0,63 observé : son givre volcanique de SO₂ "
+"n’est pas dans la réécriture (#678)."
+
+#: planet-atmospheres.md
+msgid ""
+"No exosphere: the CO₂ of Callisto and the O₂ of Ganymede and Europa, about "
+"1e-12 to 1e-11 bar, need a supply the model lacks."
+msgstr ""
+"Pas d’exosphère : le CO₂ de Callisto et l’O₂ de Ganymède et d’Europe, "
+"environ 1e-12 à 1e-11 bar, demandent un apport que le modèle n’a pas."
+
+#: planet-atmospheres.md
+msgid ""
+"The plasma is today's. Johnson expects a denser one early, and leaves out "
+"Ganymede's own field, which would shield it in part."
+msgstr ""
+"Le plasma est celui d’aujourd’hui. Johnson en attend un plus dense au début, "
+"et laisse de côté le champ propre de Ganymède, qui la protégerait en partie."
+
+#: planet-atmospheres.md
+msgid ""
+"The loss driven by sunlight, which he tabulates beside this one (4.5e26 u/"
+"cm² at Jupiter, 1.3e26 at Titan), is not added: the shoreline, a fit on the "
+"planets, probably counts it already."
+msgstr ""
+"La perte due à la lumière du Soleil, qu’il donne à côté de celle-ci (4,5e26 "
+"u/cm² à Jupiter, 1,3e26 à Titan), n’est pas ajoutée : le rivage cosmique, un "
+"ajustement sur les planètes, la compte sans doute déjà."
+
+#: planet-atmospheres.md
+msgid ""
+"An ocean's vapour is not charged, and a boiled moon whose water condenses "
+"again pays the loss twice."
+msgstr ""
+"La vapeur d’un océan n’est pas comptée, et une lune portée à ébullition dont "
+"l’eau se recondense paie la perte deux fois."
+
+#: planet-atmospheres.md
+msgid ""
+"The giant's plasma comes from its moons: Io feeds Jupiter's. The model gives "
+"the same to a giant without an Io."
+msgstr ""
+"Le plasma de la géante vient de ses lunes : Io alimente celui de Jupiter. Le "
+"modèle donne le même à une géante sans Io."
 
 #: planet-atmospheres.md
 msgid ""
@@ -41695,8 +42325,8 @@ msgid ""
 "again, 14.1 for legacy's 13.9, on the history of #622 (a share of the ZAMS "
 "light times the history's scale); the destruction is summed over every star "
 "the planet sees, where legacy had one; the onset is a 60-step bisection, not "
-"an analytic form; the supply carries the young pulse; and no non-thermal "
-"loss precedes the photolysis (#658)."
+"an analytic form; the supply carries the young pulse; and the plasma loss of "
+"a giant's moon follows the photolysis, where legacy took it first (#559)."
 msgstr ""
 "**Comment la réécriture calcule la photolyse** "
 "(`science::photochemistry::methane_left` ; `system::planet::air`). L’étape "
@@ -41715,8 +42345,9 @@ msgstr ""
 "fois le facteur d’échelle de l’histoire) ; la destruction est sommée sur "
 "toutes les étoiles que voit la planète, là où l’ancien générateur en avait "
 "une ; le début est une dichotomie en 60 pas, non une forme analytique ; "
-"l’apport porte la bouffée récente ; et aucune perte non thermique ne précède "
-"la photolyse (#658)."
+"l’apport porte la bouffée récente ; et la perte par plasma de la lune d’une "
+"géante suit la photolyse, là où l’ancien générateur la prenait d’abord "
+"(#559)."
 
 #: planet-atmospheres.md
 msgid ""
@@ -41831,10 +42462,6 @@ msgstr "Avant"
 msgid "After"
 msgstr "Après"
 
-#: planet-atmospheres.md images/how-many-moons-zones.svg
-msgid "Ganymede"
-msgstr "Ganymède"
-
 #: planet-atmospheres.md
 msgid "0.77, 96.8 K"
 msgstr "0,77 ; 96,8 K"
@@ -41842,10 +42469,6 @@ msgstr "0,77 ; 96,8 K"
 #: planet-atmospheres.md
 msgid "0.65, 106.5 K"
 msgstr "0,65 ; 106,5 K"
-
-#: planet-atmospheres.md images/how-many-moons-zones.svg
-msgid "Callisto"
-msgstr "Callisto"
 
 #: planet-atmospheres.md
 msgid "0.76, 88.3 K"
@@ -41860,38 +42483,34 @@ msgid "unchanged"
 msgstr "inchangé"
 
 #: planet-atmospheres.md
-msgid "Triton"
-msgstr "Triton"
-
-#: planet-atmospheres.md
 msgid ""
 "**Known departures.** Triton loses its CO₂ ice, though its surface shows "
 "some (Cruikshank et al. 1993, Science 261, 742; Quirico et al. 1999, Icarus "
 "139, 159): this is the CO₂ half of #590, and its CH₄ half stays open. A body "
 "whose water is beyond the water laws (355 K or more) is not covered. Dry Io-"
-"like moons keep a CO₂ frost until the plasma loss (#658) exists. The asked "
-"Europas, whose 6 to 10 % of water is a layer since #1462, store their CO₂ "
-"too, with little effect: with the CO₂ they outgassed before removed, they "
-"moved by at most 0.2 K and 0.003 of Bond albedo. Titan's N₂ comes from the "
-"ammonia its interior decomposes (_Titan's nitrogen_ below), though ammonia "
-"dissolves in an ocean as well. Callisto is too bright again since #658 took "
-"its air (_Ice under an old fallout_ below). The table is #1328's; Ganymede "
-"and Callisto have moved since."
+"like moons lose their CO₂ frost to the plasma (#559). The asked Europas, "
+"whose 6 to 10 % of water is a layer since #1462, store their CO₂ too, with "
+"little effect: with the CO₂ they outgassed before removed, they moved by at "
+"most 0.2 K and 0.003 of Bond albedo. Titan's N₂ comes from the ammonia its "
+"interior decomposes (_Titan's nitrogen_ below), though ammonia dissolves in "
+"an ocean as well. Callisto was too bright again from #658, which took its "
+"air, until #560 darkened its ice (_Icy albedo from surface age_ below). The "
+"table is #1328's; Ganymede and Callisto have moved since."
 msgstr ""
 "**Écarts connus.** Triton perd sa glace de CO₂, alors que sa surface en "
 "montre (Cruikshank et al. 1993, Science 261, 742 ; Quirico et al. 1999, "
 "Icarus 139, 159) : c’est la moitié CO₂ de #590, et sa moitié CH₄ reste "
 "ouverte. Un corps dont l’eau dépasse les lois de l’eau (355 K ou plus) n’est "
-"pas couvert. Les lunes sèches du type d’Io gardent un givre de CO₂ tant que "
-"la perte par le plasma (#658) n’existe pas. Les Europes demandées, dont les "
-"6 à 10 % d’eau sont une couche depuis #1462, stockent aussi leur CO₂, avec "
-"peu d’effet : une fois retiré le CO₂ qu’elles dégazaient, elles ont bougé "
-"d’au plus 0,2 K et 0,003 d’albédo de Bond. L’azote de Titan vient de "
-"l’ammoniac que son intérieur décompose (_L’azote de Titan_ ci-dessous), bien "
-"que l’ammoniac se dissolve aussi dans un océan. Callisto est de nouveau trop "
-"claire depuis que #658 lui a pris son air (_La glace sous d’anciennes "
-"retombées_ ci-dessous). Le tableau est celui de #1328 ; Ganymède et Callisto "
-"ont bougé depuis."
+"pas couvert. Les lunes sèches du type d’Io perdent leur givre de CO₂ par le "
+"plasma (#559). Les Europes demandées, dont les 6 à 10 % d’eau sont une "
+"couche depuis #1462, stockent aussi leur CO₂, avec peu d’effet : une fois "
+"retiré le CO₂ qu’elles dégazaient, elles ont bougé d’au plus 0,2 K et 0,003 "
+"d’albédo de Bond. L’azote de Titan vient de l’ammoniac que son intérieur "
+"décompose (_L’azote de Titan_ ci-dessous), bien que l’ammoniac se dissolve "
+"aussi dans un océan. Callisto était redevenue trop claire à partir de #658, "
+"qui lui a pris son air, jusqu’à ce que #560 assombrisse sa glace (_Albédo de "
+"la glace selon l’âge de la surface_ ci-dessous). Le tableau est celui de "
+"#1328 ; Ganymède et Callisto ont bougé depuis."
 
 #: planet-atmospheres.md
 msgid ""
@@ -42197,12 +42816,13 @@ msgid ""
 "are `planet.air.photochemistry.n2` (citing the kept N₂ and the trapped NH₃), "
 "`.nh3` (the trapped NH₃) and `.ch4` (the photolysed methane and the "
 "equilibrium temperature); the partial pressures of the final air are these "
-"nodes and the trapped CO₂, so each gas's tree reads in chain order "
-"(outgassed, shoreline-kept, then photolysed, trapped or photochemistry, as "
-"the gas goes through them). Where it departs from legacy: `N2_PER_NH3` comes "
-"from the molar masses (0.8224, not 28/34), and the rewrite's Earth has "
-"0.7458 bar of N₂ (0.483 before the photochemistry), the target below, on "
-"which `NITROGEN_RECYCLED_UNDER_PLATES` is fitted."
+"nodes and the trapped CO₂ (for a giant's moon, what the plasma leaves of "
+"them, `planet.air.spared.<gas>`, #559), so each gas's tree reads in chain "
+"order (outgassed, shoreline-kept, then photolysed, trapped or "
+"photochemistry, as the gas goes through them). Where it departs from legacy: "
+"`N2_PER_NH3` comes from the molar masses (0.8224, not 28/34), and the "
+"rewrite's Earth has 0.7458 bar of N₂ (0.483 before the photochemistry), the "
+"target below, on which `NITROGEN_RECYCLED_UNDER_PLATES` is fitted."
 msgstr ""
 "**Comment la réécriture calcule la photochimie** "
 "(`science::photochemistry::nitrogen_from_ammonia`, `methane_survives` ; "
@@ -42211,13 +42831,14 @@ msgstr ""
 "nœuds sont `planet.air.photochemistry.n2` (citant le N₂ gardé et le NH₃ "
 "piégé), `.nh3` (le NH₃ piégé) et `.ch4` (le méthane photolysé et la "
 "température d’équilibre) ; les pressions partielles de l’air final sont ces "
-"nœuds et le CO₂ piégé, si bien que l’arbre de chaque gaz se lit dans l’ordre "
-"de la chaîne (dégazé, gardé par la rivage cosmique, puis photolysé, piégé ou "
-"photochimie, selon ce que traverse le gaz). Où elle s’écarte de l’ancien "
-"générateur : `N2_PER_NH3` vient des masses molaires (0,8224, non 28/34), et "
-"la Terre de la réécriture a 0,7458 bar de N₂ (0,483 avant la photochimie), "
-"la cible ci-dessous, sur laquelle `NITROGEN_RECYCLED_UNDER_PLATES` est "
-"ajusté."
+"nœuds et le CO₂ piégé (pour la lune d’une géante, ce que le plasma en "
+"laisse, `planet.air.spared.<gas>`, #559), si bien que l’arbre de chaque gaz "
+"se lit dans l’ordre de la chaîne (dégazé, gardé par la rivage cosmique, puis "
+"photolysé, piégé ou photochimie, selon ce que traverse le gaz). Où elle "
+"s’écarte de l’ancien générateur : `N2_PER_NH3` vient des masses molaires "
+"(0,8224, non 28/34), et la Terre de la réécriture a 0,7458 bar de N₂ (0,483 "
+"avant la photochimie), la cible ci-dessous, sur laquelle "
+"`NITROGEN_RECYCLED_UNDER_PLATES` est ajusté."
 
 #: planet-atmospheres.md
 msgid ""
@@ -42709,8 +43330,9 @@ msgid ""
 "and 15.73 are their losses for an air present from the start). The fit "
 "counts only what the model's shoreline takes, 22 % of what Titan outgasses, "
 "0.28 times its present air. With Erkaev et al.'s losses in its place `ξ` "
-"would be 0.26 to 0.53, so the fitted 0.224 lies below that range: Titan's "
-"escape waits for #658."
+"would be 0.26 to 0.53, so the fitted 0.224 lies below that range. Saturn's "
+"plasma (#559) takes less than 1 % of the asked Titans' air and does not "
+"close that gap."
 msgstr ""
 "**Calibration de `AMMONIA_DECOMPOSED`** (`ξ` = 0,224 ; étude 28, ajustée de "
 "nouveau dans l’étude 89 § 8). Ajustée sur le N₂ de Titan en poids, 1,418 "
@@ -42732,10 +43354,11 @@ msgstr ""
 "trouvent que Titan a perdu 0,48 à 0,62 fois son air actuel pour un jeune "
 "Soleil en rotation lente et 0,48 à 2,02 pour un Soleil modéré ou rapide "
 "(2,22 et 15,73 sont leurs pertes pour un air présent dès le début). "
-"L’ajustement ne compte que ce que prend le littoral du modèle, 22 % de ce "
+"L’ajustement ne compte que ce que prend le littoral du modèle, 22 % de ce "
 "que Titan dégaze, 0,28 fois son air actuel. Avec les pertes d’Erkaev et al. "
 "à sa place, `ξ` vaudrait 0,26 à 0,53, si bien que le 0,224 ajusté tombe sous "
-"cet intervalle : l’échappement de Titan attend #658."
+"cet intervalle. Le plasma de Saturne (#559) prend moins de 1 % de l’air des "
+"Titan demandés et ne comble pas cet écart."
 
 #: planet-atmospheres.md
 msgid ""
@@ -43215,18 +43838,6 @@ msgstr ""
 "bougent de plus de 1 K, et celles de plus de 0,01 bar passent de 51 à 45."
 
 #: planet-atmospheres.md
-msgid "Asked moon, seeds 1 to 8"
-msgstr "Lune demandée, graines 1 à 8"
-
-#: planet-atmospheres.md
-msgid "Air before, bar"
-msgstr "Air avant, bar"
-
-#: planet-atmospheres.md
-msgid "Air after, bar"
-msgstr "Air après, bar"
-
-#: planet-atmospheres.md
 msgid "0.047 to 1.37"
 msgstr "0,047 à 1,37"
 
@@ -43237,15 +43848,6 @@ msgstr "0,0007 à 0,030"
 #: planet-atmospheres.md
 msgid "0.19 to 6.7"
 msgstr "0,19 à 6,7"
-
-#: planet-atmospheres.md
-msgid "0.004 to 0.21"
-msgstr "0,004 à 0,21"
-
-#: planet-atmospheres.md plate-tectonics.md images/how-many-moons-zones.svg
-#: images/mountains-and-gravity-heights.svg
-msgid "Io"
-msgstr "Io"
 
 #: planet-atmospheres.md
 msgid "up to 0.049"
@@ -43269,11 +43871,12 @@ msgstr ""
 
 #: planet-atmospheres.md
 msgid ""
-"The real Ganymede and Callisto have only exospheres. What is left waits for "
-"the non-thermal loss, still missing (#658)."
+"The real Ganymede and Callisto have only exospheres. Since system engine 132 "
+"the plasma takes what is left (#559, _Plasma loss of a giant's moon_ above)."
 msgstr ""
-"Les vraies Ganymède et Callisto n’ont que des exosphères. Ce qui reste "
-"attend la perte non thermique, encore absente (#658)."
+"Les vraies Ganymède et Callisto n’ont que des exosphères. Depuis le moteur "
+"system 132, le plasma prend ce qui reste (#559, _Perte par plasma de la lune "
+"d’une géante_ ci-dessus)."
 
 #: planet-atmospheres.md
 msgid ""
@@ -43343,10 +43946,6 @@ msgstr ""
 msgid "heat pipe, SO₂ of about 1e-9 bar, Bond albedo 0.63 under SO₂ frost"
 msgstr ""
 "caloduc, SO₂ d’environ 1e-9 bar, albédo de Bond 0,63 sous le givre de SO₂"
-
-#: planet-atmospheres.md images/how-many-moons-zones.svg
-msgid "Europa"
-msgstr "Europe"
 
 #: planet-atmospheres.md
 msgid "exosphere of 3e-12 bar (CO₂), 96.1 K, Bond albedo 0.63"
@@ -44407,12 +45006,11 @@ msgid ""
 "abstract) found more than 85 % of the outgassed ³⁶Ar sputtered; Lichtenegger "
 "et al. 2022 (arXiv:2105.09789, read) model the sputtering from the pick-up "
 "ions. The model's laws carry argon without a new one: the shoreline takes "
-"the same share of every gas, and the non-thermal loss of the moons (#658) "
-"weighs a gas by `m v_esc² / 2`, which counts argon's mass. The shoreline "
-"takes too much of it on Mars: the reference Mars keeps about 0.5 % of its "
-"air (`(2 × 0.4306 / 0.3578)^6` ≈ 194 against 1, derived from the law), while "
-"its argon lost 66 % to 95 % of itself, and its ⁴⁰Ar came out after most of "
-"the early escape (_Departures_)."
+"the same share of every gas, and so does the plasma loss of the giants' "
+"moons (#559). The shoreline takes too much of it on Mars: the reference Mars "
+"keeps about 0.5 % of its air (`(2 × 0.4306 / 0.3578)^6` ≈ 194 against 1, "
+"derived from the law), while its argon lost 66 % to 95 % of itself, and its "
+"⁴⁰Ar came out after most of the early escape (_Departures_)."
 msgstr ""
 "**Échappement.** L’argon est trop lourd pour l’échappement de Jeans. Mars "
 "l’a perdu par pulvérisation par les ions de sa propre haute atmosphère, qui "
@@ -44427,12 +45025,11 @@ msgstr ""
 "pulvérisé ; Lichtenegger et al. 2022 (arXiv:2105.09789, lu) modélisent la "
 "pulvérisation par les ions de capture. Les lois du modèle portent l’argon "
 "sans en ajouter une nouvelle : le littoral prend la même part de chaque gaz, "
-"et la perte non thermique des lunes (#658) pèse un gaz par `m v_esc² / 2`, "
-"qui compte la masse de l’argon. Le littoral en prend trop sur Mars : le Mars "
-"de référence garde environ 0,5 % de son air (`(2 × 0.4306 / 0.3578)^6` ≈ 194 "
-"contre 1, dérivé de la loi), alors que son argon a perdu 66 % à 95 % de lui-"
-"même, et que son ⁴⁰Ar est sorti après l’essentiel de l’échappement précoce "
-"(_Écarts_)."
+"et la perte par plasma des lunes de géantes (#559) aussi. Le littoral en "
+"prend trop sur Mars : le Mars de référence garde environ 0,5 % de son air "
+"(`(2 × 0.4306 / 0.3578)^6` ≈ 194 contre 1, dérivé de la loi), alors que son "
+"argon a perdu 66 % à 95 % de lui-même, et que son ⁴⁰Ar est sorti après "
+"l’essentiel de l’échappement précoce (_Écarts_)."
 
 #: planet-atmospheres.md
 msgid ""
@@ -46681,14 +47278,17 @@ msgid ""
 "Ganymedes: they went back to 96 to 99 K under an ice of 0.60, until system "
 "engine 130 darkened it by its age (#560, below). The eighth Callisto keeps "
 "0.030 bar, at 111 K and an albedo of 0.23. The six other Ganymedes stay "
-"dark, at 110 to 118 K."
+"dark, at 110 to 118 K. Since system engine 132 (#559) the plasma takes the "
+"air of all of them, and the rule holds for none."
 msgstr ""
 "Depuis le moteur system 128 (#658), ces lunes perdent la plus grande part de "
 "leur air, et la règle ne vaut plus pour sept des huit Callisto ni pour deux "
 "des huit Ganymède : elles étaient revenues à 96 à 99 K sous une glace de "
 "0,60, jusqu’à ce que le moteur system 130 l’assombrisse selon son âge (#560, "
 "ci-dessous). La huitième Callisto garde 0,030 bar, à 111 K et un albédo de "
-"0,23. Les six autres Ganymède restent sombres, à 110 à 118 K."
+"0,23. Les six autres Ganymède restent sombres, à 110 à 118 K. Depuis le "
+"moteur system 132 (#559), le plasma prend l’air de toutes, et la règle ne "
+"vaut plus pour aucune."
 
 #: planet-atmospheres.md radiative-transfer.md
 msgid "Limitations:"
@@ -51551,10 +52151,6 @@ msgid "`ITERATIONS`"
 msgstr "`ITERATIONS`"
 
 #: planet-atmospheres.md
-msgid "60"
-msgstr "60"
-
-#: planet-atmospheres.md
 msgid "Definition"
 msgstr "Définition"
 
@@ -55554,6 +56150,14 @@ msgid ""
 msgstr ""
 "Johnson 1990, _Energetic Charged-Particle Interactions with Atmospheres and "
 "Surfaces_."
+
+#: planet-atmospheres.md
+msgid ""
+"Johnson 2004, _ApJ_ 609, L99, doi:10.1086/422912, the Galilean moons' and "
+"Titan's losses to the plasma (read)."
+msgstr ""
+"Johnson 2004, _ApJ_ 609, L99, doi:10.1086/422912, les pertes des lunes "
+"galiléennes et de Titan dues au plasma (lu)."
 
 #: planet-atmospheres.md
 msgid ""
@@ -65121,10 +65725,6 @@ msgid "1.05"
 msgstr "1,05"
 
 #: precipitation.md
-msgid "0.42"
-msgstr "0,42"
-
-#: precipitation.md
 msgid ""
 "The RMS deviation over those bands falls from 0.129 to 0.079, and the "
 "equatorial minimum appears: $E$ at 1.6° over $E$ at 17.8° goes from 1.09 to "
@@ -71417,10 +72017,6 @@ msgstr "0,1285"
 #: surface-layers.md
 msgid "4.35"
 msgstr "4,35"
-
-#: surface-layers.md
-msgid "0.046"
-msgstr "0,046"
 
 #: surface-layers.md
 msgid "0.071 / 0.128 / 0.237"
@@ -106322,10 +106918,6 @@ msgid "75.15"
 msgstr "75,15"
 
 #: nitrogen-phases.md
-msgid "0.3"
-msgstr "0,3"
-
-#: nitrogen-phases.md
 msgid "28.42"
 msgstr "28,42"
 
@@ -111724,6 +112316,29 @@ msgstr ""
 
 #~ msgid "about 20 %"
 #~ msgstr "environ 20 %"
+
+#~ msgid "3.3"
+#~ msgstr "3,3"
+
+#~ msgid "0.041"
+#~ msgstr "0,041"
+
+#~ msgid ""
+#~ "**The colours of the storms** are, against the zones round them, those of "
+#~ "the storms measured:"
+#~ msgstr ""
+#~ "**Les couleurs des tempêtes** sont, par rapport aux zones qui les "
+#~ "entourent, celles des tempêtes mesurées :"
+
+#~ msgid "On"
+#~ msgstr "Sur"
+
+#~ msgid ""
+#~ "These rules are in `science::giant_storms` (study 121 of the Wiki, issue "
+#~ "\\#1606). The maps do not show the storms yet."
+#~ msgstr ""
+#~ "Ces règles sont dans `science::giant_storms` (étude 121 du Wiki, ticket "
+#~ "\\#1606). Les cartes ne montrent pas encore les tempêtes."
 
 #~ msgid ""
 #~ "The condition reads the chain's air, not the climate's: a body whose air "

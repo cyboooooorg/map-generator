@@ -11,8 +11,7 @@
 //!
 //! The planet chain (`super::chain`) forms the ground, draws the spin
 //! from it and settles it here ([`settled_on`]); life and the class
-//! follow there. Not in it: the volcanic SO2 frost (#678) and the
-//! non-thermal loss (#658).
+//! follow there. Not in it: the volcanic SO2 frost (#678).
 
 use super::bare::{Bare, Formed, bare_air, rock_of, surface_pass};
 #[cfg(test)]
@@ -353,6 +352,8 @@ pub(super) fn after_boil(
     if left.inventory.value().0 <= 0.0 {
         return Ok(steam);
     }
+    // shortcut: a giant's plasma takes its whole loss again from this run's
+    // air, twice the loss at most, until a boiled moon needs its budget split.
     let condensed = recondensed(left, trace)?;
     let wet = run(formed, condensed, rotation, draw, trace)?;
     if *verdict(&wet, trace)?.value() {

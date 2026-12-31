@@ -108,7 +108,7 @@ use science::heat::{ENVELOPED_K2_OVER_Q, ROCKY_K2_OVER_Q};
 use science::orbit;
 use science::tides;
 use science::units::{
-    AstronomicalUnit, Day, Degree, EarthMass, Fraction, Gyr, Kelvin, Kilogram,
+    AstronomicalUnit, Day, Degree, EarthMass, EarthRadius, Fraction, Gyr, Kelvin, Kilogram,
     KilogramPerCubicMetre, Metre, Radian, Second, SolarMass, Watt, Year,
 };
 use timeline::{
@@ -1615,7 +1615,12 @@ pub(crate) fn of_rocky(
             rank,
             number,
             planet,
-            (traced.mass, orbit, host_mass, planet.trial.ice_line),
+            (
+                traced.mass,
+                orbit,
+                (host_mass, state.bulk.radius),
+                planet.trial.ice_line,
+            ),
             (None, None, None, None),
             trace,
         )?;
@@ -1728,9 +1733,18 @@ type MoonMarks = (
     Option<Traced<bool>>,
 );
 
+/// What [`placed_moon`] places: the moon's mass and orbit, its planet's mass
+/// and radius, and the ice line.
+type MoonBody = (
+    Traced<EarthMass>,
+    Orbit,
+    (Traced<SolarMass>, Traced<EarthRadius>),
+    Traced<AstronomicalUnit>,
+);
+
 /// Moon `number` of the planet at `rank`, of `mass` on `orbit` round
-/// `host_mass`, its composition by `ice_line` and its asked `archetype`'s
-/// (#1095), its Laplace-chain flag and its 2:1 pair's heat (#1371): its
+/// `host_mass` and `host_radius`, its composition by `ice_line` and its asked
+/// `archetype`'s (#1095), its Laplace-chain flag and its 2:1 pair's heat (#1371): its
 /// trial (seeded with `system_seed.derive(moon.seed_key())`), its planet
 /// chain and its spin.
 ///
@@ -1742,12 +1756,7 @@ fn placed_moon(
     rank: u32,
     number: u32,
     planet: &Placement,
-    (mass, orbit, host_mass, ice_line): (
-        Traced<EarthMass>,
-        Orbit,
-        Traced<SolarMass>,
-        Traced<AstronomicalUnit>,
-    ),
+    (mass, orbit, (host_mass, host_radius), ice_line): MoonBody,
     (archetype, laplace, resonance, chondritic): MoonMarks,
     trace: &mut Trace,
 ) -> Result<(Placement, Traced<KilogramPerCubicMetre>), SystemError> {
@@ -1764,6 +1773,7 @@ fn placed_moon(
         ice_line,
         archetype,
         host_mass,
+        host_radius: Some(host_radius),
         heliocentric: Some(planet.trial.orbit.clone()),
         laplace,
         chondritic,
@@ -2294,7 +2304,12 @@ fn of_giant_with(
             rank,
             number,
             planet,
-            (moon_mass, orbit, giant.host_mass, giant.ice_line),
+            (
+                moon_mass,
+                orbit,
+                (giant.host_mass, state.bulk.radius),
+                giant.ice_line,
+            ),
             (
                 archetype,
                 laplace,
@@ -2354,7 +2369,12 @@ fn of_giant_with(
             rank,
             number,
             planet,
-            (nodes.mass, orbit, giant.host_mass, ice_line),
+            (
+                nodes.mass,
+                orbit,
+                (giant.host_mass, state.bulk.radius),
+                ice_line,
+            ),
             (
                 captured.as_ref().map(|(moon, _)| moon.id.clone()),
                 None,
