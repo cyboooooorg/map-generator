@@ -4,7 +4,7 @@
 use super::*;
 use crate::fixtures::relief_body;
 use science::constants::MOON_SURFACE_GRAVITY;
-use science::craters::{MERCURY_GRAVITY, MOON_TRANSITION_KM};
+use science::craters::{GANYMEDE_GRAVITY, MERCURY_GRAVITY, MOON_TRANSITION_KM};
 use science::units::{Kilometre, MetrePerSecondSquared};
 use timeline::Trace;
 use timeline::fixtures::{earth_like_fixture, leaf};
@@ -22,7 +22,6 @@ fn moon(age: f64) -> Impacts {
         crater_scale: 1.0,
         transition_km: MOON_TRANSITION_KM,
         crust: Crust::DryRock,
-        complex_depth: 1.0,
         gravity: MOON_SURFACE_GRAVITY,
         air_km: Kilometre(0.0),
         impact_shaped: true,
@@ -311,7 +310,7 @@ fn impacts_are_read_from_the_state() {
             < 1e-12
     );
     assert_eq!(impacts.gravity, *state.bulk.surface_gravity.value());
-    assert_eq!(impacts.complex_depth, 1.0);
+    assert_eq!(impacts.crust, Crust::DryRock);
     // The units and impacts are the state's own, whatever their values.
     let surface = state.surface.as_ref().unwrap();
     let unit = &surface.terrain.units[0];
@@ -351,19 +350,22 @@ fn airless_worlds_without_plates_are_impact_shaped() {
 #[test]
 fn the_noise_stands_for_the_craters_not_drawn() {
     // On the Moon, the largest crater not drawn at 60 km: Pike's depth
-    // 1.044 D^0.301 and rim 0.236 D^0.399, 4.8 km.
+    // 1.044 D^0.301 from the rim's crest to the floor, 3.6 km.
     let cap = noise_cap_km(&moon(4.0), 60.0);
-    let pike = 1.044 * f64::powf(60.0, 0.301) + 0.236 * f64::powf(60.0, 0.399);
+    let pike = 1.044 * f64::powf(60.0, 0.301);
     assert!((cap - pike).abs() < 1e-9, "{cap} vs {pike}");
-    // Less on ice, whose complex craters are 0.4 as deep.
+    // Ganymede's, 1.63 D^-0.102 (Schurmeier et al. 2024): 1.07 km, the
+    // span of its terrains, within ±500 m (Schenk et al. 2021).
     let ice = Impacts {
         crust: Crust::Ice,
-        complex_depth: ICE_COMPLEX_DEPTH,
+        transition_km: transition_km(Crust::Ice, GANYMEDE_GRAVITY),
+        gravity: GANYMEDE_GRAVITY,
         ..moon(4.0)
     };
-    assert!(noise_cap_km(&ice, 60.0) < cap);
+    let cap = noise_cap_km(&ice, 60.0);
+    assert!((cap - 1.07).abs() < 0.01, "{cap}");
     // Less with a finer grid, which draws smaller craters.
-    assert!(noise_cap_km(&moon(4.0), 30.0) < cap);
+    assert!(noise_cap_km(&moon(4.0), 30.0) < pike);
 }
 
 #[test]

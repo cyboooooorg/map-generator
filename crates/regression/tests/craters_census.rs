@@ -249,7 +249,7 @@ fn young_craters_are_as_deep_as_pikes() {
             let i = &w.impacts;
             let d = Kilometre(crater.diameter_km);
             let pike = with_basins(d, t, i.gravity, i.crust, i.impact_shaped, |t| {
-                depth_km(d, t, w.impacts.complex_depth)
+                depth_km(d, t, i.crust)
             })
             .0;
             eprintln!(

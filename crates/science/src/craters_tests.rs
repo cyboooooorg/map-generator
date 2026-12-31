@@ -8,9 +8,6 @@ const MARS: MetrePerSecondSquared = MetrePerSecondSquared(3.71);
 const MERCURY: MetrePerSecondSquared = MetrePerSecondSquared(3.70);
 /// Source: see [`EARTH`].
 const VENUS: MetrePerSecondSquared = MetrePerSecondSquared(8.87);
-/// Source: Ganymede's surface gravity, 1.43 m/s² (NASA Jovian satellite
-/// fact sheet).
-const GANYMEDE: MetrePerSecondSquared = MetrePerSecondSquared(1.43);
 /// Source: Titan's surface gravity, 1.35 m/s², and pressure, 1.5 bar
 /// (Huygens, Fulchignoni et al. 2005).
 const TITAN: MetrePerSecondSquared = MetrePerSecondSquared(1.35);
@@ -79,7 +76,7 @@ fn transitions_fall_in_their_measured_ranges() {
     let mars = t(Crust::WetRock, MARS);
     assert!((7.5..=8.5).contains(&mars), "mars {mars}");
     // Ganymede 2 to 3 km (secondary sources).
-    let ganymede = t(Crust::Ice, GANYMEDE);
+    let ganymede = t(Crust::Ice, GANYMEDE_GRAVITY);
     assert!((2.0..=3.0).contains(&ganymede), "ganymede {ganymede}");
     // The law goes as 1/g.
     let ratio = t(Crust::DryRock, VENUS) / t(Crust::DryRock, EARTH);
@@ -89,24 +86,67 @@ fn transitions_fall_in_their_measured_ranges() {
 #[test]
 fn depths_follow_pike() {
     // Simple: 0.2 D. Complex: 4.2 km at 100 km on the Moon.
-    assert!((depth_km(Kilometre(10.0), MOON_TRANSITION_KM, 1.0).0 - 2.0).abs() < 1e-12);
-    let hundred = depth_km(Kilometre(100.0), MOON_TRANSITION_KM, 1.0).0;
+    assert!((depth_km(Kilometre(10.0), MOON_TRANSITION_KM, Crust::DryRock).0 - 2.0).abs() < 1e-12);
+    let hundred = depth_km(Kilometre(100.0), MOON_TRANSITION_KM, Crust::DryRock).0;
     assert!(
         (hundred - 1.044 * 100.0_f64.powf(0.301)).abs() < 1e-9,
         "{hundred}"
     );
     assert!((hundred - 4.2).abs() < 0.05, "{hundred}");
-    // Ice keeps rock's bowl and 0.4 of its complex depth.
-    let depth = |d, share| depth_km(Kilometre(d), Kilometre(2.5), share).0;
-    assert_eq!(depth(1.0, ICE_COMPLEX_DEPTH), 0.2);
-    let ice = depth(26.0, ICE_COMPLEX_DEPTH) / depth(26.0, 1.0);
-    assert!((ice - ICE_COMPLEX_DEPTH).abs() < 1e-12);
+}
+
+/// The depth and the rim of an icy crater `d` km wide under `gravity`, km.
+fn icy(d: f64, gravity: MetrePerSecondSquared) -> (f64, f64) {
+    let (d, t) = (Kilometre(d), transition_km(Crust::Ice, gravity));
+    let lay = |law: fn(Kilometre, Kilometre, Crust) -> Kilometre| {
+        with_basins(d, t, gravity, Crust::Ice, true, |t| law(d, t, Crust::Ice)).0
+    };
+    (lay(depth_km), lay(rim_km))
+}
+
+#[test]
+fn icy_craters_follow_ganymedes() {
+    // Rock's bowl below the transition (Schenk et al. 2004: 0.21 D).
+    assert!((icy(1.0, GANYMEDE_GRAVITY).0 - 0.2).abs() < 1e-12);
+    // Schenk 2002: 1.1 ± 0.3 km at 26 km. Schurmeier et al. 2024, Table
+    // 1: 1.119, 1.036 and 1.019 km at 40, 85 and 100 km, rims 0.336, 0.311
+    // and 0.306. Schenk et al. 2004, Fig. 18.2: 0.55 km at 395 km.
+    for (d, depth, tolerance) in [
+        (26.0, 1.1, 0.3),
+        (40.0, 1.119, 0.001),
+        (85.0, 1.036, 0.001),
+        (100.0, 1.019, 0.001),
+        (395.0, 0.55, 0.01),
+    ] {
+        let (got, rim) = icy(d, GANYMEDE_GRAVITY);
+        assert!((got - depth).abs() < tolerance, "{d} km: {got}");
+        // The floor lies under the ground around the crater.
+        assert!((rim - 0.3 * got).abs() < 1e-12, "{d} km: rim {rim}");
+    }
+    // Nothing on Ganymede is 2 km deep (Schenk et al. 2004).
+    for d in 3..1000 {
+        assert!(icy(f64::from(d), GANYMEDE_GRAVITY).0 < 2.0, "{d} km");
+    }
+}
+
+#[test]
+fn icy_craters_scale_with_gravity() {
+    // Half the gravity: a crater twice as wide is twice as deep, with a
+    // rim twice as high.
+    let half = MetrePerSecondSquared(GANYMEDE_GRAVITY.0 / 2.0);
+    let ((depth, rim), (d2, r2)) = (icy(100.0, GANYMEDE_GRAVITY), icy(200.0, half));
+    assert!((d2 / depth - 2.0).abs() < 1e-9 && (r2 / rim - 2.0).abs() < 1e-9);
+    // Pluto's 53.09 km crater is 2.10 to 2.89 km deep (Bray et al. 2025,
+    // Planet. Sci. J. 6, 37, Table 1). Charon's craters are shallower than
+    // the law, by 27 % in the median (Wiki study 124).
+    let pluto = icy(53.09, MetrePerSecondSquared(0.62)).0;
+    assert!((2.10..2.89).contains(&pluto), "{pluto}");
 }
 
 #[test]
 fn rims_follow_pikes_two_fits_on_the_moon() {
     let t = MOON_TRANSITION_KM;
-    let rim = |d: f64| rim_km(Kilometre(d), t).0;
+    let rim = |d: f64| rim_km(Kilometre(d), t, Crust::DryRock).0;
     assert!((rim(10.0) - 0.36).abs() < 1e-12);
     for d in [30.0, 100.0, 300.0] {
         let pike = 0.236 * f64::powf(d, 0.399);
@@ -148,14 +188,14 @@ fn basins_keep_bakers_share_on_mercury() {
     assert!((relief(100.0, between) - mercury.sqrt()).abs() < 1e-9);
     // Held at Mercury's share above its gravity, 1 below the Moon's.
     assert_eq!(relief(100.0, EARTH), mercury);
-    assert_eq!(relief(100.0, GANYMEDE), 1.0);
+    assert_eq!(relief(100.0, GANYMEDE_GRAVITY), 1.0);
 }
 
 #[test]
 fn basins_follow_williams_and_zuber() {
     let t = MOON_TRANSITION_KM;
     // Complex craters and protobasins below the rings keep Pike's.
-    let pike = |t| depth_km(Kilometre(100.0), t, 1.0);
+    let pike = |t| depth_km(Kilometre(100.0), t, Crust::DryRock);
     assert_eq!(
         with_basins(Kilometre(100.0), t, MERCURY, Crust::DryRock, true, pike),
         pike(t)
@@ -167,7 +207,8 @@ fn basins_follow_williams_and_zuber() {
         assert!((basin_share(Kilometre(d), t) - want).abs() < 1e-12, "{d}");
     }
     // A 2 000 km lunar basin about 6.5 km deep, not Pike's 10.3.
-    let depth = depth_km(Kilometre(2000.0), t, 1.0).0 * basin_share(Kilometre(2000.0), t);
+    let depth =
+        depth_km(Kilometre(2000.0), t, Crust::DryRock).0 * basin_share(Kilometre(2000.0), t);
     assert!((6.3..6.7).contains(&depth), "{depth}");
     // Written in transitions.
     assert_eq!(
@@ -187,7 +228,7 @@ fn mercurys_basins_take_bakers_ratio_once() {
     let t = transition_km(Crust::DryRock, MERCURY);
     let depth = |d: f64, shaped| {
         with_basins(Kilometre(d), t, MERCURY, Crust::DryRock, shaped, |t| {
-            depth_km(Kilometre(d), t, 1.0)
+            depth_km(Kilometre(d), t, Crust::DryRock)
         })
         .0
     };
@@ -218,21 +259,10 @@ fn rock_basins_are_anchored_on_the_moon() {
     let t = transition_km(Crust::DryRock, half);
     assert_eq!(ring_share(Kilometre(1000.0), t), 1.0);
     let depth = with_basins(Kilometre(1000.0), t, half, Crust::DryRock, true, |t| {
-        depth_km(Kilometre(1000.0), t, 1.0)
+        depth_km(Kilometre(1000.0), t, Crust::DryRock)
     })
     .0;
     assert!((depth / (2.0 * williams_zuber(500.0)) - 1.0).abs() < 1e-9);
-    // An icy crust keeps its own transition, and no Baker share, even on
-    // an impact-shaped body at Mercury's gravity: the scaled basin,
-    // faded in with the rings.
-    for (g, d) in [(GANYMEDE, 1000.0), (MERCURY, 150.0), (MERCURY, 400.0)] {
-        let t = transition_km(Crust::Ice, g);
-        let d = Kilometre(d);
-        let pike = |t| depth_km(d, t, ICE_COMPLEX_DEPTH);
-        let want = pike(t).0 * (1.0 + ring_share(d, t) * (basin_share(d, t) - 1.0));
-        let got = with_basins(d, t, g, Crust::Ice, true, pike).0;
-        assert!((got / want - 1.0).abs() < 1e-12, "{g:?} {d:?}");
-    }
 }
 
 #[test]

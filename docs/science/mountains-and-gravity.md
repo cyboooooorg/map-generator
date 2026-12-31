@@ -539,9 +539,10 @@ More choices and departures of the rewrite:
 - **`PLATE_WEIGHT` is not fitted yet** (see the plates page).
 - **Impact-shaped bodies** (airless, under a stagnant or episodic lid;
   not a heat pipe) keep, before their craters, at most the relief of the
-  largest crater the grid does not draw: Pike's depth and rim at the
-  smallest drawn size, about 5 km on the Moon at 60 km
-  (`world::relief::craters::noise_cap_km`, #984). Their noise and
+  largest crater the grid does not draw: its depth, rim crest to floor, at
+  the smallest drawn size, 3.6 km on the Moon at 60 km and 1.1 km on
+  Ganymede (`world::relief::craters::noise_cap_km`, #984; the rim's height
+  was added to it until #507). Their noise and
   highland ranges stand for those small craters; neither plates nor
   volcanism build ranges there. Legacy capped them at 9 km, calibrated
   on a Moon span of 13 km with no traceable source. The cap is a

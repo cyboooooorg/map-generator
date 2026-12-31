@@ -151,6 +151,14 @@ craters, $0.236\,D^{0.399}$ for the complex ones, which meet near 21 km (22.8
 km with the simple fit's exponent taken as 1): a 100 km crater's rim stands
 1.48 km above the plain.
 
+In ice, large craters are shallow. Simple craters keep rock's shape (0.21 of
+their diameter on Ganymede), but they turn complex from about 2 km across,
+and complex ones stop deepening near 26 km: a 100 km crater of Ganymede is
+1.0 km deep, not 4.2, and nothing there is 2 km deep (Schenk et al. 2004).
+Ice flows even when cold: Bland & Bray (2023) find that the craters over
+40 km wide could form deep and sink to these depths within 0.5 to 3 billion
+years, while their rims stay.
+
 Larger still, the central peak gives way to a ring of peaks. On the Moon,
 Baker et al. (2011) count "3 protobasins (137-170 km", with a ring and a
 peak, and "17 peak-ring basins (rim-crest diameters range from 207 km to
@@ -496,8 +504,8 @@ departs from legacy:
   there. The protobasins still fade in, over the body's own transition,
   from its transition-scaled complex crater. Only airless rock bodies
   under a stagnant or episodic lid take it, as in legacy: a heat pipe
-  (Io) is resurfaced by lava, not impacts, and an icy crust keeps its
-  basins scaled with its own transition, without Baker's share. Legacy's
+  (Io) is resurfaced by lava, not impacts, and an icy crust has its own
+  curve (below). Legacy's
   $(2.03/g)^{1.2}$ fitted the whole relief of Mercury, 9.85 km (Zuber et
   al. 2012, its northern hemisphere), against the Moon's: its 1.2 needs
   LOLA's 19.9 km (Smith et al. 2010), not the 13 km it cited. The
@@ -508,17 +516,29 @@ departs from legacy:
   (\log D)^{0.57}$ (km, read in their abstract only), from the peak-ring
   basins on, faded in over the protobasins with the rings
   (`science::craters::basin_share`, `with_basins`); their rim, peak and
-  rings shrink in the same ratio. An icy crust, or a body with air,
-  plates or a heat pipe, takes them written in its own transitions, as
+  rings shrink in the same ratio. A rock body with air,
+  plates or a heat pipe takes them written in its own transitions, as
   Pike's law is: a basin $D$ wide is $s$ times the Moon's $D/s$ basin,
   $s = D_t / 15$ km. Pike's complex law, extrapolated, dug a 2,000 km lunar
   basin 10.3 km deep where their fit gives 6.5 km; the Moon's deepest
   point, −9.1 km, lies in Antoniadi, a 143 km crater on the floor of
   South Pole–Aitken (Smith et al. 2010). Legacy kept Pike's (#507).
+- **Icy craters** follow Ganymede's (#507,
+  [Wiki study 124](https://github.com/cyboooooorg/map-generator/wiki/124-depth-and-rim-of-icy-craters)).
+  Past the transition, the depth is the shallowest of three trends, in km
+  (`science::craters::ICE_COMPLEX_DEPTHS`): $0.29\,D^{0.42}$ for the craters
+  of 2.2 to 40 km and $1.63\,D^{-0.102}$ for the fresh ones of 40 to 100 km
+  (Schurmeier et al. 2024, after Schenk 2002), then $78.6\,D^{-0.83}$ for
+  the largest, from 1.07 km deep at 177 km to 0.55 km at 395 km (Schenk et
+  al. 2004, read off their Fig. 18.2). They cross at 27 and 205 km. Another
+  icy body scales diameters and depths alike with its transition. The rim
+  stands at 30 % of the depth (`ICE_RIM_SHARE`, a calibration).
 - **The relief before the craters** of those airless bodies is capped
-  at the depth and rim of the largest crater not drawn (#984, see [Why
+  at the depth of the largest crater not drawn (#984, see [Why
   are mountains lower on heavier planets?](mountains-and-gravity.md)):
-  the noise stands for the craters under the grid.
+  the noise stands for the craters under the grid. The depth runs from the
+  rim's crest to the floor; the rim's height was added to it, so counted
+  twice, until #507.
 - **The sea.** On a world with liquid water, a crater whose site lies under the
   sea's height before the craters (found by the same rule as the sea level)
   leaves nothing. A sea of methane or nitrogen is laid after the craters
@@ -743,10 +763,20 @@ more are flooded flat at a date of that window and darkened.
   shallower basins: 17.4 to 14.5 km (medians of seeds 1–8,
   world-coherence-checker),
   further from Mars's 30 km, which its volcanoes and Tharsis would carry
-  (#422). An icy crust's basins take no share for gravity, since
-  Baker et al.'s ratio measures rock (before #1051, an impact-shaped
-  icy crust heavier than the Moon kept $(1.62/g)^{0.5}$ of them, 0.66
-  at Mercury's gravity); they keep ice's 0.4 (`ICE_COMPLEX_DEPTH`).
+  (#422). None of these laws serves an icy crust, whose depths are
+  measured on Ganymede.
+- **Icy craters rest on one moon.** The rim's 30 % of the depth is a
+  calibration, the share Schurmeier et al. (2024) gave their models: it
+  makes a 40 km crater's rim 0.34 km high where Bray et al. (2012, as
+  quoted there) measure 0.46 km on Ganymede, and a 100 km one's 0.31 km,
+  the low end of their 0.31 to 1.19 km past 51 km. Their own rim law was
+  searched and could not be read. No source checks the scaling of
+  Ganymede's curve with gravity: against the 47 craters of Pluto and the 23
+  of Charon that Bray et al. (2025) measure, it is 20 and 27 % too deep in
+  the median. Europa's craters turn shallow from 8 km, for its thin warm
+  shell; the law waits for 28 km (#1608). Every icy crater is dug at
+  today's depth: craters that sink with age, and Ganymede's older ones,
+  which Schenk et al. (2004) draw shallower, are left out.
 - **Basin relief rests on two fits of one abstract.** Baker et al.'s
   (2012) lunar fit is loose ($R^2$ = 0.37, an exponent of 0.44 ± 0.48),
   and they do not say which cause sets Mercury's shallower basins:
@@ -844,7 +874,9 @@ more are flooded flat at a date of that window and darkened.
   factor 0.4 is one crater depth ratio, 1.1 km on Ganymede against
   2.8 km from Pike's law on the Moon at 26 km, which Schenk (2002) gives
   as a depth that begins to fall below the complex-crater trend, applied to
-  every complex crater.
+  every complex crater. The rewrite applied it to a law already lowered by
+  ice's small transition, so counted ice twice (0.31 km at 26 km), until
+  #507 gave icy craters their own curve.
 - **The air filter is a fit.** `0.1 km × c^0.75` on the column matches
   Venus's smallest craters (3.2 km, where the air stops primary craters
   under 2 to 3 km, Phillips et al. 1991 and Herrick & Phillips 1994; the
@@ -1363,6 +1395,22 @@ more are flooded flat at a date of that window and darkened.
     [doi:10.3133/sim3237](https://doi.org/10.3133/sim3237). Dark materials
     cover 35 % of Ganymede, nearly all the rest is light terrain; read on
     the USGS publication page, the map itself not read.
+61. Schenk, P. M. et al. 2004, "Ages and interiors: the cratering record of
+    the Galilean satellites", in *Jupiter: The Planet, Satellites and
+    Magnetosphere*, chapter 18,
+    [LASP copy](https://lasp.colorado.edu/mop/files/2015/08/jupiter_ch18-1.pdf).
+62. Schurmeier, L. R. et al. 2024, "Rapid impact crater relaxation caused
+    by an insulating methane clathrate crust on Titan", *Planet. Sci. J.*
+    5, 211, [doi:10.3847/PSJ/ad7018](https://doi.org/10.3847/PSJ/ad7018):
+    eq. 3 and Table 1, Ganymede's depths; it quotes the rims of Bray, V. J.
+    et al. 2012, *Icarus* 217, 115, not read.
+63. Bray, V. J. et al. 2025, "Crater dimensions on the dwarf planets",
+    *Planet. Sci. J.* 6, 37,
+    [doi:10.3847/PSJ/ad9fec](https://doi.org/10.3847/PSJ/ad9fec), Tables 1
+    and 2.
+64. Bland, M. T. & Bray, V. J. 2023, "Large shallow craters on Callisto and
+    Ganymede as an inevitable result of viscous relaxation",
+    [LPSC 54, abstract 2104](https://www.hou.usra.edu/meetings/lpsc2023/pdf/2104.pdf).
 
 ## See also
 
