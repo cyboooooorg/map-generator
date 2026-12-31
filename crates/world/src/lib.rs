@@ -129,9 +129,11 @@ use timeline::WorldEngine;
 /// change to the other worlds; 55 takes for good, at a date other than
 /// the present, the ocean floor that went under another plate on the way
 /// (#1586, study 118): the present's worlds are unchanged; 51 and 52 were
-/// never released and 54 is #1582's; 58 lays the storms of a giant over its
-/// clouds (#1606, study 121): the other worlds are unchanged. 56 is #1582's
-/// and 57 #1586's.
+/// never released and 54 is #1582's; 57 lays the ocean floor of a date
+/// other than the present by its age, new floor by the time since its
+/// ridge made it (#1586, study 118): the present's worlds are unchanged;
+/// 58 lays the storms of a giant over its clouds (#1606, study 121): the
+/// other worlds are unchanged; 56 was never released.
 pub const ENGINE_VERSION: WorldEngine = WorldEngine(58);
 
 /// Every field code [`build()`] can store: a world holds a subset of

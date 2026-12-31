@@ -439,7 +439,26 @@ fn ridge_height(d: f64, spreading: f64) -> Metre {
         return Metre(0.0);
     }
     let fade = smoothstep(0.0, RELIEF_SPEED.0.0, spreading);
-    (ridge_depth(RIDGE_FLOOR_AGE) - ridge_depth(age)) * fade
+    floor_height(age) * fade
+}
+
+/// Height of the ocean floor of age `age` above the floor
+/// [`RIDGE_FLOOR_AGE`] old, by [`ridge_depth`]; zero from that age on,
+/// where the relation no longer holds.
+pub fn floor_height(age: Gyr) -> Metre {
+    if age >= RIDGE_FLOOR_AGE {
+        return Metre(0.0);
+    }
+    ridge_depth(RIDGE_FLOOR_AGE) - ridge_depth(age)
+}
+
+/// The age of the ocean floor that stands `height` above the floor
+/// [`RIDGE_FLOOR_AGE`] old: [`floor_height`] inverted, [`RIDGE_FLOOR_AGE`]
+/// for a floor at that level or below, zero at the crest or above.
+pub fn floor_age(height: Metre) -> Gyr {
+    let depth = ridge_depth(RIDGE_FLOOR_AGE) - height;
+    let root = ((depth - RIDGE_CREST_DEPTH).0 / RIDGE_SUBSIDENCE).max(0.0);
+    Gyr((root * root / MA_PER_GYR).min(RIDGE_FLOOR_AGE.0))
 }
 
 /// The bump of sigma `sigma` centred at `mu`: `exp(-((d - mu) / sigma)²)`.

@@ -343,3 +343,25 @@ fn the_altiplano_is_an_eighth_of_earths_continental_arcs() {
     // 2017, Bird 2003): 1800 / 15 393.
     assert!((andean_plateau_share() - 0.1169).abs() < 1e-4);
 }
+
+#[test]
+fn the_floor_stands_by_its_age_above_the_old_floor() {
+    // Parsons & Sclater 1977: 2.5 km at the crest, 2.5 + 0.35 √70 =
+    // 5.428 km at 70 Ma, so the crest stands 2.928 km above that floor;
+    // at 9 Ma the floor is 3.55 km deep, 1.878 km above it.
+    assert!((floor_height(Gyr(0.0)).0 - 2928.3).abs() < 0.1);
+    assert!((floor_height(Gyr(0.009)).0 - 1878.3).abs() < 0.1);
+    assert_eq!(floor_height(RIDGE_FLOOR_AGE), Metre(0.0));
+    assert_eq!(floor_height(Gyr(1.0)), Metre(0.0));
+}
+
+#[test]
+fn a_floors_age_is_read_back_from_its_height() {
+    for ma in [0.0, 1.0, 9.0, 40.0, 70.0] {
+        let age = Gyr(ma / 1e3);
+        assert!((floor_age(floor_height(age)).0 - age.0).abs() < 1e-12);
+    }
+    // Past the relation's range, in height: the crest and the old floor.
+    assert_eq!(floor_age(Metre(5e3)), Gyr(0.0));
+    assert_eq!(floor_age(Metre(-100.0)), RIDGE_FLOOR_AGE);
+}

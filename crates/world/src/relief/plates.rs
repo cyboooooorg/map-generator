@@ -392,6 +392,21 @@ impl PlateMap {
         self.relief_of(grid, radius, gravity, &KINDS)
     }
 
+    /// [`PlateMap::relief`] without the ridges: that of a date other than
+    /// the present, whose ocean floor stands by its age.
+    pub(crate) fn relief_off_ridges(
+        &self,
+        grid: &Grid,
+        radius: Metre,
+        gravity: MetrePerSecondSquared,
+    ) -> PlateRelief {
+        let kinds: Vec<Boundary> = KINDS
+            .into_iter()
+            .filter(|&k| k != Boundary::Ridge)
+            .collect();
+        self.relief_of(grid, radius, gravity, &kinds)
+    }
+
     /// [`PlateMap::relief`] of the boundaries of `kinds` only.
     pub(crate) fn relief_of(
         &self,

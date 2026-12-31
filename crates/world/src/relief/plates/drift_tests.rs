@@ -220,7 +220,7 @@ fn floor_that_went_under_another_plate_is_still_gone_once_the_plates_part() {
     let coarse = Grid::new(64);
     let (present, stages) = two_plates(&coarse, 0.01);
     let ocean = vec![false; coarse.cell_count()];
-    let gone = consumed(&coarse, &present, &ocean, &stages, 1.0, STAGE_MYR);
+    let gone = consumed(&coarse, &present, &ocean, &stages, 1.0, STAGE_MYR).gone();
     assert!(gone.iter().zip(&present).all(|(&g, &p)| !g || p == 1));
     let area = |cells: &[bool]| -> f64 {
         (0..cells.len())
@@ -240,7 +240,7 @@ fn continental_crust_is_never_consumed() {
     let coarse = Grid::new(32);
     let (present, stages) = two_plates(&coarse, 0.01);
     let land = vec![true; coarse.cell_count()];
-    let gone = consumed(&coarse, &present, &land, &stages, 1.0, STAGE_MYR);
+    let gone = consumed(&coarse, &present, &land, &stages, 1.0, STAGE_MYR).gone();
     assert!(gone.iter().all(|&g| !g));
 }
 
@@ -256,7 +256,7 @@ fn the_consumed_floor_does_not_depend_on_the_thread_count() {
             .num_threads(threads)
             .build()
             .unwrap()
-            .install(|| consumed(&coarse, &present, &ocean, &stages, 1.0, STAGE_MYR))
+            .install(|| consumed(&coarse, &present, &ocean, &stages, 1.0, STAGE_MYR).gone())
     };
     let one = on(1);
     assert!(one.iter().any(|&g| g));
@@ -270,7 +270,7 @@ fn a_continent_takes_the_floor_of_a_plate_of_lower_index() {
     let coarse = Grid::new(32);
     let (present, stages) = two_plates(&coarse, 0.01);
     let crust: Vec<bool> = present.iter().map(|&p| p == 1).collect();
-    let gone = consumed(&coarse, &present, &crust, &stages, 1.0, STAGE_MYR);
+    let gone = consumed(&coarse, &present, &crust, &stages, 1.0, STAGE_MYR).gone();
     assert!(gone.iter().any(|&g| g));
     assert!(gone.iter().zip(&present).all(|(&g, &p)| !g || p == 0));
 }
@@ -287,7 +287,7 @@ fn a_drawn_map_shows_no_floor_that_went_under_a_plate() {
     let there = drawn.plates_of(&coarse);
     let turn = SECONDS_PER_MYR / EARTH_MEAN_RADIUS.0;
     let stages = stages(&drawn, &there, &crust, turn, offset);
-    let gone = consumed(&coarse, &there, &crust, &stages, turn, offset);
+    let gone = consumed(&coarse, &there, &crust, &stages, turn, offset).gone();
     assert!(gone.iter().any(|&g| g));
     let d = drift(&grid, 3, offset);
     for o in d.origin.iter().flatten() {
@@ -295,4 +295,117 @@ fn a_drawn_map_shows_no_floor_that_went_under_a_plate() {
         let ocean = grid.point(grid.index_of(*o))[0] <= 0.0;
         assert!(!(ocean && gone[coarse.index_of(*o)]), "{o:?}");
     }
+}
+
+/// The age of the new floor between two plates of ocean, split at x = 0,
+/// once plate 1 has turned about z at `omega` rad/Myr for `myr`: the
+/// ages, and the plates' cells at the date.
+fn parted(grid: &Grid, omega: f64, myr: f64) -> (Vec<Option<f32>>, Vec<Option<[f64; 3]>>) {
+    let coarse = Grid::new(64);
+    let present: Vec<u16> = (0..coarse.cell_count())
+        .map(|k| u16::from(coarse.point(k)[0] < 0.0))
+        .collect();
+    let stages = vec![vec![[0.0; 3], [0.0, 0.0, omega]]; 2];
+    let ocean = vec![false; coarse.cell_count()];
+    let way = consumed(&coarse, &present, &ocean, &stages, 1.0, myr);
+    let turned = rotations(&stages, 1.0, myr);
+    let (plate, origin) = cells(grid, &turned, |o| {
+        let k = coarse.index_of(o);
+        if way.lost[k] != NEVER {
+            return (u16::MAX, false);
+        }
+        (present[k], false)
+    });
+    let holds = |o: [f64; 3], s: u32| {
+        let k = coarse.index_of(o);
+        (way.lost[k] > s).then_some(present[k])
+    };
+    let caps = caps(&coarse, &present, 2);
+    let age = new_floor_age(
+        grid,
+        &caps,
+        holds,
+        &way.states,
+        &turned,
+        &plate,
+        &origin,
+        myr,
+    );
+    (age, origin)
+}
+
+#[test]
+fn new_floor_is_as_old_as_its_distance_to_the_ridge_over_half_the_spreading() {
+    // Plate 1 turns away from the meridian of 90° at 0.01 rad/Myr for
+    // 60 Myr: a gap 0.6 rad of longitude wide, its ridge half way at
+    // 90° + 0.3 rad. Each side takes half the spreading, 0.005 rad/Myr:
+    // floor `d` rad of longitude from the ridge is d / 0.005 Myr old.
+    let grid = Grid::new(64);
+    let (age, origin) = parted(&grid, 0.01, 60.0);
+    let ridge = std::f64::consts::FRAC_PI_2 + 0.3;
+    let (mut count, mut sum, mut worst) = (0, 0.0_f64, 0.0_f64);
+    for c in 0..grid.cell_count() {
+        let p = grid.point(c);
+        let lon = p[1].atan2(p[0]);
+        // The gap, away from its ends at the poles and from its edges.
+        if p[2].abs() > 0.3 || (lon - ridge).abs() > 0.27 {
+            continue;
+        }
+        assert!(origin[c].is_none(), "cell {c} is in the gap");
+        let expected = (lon - ridge).abs() / 0.005;
+        let error = (f64::from(age[c].unwrap()) - expected).abs();
+        count += 1;
+        sum += error;
+        worst = worst.max(error);
+    }
+    assert!(count > 500, "{count}");
+    // A cell is π / 2 / 64 = 0.0245 rad wide, 4.9 Myr of spreading: no
+    // age is off by a cell, and the mean by less than half of one.
+    let mean = sum / f64::from(count);
+    assert!(mean < 2.0, "mean error {mean}");
+    assert!(worst < 4.9, "worst error {worst}");
+    // Carried crust has no such age.
+    assert!(
+        age.iter()
+            .zip(&origin)
+            .all(|(a, o)| a.is_some() != o.is_some())
+    );
+}
+
+#[test]
+fn the_floors_age_does_not_depend_on_the_thread_count() {
+    let grid = Grid::new(32);
+    let on = |threads: usize| {
+        rayon::ThreadPoolBuilder::new()
+            .num_threads(threads)
+            .build()
+            .unwrap()
+            .install(|| parted(&grid, 0.01, 60.0).0)
+    };
+    let one = on(1);
+    assert!(one.iter().any(Option::is_some));
+    assert_eq!(one, on(4));
+}
+
+#[test]
+fn new_floor_at_the_edge_of_a_gap_is_not_newly_made() {
+    // On a grid finer than the speed grid, the two grids put a plate's
+    // edge a little apart. New floor against carried crust is the oldest
+    // of its gap, made as the plates parted: after 75 Myr almost none of
+    // it is a few million years old (a ridge that has just opened there).
+    let grid = Grid::new(192);
+    let drifted = drift(&grid, 3, 75.0);
+    let (mut edge, mut young) = (0, 0);
+    for c in 0..grid.cell_count() {
+        let Some(age) = drifted.age[c] else { continue };
+        if grid.neighbours(c).any(|j| drifted.origin[j].is_some()) {
+            edge += 1;
+            young += usize::from(age < 5.0);
+        }
+    }
+    assert!(edge > 1000, "{edge}");
+    assert!(
+        young * 10 < edge,
+        "{young} of {edge} edge cells are under 5 Myr old"
+    );
 }

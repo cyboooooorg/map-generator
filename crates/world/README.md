@@ -38,9 +38,8 @@ never reads the kind of the central object.
   world (the `MGWORLD` codec of `adapters`): nothing recomputes them on a
   cache hit. Surface layers, relief searches, precipitation and the erosion's
   cells run on rayon, same at any thread count.
-  A giant or a mini-Neptune has no ground: its world holds `wind.zonal` (eastward
-  wind, m s⁻¹), `wind.band`, `cloud.top`, `storm.kind` (codes) and
-  `cloud.reflectance.*`: see
+  A giant or a mini-Neptune has no ground: its world holds `wind.zonal` (eastward,
+  m s⁻¹), `wind.band`, `cloud.top`, `storm.kind` (codes), `cloud.reflectance.*`:
   [the bands page](../../docs/science/gas-giant-bands.md#the-winds-and-bands-of-the-rewrite).
 
 ## Fixtures
@@ -71,7 +70,8 @@ the body seed (no shared stream):
    share), Airy's step between the crusts, the continental slope.
 2. Plates (`relief.plates`, plate worlds only): `PlateMap::draw` (speeds on a
    128-cell grid; `plates::Drift` at a date: floor gone under a plate stays
-   gone, boundaries smoothed over 375 km), `PlateMap::relief` (an Andean
+   gone, boundaries smoothed over 375 km), `PlateMap::relief` (at a date
+   the ocean floor stands by its age, not by a ridge's distance; an Andean
    plateau only where the continent advances), `raise_orogens` lifts
    continental columns. Without plates, `highlands` takes their place.
 3. `mountains` (`relief.mountains`): ridged noise weighted by the
