@@ -2569,9 +2569,12 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
   gives an asked Enceladus 27.6 GW (one seed) and a mean shell of
   22.2 km, 4.8 km at the poles: just above the 18 to 22 km of Čadek et
   al., within the 18 to 33 km of Park et al. 2024 (as quoted by Miles et al.
-  2025). Its north pole stays thinned, where Miles et al. (2025,
-  Sci. Adv. 11, PMC12594170) find 20 to 23 km: the plumes thin both
-  poles alike.
+  2025). Since engine 130 (#560) its ice is brighter and colder, and the
+  shell of one seed is 24.2 km thick on average, 5.3 km at the poles:
+  above the 5 km of Čadek et al., within the 23 ± 4 km and 7 ± 4 km of
+  Beuthe et al. (2016). Its north pole stays thinned, where Miles et al.
+  (2025, Sci. Adv. 11, PMC12594170) find 20 to 23 km: the plumes thin
+  both poles alike.
 - **Geysers crack by weight alone.** Whether a shell cracks through is
   read from the weight of the ice at its base against a threshold
   calibrated on the two limits of Rudolph & Manga (2009); the tension
@@ -3555,6 +3558,12 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      large icy bodies", *Icarus* 335, 113401,
      [doi:10.1016/j.icarus.2019.113401](https://doi.org/10.1016/j.icarus.2019.113401)
      (read in the author manuscript).
+210. Beuthe, M., Rivoldini, A. & Trinh, A. 2016, "Enceladus's and Dione's
+     floating ice shells supported by minimum stress isostasy", *Geophys. Res.
+     Lett.* 43 (19),
+     [doi:10.1002/2016GL070650](https://doi.org/10.1002/2016GL070650),
+     [arXiv:1610.00548](https://arxiv.org/abs/1610.00548) (abstract read): a
+     shell of 23 ± 4 km, 7 ± 4 km at the south pole.
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in
