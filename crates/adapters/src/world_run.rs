@@ -81,7 +81,7 @@ pub struct WorldRequest {
     pub field: Option<FieldId>,
     /// The PNG width in pixels: even, 2 to [`MAX_WIDTH`], 2048 by default.
     pub width: u32,
-    /// How `surface.biome` is drawn.
+    /// How `surface.biome` and `wind.band` are drawn.
     pub biome_style: BiomeStyle,
     /// The directory the world file and the PNG are written to.
     pub out: PathBuf,
@@ -440,6 +440,7 @@ mod tests {
     use tempfile::TempDir;
     use timeline::fixtures::{earth_like_fixture, leaf};
     use timeline::{ContractError, PlanetClass, Seed, StarPhase, StarState, SystemNumber, Trace};
+    use world::cloud::{BLUE, GREEN, RED, TOP};
     use world::fixtures::giant_fixture;
     use world::relief::{self, SEA};
     use world::surface::{self, LIQUID};
@@ -1012,7 +1013,7 @@ mod tests {
         assert!(again.world_cached);
         let (world, _) = decode(&std::fs::read(&again.exported.world).unwrap()).unwrap();
         let codes: Vec<&str> = world.fields().map(|(id, _)| id.0.as_str()).collect();
-        assert_eq!(codes, [BAND, ZONAL]);
+        assert_eq!(codes, [BLUE, GREEN, RED, TOP, BAND, ZONAL]);
     }
 
     #[cfg(unix)]

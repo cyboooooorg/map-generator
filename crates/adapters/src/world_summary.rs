@@ -42,7 +42,8 @@ pub struct WorldSummary {
     /// `[value, [r, g, b]]` in the field's unit: its legend.
     ramp: Vec<(f32, [u8; 3])>,
     /// The name of each class code (`[1.0, "Af"]`), for `climate.koppen`,
-    /// `surface.liquid`, `surface.material`, `surface.biome` and `wind.band`.
+    /// `surface.liquid`, `surface.material`, `surface.biome`, `wind.band`
+    /// and `cloud.top`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     labels: Vec<(f32, &'static str)>,
     /// Codes of non-fatal outcomes (a world without climate fields);

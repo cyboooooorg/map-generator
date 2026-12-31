@@ -12,6 +12,7 @@
 
 mod build;
 pub mod climate;
+pub mod cloud;
 mod error;
 mod fields;
 #[cfg(any(test, feature = "fixtures"))]
@@ -122,8 +123,10 @@ use timeline::WorldEngine;
 /// fast enough, at every date, and reads the boundaries of a dated world
 /// on a smoothed plate map (#1593, study 114); 46 was never released; 50
 /// lays the winds and the bands of a giant or a mini-Neptune, which had no
-/// world (#1605, study 117): the other worlds are unchanged; 49 is #1582's.
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(50);
+/// world (#1605, study 117): the other worlds are unchanged; 49 is #1582's; 53
+/// adds a giant's clouds and colours (#298, study 119), again without a
+/// change to the other worlds; 51 and 52 are #1582's and #1586's.
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(53);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it
@@ -155,6 +158,10 @@ pub const FIELDS: &[&str] = &[
     surface::DISCHARGE,
     wind::ZONAL,
     wind::BAND,
+    cloud::TOP,
+    cloud::RED,
+    cloud::GREEN,
+    cloud::BLUE,
 ];
 
 pub use build::{BuildError, Note, build, erode_relief, eroded_relief, erodibility_fit};
