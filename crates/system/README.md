@@ -209,8 +209,8 @@ same impactor, both against the Moon's, from the primary's mass, the
 semi-major axis, the surface gravity and the radius
 (`science::impacts::rates`), recorded as `planet.impacts.{flux,crater-scale}`.
 The impactors are the Solar System's (the system's belts and their impact
-factor come with T8) and their belt sits at the star's ice line; a moon takes
-its planet's heliocentric rates, without the giant's focusing
+factor come with T8) and their belt sits at the star's ice line; since engine
+133 a moon adds its planet's focusing, from its mass and distance (#977)
 ([impact craters](../../docs/science/impact-craters.md#where-it-departs-from-the-science)).
 
 Since engine 82 `state_of` publishes the surface's ice shell (`ice_shell`;

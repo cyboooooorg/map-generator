@@ -460,4 +460,7 @@ use timeline::EngineVersion;
 /// from its moons (Johnson 2004): the asked Ios, Europas, Ganymedes and
 /// Callistos are airless, Titan and Triton keep theirs. Of 380 moons, 82
 /// move by more than 1 K, 33 fall under 0.01 bar and 3 lose their sea.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(132);
+/// 133: #977: a moon's impacts are focused by its planet and strike it
+/// faster (`planet.impacts.*`): the asked Io gets 4.2 times the Moon's flux,
+/// from 0.5. No other value moves.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(133);

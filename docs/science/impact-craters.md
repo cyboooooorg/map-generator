@@ -292,7 +292,7 @@ regime.
 holds where they differ (#1210 rewrites this section for the rewrite).
 Legacy only: the wear of step 9 (#962), the future craters of step 4
 (#960), the impact factor $I$ of the belts and giants (the rewrite takes
-$I$ = 1), a giant's moons, and the rays and maria.*
+$I$ = 1), and the rays and maria.*
 
 [`craters.rs`](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/craters.rs) draws a crater field that
 depends only on the planet and the seed:
@@ -300,10 +300,8 @@ depends only on the planet and the seed:
 1. **How many.** `crater_density` is the lunar chronology above. The density
    is multiplied by the body's flux against the Moon's, and its craters are
    the Moon's at `D / crater_scale` (`impacts::rates`, see "The flux from
-   the orbit" below). A moon takes the Moon's crater size, and its
-   planet's impact factor (or its giants', 0.7 to 1.8); a giant's moon
-   takes the comets its giant focuses on it instead ("A giant's moons"
-   below).
+   the orbit" below). A moon is struck on its planet's orbit, focused by
+   its planet ("A moon" below).
 2. **Where and how large.** Diameters are split into octaves
    `[2^k, 2^(k+1)]` km, each with its own grid on a cube projected on the
    sphere. Each cell holds a Poisson number of craters, set by the octave's
@@ -542,10 +540,8 @@ lid, so an ice crust, #985; 3.7 times the Moon's flux) about 1,050, an
 **The flux from the orbit.** [`impacts.rs`](https://github.com/cyboooooorg/map-generator/blob/legacy-final/crates/mapgen/src/impacts.rs)
 gives a world with a model its flux per unit area and its crater size
 against the Moon's, the reference of the chronology (a body at 1 AU from a
-Sun-like star, $g$ = 1.62 m/s², $v_{esc}$ = 2.37 km/s). A moon, a round
-one with its model included, keeps the Moon's craters at its planet's
-rate ($I$ alone), and a giant's moon at the rate of the comets its giant
-focuses on it (below).
+Sun-like star, $g$ = 1.62 m/s², $v_{esc}$ = 2.37 km/s). A moon adds its
+planet's gravity to it (below).
 
 $$\frac{\phi}{\phi_m} = I \cdot B_{20}\!\left(B_6\!\left(\frac{n(a)}{n(1\,\mathrm{AU})}\right) \cdot
 \frac{v_\infty}{v_{\infty,m}} \cdot
@@ -609,32 +605,49 @@ to $C$, never above it.
   tested much beyond the Solar System's impact speeds. The knee and the use
   of Mercury's speed as the ceiling are calibrations.
 
-**A giant's moons.** *Legacy only: the rewrite's moons (#1296) take
-their giant's heliocentric flux by the rule above, without its focusing
-([How many moons?](how-many-moons.md#where-it-departs-from-the-science)).*
-The impactors of the outer giants' moons are mostly
+**A moon.** The impactors of the outer giants' moons are mostly
 ecliptic comets, focused by the giant's gravity, at a rate per unit area
-that falls outward through its moons (Zahnle et al. 2003). A moon of a
-gas or ice giant takes (`impacts::giant_moon_flux`) the heliocentric flux
-at its giant's orbit by the rule above, with the Solar System's impactors
-($I$ = 1, whatever belts the seed drew) and no focusing of its own, times
-the giant's focusing at the moon's distance $a$:
+that falls outward through its moons (Zahnle et al. 2003). Since system
+engine 133 (#977) every moon takes the rule above at its planet's orbit
+round the star, with the escape speed from its planet at its own distance
+$a$, $v_h^2 = 2 G M_p / a$, in two places. The planet's focusing adds to
+the moon's own, under the same ceiling of 20 (a calibration: legacy left a
+giant's focusing outside it):
 
 $$\frac{\phi}{\phi_m} = B_{20}\!\left(B_6\!\left(\frac{n(a_p)}{n(1\,\mathrm{AU})}\right)
-\frac{v_\infty}{v_{\infty,m}} \cdot \frac{1}{1 + v_{esc,m}^2/v_{\infty,m}^2}\right)
-\left(1 + \frac{2 G M_p / a}{v_\infty^2}\right)$$
+\frac{v_\infty}{v_{\infty,m}} \cdot
+\frac{1 + (v_h^2 + v_{esc}^2)/v_\infty^2}{1 + v_{esc,m}^2/v_{\infty,m}^2}\right)$$
 
-with $a_p$ and $M_p$ the giant's orbit and mass, and $v_\infty$ the
-encounter speed at $a_p$. Around Jupiter it gives Callisto 1.5 times the
-Moon's flux, Ganymede 2.3, Europa 3.3 and Io 5.1: 1.5, 2.3 and 3.4 times
-Callisto's where Zahnle et al.'s rates per unit area give 1.6, 2.6 and 4.0
-(their impact probabilities, as tabulated by Nesvorný et al. 2023, over
-each moon's area). From seed to seed a Callisto's flux moves only with
-its giant's orbit and mass and its own distance (1.4 to 1.6 over seeds 1
-to 5), where the system's drawn impact factor spanned 0.04 to 5.6. Its
-crater density still follows its surface age through the lunar
-chronology: a Callisto of 3.4 Ga keeps about a thirtieth of the craters of
-20 km of one of 4.2 Ga, saturated.
+with $a_p$ and $M_p$ the planet's orbit and mass, and $v_\infty$ the
+encounter speed at $a_p$. And the impactors strike faster, at
+$v = \sqrt{v_\infty^2 + \tfrac{3}{2} v_h^2 + v_{esc}^2}$: their fall to the
+moon's orbit gives them $v_h^2 = 2 v_K^2$, and the moon's own motion, at
+$v_K$, adds $v_K^2$ on average (Zahnle et al. 2003, as quoted by
+Brasser et al. 2025). The crater size is the π-scaling of that speed
+and of the moon's own gravity.
+
+Against the impacts of bodies over 1 km of Nesvorný et al. (2023, Tables 1
+to 3, with comet disruption), over each moon's area and the Moon's own
+rate (a 1 km body strikes the Earth every 650 kyr, and the Moon 20 times
+less often: sources 62 and 63):
+
+| Moon | Flux (rule) | Published | Speed (rule), km/s | Published | Crater size (rule) |
+|---|---|---|---|---|---|
+| Io | 4.2 | 4.4 | 31.1 | 31.5 | 1.19 |
+| Europa | 3.0 | 3.1 | 25.0 | 25.2 | 1.16 |
+| Ganymede | 2.1 | 1.8 | 20.5 | 20.0 | 1.04 |
+| Callisto | 1.5 | 1.2 | 16.3 | 15.5 | 0.98 |
+| Mimas | 3.8 | 4.3 | 25.3 | 26.6 | 2.24 |
+| Enceladus | 3.2 | 3.8 | 22.5 | 23.3 | 1.88 |
+| Titan | 1.0 | 1.2 | 11.4 | 11.2 | 0.82 |
+| Miranda | 1.5 | 10.9 | 12.2 | 12.7 | 1.57 |
+| Oberon | 0.5 | 3.0 | 6.8 | 6.5 | 0.88 |
+
+The tests hold the flux of the eleven moons of Jupiter and Saturn within
+25 % of the published one, and the speeds of the sixteen moons, Uranus's
+too, within 6 %. The Moon itself gets 1.007 times its own flux from the
+Earth's focusing. A Callisto's crater density still follows its surface
+age through the lunar chronology.
 
 Among the Solar System's impactors ($I$ = 1), the planets themselves (orbit,
 gravity and radius from the NASA fact sheets) get, by the rewrite's
@@ -783,18 +796,22 @@ more are flooded flat at a date of that window and darkened.
   they find 43: the rule's crater sizes stay within 20 % of the targets
   above, but its speeds are not theirs. Mercury, Venus and Earth come out
   13 to 19 % below Le Feuvre & Wieczorek's fluxes (Venus at the edge of
-  the tests' 20 %). Moons keep the Moon's
-  craters at their planet's rate, a giant's moons at its comets'.
+  the tests' 20 %).
 - **A giant's comets are the asteroids' rule moved out.** Its moons'
   heliocentric flux is the asteroid rule's at the giant's orbit (its
   crossers there are the near-Earth population's, its speed the orbital
-  speed's scaling), not a comet population: no source ties the two, and
-  the absolute rate is only as good as that guess (Zahnle et al. give
-  Jupiter's comets to a factor of two each way). The focusing
-  $1 + v_{esc}^2/v_\infty^2$ leaves out the moon's own orbital speed and
-  its leading side, and puts Io at 3.4 times Callisto against Zahnle's 4.
-  A small moon and a ring of a giant would take the same rule; only the
-  round moons are measured.
+  speed's scaling), not a comet population: no source ties the two, nor
+  gives a rate for a giant of any mass and orbit. It lands on Jupiter's
+  and Saturn's moons, but gives Uranus's 5 to 8 times fewer impacts than
+  Nesvorný et al. (2023). The published rates themselves differ: Brasser
+  et al. (2025) find 1.9 to 3.8 times fewer than theirs on the thirteen
+  moons both give, so that the rule is 1.7 to 3.1 times over them round
+  Jupiter and Saturn, and 0.4 to 0.5 times theirs round Uranus.
+- **A moon's craters are rock's, all around it.** The crater size takes the
+  impactor's density as the Moon's: a comet's, lower, would dig smaller
+  craters. The leading side, struck more often than the trailing one, is
+  not told apart (#961), and the flux through time is the lunar
+  chronology's, not a comet population's.
 - **The deep past of old surfaces lacks its oldest craters.** At most twice
   the kept count is drawn per octave. Where an octave formed more than that
   (craters of 1 km on surfaces older than about 4.2 Ga, sub-km ones at
@@ -909,8 +926,8 @@ more are flooded flat at a date of that window and darkened.
   system's only ice line, not at the legacy's $2.7\sqrt{L}$ au: the two
   agree for the Sun, so the Solar System's look-alikes keep their values,
   but around a 0.2 M☉ dwarf of 0.005 L☉ the belt moves from 0.19 to
-  0.54 au. Moons,
-  a giant's among them (`giant_moon_flux`), wait for T2. The values are
+  0.54 au. A moon
+  adds its planet's gravity since engine 133 (#977). The values are
   those of the keyframe's date; how they add up over a surface's age is
   the world's (#634, then #960 across keyframes). The Moon itself gets
   exactly its own flux, but a crater 0.95 times its own: its impact speed
@@ -1194,7 +1211,9 @@ more are flooded flat at a date of that window and darkened.
     Jupiter, Saturn and Uranus beside their own (Io 1.4 × 10⁻⁴, Europa
     6.6 × 10⁻⁵, Ganymede 1.2 × 10⁻⁴, Callisto 6.1 × 10⁻⁵; Mimas
     1.7 × 10⁻⁶, Titan 5.4 × 10⁻⁵), and the rate per unit area of a moon
-    far inside its planet's sphere of influence as $1/(a\,v_\infty^2)$.
+    far inside its planet's sphere of influence as $1/(a\,v_\infty^2)$;
+    the mean impact speeds and the times between impacts of bodies over
+    1 km are those of the table of the moons above.
 32. Seton, M., Müller, R. D., Zahirovic, S., Williams, S., Wright, N. M.,
     Cannon, J., Whittaker, J. M., Matthews, K. J. & McGirr, R. 2020, "A
     global data set of present-day oceanic crustal age and seafloor
@@ -1363,6 +1382,19 @@ more are flooded flat at a date of that window and darkened.
     [doi:10.3133/sim3237](https://doi.org/10.3133/sim3237). Dark materials
     cover 35 % of Ganymede, nearly all the rest is light terrain; read on
     the USGS publication page, the map itself not read.
+61. Brasser, R., Wong, E. W. & Werner, S. C. 2025, "The current cratering
+    rate on the regular satellites of Jupiter, Saturn, and Uranus",
+    [arXiv:2501.17509](https://arxiv.org/abs/2501.17509) (read): the
+    focusing and the mean encounter speed $\sqrt{3}\,v_K$ of Zahnle et al.
+    (2003), and lower impact rates than Nesvorný et al. (2023).
+62. Nesvorný, D. et al. 2024, "NEOMOD 2: An updated model of near-Earth
+    objects from a decade of Catalina Sky Survey observations",
+    [arXiv:2312.09406](https://arxiv.org/abs/2312.09406) (read): a body
+    over 1 km strikes the Earth every 650 kyr.
+63. Nesvorný, D. et al. 2023, "NEOMOD: A new orbital distribution model
+    for near Earth objects",
+    [arXiv:2306.09521](https://arxiv.org/abs/2306.09521) (read): an
+    Earth-to-Moon ratio of 20 in number of impacts.
 
 ## See also
 

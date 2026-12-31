@@ -1,4 +1,4 @@
-//! A planet's impact flux and crater size against the Moon's, from its
+//! A planet's or a moon's impact flux and crater size against the Moon's, from its
 //! orbit: the asteroids' supply where it orbits, their speed there and the
 //! planet's own gravity. Every ratio is against the Moon, the reference of
 //! the lunar crater chronology: a body at 1 au from a Sun-like star, with
@@ -9,8 +9,9 @@
 //! changes decided for #958: the impactors are the Solar System's (the
 //! legacy's system impact factor needs the belts, T8), and the belt sits
 //! at the disk's ice line ([`crate::orbit::ice_line`]), not at
-//! `2.7 √L` au. A giant's moons (`giant_moon_flux`) wait for the moons
-//! (T2).
+//! `2.7 √L` au. A moon adds its planet's gravity to the same rule (#977):
+//! legacy's `giant_moon_flux` with the moon's own focusing, its speed and
+//! its gravity in the crater size, and the focusing under [`MOST_IMPACTS`].
 
 use crate::constants::{
     EARTH_EQUATORIAL_RADIUS, EARTH_MASS_PARAMETER, MOON_MEAN_RADIUS, MOON_SURFACE_GRAVITY,
@@ -69,7 +70,8 @@ pub const MOST_CROSSERS: f64 = 6.0;
 /// of [`bounded`]: the encounter speed grows as `√(M★ / a)` without end
 /// close to a star. No source; 20 keeps the Solar System's look-alikes
 /// within a few percent of their unbounded flux (Mercury, Venus and Earth
-/// lose 2 to 3 %).
+/// lose 2 to 3 %). A moon's focusing by its planet is under it too (#977):
+/// Io loses 17 %.
 pub const MOST_IMPACTS: f64 = 20.0;
 
 /// Calibration: the fastest mean impact a crater is scaled with, against
@@ -86,7 +88,15 @@ pub const FASTEST_IMPACT: f64 = 2.16;
 /// moves.
 pub const SPEED_KNEE: f64 = 1.5;
 
-/// A planet's impacts against the Moon's.
+/// Source: the mean square speed a moon meets its impactors at adds
+/// `3 v_K²` to `v∞²`, `v_K` its orbital speed: the `2 v_K²` of their fall to
+/// it and the `v_K²` of its own motion, at right angles on average (Zahnle
+/// et al. 2003, *Icarus* 163, 263, as quoted by arXiv:2501.17509, "with
+/// Pythagoras' theorem"). In squares of the planet's escape speed there,
+/// `√2 v_K`: 1.5.
+const MOON_ENCOUNTER: f64 = 1.5;
+
+/// A body's impacts against the Moon's.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ImpactRates {
     /// Impactors striking it per unit area and time.
@@ -139,25 +149,29 @@ fn bounded_speed(s: f64) -> f64 {
     SPEED_KNEE + room * ((s - SPEED_KNEE) / room).tanh()
 }
 
-/// Impact flux and crater size of a planet of surface gravity `gravity`
+/// Impact flux and crater size of a body of surface gravity `gravity`
 /// and radius `radius`, on an orbit of semi-major axis `orbit` around a
 /// star of mass `star`, against the Moon's, among the Solar System's
-/// impactors.
+/// impactors. A moon takes its planet's `orbit`, and `host_escape`, the
+/// escape speed from its planet at the moon's distance; 0 for a planet.
 ///
 /// The flux per unit area is the impact rate of a body in a swarm,
 /// crossers × encounter speed × gravitational cross-section
-/// `π R² (1 + v_esc² / v∞²)`, each against the Moon's; the crossers are
+/// `π R² (1 + (v_host² + v_esc²) / v∞²)`, each against the Moon's (the
+/// host's focusing: Zahnle et al. 2003, as quoted by arXiv:2501.17509);
+/// the crossers are
 /// those of a belt at the star's ice line ([`crossers`], [`ice_line`]),
 /// bounded by [`MOST_CROSSERS`], the whole flux by [`MOST_IMPACTS`]. The
 /// crater of the same impactor scales as `g^(−μ/(2+μ)) v^(2μ/(2+μ))`
 /// (π-scaling in the gravity regime, [`MU`]), with the impact speed
-/// `v = √(v∞² + v_esc²)` against the Moon's cited [`MOON_IMPACT_SPEED`],
+/// `v = √(v∞² + 1.5 v_host² + v_esc²)` against the Moon's cited [`MOON_IMPACT_SPEED`],
 /// bounded by [`bounded_speed`].
 pub fn rates(
     star: SolarMass,
     orbit: AstronomicalUnit,
     gravity: MetrePerSecondSquared,
     radius: Metre,
+    host_escape: MetrePerSecond,
 ) -> ImpactRates {
     let v_inf = encounter_speed(star, orbit).0;
     let v_esc = escape_speed(gravity, radius).0;
@@ -169,20 +183,21 @@ pub fn rates(
         MOST_CROSSERS,
     );
     let speed = v_inf / moon_inf;
-    let focusing = (1.0 + (v_esc / v_inf).powi(2)) / (1.0 + (moon_esc / moon_inf).powi(2));
+    let focusing = (1.0 + (v_esc / v_inf).powi(2) + (host_escape.0 / v_inf).powi(2))
+        / (1.0 + (moon_esc / moon_inf).powi(2));
     let flux = bounded(supply * speed * focusing, MOST_IMPACTS);
 
     // Against the Moon's cited speed, not one rebuilt from Earth's
     // encounter speed (17.3 km/s): Le Feuvre & Wieczorek's Moon and Earth
     // do not share one v∞.
-    let impact = (v_inf.powi(2) + v_esc.powi(2)).sqrt();
+    let impact = (v_inf.powi(2) + v_esc.powi(2) + MOON_ENCOUNTER * host_escape.0.powi(2)).sqrt();
     ImpactRates {
         flux: MoonFlux(flux),
         crater_scale: pi_scaled(gravity, bounded_speed(impact / MOON_IMPACT_SPEED.0)),
     }
 }
 
-/// The largest crater [`rates`] gives a planet of surface gravity
+/// The largest crater [`rates`] gives a body of surface gravity
 /// `gravity` against the Moon's: the π-scaled crater at the fastest
 /// impact, [`FASTEST_IMPACT`]. Public as the law's bound: the tier-2
 /// test of the published impacts checks every surface under it.
