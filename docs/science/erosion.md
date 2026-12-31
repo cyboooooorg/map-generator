@@ -160,6 +160,12 @@ one of these, closed on the grid and joined to the Caspian's hollow.
 With it and the Baltic counted as sea, the depressions cover 11.7 % of
 the land, 73 m deep (15 km), and 8.9 %, 77 m deep (60 km).
 
+Most of them overflow. Under the measured rain (CRU CL 2.0), in the
+engine's water balance, the depressions that hold their water cover
+4.9 % of the land, 176 m deep on average, at 15 km (4.4 %, 104 m, with
+the Black Sea and the Baltic as sea; study
+[116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share), § 10).
+
 ### Hillslopes
 
 Soil also creeps down slopes, as a diffusion of the height, $D \approx
@@ -515,6 +521,9 @@ pass does not run on them.
   basins": the breach that only cuts (#1468).
 - Study [106](https://github.com/cyboooooorg/map-generator/wiki/106-depth-of-the-closed-basins)
   (the depth of the closed hollows and the deepest cut with it).
+- Study [116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share)
+  of the Wiki, "Why the closed basins drain twice Earth's share": Earth's
+  depressions that hold their water (#1582).
 - Armitage, J. J. (2019). *Earth Surface Dynamics* 7, 67-75.
   [doi:10.5194/esurf-7-67-2019](https://doi.org/10.5194/esurf-7-67-2019).
 - Baldwin, J. A., Whipple, K. X., Tucker, G. E. (2003). *Journal of

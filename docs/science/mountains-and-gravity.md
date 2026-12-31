@@ -660,6 +660,16 @@ refitted), share of the land and area-weighted mean depth:
 | `earth-like`, a quarter | 9.0 %, 112 m | 12.5 %, 116 m |
 | `earth-like`, world engine 41 | not measured | 12.6 %, 112 m |
 
+**All the hollows, or those that hold their water.** The table counts
+every hollow. The erosion pass breaches the worlds' hollows that
+overflow, while ETOPO keeps its own: open lakes, and valleys closed by
+gorges narrower than a cell. The two therefore agree partly by chance,
+and since world engine 51 the erosion census compares only the hollows
+that hold their water, 4.9 % of Earth's land at 176 m on average at
+15 km ([orders of magnitude](erosion.md#how-depressions-end); study
+[116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share),
+§ 10; the user's decision, 2026-12-30, #1582). The factor is unchanged.
+
 **Why a factor.** On Earth sediment fills the closed basins: the Tarim
 holds 1.36 million km³ of solid rock (Métivier & Gaudemer 1997). Laid
 in the map's hollows with the Tarim's supply, the sediment halved their area
@@ -891,7 +901,9 @@ these worlds lose their depth with the other hollows.
     "The rock of the breach, and the depth of the closed basins" (#1468,
     #1433): the hollows left after the erosion, by the crust under them. Study
     [106](https://github.com/cyboooooorg/map-generator/wiki/106-depth-of-the-closed-basins),
-    "The depth of the closed basins" (#1433): the rules compared.
+    "The depth of the closed basins" (#1433): the rules compared. Study
+    [116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share),
+    § 10 (#1582): the hollows that hold their water.
 32. Campbell, I. H. & Taylor, S. R. 1983, "No water, no granites - no
     oceans, no continents", *Geophysical Research Letters* 10,
     1061–1064,

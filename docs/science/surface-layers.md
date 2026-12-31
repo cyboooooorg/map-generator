@@ -883,6 +883,7 @@ Earth's, with no tolerance:
 | Vegetated share of dry ground, SWI > 35, crops ≤ 20 % | 0.786 | study 50, § 7 |
 | Vegetated share of dry ground, SWI ≤ 35 | 0.736 | study 50, § 7 |
 | Closed basins, share of land (basins that overflow or spill excluded; the census prints the share of all depressions apart) | a fifth (32.67 million km²) | Wang et al. 2018 |
+| Natural lakes of 10 ha and more, share of land | 1.8 % (2.67 million km²) | Messager et al. 2016 (HydroLAKES) |
 | Global mean annual available energy $A$ | 139.6 W m⁻² (0.578 × 241.6) | CERES EBAF-TOA Ed4.2.1, Loeb et al. 2018 |
 
 ### Earth's A against CERES
@@ -1098,6 +1099,8 @@ soil, regolith, rock and salt.
 - McCabe, G. J., Markstrom, S. L. (2007). USGS Open-File Report
   2007-1088.
   [PDF](https://pubs.usgs.gov/of/2007/1088/pdf/of07-1088_508.pdf).
+- Messager, M. L., et al. (2016). *Nature Communications* 7, 13603
+  (abstract): HydroLAKES, the lakes' share of the land.
 - Morris, J. L., et al. (2018). *PNAS* 115, E2274.
   [doi:10.1073/pnas.1719588115](https://doi.org/10.1073/pnas.1719588115).
 - NASA Goddard Space Flight Center. *Earth Fact Sheet*: longitude of
