@@ -456,4 +456,8 @@ use timeline::EngineVersion;
 /// 131: #1606 (Wiki study 121): a gas giant publishes what its storms
 /// follow from, Jupiter's or Saturn's, drawn on a sub-seed of its own: the
 /// profile, the side and the start of their cycle. No other value moves.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(131);
+/// 132: #559: the plasma of a planet of 10 Earth masses or more takes air
+/// from its moons (Johnson 2004): the asked Ios, Europas, Ganymedes and
+/// Callistos are airless, Titan and Triton keep theirs. Of 380 moons, 82
+/// move by more than 1 K, 33 fall under 0.01 bar and 3 lose their sea.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(132);

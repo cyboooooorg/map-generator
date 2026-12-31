@@ -118,7 +118,7 @@ stars' light (`combined_light`, `combined_equilibrium`). `science::tides`: [spin
 [heaviest moon](../../docs/science/how-many-moons.md#how-it-computes-them), [`pair_heat`/`locked_k2_over_q`](../../docs/science/planet-interiors.md).
 `science::outgassing` also makes the air's argon (`radiogenic_argon`,
 `argon_degassed_share`). `science::{escape, dynamo, outgassing, volatiles,
-habitable, tectonics, photochemistry}`: [planet
+habitable, tectonics, photochemistry, plasma_loss}`: [planet
 atmospheres](../../docs/science/planet-atmospheres.md). `science::life_gases`:
 `modern_methane` (the methane a `Modern` biosphere keeps, from Earth's flux, the
 lifetime under the stars and the gravity), `methane_lifetime`,
