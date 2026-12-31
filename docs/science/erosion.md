@@ -164,7 +164,8 @@ Most of them overflow. Under the measured rain (CRU CL 2.0), in the
 engine's water balance, the depressions that hold their water cover
 4.9 % of the land, 176 m deep on average, at 15 km (4.4 %, 104 m, with
 the Black Sea and the Baltic as sea; study
-[116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share), § 10).
+[116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share),
+§ 10).
 
 ### Hillslopes
 
