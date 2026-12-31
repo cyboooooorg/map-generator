@@ -529,7 +529,9 @@ fn first_bad(value: &serde_json::Value, path: &str, key: &str) -> Option<String>
     /// climate, #1145).
     /// `phase` since engine 13: a layer without an equation of state
     /// (steam, an envelope, a giant's core) has none.
-    const OPTIONAL: [&str; 8] = [
+    /// `wind_profile` since engine 127: only an enveloped planet that is no
+    /// gas giant has one.
+    const OPTIONAL: [&str; 9] = [
         "surface",
         "atmosphere",
         "liquid",
@@ -538,6 +540,7 @@ fn first_bad(value: &serde_json::Value, path: &str, key: &str) -> Option<String>
         "fusion_share",
         "ocean_share",
         "zonal",
+        "wind_profile",
     ];
     match value {
         serde_json::Value::Number(n) => {
