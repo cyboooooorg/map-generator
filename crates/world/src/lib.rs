@@ -12,6 +12,7 @@
 
 mod build;
 pub mod climate;
+pub mod cloud;
 mod error;
 mod fields;
 #[cfg(any(test, feature = "fixtures"))]
@@ -120,13 +121,14 @@ use timeline::WorldEngine;
 /// the young lava (#1604, #1360, study 115); 48 raises the plateau of a
 /// continental margin only where its continent advances on the trench
 /// fast enough, at every date, and reads the boundaries of a dated world
-/// on a smoothed plate map (#1593, study 114); 46 and 49 were never
-/// released; 50 lays the winds and the bands of a giant or a mini-Neptune,
-/// which had no world (#1605, study 117): the other worlds are unchanged;
-/// 51 fades the rain inland over 1500 km instead of 600, fitted on Earth's
+/// on a smoothed plate map (#1593, study 114); 50 lays the winds and the
+/// bands of a giant or a mini-Neptune, which had no world (#1605, study
+/// 117): the other worlds are unchanged; 53 adds a giant's clouds and
+/// colours (#298, study 119), again without a change to the other worlds;
+/// 54 fades the rain inland over 1500 km instead of 600, fitted on Earth's
 /// measured rain, and refits the erodibility table on it (#1582, study
-/// 116).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(51);
+/// 116); 46, 49, 51 and 52 were never released.
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(54);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it
@@ -158,6 +160,10 @@ pub const FIELDS: &[&str] = &[
     surface::DISCHARGE,
     wind::ZONAL,
     wind::BAND,
+    cloud::TOP,
+    cloud::RED,
+    cloud::GREEN,
+    cloud::BLUE,
 ];
 
 pub use build::{BuildError, Note, build, erode_relief, eroded_relief, erodibility_fit};

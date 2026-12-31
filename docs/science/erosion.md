@@ -204,7 +204,7 @@ The fit, on reference request 7's `earth-like` at its present keyframe
 `crates/regression/tests/erosion_census.rs` refits it and fails beyond
 1 %), in m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid
 water at Earth's gravity (the reference world's own factor
-$\rho_{\ell}\,g$ divided out), refitted at world engine 51 and system
+$\rho_{\ell}\,g$ divided out), refitted at world engine 54 and system
 engine 125, whose rain fades inland over 1500 km instead of 600 (#1582,
 [how rain fades inland](precipitation.md#how-rain-fades-inland)): more
 rain on the land needs less erodibility for the same erosion. The last
@@ -391,22 +391,24 @@ relief and the surface (drainage, lakes, layers) on it
   nothing is cut.
 
 What it does, on the oracle's seeds 1 to 16 at 15 km
-(`the_erosion_census`, tier 3, world engine 41), medians, shares of the
+(`the_erosion_census`, tier 3, world engine 54), medians, shares of the
 land:
 
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
-| Relief alone | 30.8 % | 21.9 % | 7.5 % | 8.7 % | 45.1 % |
-| Eroded | 32.5 % | 20.4 % | 6.6 % | 3.5 % | 39.9 % |
-| Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | about 20 % |
+| Relief alone | 32.1 % | 19.7 % | 7.1 % | 13.6 % | 27.9 % |
+| Eroded | 34.2 % | 18.4 % | 6.2 % | 5.1 % | 22.6 % |
+| Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | 25.1 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
 study 84 on a 0.25° grid), its lakes HydroLAKES (Messager et al. 2016)
-and its closed basins Wang et al. (2018). The land of an `earth-like`
-loses 63 m on average (median; 42 to 87 m: the drop of its mean height
+and its closed basins the engine's water balance on ETOPO's 15 km grid
+under the measured rain (study 116, § 3; Wang et al. 2018's map gives
+21.8 %). The land of an `earth-like` loses 60 m on average (median; 45
+to 87 m: the drop of its mean height
 above the sea, the sea level placed back included). The pass runs on 10
 of the 16 `super-earth` seeds, where the land's mean height drops by
-20 m in the median, 7 to 53 m: their rivers end mostly in closed
+33 m in the median, 11 to 63 m: their rivers end mostly in closed
 basins, whose floors the pass does not erode. On all 26 worlds the breach
 and each step remove rock on the whole; none adds any (world engine 37).
 `mars-like`, `venus-like`, `mercury-like` and `lava-world` have
@@ -424,11 +426,13 @@ pass does not run on them.
   it; the gap is followed in #1340 (the W2 relief, glacial erosion
   after Egholm et al. 2009, isostasy), see [W2 hypsometry
   departures](mountains-and-gravity.md#w2-hypsometry-departures).
-- **Lakes and closed basins.** Fewer than before, still more than on
-  Earth; their water balance, not the erosion, decides the rest
-  ([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)).
-  On a world like Earth the closed depressions now cover about ETOPO's
-  share of the land at about its depth ([depth of the closed
+- **Lakes and closed basins.** The lakes cover nearly three times
+  Earth's share of the land; their water balance, not the erosion, decides
+  the rest ([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)).
+  Closed basins drain about Earth's share since the rain reaches further
+  inland (#1582). On a world like Earth the depressions that hold their
+  water cover 6.0 % of the land, 133 m deep on average, against 4.9 % and
+  176 m on Earth ([depth of the closed
   hollows](mountains-and-gravity.md#depth-of-the-closed-hollows), #1433).
   On the `super-earth` seeds that erode, whose sea leaves ocean floor
   dry, they stay hundreds of metres deep.

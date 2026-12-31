@@ -115,13 +115,13 @@ before the `.world`. `Ramp::precipitation()` colours the three
 same for the CLI and the previews: the relief ramp for the height of a world
 with a sea cell, the dry one otherwise, the mask's for the mask, the temperature
 ramp scaled to the body, the sea-ice and precipitation ramps for the climate
-fields, `Ramp::zonal_wind(top)` (blue against the spin, white, red with it) and
-`Ramp::band()` for a giant's `wind.*`, a grey scale over the finite values for
-any other field. `Ramp::koppen()` is the 30 colours of Beck et al. (2023)'s
-legend over the codes 1 to 30 (`climate.koppen`), `Ramp::summer()` the half of
-the year (`climate.summer`), and `Ramp::warm_season()` the days above 10 °C; the
-five half-year precipitation fields use the precipitation ramp. The surface
-layers: `Ramp::material()` (`surface.material`, one colour per code, 0 water),
+fields, `Ramp::zonal_wind(top)` and `Ramp::true_band()` (its own colours;
+`band()` if schematic) for a giant, a grey over the finite values for the rest.
+`Ramp::koppen()` is the 30 colours of Beck et al. (2023)'s legend over the codes
+1 to 30 (`climate.koppen`), `Ramp::summer()` the half of the year
+(`climate.summer`), and `Ramp::warm_season()` the days above 10 °C; the five
+half-year precipitation fields use the precipitation ramp. The surface layers:
+`Ramp::material()` (`surface.material`, one colour per code, 0 water),
 `Ramp::liquid()` (`surface.liquid`, 0 land then water, hydrocarbons, nitrogen,
 lava, on sea and lakes), `Ramp::snow_season(max)` (grey at 0 days to white at
 the world's largest value, at least 1), `Ramp::vegetation()` (tan at 0 to green
@@ -194,7 +194,7 @@ The English text catalogue (`material`, `state`, `transport`, `phase`,
 `layer_label`, and `biome`, exported as `biome_name`, the names of the map's
 biomes) holds only these labels for now. `field_labels` is the legend of a class
 field: the 30 Koppen classes of `climate.koppen`, the materials, liquids and
-biomes of the `surface.*` fields, the bands of `wind.band`, none for another;
+biomes of `surface.*`, `wind.band` and `cloud.top` of a giant, none for another;
 the CLI prints it as the summary's `labels`. A phase adds its words after the
 material, in parentheses ("Rock (bridgmanite, periclase)") except after "Ice"
 ("Ice Ih"), and nothing when the material and state already say it (a core's
