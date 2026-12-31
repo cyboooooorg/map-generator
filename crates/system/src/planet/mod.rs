@@ -141,7 +141,7 @@ pub use sources::Received;
 // and the impacts (`crate::impacts`) read of the planet, with
 // `InteriorError`.
 pub(crate) use bare::Bare;
-pub(crate) use classify::{ICY_MIN_WATER, ice_crust, liquid_node};
+pub(crate) use classify::{ICY_MIN_WATER, ice_crust, ice_crust_bulk, liquid_node};
 pub(crate) use draws::{LABELS, Leaf, uniform_draw};
 pub(crate) use regime::internal_flux;
 

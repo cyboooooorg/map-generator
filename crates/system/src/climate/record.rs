@@ -224,6 +224,7 @@ pub(crate) fn record(
         rotation.obliquity.node(),
         rotation.locked.node(),
     ]);
+    inputs.extend(surface.ice.iter().map(|ice| ice.albedo.node()));
 
     // Whether the settled climate is frozen over, the test the state
     // reads; then the snowball branches, the chance and the draw, and the
@@ -545,7 +546,7 @@ pub(crate) fn sea_share(
 
 /// The causes of a zonal climate that lie outside the climate: the nodes
 /// of the spin, the orbit, the stars' fluxes, the water, the radius, the
-/// ocean share and the ice's old fallout.
+/// ocean share, and the ice's age and old fallout.
 pub(crate) struct ZonalCauses {
     /// The water's inventory: the slope holds its vapour, and its sheets'
     /// reach caps the ice share.
@@ -568,6 +569,9 @@ pub(crate) struct ZonalCauses {
     pub ocean_share: Option<NodeId>,
     /// Whether an old fallout darkens its ice (`planet.air.fallout`).
     pub fallout: NodeId,
+    /// The albedo its age gives the ice of an airless ice crust
+    /// (`planet.terrain.ice-albedo`).
+    pub clean_ice: Option<NodeId>,
 }
 
 /// The water cycle of a zonal climate, as `zonal_of` solved it: the
@@ -858,6 +862,7 @@ fn water_nodes(
     from.extend(dry_gas_nodes(climate));
     from.extend(&causes.fluxes);
     from.push(causes.fallout);
+    from.extend(causes.clean_ice);
     let light = trace.record(
         Code::of(codes::ZONAL_WATER_SURFACE_LIGHT),
         inputs.surface_light,

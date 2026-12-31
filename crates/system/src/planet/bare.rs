@@ -30,6 +30,7 @@ use super::volcanism::volcanism;
 #[cfg(test)]
 use super::water::water;
 use super::water::{after_steam, surface_water};
+use crate::terrain::{AgedIce, aged_ice};
 use crate::{Formation, Trial};
 use science::escape::MIN_ENVELOPE;
 use science::units::Kilogram;
@@ -88,6 +89,9 @@ pub(crate) struct BareSurface {
     /// Whether the organics of its destroyed methane cover its ground,
     /// which the climate's ice reads.
     pub fallout: Traced<bool>,
+    /// The ice of an airless ice crust, darkened by its age, which the
+    /// climate's ice reads; `None` for any other ground ([`aged_ice`]).
+    pub ice: Option<AgedIce>,
     /// Whether the air kept the methane stock its asked archetype aims at
     /// (`planet.archetype.target.methane`); `None` without one.
     pub methane_target: Option<Traced<TargetOutcome>>,
@@ -355,7 +359,8 @@ pub(super) fn surface_pass(
 /// The air of `ground` (the rest of steps 4 and 5 of [`bare_with`]): [`air`],
 /// then, after a runaway whose cosmic shoreline took some of the vapour,
 /// the planet left once more and its body built again, keeping the heat
-/// of the first loss.
+/// of the first loss; last, the albedo its age gives an airless ice
+/// crust ([`aged_ice`]).
 ///
 /// # Errors
 ///
@@ -386,6 +391,15 @@ pub(super) fn bare_air(ground: &Surfaced, trace: &mut Trace) -> Result<Bare, Int
         body = interior(&left, &left_drawn, trace)?;
         (t, d) = (left, left_drawn);
     }
+    let ice = aged_ice(
+        &t,
+        d.water_fraction,
+        body.bulk().radius,
+        &ground.heat,
+        kept.inventory,
+        made.atmosphere.surface_pressure,
+        trace,
+    )?;
     Ok(Bare {
         trial: t,
         drawn: d,
@@ -404,6 +418,7 @@ pub(super) fn bare_air(ground: &Surfaced, trace: &mut Trace) -> Result<Bare, Int
             outgassed_co2: made.outgassed_co2,
             frozen_co2: made.frozen_co2,
             fallout: made.fallout,
+            ice,
             methane_target: made.methane_target,
         }),
     })

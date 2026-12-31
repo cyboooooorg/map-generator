@@ -87,7 +87,7 @@ use science::radiation::gases::{UnknownGas, Weights};
 use science::radiation::limb::hazy_disc;
 use science::radiation::ozone::ozone_column;
 use science::relief::volcanoes::heat_flux;
-use science::surface::Sea;
+use science::surface::{ICE_ALBEDO, Sea};
 use science::units::{
     Bar, Day, Degree, Dex, DobsonUnit, EarthFlux, Fraction, Kelvin, Metre, MetrePerSecondSquared,
     Radian, Second, WattPerSquareMetre,
@@ -378,6 +378,9 @@ pub(crate) struct ClimateInputs {
     /// Whether the organics of the methane its light destroyed cover its
     /// ground (`science::photochemistry::fallout_covers`).
     pub fallout: bool,
+    /// The albedo of its ice before any fallout: `science::surface::ICE_ALBEDO`,
+    /// or an airless ice crust's from its age (`terrain::aged_ice`, #560).
+    pub clean_ice: Fraction,
     /// The volcanic intensity the snowball chance reads.
     pub volcanism: Fraction,
     /// The rotation period.
@@ -501,6 +504,7 @@ impl ClimateInputs {
             frozen_co2: *surface.frozen_co2.value(),
             so2_frost,
             fallout: *surface.fallout.value(),
+            clean_ice: surface.ice.map_or(ICE_ALBEDO, |ice| *ice.albedo.value()),
             volcanism: *surface.volcanism.value(),
             rotation_period: Second::from(*rotation.period.value()),
             obliquity: Radian::from(*rotation.obliquity.value()),

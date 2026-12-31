@@ -200,8 +200,8 @@ range from the body's `planet/terrain` sub-seed (`planet.terrain.draw`, #982); a
 liquid cycle's share slides from the stagnant lid's range at 0.01 bar to Titan's
 0.2 to 1 at 0.1 bar (`science::surface_age`,
 [impact craters](../../docs/science/impact-craters.md#where-it-departs-from-the-science)).
-The volatile ice of legacy's units is not ported yet: it needs the climate's
-frost cover published.
+Since engine 130 they also set the albedo of an airless ice crust (`aged_ice`, #560).
+Not ported: legacy's volatile ice.
 
 Since engine 24 `state_of` publishes the surface's impacts (`impacts`,
 `Surface::impacts`): the impact flux per unit area and the crater size of the

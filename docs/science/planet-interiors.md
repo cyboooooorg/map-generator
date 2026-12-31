@@ -1464,7 +1464,7 @@ water on it. Any other body has no shell, nor has one whose surface is
 warmer than the melting point of its ammonia water (a known departure of
 the climate, [planet atmospheres](planet-atmospheres.md#climate-and-surface-liquid)).
 What is not ported yet is named where it comes: the geysers' fallout,
-ring and jets (#560, #609, #610), Enceladus's
+ring and jets (#609, #610), Enceladus's
 thickness (#536) and the partial differentiation of drawn icy moons and
 Callisto (#1407); Titan's core itself is ported (#534). The figures below
 are the earlier model's, except where the rewrite's are said (see "In the
@@ -1653,7 +1653,7 @@ the cap round each pole where the shell of its colatitude still cracks,
 searched by 0.1° up to 30°, a definition that bounds the cap of a body
 whose shell cracks everywhere (the fractures' gnomonic layout stretches
 them 1.15 times at its edge). The shell publishes that cap's radius,
-`vent_cap`, or none. The plume's fallout on the albedo (#560), the ring
+`vent_cap`, or none. The plume's fallout on the albedo, the ring
 it feeds (#609) and the jets in the viewer (#610) are not ported.
 
 **In the rewrite.** The shell publishes its mean and polar thickness, its
@@ -1735,6 +1735,15 @@ again. On the same eight seeds Callisto has 115 to 140 km of ice over 133 to
 165 km of ocean, and Ganymede 76 to 111 km over 132 to 159 km. Titan, Europa
 and Triton do not move.
 
+Since system engine 130 (#560) the ice of an airless moon has the albedo of its
+age ([Icy albedo from surface age](planet-atmospheres.md)). On the same eight
+seeds, seven Callistos warm to 118 to 121 K, and Callisto has 103 to 116 km of
+ice over 156 to 182 km of ocean: again thinner than the 135 to 150 km of
+Kuskov & Kronrod 2006, under a ground as dark as observed. Two Ganymedes thin by
+10 to 12 km. Enceladus, brighter and 10 K colder, thickens from 18 to 25 km to
+20 to 28 km, 4.3 to 6.2 km at the poles (3.9 to 5.6 before), still a quarter of
+its mean or less. Europa's shells move by 0.7 km at most.
+
 **Europa against Juno.** Juno's microwave radiometer finds a conductive shell of
 29 ± 10 km, for pure ice and over the region it saw, and 15 to 35 mW/m² through
 it (Levin et al. 2025). The sources disagree. Equilibrium models find 23 to 47
@@ -1772,7 +1781,7 @@ faster than it comes and freezes its ocean, unless ammonia stops it.
 
 **Orders of magnitude** (asked moons, seeds 1 to 40, under the surface
 temperatures their icy albedos give, legacy's `albedo::icy_unit_albedo`,
-not ported, #560, and the earlier crate's rock, before #1354: the
+ported with other constants, #560, and the earlier crate's rock, before #1354: the
 current shells are above). Europa (8 % water, its tides from its
 resonances) gets a shell of 12 to 34 km, 6 to 19 km at the poles, over
 an ocean of 80 to 158 km. Enceladus, under legacy's law (11 to 17 GW
@@ -2182,7 +2191,7 @@ stripes into the height (metres) before the craters, drawn at the
 legacy profile (500 m deep, 2 km wide, 100 m ridges, floored at 1.5 grid
 cells with the cross-section area kept), and keeps no crater centred in
 the young cap round their pole. The stripes' albedo shift is not ported
-(the world has no albedo field, #560).
+(the world has no albedo field).
 
 ### Where it departs from the science
 
