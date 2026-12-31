@@ -522,8 +522,6 @@ const NORTH_CHANCE: f64 = 0.5;
 ///
 /// Those of the trace.
 pub(crate) fn storms(trial: &Trial, trace: &mut Trace) -> Result<Storms, InteriorError> {
-    let mut rng = ChaCha8Rng::seed_from_u64(trial.seed.derive(LABELS.storms).get());
-    let [first, second, third] = [(); 3].map(|()| uniform(&mut rng));
     let asked = trial.archetype.as_ref().and_then(archetype::composition);
     let (profile, hemisphere, phase, provenance) = match asked.and_then(|a| a.storm_profile) {
         Some(StormProfile::Jupiter) => (
@@ -539,17 +537,18 @@ pub(crate) fn storms(trial: &Trial, trace: &mut Trace) -> Result<Storms, Interio
             Provenance::Input,
         ),
         None => {
-            let (profile, cycle) = if first < JUPITER_STORMS_CHANCE {
+            let mut rng = ChaCha8Rng::seed_from_u64(trial.seed.derive(LABELS.storms).get());
+            let (profile, cycle) = if uniform(&mut rng) < JUPITER_STORMS_CHANCE {
                 (StormProfile::Jupiter, GREAT_SPOT_CYCLE)
             } else {
                 (StormProfile::Saturn, WHITE_SPOT_CYCLE)
             };
-            let side = if second < NORTH_CHANCE {
+            let side = if uniform(&mut rng) < NORTH_CHANCE {
                 Hemisphere::North
             } else {
                 Hemisphere::South
             };
-            (profile, side, cycle * third, Provenance::Drawn)
+            (profile, side, cycle * uniform(&mut rng), Provenance::Drawn)
         }
     };
     let phase = trace.leaf(Code::of(codes::STORM_PHASE), phase, provenance)?;

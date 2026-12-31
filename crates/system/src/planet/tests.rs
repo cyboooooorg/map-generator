@@ -12,19 +12,17 @@ use science::constants::EARTH_MEAN_RADIUS;
 use science::constants::{TITAN_CORE_DENSITY, TITAN_WATER_FRACTION};
 use science::giant_storms::great_spot;
 use science::heat::TidalKind;
-use science::units::Year;
 use science::units::{
     AstronomicalUnit, Day, Degree, Dex, EarthMass, EarthRadius, Fraction, Gyr, Kelvin,
     KilogramPerCubicMetre,
 };
 use science::units::{
-    EarthFlux, JoulePerSquareMetre, SolarLuminosity, SolarMass, WattPerSquareMetre,
+    EarthFlux, JoulePerSquareMetre, SolarLuminosity, SolarMass, WattPerSquareMetre, Year,
 };
 use timeline::{
-    BandLight, Code, LayerPhase, Material, MatterState, NodeValueOf, Orbit, Origin, Provenance,
-    Seed, StellarSource, StellarSources, Trace, Traced, WindProfile,
+    BandLight, Code, Hemisphere, LayerPhase, Material, MatterState, NodeValueOf, Orbit, Origin,
+    Provenance, Seed, StellarSource, StellarSources, StormProfile, Trace, Traced, WindProfile,
 };
-use timeline::{Hemisphere, StormProfile};
 
 /// Source: the 1901 definition of standard gravity by the 3rd CGPM,
 /// 9.80665 m/s^2.

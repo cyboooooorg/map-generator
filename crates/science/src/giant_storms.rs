@@ -33,11 +33,11 @@ const SPOT_GAP: f64 = SPOT_BIRTH - 1713.0;
 /// Calibration: how long a spot lives: until its fitted length falls to its
 /// width, in 2045. The papers expect a stable, rounder spot or its end, and
 /// no law says when (study 121 § 2 and choice 2; the user's of 2026-12-31).
-pub const GREAT_SPOT_LIFE: Year =
+const GREAT_SPOT_LIFE: Year =
     Year((LENGTH_FIT.0 - WIDTH_FIT.0) / (WIDTH_FIT.1 - LENGTH_FIT.1) - SPOT_BIRTH);
 
 /// Calibration: from the birth of a great spot to the next one's
-/// ([`GREAT_SPOT_LIFE`], then the one gap on record).
+/// (`GREAT_SPOT_LIFE`, then the one gap on record).
 pub const GREAT_SPOT_CYCLE: Year = Year(GREAT_SPOT_LIFE.0 + SPOT_GAP);
 
 /// Definition: the year 2026, the present of an asked Jupiter or Saturn, as
