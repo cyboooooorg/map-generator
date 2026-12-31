@@ -24,9 +24,9 @@ use crate::stats::{cell_points, faded_from};
 /// and crest, 600 km, the inland decay's length of study 44, a use no
 /// source makes; kept when that length was refitted (#1582), inside
 /// Hergarten & Robl 2022's transport lengths, 119 to 1191 km (p. 2068;
-/// `docs/science/precipitation.md`, "Calibrations"). The search also stops at the first sea upwind, which
-/// resets the shadow (Hergarten & Robl 2022, p. 2074), so the window
-/// bounds a run over land only.
+/// `docs/science/precipitation.md`, "Calibrations"). The search also
+/// stops at the first sea upwind, which resets the shadow (Hergarten &
+/// Robl 2022, p. 2074), so the window bounds a run over land only.
 pub const UPWIND_WINDOW: Metre = Metre(600e3);
 
 /// Calibration: the radius of the local base the windward rise is

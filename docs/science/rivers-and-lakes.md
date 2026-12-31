@@ -405,7 +405,8 @@ cell to the sea, each through at least two neighbours.
   engines 28 and 27).
   HydroLAKES' 1.8 % of the land is a yardstick for the oracle's report,
   not a target.
-- Most of the excess comes from the relief, not from the lake map
+- Most of the excess comes from the relief, not from the lake map; the rain
+  that reaches further inland since world engine 54 adds to it (#1631)
   ([study
   90](https://github.com/cyboooooorg/map-generator/wiki/90-open-lakes-and-the-reliefs-depressions)).
   Before any erosion the fill raises 19 % of an `earth-like`'s land at

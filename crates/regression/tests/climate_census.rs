@@ -449,10 +449,12 @@ const EARTH_JANUARY_SNOW_MKM2: f64 = 46.6;
 /// `(high, low)`: 0.786 is the cells with SWI > 35 and crops at most 20 %,
 /// 0.736 all the cells with SWI <= 35; `docs/science/surface-layers.md`, "The Earth check".
 const EARTH_VEGETATED: (f64, f64) = (0.786, 0.736);
-/// Source: the closed (endorheic) basins cover a fifth of the Earth's land
-/// surface, 32.67 million km^2 (Wang et al. 2018, Nature Geoscience 11,
-/// 926); `docs/science/surface-layers.md`, "The Earth check".
-const EARTH_ENDORHEIC_SHARE: f64 = 0.2;
+/// Source: the land that drains to closed basins on ETOPO 2022's relief
+/// at 15 km under the measured rain, by the map's own measure (Wiki study
+/// 116, § 3); published, a fifth, 32.67 million km^2 (Wang et al. 2018,
+/// Nature Geoscience 11, 926); `docs/science/surface-layers.md`, "The
+/// Earth check".
+const EARTH_ENDORHEIC_SHARE: f64 = 0.251;
 /// Source: the natural lakes of 10 ha and more cover 2.67 million km^2,
 /// 1.8 % of the global land area (Messager et al. 2016, Nature
 /// Communications 7, 13603, abstract: HydroLAKES);
@@ -654,7 +656,7 @@ fn the_surface_census() {
                 EARTH_VEGETATED.1
             );
             println!(
-                "  closed basins' catchment (water not reaching the sea), share of land: {:.1} % (Earth {:.0} %)",
+                "  closed basins' catchment (water not reaching the sea), share of land: {:.1} % (Earth {:.1} %)",
                 closed / land * 100.0,
                 EARTH_ENDORHEIC_SHARE * 100.0
             );

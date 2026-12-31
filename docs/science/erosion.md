@@ -21,7 +21,7 @@ carries (Davy & Lague 2009; Hergarten 2020b).
 The map runs that law on its own rivers (#635), for 2.5 million
 years: the time real rivers take to readjust to a change of their
 relief (Whipple 2001), not the much longer time they take to wear a
-range flat. Over that time an Earth-like world loses some 63 m of its
+range flat. Over that time an Earth-like world loses some 60 m of its
 land on average.
 Pits are cut open or filled, so the map holds fewer lakes, but its land
 stays much higher than Earth's: rivers alone, over a sourced time, do
@@ -427,8 +427,8 @@ pass does not run on them.
   after Egholm et al. 2009, isostasy), see [W2 hypsometry
   departures](mountains-and-gravity.md#w2-hypsometry-departures).
 - **Lakes and closed basins.** The lakes cover nearly three times
-  Earth's share of the land; their water balance, not the erosion, decides
-  the rest ([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)).
+  Earth's share of the land (#1631); their water balance, not the erosion,
+  decides the rest ([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)).
   Closed basins drain about Earth's share since the rain reaches further
   inland (#1582). On a world like Earth the depressions that hold their
   water cover 6.0 % of the land, 133 m deep on average, against 4.9 % and
@@ -605,6 +605,9 @@ pass does not run on them.
   (2016). Estimating the volume and age of water stored in global lakes
   using a geo-statistical approach. *Nature Communications* 7, 13603.
   [doi:10.1038/ncomms13603](https://doi.org/10.1038/ncomms13603).
+- New, M., Lister, D., Hulme, M., Makin, I. (2002). A high-resolution
+  data set of surface climate over global land areas (CRU CL 2.0).
+  *Climate Research* 21, 1-25. The measured rain of study 116.
 - Portenga, E. W., Bierman, P. R. (2011). *GSA Today* 21(8), 4-10.
   [doi:10.1130/G111A.1](https://doi.org/10.1130/G111A.1).
 - Roering, J. J., Kirchner, J. W., Dietrich, W. E. (1999). *Water

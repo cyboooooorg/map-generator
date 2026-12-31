@@ -15,7 +15,8 @@ use crate::surface::{Around, fill};
 /// refitted), against ETOPO's 9.6 %, 115 m, and 12.1 %, 103 m. It stands
 /// for the sediment, the subsidence and the captures of a long history;
 /// no published law was found (Wiki study 106; the user's choice,
-/// 2026-12-29, #1433). See
+/// 2026-12-29, #1433). It was kept when the erosion census took only the
+/// hollows that hold their water (Wiki study 116, § 10, #1582). See
 /// `docs/science/mountains-and-gravity.md#depth-of-the-closed-hollows`.
 const KEPT_DEPTH: f32 = 0.25;
 

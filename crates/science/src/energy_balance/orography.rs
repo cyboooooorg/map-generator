@@ -20,8 +20,9 @@ use crate::units::{Bar, Kelvin, Metre, MetrePerSecondSquared};
 /// best of the lengths tried (200 to 3000 km) on CRU CL 2.0's measured
 /// rain (New et al. 2002) over the world's land, in each belt from 15 to
 /// 70° of latitude, the latitude's own mean taken out. Over all latitudes
-/// the best is 3000 km by a small margin; 1500 km also gives Earth's
-/// share of closed land on Earth's relief (Wiki study 116, § 6 and 7;
+/// the best is 3000 km by a small margin: Earth's share of closed land on
+/// Earth's relief, which only 1500 km gives, decided between the two (Wiki
+/// study 116, § 6 and 7;
 /// `docs/science/precipitation.md`, "How rain fades inland" and
 /// "Calibrations").
 pub const DECAY_LENGTH: Metre = Metre(1500e3);

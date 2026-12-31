@@ -944,7 +944,7 @@ at system engine 125 and world engine 54:
 | Raw, 40° S–40° N | 0.852 | Adler 0.937 |
 
 At equal latitude the land gets about Earth's share of its sea's rain, a
-little less in the tropics. With the inland decay of 600 km it was too
+little less between 40° S and 40° N. With the inland decay of 600 km it was too
 dry: 0.589, 0.584, 0.665 and 0.626 at world engine 36. This ratio was not
 used to fit the 1500 km.
 
