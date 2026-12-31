@@ -125,8 +125,11 @@ use timeline::WorldEngine;
 /// lays the winds and the bands of a giant or a mini-Neptune, which had no
 /// world (#1605, study 117): the other worlds are unchanged; 49 is #1582's; 53
 /// adds a giant's clouds and colours (#298, study 119), again without a
-/// change to the other worlds; 51 and 52 are #1582's and #1586's.
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(53);
+/// change to the other worlds; 55 takes for good, at a date other than
+/// the present, the ocean floor that went under another plate on the way
+/// (#1586, study 118): the present's worlds are unchanged; 51 and 52 were
+/// never released and 54 is #1582's.
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(55);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

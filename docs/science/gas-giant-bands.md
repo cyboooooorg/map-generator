@@ -230,9 +230,9 @@ the rewrite holds its winds and its bands: see [The winds and bands of the
 rewrite](#the-winds-and-bands-of-the-rewrite), and its clouds and its
 colours: see [The clouds and colours of the
 rewrite](#the-clouds-and-colours-of-the-rewrite). Its storms are still to
-come (track T3, #605). Two inputs already differ: the internal heat, which the rewrite
-reads from evolution tables (`science::giants`) instead of the power law
-of step 1, and the spin of step 2, which it draws as a fraction of the
+come (track T3, #605). Two inputs already differ: the internal heat (see
+[The heat of the rewrite](#the-heat-of-the-rewrite)), which replaces the
+power law of step 1, and the spin of step 2, which it draws as a fraction of the
 break-up rate (`system::spin`), then braked by the star's tides to a
 pseudo-synchronous rate at most, never locked; an asked giant of the Solar
 System takes its measured day instead (#1535).*
@@ -632,6 +632,74 @@ the light and TrES-2b 0.01 (Jones et al. 2026). Above about 2,300 K, by this
 project's estimate, a giant's own glow outshines what it reflects; it is not
 counted here.
 
+### The heat of the rewrite
+
+These rules are in `science::giants` and `science::heat` (study 120 of the
+Wiki, issue #297). They give the heat a planet with a deep hydrogen envelope
+makes itself. Only its clouds read it: the pressure where they form and,
+between two cloud classes, their colour.
+
+**A gas giant** starts from the evolution tables of Fortney et al. (2007),
+which leave out helium rain. Inside a giant that has cooled enough, helium no
+longer mixes with the metallic hydrogen and falls as drops. The fall releases
+heat, and the planet cools more slowly. The rewrite puts the numbers of
+Fortney & Hubbard (2004) on these tables:
+
+- The rain starts at an age $t_0$ of 0.7 Gyr for 0.15 Jupiter masses, 3.25
+  for 1 and 10 for 3. Below 0.15 there is no metallic hydrogen, so no rain.
+- Starlight delays $t_0$: by 0.3 Gyr at 10 au from the Sun, by 2 Gyr at 5 au.
+- Near a star, a light giant cools to the temperature of the starlight before
+  its helium separates, and has no rain: below 0.7 Jupiter masses at 5 au.
+- The planet then cools 4.5 times more slowly:
+
+$$
+L(t) = L_\text{table}\left(t_0 + \frac{t - t_0}{4.5}\right)
+$$
+
+- It never shines more than 2.25 times the tables' value up to 0.3 Jupiter
+  masses, nor more than 1.7 times from 0.5.
+
+**In words.** Saturn, light and far from the Sun, has had rain for three
+billion years and gives off twice the heat it would have without it: 2.0 W/m²,
+as measured (Guillot & Gautier 2014), instead of 0.9. By this rule Jupiter's
+starts at 5.1 Gyr, a little after its present age. A hot Jupiter never has
+any.
+
+**An ice giant, a hot Neptune or a mini-Neptune** gives off the heat of its
+rocky core and that of its envelope, which contracts as it cools. Mordasini
+(2020) fits both together, for a core $M_c$ under an envelope $M_e$, in Earth
+masses:
+
+$$
+\frac{L}{L_\text{Jupiter}} = a_0 + b_1 M_c + b_2 M_c^2 + c_1 M_e + c_2 M_e^2
+$$
+
+The five coefficients are given at 14 ages from 0.1 to 10 Gyr. The planet
+never gets less than its core alone makes, as `science::heat` computes it.
+
+**In words.** The law gives the real Neptune 0.29 W/m² against 0.43 measured,
+and the real Uranus 0.26 against 0.078 (Wang et al. 2025). Nobody knows why
+Uranus is so cold. A planet drawn with Uranus's winds and colours, one in
+two, therefore gets 0.30 of the law, and the others the whole of it.
+
+**Calibrations** (study 120). Searched and not found: a law or a table of the
+luminosity with helium rain, how often a planet is as cold as Uranus, the heat
+of a mini-Neptune near its star. Chosen instead: the straight lines between
+the published masses and temperatures and past their ends; the 0.30, on Uranus
+alone, and its tie to the winds; the law of Mordasini past 20 Earth masses of
+core or of envelope, and below 1 of core in proportion to it; both rules held
+at the ends of their tables' ages, 10 Gyr at most.
+
+**Limits.** Fortney & Hubbard chose their helium diagram so that Saturn and
+Jupiter come out right: Saturn is no proof of the rule. A newer measure gives
+Saturn 2.84 W/m² (Wang et al. 2024), which the rule does not reach. Jupiter's
+rain has probably started already. The paper's giants have a core of 10 Earth
+masses, and are 1,000 to 2,000 km larger with the rain; the rule reads any
+core and keeps the tables' radius. Mordasini fits rocky cores, under the
+envelopes his own planets grew: an icy core gives more heat. With another
+treatment of convection, the rain cools the outside instead of warming it
+(Sur et al. 2026).
+
 ### Where it departs from the science
 
 *This list is about the legacy app.*
@@ -896,6 +964,24 @@ counted here.
 39. Jones, K. D., Morris, B. M. & Heng, K. 2026, preprint
     [arXiv:2603.02409](https://arxiv.org/abs/2603.02409), Table 1. The
     albedos of hot Jupiters; the median is computed here.
+40. Fortney, J. J., Marley, M. S. & Barnes, J. W. 2007, *The Astrophysical
+    Journal* 659, 1661,
+    [doi:10.1086/512120](https://doi.org/10.1086/512120). The evolution
+    tables. This source and the next ones were read in part (study 120).
+41. Fortney, J. J. & Hubbard, W. B. 2004, *The Astrophysical Journal* 608,
+    1039, preprint
+    [arXiv:astro-ph/0402620](https://arxiv.org/abs/astro-ph/0402620). Helium
+    rain by mass, age and starlight.
+42. Mordasini, C. 2020, *Astronomy & Astrophysics* 638, A52, preprint
+    [arXiv:2002.02455](https://arxiv.org/abs/2002.02455), appendix A. The
+    luminosity of a planet under a hydrogen envelope.
+43. Wang, X. et al. 2025, preprint
+    [arXiv:2502.20722](https://arxiv.org/abs/2502.20722). The heat of Uranus.
+44. Wang, X. et al. 2024, *Nature Communications* 15, 5045. The heat of
+    Saturn.
+45. Sur, A. et al. 2026, preprint
+    [arXiv:2510.08681](https://arxiv.org/abs/2510.08681). Helium rain and
+    convection.
 
 ## See also
 
@@ -907,6 +993,9 @@ counted here.
 - [119-giant-clouds-and-colours
   (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/119-giant-clouds-and-colours):
   the study behind the rewrite's clouds and colours.
+- [120-internal-heat-of-the-giants
+  (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/120-internal-heat-of-the-giants):
+  the study behind the rewrite's internal heat.
 - [Why are giant planets far from their star, and what is a hot
   Jupiter?](giant-planet-placement.md)
 - [How far can rings reach?](ring-extent.md) and [Why are ring moons so

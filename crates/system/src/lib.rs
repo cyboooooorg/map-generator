@@ -445,9 +445,12 @@ use timeline::EngineVersion;
 /// loses its air on the shoreline as an unmagnetised body: the asked
 /// Callistos keep 0.03 bar at most (1.37 before), the Ganymedes 0.21 (6.7
 /// before). No planet, asked Titan or asked Triton moves.
+/// 129: #297 (Wiki study 120): a gas giant gains the heat of its helium
+/// rain, and an ice giant, a hot Neptune or a mini-Neptune the cooling of
+/// its envelope, 0.30 times it for one that takes after Uranus. Only these
+/// planets' secular heat moves.
 /// 130: #560: the ice of an airless ice crust darkens with its surface's
 /// age and its body's rock, from 0.60 to 0.11-0.16 on the asked Callistos,
 /// to 0.78-0.79 on the Enceladuses. Of 380 moons, 154 move by more than 1 K,
-/// 127 of them warmer; no sea, class or terrain age changes. (129 is
-/// #1630's.)
+/// 127 of them warmer; no sea, class or terrain age changes.
 pub const ENGINE_VERSION: EngineVersion = EngineVersion(130);

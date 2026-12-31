@@ -467,3 +467,86 @@ fn metal_rich_radii_are_pinned() {
         "{floor} R_J"
     );
 }
+
+#[test]
+fn helium_rain_gives_saturn_its_measured_heat() {
+    // Source: Guillot & Gautier 2014 (arXiv:1405.3752), Table 2: Saturn's
+    // internal flux, 2.01 ± 0.14 W/m²; its mean radius 58 232 km and mass
+    // 95.16 M⊕ (NASA Saturn Fact Sheet). The paper's helium diagram was
+    // chosen on Saturn: this checks its transfer to these tables.
+    let area = 4.0 * std::f64::consts::PI * 58_232e3_f64.powi(2);
+    let flux = flux_at(OUTER_DISTANCE_AU);
+    let wet = giant(SATURN_MASS, CORES[1], TABLE_4_AGE, flux).unwrap();
+    let dry = fortney(SATURN_MASS, CORES[1], TABLE_4_AGE, flux).unwrap();
+    assert!((wet.luminosity.0 / area - 2.01).abs() < 0.14);
+    assert!(dry.luminosity.0 / area < 1.0);
+    assert_eq!(wet.radius, dry.radius);
+}
+
+/// Definition: a distance, au, where the star's light counts for nothing.
+const FAR_FROM_A_STAR: f64 = 1e6;
+
+#[test]
+fn helium_rain_starts_at_the_published_ages() {
+    // Source: Fortney & Hubbard 2004, abstract and § 3.1 and 3.2: isolated,
+    // 0.7 Gyr at 0.15 M_J and 3.25 at 1; 3.5 (5.4) at 1 M_J at 10 (5) au.
+    for (jupiters, au, onset, margin) in [
+        (0.1501, FAR_FROM_A_STAR, 0.7, 0.01),
+        (1.0, FAR_FROM_A_STAR, 3.25, 0.01),
+        (1.0, 10.0, 3.5, 0.1),
+        (1.0, 5.0, 5.4, 0.2),
+    ] {
+        let mass = EarthMass(jupiters * EARTH_MASSES_PER_JUPITER_MASS);
+        let flux = flux_at(au);
+        let rains = |age: f64| {
+            giant(mass, CORES[1], Gyr(age), flux).unwrap().luminosity
+                != fortney(mass, CORES[1], Gyr(age), flux).unwrap().luminosity
+        };
+        assert!(!rains(onset - margin), "{jupiters} M_J before {onset} Gyr");
+        assert!(rains(onset + margin), "{jupiters} M_J after {onset} Gyr");
+    }
+}
+
+#[test]
+fn helium_rain_slows_the_cooling_by_the_published_factor() {
+    // Source: Fortney & Hubbard 2004, § 3.1: an isolated Jupiter cools 4.5
+    // times slower from 3.25 Gyr on. At 5 Gyr it is under the largest excess.
+    let mass = EarthMass(EARTH_MASSES_PER_JUPITER_MASS);
+    let flux = flux_at(FAR_FROM_A_STAR);
+    let slowed = Gyr(3.25 + (5.0 - 3.25) / 4.5);
+    let wet = giant(mass, CORES[1], Gyr(5.0), flux).unwrap().luminosity;
+    let dry = fortney(mass, CORES[1], slowed, flux).unwrap().luminosity;
+    // The star's delay at that distance leaves 0.03 %.
+    assert!((wet.0 / dry.0 - 1.0).abs() < 1e-3);
+}
+
+#[test]
+fn helium_rain_stays_within_the_published_excess() {
+    // Source: Fortney & Hubbard 2004, § 3.1: at most 2.25 times the model
+    // without rain up to 0.3 M_J, near 1.7 above; no metallic hydrogen
+    // under 0.15 M_J; § 3.2: none under 0.7 M_J at 5 au, no effect within
+    // a few au.
+    for (jupiters, au, most) in [
+        (0.14, 9.5, 1.0),
+        (0.2, 9.5, 2.25),
+        (0.3, 9.5, 2.25),
+        (1.0, 9.5, 1.7),
+        (2.0, 9.5, 1.7),
+        (0.5, 5.0, 1.0),
+        (0.2, 2.0, 1.0),
+        (1.0, 3.0, 1.0),
+        (1.0, 1.0, 1.0),
+        (1.0, 0.05, 1.0),
+    ] {
+        for age in [0.5, 2.0, 4.5, 8.0, 10.0, 13.0] {
+            let mass = EarthMass(jupiters * EARTH_MASSES_PER_JUPITER_MASS);
+            let wet = giant(mass, CORES[1], Gyr(age), flux_at(au)).unwrap();
+            let dry = fortney(mass, CORES[1], Gyr(age), flux_at(au)).unwrap();
+            let factor = wet.luminosity.0 / dry.luminosity.0;
+            assert!(
+                (1.0..=most * (1.0 + 1e-12)).contains(&factor),
+                "{jupiters} M_J at {au} au and {age} Gyr: {factor}"
+            );
+        }
+    }
+}

@@ -481,7 +481,7 @@ const URANUS_WINDS_CHANCE: f64 = 0.5;
 
 /// The winds of `trial` without its star, if it is an enveloped planet and
 /// no gas giant: its archetype's, or drawn on its `planet/winds` sub-seed,
-/// the same at every date.
+/// the same at every date. Its colours and its heat go with them.
 pub(crate) fn wind_profile(trial: &Trial) -> Leaf<WindProfile> {
     let asked = trial.archetype.as_ref().and_then(archetype::composition);
     if let Some(profile) = asked.and_then(|a| a.wind_profile) {

@@ -125,7 +125,7 @@ above 50 M⊕ and a core under 25 % of its mass (`science::hydrogen`). A
 water world's water beyond the law of `science::water` (355 K) stays an
 inventory: the bulk is the condensed planet; `settled` gives a steam world
 its steam envelope. The heat is radiogenic (L/LL rock for giants' moons, #1354),
-secular and tidal; a giant's secular heat is its table luminosity.
+secular and tidal; for giants and envelopes, [their own laws](../../docs/science/gas-giant-bands.md#the-heat-of-the-rewrite).
 
 Every draw and constant carries its `Source:` or `Calibration:`. The laws,
 bounds, known jumps and limits are on the page
