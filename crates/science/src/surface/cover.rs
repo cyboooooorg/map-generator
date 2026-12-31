@@ -49,7 +49,7 @@ pub const REGOLITH_ALBEDO: f64 = 0.11;
 /// snow (Perovich et al. 2002: dry snow 0.8 to 0.9, bare white ice 0.65,
 /// 0.4 with melt ponds). Searched and not found: a broadband value in
 /// Warren 1982. Study 24, section 4.
-pub const ICE_ALBEDO: f64 = 0.6;
+pub const ICE_ALBEDO: Fraction = Fraction::new(0.6).unwrap();
 
 /// Calibration: the albedo of water ice under the organic fallout of a
 /// whole methane haze, 0.2 (the user's choice, 2026-12-29, #1550): the
@@ -395,17 +395,20 @@ pub fn cover(t: Kelvin, sea: Sea, radius: Metre, frost: &Weights, ice: Ice) -> C
 /// caps receive, not by area), the rest, ocean and land in their area
 /// ratio. The land's albedo goes from [`REGOLITH_ALBEDO`] without air to
 /// [`SOIL_ALBEDO`] under an air that shields the regolith,
-/// `1 - exp(-air / SHIELD_PRESSURE)`. The ice's goes from [`ICE_ALBEDO`]
-/// to [`FALLOUT_ALBEDO`] with the share of it that organic `fallout`
-/// covers, the caller's: the strength of the air's
+/// `1 - exp(-air / SHIELD_PRESSURE)`. The ice's goes from `clean`, the
+/// caller's ([`ICE_ALBEDO`], or an airless crust's
+/// [`icy_albedo`](super::icy_albedo()), #560), to [`FALLOUT_ALBEDO`], unless it is
+/// darker already, with the share of it that organic `fallout` covers, the
+/// caller's: the strength of the air's
 /// [`methane_haze`](crate::radiation::veils::methane_haze) (#1550), or all
 /// of it under an old fallout
 /// ([`fallout_covers`](crate::photochemistry::fallout_covers), #1565); no
 /// snow buries it here, a limitation.
-pub fn ground_albedo(cover: &Cover, air: Bar, fallout: Fraction) -> Fraction {
+pub fn ground_albedo(cover: &Cover, air: Bar, clean: Fraction, fallout: Fraction) -> Fraction {
     let shield = 1.0 - (-air.0.max(0.0) / SHIELD_PRESSURE.0).exp();
     let land = REGOLITH_ALBEDO + (SOIL_ALBEDO - REGOLITH_ALBEDO) * shield;
-    let ice = ICE_ALBEDO + (FALLOUT_ALBEDO - ICE_ALBEDO) * fallout.get();
+    let clean = clean.get();
+    let ice = clean + (FALLOUT_ALBEDO.min(clean) - clean) * fallout.get();
     let frost = cover.frost.get();
     let sunlit = cover.ice_sunlit.get();
     let bare = cover.ocean.get() + cover.land.get();

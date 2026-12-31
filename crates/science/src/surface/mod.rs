@@ -20,6 +20,7 @@ mod condense;
 mod cover;
 mod erosion;
 mod evaporation;
+mod icy_albedo;
 mod liquids;
 mod material;
 mod runoff;
@@ -39,6 +40,7 @@ pub use erosion::{
     detachment, gravity_factor,
 };
 pub use evaporation::{Edge, potential_mm};
+pub use icy_albedo::icy_albedo;
 pub use liquids::{
     LAVA_TEMPERATURE, Liquid, PHASE_BAND, frost, hydrocarbon_freezes, liquid, melting,
     methane_freezes, methane_sea_vapour, sea_freezes, substellar_temperature,

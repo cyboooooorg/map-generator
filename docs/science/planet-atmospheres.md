@@ -2460,9 +2460,9 @@ Known departures:
 - The real Ganymede and Callisto have only exospheres. What is left waits for
   the non-thermal loss, still missing (#658).
 - Seven Callistos of eight and two Ganymedes of eight fall under the 0.01 bar
-  of the old fallout's rule (*Ice under an old fallout* below): their ice is
-  bright again, 0.60 where the real Callisto's is about 0.2, until #560 gives
-  the ice of an airless moon its age.
+  of the old fallout's rule (*Ice under an old fallout* below). Their ice was
+  bright again, 0.60, until system engine 130 gave the ice of an airless moon
+  its age (*Icy albedo from surface age* below).
 - The rule is all or nothing at the planet's mass, and does not see how far the
   moon is: one outside the magnetosphere loses its shield too.
 
@@ -2472,7 +2472,7 @@ masses, ice shares and orbits):
 | Moon | Result | Observed |
 |---|---|---|
 | Titan | hydrocarbon world, 93.5 K, 1.43 bar, 94 % N₂, 0.083 bar CH₄ (5.8 %) | 93.7 K, 1.47 bar, 5.7 % CH₄ |
-| Ganymede, Callisto | exospheres of 3e-12 bar (CO₂), 116.6 K, Bond albedo 0.19 (alone, out of resonance, Ganymede keeps one old unit, Callisto's; in its chain, 0.45 and 102 to 108 K, see "Icy albedo") | exospheres of 1e-12 (O₂) and 7.5e-12 bar (CO₂); Bond albedo about 0.4 and 0.2 |
+| Ganymede, Callisto | exospheres of 3e-12 bar (CO₂), 116.6 K, Bond albedo 0.19 (alone, out of resonance, Ganymede keeps one old unit, Callisto's; in its chain, 0.45 and 102 to 108 K) | exospheres of 1e-12 (O₂) and 7.5e-12 bar (CO₂); Bond albedo about 0.4 and 0.2 |
 | Io | heat pipe, 9.3e-10 bar of SO₂ over its SO₂ frost (N₂ and CO₂ an exosphere of 3e-12 bar), 105.2 K, Bond albedo 0.63 | heat pipe, SO₂ of about 1e-9 bar, Bond albedo 0.63 under SO₂ frost |
 | Europa | exosphere of 3e-12 bar (CO₂), 96.1 K, Bond albedo 0.63 | exosphere of about 1e-12 bar (O₂), Bond albedo about 0.62 to 0.68 |
 | Triton | 1.7e-5 bar of N₂ over its frost at 37.5 K, Bond albedo 0.75 | 14 ± 1 µbar (1.4e-5 bar) of N₂ (Gurrola 1995, refining Tyler et al. 1989) at 38 K (Tyler et al. 1989), Bond albedo 0.82 ± 0.05 (Hillier et al. 1990) |
@@ -3417,7 +3417,8 @@ the column absorbs at). The disc is split, planet-wide, into open ocean
 (0.06), bare land (0.25 under an air, the regolith's 0.11 on an airless
 body, shielded from space weathering by `1 - exp(-p / 1e-4 bar)`), water
 ice and snow (0.6, down to 0.2 under a methane haze or an old fallout, see "Calibration
-of `FALLOUT_ALBEDO`"; since #796, from the planet's own annual energy
+of `FALLOUT_ALBEDO`", and from its age without an air, 0.11 to 0.85, see "Icy
+albedo from surface age"; since #796, from the planet's own annual energy
 balance profile for a rapid rotator, [How warm is each
 latitude?](energy-balance-climate.md), and from the ice line at -5 °C
 and the equator-to-pole contrast of an Earth-like planet,
@@ -3742,7 +3743,8 @@ conditions hold:
 - the equilibrium temperature is under `METHANE_SURVIVES`: warmer, the
   methane ends as CO₂ and not as organics;
 - the air the chain made weighs `ERODING_PRESSURE` (0.01 bar) or more. Under
-  a thinner one the ice's albedo belongs to its age (#560).
+  a thinner one the ice's albedo belongs to its age (*Icy albedo from surface
+  age* below, #560).
 
 **Calibration of `FALLOUT_METHANE`** (0.1 kg/m², the user's choice of
 2026-12-29). Neish et al. 2015 write that a "few-micron-thick layer" of
@@ -3775,22 +3777,23 @@ K. The shells of both thin ([Planet interiors](planet-interiors.md)).
 
 Since system engine 128 (#658) these moons lose most of their air, and the rule
 no longer holds for seven of the eight Callistos and two of the eight
-Ganymedes: they are back at 96 to 99 K under an ice of 0.60. The eighth
+Ganymedes: they went back to 96 to 99 K under an ice of 0.60, until system
+engine 130 darkened it by its age (#560, below). The eighth
 Callisto keeps 0.030 bar, at 111 K and an albedo of 0.23. The six other
 Ganymedes stay dark, at 110 to 118 K.
 
 Limitations:
 
 - Nothing buries the fallout: no snow, no fresh frost of water, no ice brought
-  up by geysers or a renewed crust. A resurfaced ice should win once #560
-  gives the ice its age.
+  up by geysers or a renewed crust: under an air, the ice has no age (#560 gives
+  one to airless ice only).
 - The cover is whole or absent, with no share between, and the fallout never
   wears away or burns. The surface darkens as if it were laid today, whatever
   the age at which the methane went.
 - The 8 frozen moons that warm could stay in either state: their nitrogen
   frost, once laid, hides the dark ice, and the climate finds the warm state.
 - The real Callisto is dark with almost no air, so this rule is not what
-  darkens it: the ice of airless moons waits for #560.
+  darkens it: the age of its surface is (#560, below).
 
 #1584 holds the related limits.
 
@@ -3865,165 +3868,94 @@ Kopparapu's 2013 fit. The rewrite's own measure against the 2014 fit is
 in "The outer edge" below; issue #595 holds the rest of the gap (see
 **Carbonate thermostat** above).
 
-**Icy albedo from surface age** (legacy's `albedo::icy_unit_albedo`,
-climate pass lot 3C-1, goal 4). **Not ported:** the rewrite left the
-whole law out (planet model PR 2d, decided on 2026-11-23, #602), for
-every regime, and issue #560 brings it back. Until then every ice crust
-takes the plain ice cover of the surface albedo. The ice crust is now
-the ice world's test, `system::planet::classify::ice_crust` (rule 8 of
-[the surface classes](#the-chain-and-the-surface-classes)), which
-`terrain` reads for its ice lid; the legacy test below (0.01 oceans)
-is gone, and the class reads no regime. What follows, down to **How the
-card explains the albedo** included, describes legacy: its tests and
-its card are not in the rewrite either.
+**Icy albedo from surface age** (#560; `science::surface::icy_albedo`,
+recorded as `planet.terrain.ice-albedo`). Without an air, nothing buries or
+erodes the ice of an ice crust: impacts garden it and leave its rock as a dark
+cover. Its albedo then follows the age of its surface and the body's rock,
+instead of `ICE_ALBEDO`. The rule is ported from legacy, without its plume
+fallout, and holds under two conditions known before the climate:
 
-In legacy, the exposed water ice of an ice crust darkens with its age
-and its rock, and the body's Bond albedo is the area-weighted mix of its
-terrain units. The crust was a stagnant-lid ice crust read before the
-model existed (`planet::ice_crust`): the ice test of
-`generation::model_crust_kind` (5 % of water or more, 0.01 oceans of it
-kept) narrowed to a stagnant lid out of a runaway. The crust's albedo
-replaced only the cover's ice and land, never open water, and only
-under an air thinner than `ERODING_BAR` (0.01 bar, now
-`ERODING_PRESSURE`), where nothing
-erodes or buries the ice. The units were those of
-`surface_age::icy_estimate`, before the climate: an ice lid, and on a
-member of a Laplace-like chain the unit its past tidal episode renewed.
-Rocky planets with ice caps, snowballs (water under 5 % of the mass),
-Titan (its haze, over 0.01 bar), Triton (its N₂ frost covers its disc)
-and Io (a heat pipe, its SO₂ frost) kept their paths. Each unit:
+- the body has the bulk of an ice crust: 5 % of water or more and a layer of
+  3 km or more ([the surface classes](#the-chain-and-the-surface-classes));
+- the air the chain made weighs less than `ERODING_PRESSURE` (0.01 bar). Over
+  it, the old fallout's rule above holds, unchanged.
 
-- **Fresh ice** is an intimate mix of clean ice (`PURE_ICE_ALBEDO`
-  0.85, calibration: brighter than Enceladus's 0.81) and rock dust at
-  the regolith's 0.11, the dust `0.006 ρ` of its grains, `ρ` the body's
-  rock-to-ice mass ratio (`1 − water_fraction` over `water_fraction`):
-  a mostly-rock body's ice is dirtier (Europa's salts). The grains'
-  single-scattering albedos mix and the mix reflects as a half-space of
-  isotropic scatterers, `(1 − γ) / (1 + γ)` with `γ = √(1 − w)` (Hapke
-  1981, JGR 86, 3039, from memory), taken as approximately its Bond
-  albedo (Hapke's spherical albedo is slightly lower for dark grains);
-  a little dust darkens ice much. `0.006` (`DUST_PER_ROCK_TO_ICE`) is a
-calibration on Europa
-  (`ρ` 9 to 16).
-- **A dark lag** covers patches of it: a share
-  `0.88 · min(1, rock / 0.5) · (1 − exp(−N / 0.004))` of the unit,
-  `N` the craters of 1 km or more per km² of the lunar chronology on a
-  surface that old (`craters::crater_density`, Neukum, Ivanov &
-  Hartmann 2001), slow at today's flux and fast under the late heavy
-  bombardment. Sublimation and impact gardening leave the rock of an old
-  ice-rock crust as a lag and the ice as bright frost on cold crests
-  (Spencer 1987; Moore et al. 1999, Callisto; from memory). `0.88`
-  (`LAG_MAX_SHARE`) is a calibration on Callisto (about 0.2), whose
-  rock share, 0.5 (`LAG_ROCK_SHARE`), is the reference under which the lag covers less in proportion (an old crust
-  of 94 % ice keeps 0.77); `0.004` (`LAG_CRATERS_PER_KM2`) is a
-  calibration on Ganymede (its
-  2 Gyr renewed terrain keeps 70 % of its ice uncovered).
-- **A plume's fallout** keeps `FALLOUT_SHARE × v` of the ice under
-  fresh frost, `v` the strength the body vents with
-  (`geysers::vent_strength`): 0 unless it passes the conditions of its
-  geysers other than the crack, then rising linearly with its polar
-  shell's overburden from 0 at the crack threshold to 1 at
-  `FULL_VENT_OVERBURDEN` of it. The two constants are both 0.6 but
-  unrelated. `FALLOUT_SHARE` (0.6) is a calibration on Enceladus, 0.81
-  (Howett et al. 2010; the plume and E-ring fallout: Verbiscer et al.
-  2007, Kempf et al. 2010; from memory). `FULL_VENT_OVERBURDEN` (0.6
-  of the crack threshold) is not a calibration but a bound above the
-  model's Enceladus band, whose polar overburden is 0.4 to 0.55 of the
-  threshold over the census seeds: any value from 0.55 up keeps
-  Enceladus venting in full on every seed, so that `FALLOUT_SHARE`
-  applies to it whole; the value only sets how fast the vent fades on
-  thicker shells, which no body constrains. The fallout brightens and cools the surface,
-  which thickens the shell and weakens the vent: the strength the
-  climate takes is the fixed point of that decreasing map, bisected in
-  12 steps (`VENT_STEPS`, `planet::bare`), 14 climate solves
-  per venting crust (one without fallout, 12 in the bisection, one at
-  the strength taken). It is 0 exactly where the stored geysers
-  stop, so over the 300 drawn systems of `drawn_icy_moons_stay_in_bounds`
-  the climate takes a fallout on exactly the ice crusts that store
-  geysers (36 of them).
+The ages are those of the [terrain](impact-craters.md), computed before the
+climate with the same draw: an ice lid, and on a moon of a Laplace chain the
+unit its tidal episode renewed. The units mix by their areas. For each unit of
+age $t$ on a body whose rock is a share $r$ of its mass:
 
-**Calibration and validation.** The four bodies of the census below are
-the calibration set: each of the four calibrated constants is set on
-one of them, so their agreement with observation is by construction.
-The validation is the five large moons of Uranus (`uranian_moons_are_dark`),
-which were not looked at while setting them: the model gives Miranda
-0.31, Ariel 0.18, Umbriel 0.18, Titania 0.19 and Oberon 0.19, against
-about 0.1 to 0.25 observed (Ariel about 0.23, Umbriel 0.10, Titania 0.17,
-Oberon 0.14; Veverka et al. 1991, Karkoschka 2001, from memory); the
-test asserts 0.08 to 0.35. It is a weak validation, which separates
-dark old crusts from bright young ones and no more: the per-moon values
-miss. Miranda comes out 0.31 against about 0.2, Umbriel 0.18 against
-0.10 and Oberon 0.19 against 0.14, while Ariel (0.18 against 0.23) is
-too dark; the law has no term for their carbon-rich non-ice material,
-nor for Umbriel's unusual darkness, and does not order them.
+- **Fresh ice** is an intimate mix of clean ice, $A_c$ = 0.85, and rock dust at
+  the regolith's $A_r$ = 0.11 (`REGOLITH_ALBEDO`). The dust is a share
+  $d = 0.006\,r/(1-r)$ of the grains, at most 1. The single-scattering
+  albedos of the grains mix, and the mix reflects as a half-space of isotropic
+  scatterers (Hapke 1981, from memory), taken as its Bond albedo:
 
-**How the card explains the albedo** (`explain::albedo_tree`, no
-generation change). The albedo is its own tree, `bond_albedo`, on the
-Surface card ("Bond albedo", with its "Why?"), and the same node sits under
-the equilibrium temperature of the surface temperature's tree. Its
-children are the parts of the cover the climate weighed, one
-`cover_share` each with its share of the disc, largest first: ocean, bare
-land, water ice and snow, the frost (SO₂ frost, with its own albedo, is a
-part of its own; the other frosts weigh one albedo together, so they are
-one part, named for the one lying on top by the layering of the
-condensates, N₂ then CH₄ then CO₂, the most volatile present, and those
-beneath it are omitted), or an ice
-`crust` where the crust's albedo replaced the land and the ice, and a
-sulphuric acid `deck`; the surface's parts and the deck sum to 1. The
-water clouds (their cover) and the methane haze (its strength, which is
-not a share of the disc, worded as such) are layers over them, listed
-after. A part under 1 % of the disc is left out
-(`COVER_SHARE_MIN`: it moves the albedo by less than a hundredth of the
-gap between two covers' albedos). The cover is replayed from what the
-climate used (its air, the water, the frost and the surface
-temperature), not drawn again; a test checks that the albedo it weighs
-(over the crust's, where it has one) is the stored one within 5e-3: the
-climate's fixed point stops when its temperature moves under 0.1 K, so
-the replay is exact only to that. Under the crust the tree names the terrain units whose
-ages set its albedo and the plumes' fallout; under the SO₂ frost, the
-note that the volcanoes lay it (Io). The node nested in the temperature
-tree has no room under its parts (the trees stay three levels deep), so
-it names them without those details. A body whose albedo is mostly a
-frost says so on the card's value line ("0.63 · volcanic SO₂ frost").
+$$w(A) = 1 - \left(\frac{1-A}{1+A}\right)^2,\qquad
+w = (1-d)\,w(A_c) + d\,w(A_r),\qquad
+A_f = \frac{1-\sqrt{1-w}}{1+\sqrt{1-w}}$$
 
-Census, seeds 1 to 40 of `archetype_census` (min, median, max; climate
-pass lot 3C-2):
+- **A dark cover** lies on patches of it, a share $L$ of the unit, with $N(t)$
+  the craters of 1 km or more per km² on a lunar surface that old:
 
-| Body | Bond albedo | T, K | Observed |
-|---|---|---|---|
-| Enceladus | 0.789, 0.803, 0.812 | 58.7, 60.7, 62.5 | 0.81 ± 0.04 (Howett et al. 2010) |
-| Europa | 0.586, 0.625, 0.660 | 91.9, 95.8, 100.1 | about 0.62 to 0.68 |
-| Ganymede | 0.451, 0.454, 0.457 | 102.2, 105.1, 107.7 | about 0.4 |
-| Callisto | 0.196, 0.204, 0.250 | 110.8, 115.1, 118.4 | about 0.2 |
+$$L = \min\left(1, \frac{r}{0.5}\right)\left(1 - e^{-N(t)/0.0025}\right),\qquad
+A = (1-L)\,A_f + L\,A_r$$
 
-Before lot 3C-2 Enceladus came out at 0.782 (62.2 K) and Callisto at
-0.203; the other moons moved by under 0.002. Enceladus once took the
-regolith's 0.11 (85 to 89 K): its 0.027
-oceans spread as 1.5 km sheets cover 5 % of its disc, the rest counting
-as bare rock; the Galilean moons took the ice's 0.6 (95 to 98 K). The
-colder Enceladus has a thicker shell (45 to 54 km, 10 to 13 km at the
-poles, still venting on every seed), the warmer Callisto a thinner one
-(155 to 240 km over 0 to 99 km of ocean).
+**In words.** Young ice is bright, a little less when the body holds much rock.
+Old ice is dark, as dark as the Moon on a body half made of rock. A body of
+nearly pure ice stays bright.
+
+**Calibrations.** No published law gives the albedo of an ice from its age.
+Four constants are set on four bodies, so agreeing with them proves nothing:
+
+| Constant | Value | Set on |
+| --- | --- | --- |
+| Clean ice, `CLEAN_ICE_ALBEDO` | 0.85, legacy's | brighter than Enceladus, 0.76 ± 0.03 (Li et al. 2023) or 0.81 ± 0.04 (Howett et al. 2010) |
+| Dust, `DUST_PER_ROCK_TO_ICE` | 0.006, legacy's | Europa, 0.64 ± 0.06 (Lange et al. 2026) |
+| Rock share for a whole dark cover, `LAG_ROCK_SHARE` | 0.5, legacy's | Callisto's rock |
+| Crater scale, `LAG_CRATERS_PER_KM2` | 0.0025 per km² (the user's choice of 2026-12-31; 0.004 in legacy) | Ganymede, 0.35 (Squyres & Veverka 1982) |
+
+The cover reaches the whole of an old surface, where legacy stopped at 0.88
+(the user's choice of 2026-12-31): legacy aimed Callisto at 0.2, and the
+published Bond albedo is 0.11 (Squyres & Veverka 1982, abstract).
+
+**Measured** with system engine 128 against 130, on free seeds 1 to 32 and
+seven asked moons over seeds 1 to 8 (88 systems, 380 distinct moons):
+
+| Asked moon | Moved | Bond albedo | Temperature, K | Observed albedo |
+| --- | --- | --- | --- | --- |
+| Callisto | 7 of 8 | 0.60 to 0.11–0.16 | 96–99 to 118–121 | 0.11 |
+| Ganymede | 2 of 8 | 0.60 to 0.35–0.40 | 98 to 108–111 | 0.35 |
+| Europa | 8 of 8 | 0.60 to 0.59–0.66 | 95–99 to 93–100 | 0.64 ± 0.06 |
+| Enceladus | 8 of 8 | 0.60 to 0.78–0.79 | 71–74 to 61–64 | 0.76 ± 0.03 |
+
+One Callisto and six Ganymedes keep more than 0.01 bar and do not move, nor do
+Io, Titan and Triton. In all, 154 moons move by more than 1 K: 127 warmer, by 22 K
+at most, and 27 colder, by 13 K at most. No sea, class or terrain age changes.
+One planet moves, an ice world 6.5 billion years old, from 143 to 174 K.
 
 Where it departs:
 
-- The lag follows the lunar chronology, whose flux falls steeply until
-  3.5 Ga; the outer satellites are cratered mostly by comets, whose flux
-  falls more slowly (Zahnle et al. 2003,
-  doi:10.1016/S0019-1035(03)00048-4), so the model darkens an outer
-  moon's 1 to 3 Gyr surfaces less than a comet chronology would.
-- The lag has no temperature term: Spencer's thermal segregation needs a
-  warm dayside (Callisto's), and would not work at Uranus's 60 K.
-- Saturn's mid-sized moons (Tethys, Dione, Rhea, 0.6 to 0.7, from
-  memory) are coated by the E ring, which only the venting body's own
-  fallout stands for here: a Dione-like moon (half rock, old) comes out
-  near Callisto's 0.2.
-- The albedo jumps between the crust's and the cover's ice and land (0.6
-  and soil) as the air crosses `ERODING_BAR` (0.01 bar, now
-  `ERODING_PRESSURE`) in the fixed
-  point.
-- An ice crust with plates or episodic overturn (162 bodies over the 300
-  drawn systems) keeps the ice albedo of 0.6.
+- The dark cover follows the lunar chronology, whose flux falls steeply until
+  3.5 Ga. Comets crater the outer satellites, and their flux falls more slowly
+  (Zahnle et al. 2003, doi:10.1016/S0019-1035(03)00048-4): the model darkens an
+  outer moon's surfaces of 1 to 3 Gyr too little.
+- Where the dark cover comes from is debated (arXiv:2506.00151), and the law has
+  no temperature term: Spencer's (1987) thermal segregation needs a warm day side.
+- By hand, with approximate ages and rock shares, the moons of Uranus come out
+  wrong: Miranda far too bright, Titania and Oberon slightly too dark, against
+  the 0.20, 0.17 and 0.14 of Karkoschka 2001 (Table VII, visible light).
+- No plume's fallout brightens the ice. Enceladus is bright by its young age
+  alone, and the moons its ring coats are not brightened.
+- The albedo jumps where the air crosses 0.01 bar: the ice under a thicker air
+  is 0.60, or 0.20 under an old fallout.
+- The conditions are read before the climate, on the chain's dry air. A body
+  whose air freezes out in its climate keeps the ice of a body with an air, and
+  one that thaws, or whose life thickens its air, keeps an old ice's albedo on
+  the ice it has left, though that ice is young. None of the 380 moons and 57
+  planets measured thaws under such a thin air.
+- The world's map shows this ice as plain ice
+  ([Surface layers](surface-layers.md)).
 
 **Emissivity** (`climate::emissivity`, `N2_ICE_EMISSIVITY`, issue #529).
 The surface radiates as a black body except under nitrogen frost, which
@@ -4419,8 +4351,8 @@ chance (`snowball`), run by the chain step `planet::settled`.
 `science::surface::liquids`
 holds the surface liquid and the frosts. The cloud cover stays out of
 `Cover`: the caller builds `Underneath { ground, clouds, deck }` from
-`ground_albedo` (with `veils::methane_haze` or
-`photochemistry::fallout_covers`),
+`ground_albedo` (with `ICE_ALBEDO` or `icy_albedo`, and
+`veils::methane_haze` or `photochemistry::fallout_covers`),
 `radiation::clouds::cloud_cover` and `veils::sulphuric_deck`. `system::planet::volcanism` holds the
 volcanic intensity.
 
@@ -7096,7 +7028,7 @@ another paper, from memory) is said where it is used.
 - Hogan and Matricardi 2020, *Geosci. Model Dev.* 13, 6501,
   doi:10.5194/gmd-13-6501-2020, Table 4, the longwave of each
   minor gas by line-by-line (read; study 32).
-- Howett et al. 2010, Enceladus's albedo.
+- Howett et al. 2010, Enceladus's albedo (as Li et al. 2023 quote it).
 - Huebner, Keady and Lyon 1992, *Astrophys. Space Sci.*
   195, 1, photo-ionisation rates.
 - Hutchins and Jakosky 1996, *J. Geophys. Res.* 101, 14933,
@@ -7137,7 +7069,8 @@ another paper, from memory) is said where it is used.
   across the habitable zone with volcanic CO₂ degassing (cited for the
   departure of #729 and the thaw search of #731; title and venue
   checked, not read).
-- Karkoschka 2001, albedos of the Uranian moons.
+- Karkoschka 2001, *Icarus* 151, 51, doi:10.1006/icar.2001.6596, albedos of the
+  Uranian moons (Table VII read).
 - Karwat 1924, NH₃'s sublimation pressure at 162.39 K, through Fray
   and Schmitt 2009 as Blakley et al. 2024 quote it.
 - Kasting group, CLIMA, public as `VirtualPlanetaryLaboratory/atmos` on
@@ -7151,7 +7084,6 @@ another paper, from memory) is said where it is used.
   Warren and Kite 2023 quote it).
 - Kelemen and Manning 2015, doi:10.1073/pnas.1507889112,
   carbon recycling.
-- Kempf et al. 2010, Enceladus's plume fallout.
 - Kennedy and Kenyon 2008, *ApJ* 673, doi:10.1086/524130,
   arXiv:0710.1065, p. 3 and Fig. 1: the snow line at 170 K moving inward
   with time, and why it differs from Ida & Lin's.
@@ -7200,6 +7132,8 @@ another paper, from memory) is said where it is used.
   Table 5 (read).
 - Lay, Hernlund and Buffett 2008, doi:10.1038/ngeo.2007.44,
   the core's heat flow.
+- Lange et al. 2026, arXiv:2604.14374, Europa's Bond albedo from Galileo's
+  photopolarimeter-radiometer (abstract read).
 - Lebonnois and Schubert 2017, "The deep atmosphere of Venus and the
   possible role of density-driven separation of CO2 and N2", *Nature
   Geoscience* 10, 473, doi:10.1038/ngeo2971: Venus's supercritical air
@@ -7286,6 +7220,7 @@ another paper, from memory) is said where it is used.
   properties of Pluto's and Charon's surfaces from Spitzer
   observations", *Icarus* 214, 701-716, the N₂ ice emissivity 0.8 (not
   read; cited through Meza et al. 2019).
+- Li et al. 2023, *Icarus* 394, 115429, Enceladus's Bond albedo.
 - Levi, Sasselov and Podolak 2014, arXiv:1407.7779, the melting of methane
   clathrate under pressure (eq. 12) and its dissociation pressure at 150 K,
   about 6 kPa.
@@ -7326,7 +7261,6 @@ another paper, from memory) is said where it is used.
 - Moody et al. 2024, *Nat. Ecol. Evol.* 8, 1654,
   doi:10.1038/s41559-024-02461-1, the age of the last universal common
   ancestor (abstract read).
-- Moore et al. 1999, Callisto.
 - Moore and Webb 2013, doi:10.1038/nature12473, "Heat-pipe
   Earth".
 - Miller, Glein and Waite 2019, *ApJ* 871, 59,
@@ -7548,6 +7482,9 @@ another paper, from memory) is said where it is used.
 - Spiegel and Turner 2012, *PNAS* 109, 395,
   doi:10.1073/pnas.1111694108, arXiv:1107.3835, life's early emergence
   and its probability (read).
+- Squyres and Veverka 1982, *Icarus* 52, 117,
+  doi:10.1016/0019-1035(82)90172-5, the Bond albedos of Ganymede and Callisto
+  (abstract read).
 - Stansberry, Pisano and Yelle 1996,
   *Planet. Space Sci.* 44, 945, doi:10.1016/0032-0633(96)00001-3;
   Pluto's pure CH₄ deposits (as Lellouch et al. 2010 quote it).
@@ -7617,8 +7554,6 @@ another paper, from memory) is said where it is used.
   conclusions read).
 - Veeder et al. 2004, Io's heat flow, as quoted by Moore and Webb
   2013.
-- Verbiscer et al. 2007, Enceladus's E-ring fallout.
-- Veverka et al. 1991, albedos of the Uranian moons.
 - Vogt and Pitzer 1976, methane's enthalpy of fusion (0.9392 kJ/mol),
   through the NIST Chemistry WebBook.
 - von Paris et al. 2013, "Atmospheric constraints for the CO2 partial

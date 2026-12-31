@@ -10,7 +10,9 @@
 //! (§1.3 interpolation and limits, §1.4 core radius, §1.6 test values).
 //!
 //! The radius is at 1 bar and uninflated (no extra heating of hot
-//! Jupiters); the luminosity is the model's internal luminosity `L`.
+//! Jupiters); the luminosity is the model's internal luminosity `L`, plus
+//! the heat of the helium rain the model lacks (`rained`; Wiki study
+//! 120).
 //!
 //! A giant richer in heavy elements than these tables hold at its mass (a
 //! giant the escape stripped of gas, issue #1166) is read at the largest
@@ -86,12 +88,47 @@ const EQ_7: [[f64; 2]; 3] = [[0.0912, 0.1603], [0.3330, 0.7387], [0.4639, 1.1193
 /// section on giants, says why.
 const CORE_BOUNDS_AFTER_AGE: Gyr = Gyr(0.1);
 
+/// Source: Fortney & Hubbard 2004 (ApJ 608, 1039, arXiv:astro-ph/0402620),
+/// abstract and section 3.1, for giants with a 10 M⊕ core and no star: the
+/// age, Gyr, at which helium starts to separate from the metallic
+/// hydrogen, by mass in Jupiter masses. Their helium phase diagram is
+/// itself chosen so that Jupiter and Saturn reach their known ages and
+/// temperatures.
+const RAIN_ONSET: [(f64, f64); 3] = [(0.15, 0.7), (1.0, 3.25), (3.0, 10.0)];
+
+/// Source: Fortney & Hubbard 2004, section 3.2: the delay, Gyr, the star
+/// adds to [`RAIN_ONSET`], by equilibrium temperature, K, at their Bond
+/// albedo of 0.343: none for an isolated giant, 0.3 Gyr at 10 au from the
+/// Sun and "about 2 Gyr" at 5 au.
+const RAIN_DELAY: [(f64, f64); 3] = [(0.0, 0.0), (79.2, 0.3), (112.0, 2.0)];
+
+/// Source: Fortney & Hubbard 2004, sections 3.1 and 3.2: the lightest
+/// giant with a rain, Jupiter masses, by equilibrium temperature, K. Far
+/// from a star, 0.15, "approximately the lowest mass" with metallic
+/// hydrogen, still so at 79.2 K; at 112 K those under 0.7 cool to the
+/// temperature of the starlight before the helium separates.
+const RAIN_LEAST_MASS: [(f64, f64); 2] = [(79.2, 0.15), (112.0, 0.7)];
+
+/// Source: Fortney & Hubbard 2004, section 3.2: the solar distance, au,
+/// of the last point of [`RAIN_DELAY`].
+const RAIN_DELAY_DISTANCE: f64 = 5.0;
+
+/// Source: Fortney & Hubbard 2004, section 3.1: the cooling rate "decreases
+/// by a factor of 4.5 upon the onset of phase separation".
+const RAIN_SLOWING: f64 = 4.5;
+
+/// Source: Fortney & Hubbard 2004, section 3.1: the luminosity over the
+/// model without rain is at most 2.25 from 0.15 to 0.3 Jupiter masses and
+/// "near 1.7" for the heavier ones, of which 0.5 is the next they model.
+const RAIN_MOST: [(f64, f64); 2] = [(0.3, 2.25), (0.5, 1.7)];
+
 /// A giant planet read in the tables.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Giant {
     /// Radius at 1 bar.
     pub radius: EarthRadius,
-    /// Internal luminosity (the heat the interior loses).
+    /// Internal luminosity (the heat the interior loses), helium rain
+    /// included.
     pub luminosity: Watt,
     /// The age the tables were read at: the age asked, clamped to the
     /// tables' 1 Myr to 10 Gyr. When an interpolation corner had no row and
@@ -166,9 +203,72 @@ pub fn giant(
     if !(mass.0 > 0.0 && mass.0.is_finite()) {
         return Err(GiantError::OutOfTable { mass, core });
     }
-    fortney(mass, core, age, flux)
-        .or_else(|| metal_rich(mass, core, age, flux))
-        .ok_or(GiantError::OutOfTable { mass, core })
+    let read = |age| fortney(mass, core, age, flux).or_else(|| metal_rich(mass, core, age, flux));
+    let dry = read(age).ok_or(GiantError::OutOfTable { mass, core })?;
+    Ok(Giant {
+        luminosity: rained(mass, age, flux, dry.luminosity, |age| {
+            read(age).map(|g| g.luminosity)
+        }),
+        ..dry
+    })
+}
+
+/// Calibration: the luminosity of a giant of `mass` at `age`, `dry` without
+/// helium rain, once the numbers of Fortney & Hubbard 2004 are put on
+/// these tables (Wiki study 120 § 3, the user's of 2026-12-31): from the
+/// onset `t0`, the planet cools [`RAIN_SLOWING`] times slower, so it has
+/// the luminosity `at` the age `t0 + (t - t0) / 4.5`, up to [`RAIN_MOST`]
+/// times `dry`. Between their models `t0` is linear in the logarithms of
+/// mass and age, the most in the logarithm of the mass, the delay in the
+/// temperature, and the first two lines go on past their ends. The
+/// lightest giant with a rain ([`RAIN_LEAST_MASS`]) is linear in its
+/// logarithm against the temperature, and goes on past 112 K: 3 Jupiter
+/// masses at 3 au from the Sun, where the paper expects no effect "within
+/// a few au". Their models have cores of 10 M⊕; the rule reads any core.
+/// Searched: a table or a law of the luminosity with helium rain;
+/// none found (`docs/science/gas-giant-bands.md#the-heat-of-the-rewrite`).
+///
+/// The radius stays the tables': the paper's grows by 1 000 to 2 000 km.
+fn rained(
+    mass: EarthMass,
+    age: Gyr,
+    flux: EarthFlux,
+    dry: Watt,
+    at: impl Fn(Gyr) -> Option<Watt>,
+) -> Watt {
+    let jupiters = mass.0 / EARTH_MASSES_PER_JUPITER_MASS;
+    let far = RAIN_DELAY[2].0;
+    let equilibrium = far * (flux.0 * RAIN_DELAY_DISTANCE.powi(2)).powf(0.25);
+    let [cold, _] = RAIN_LEAST_MASS;
+    let least = line(
+        &RAIN_LEAST_MASS.map(|(t, m)| (t, m.ln())),
+        equilibrium.max(cold.0),
+    );
+    if jupiters.ln() < least {
+        return dry;
+    }
+    let onset = line(&RAIN_ONSET.map(|(m, t)| (m.ln(), t.ln())), jupiters.ln()).exp()
+        + line(&RAIN_DELAY, equilibrium);
+    if age.0 <= onset {
+        return dry;
+    }
+    let [light, heavy] = RAIN_MOST;
+    let most = line(
+        &RAIN_MOST.map(|(m, most)| (m.ln(), most)),
+        jupiters.clamp(light.0, heavy.0).ln(),
+    );
+    let slowed = Gyr(onset + (age.0 - onset) / RAIN_SLOWING);
+    at(slowed).map_or(dry, |wet| Watt(wet.0.clamp(dry.0, most * dry.0)))
+}
+
+/// `y` at `x` on the broken line through `points` (at least two, by
+/// increasing `x`), whose first and last segments go on past its ends.
+fn line(points: &[(f64, f64)], x: f64) -> f64 {
+    let after = points
+        .partition_point(|&(at, _)| at <= x)
+        .clamp(1, points.len() - 1);
+    let ((x0, y0), (x1, y1)) = (points[after - 1], points[after]);
+    y0 + (y1 - y0) * (x - x0) / (x1 - x0)
 }
 
 /// [`giant`] in the Fortney et al. 2007 tables alone; `None` where a corner

@@ -84,11 +84,17 @@ pub(crate) fn ice_crust(
     liquid: Option<LiquidKind>,
     temperature: Kelvin,
 ) -> bool {
+    ice_crust_bulk(water_fraction, oceans, radius)
+        && liquid != Some(LiquidKind::Water)
+        && temperature.0 < ZERO_CELSIUS
+}
+
+/// The part of [`ice_crust`] known before the climate: its water share and
+/// its layer.
+pub(crate) fn ice_crust_bulk(water_fraction: f64, oceans: f64, radius: EarthRadius) -> bool {
     let water = Kilogram(oceans * OCEAN_MASS.0);
     water_fraction >= ICY_MIN_WATER
         && global_equivalent_layer(water, radius.into()).0 >= ICE_CRUST_MIN_LAYER.0
-        && liquid != Some(LiquidKind::Water)
-        && temperature.0 < ZERO_CELSIUS
 }
 
 /// The kind of body the chain built (legacy read the envelope share and

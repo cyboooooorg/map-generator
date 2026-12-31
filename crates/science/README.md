@@ -101,8 +101,8 @@ alloy (PREM, 364 GPa) is used to 7.85 TPa: converged, not validated.
 kind). Radiogenic power comes from the U and Th of a `Rock` (Earth's silicate
 per kg of mantle; an L/LL chondrite per kg of rock and iron for a giant's
 moons, #1354), its K the rock's (study 76), with Dye 2012's half-lives and heats
-(K-40's from DDEP 2025, shared with `potassium_40_decayed`); secular cooling
-scales Earth's 26.4 TW by the silicate mass; tidal heat is Peale et al.
+(K-40's: DDEP 2025); secular cooling scales Earth's 26.4 TW by the silicate
+mass; tidal heat is Peale et al.; a mini-Neptune's `enveloped`, Mordasini 2020.
 The `Calibration:` constants and what was searched: [The heat inside](../../docs/science/planet-interiors.md#the-heat-inside).
 `science::ice`, the laws of an icy shell: [ice shell](../../docs/science/planet-interiors.md#the-ice-shell-and-the-ocean-beneath).
 
@@ -133,7 +133,7 @@ gravity); see [Life](../../docs/science/planet-atmospheres.md#life).
 
 ## Giants and envelopes
 
-`science::giants`: `giant` (uninflated radius at 1 bar, internal luminosity) and
+`science::giants`: `giant` (uninflated radius, luminosity with helium rain) and
 `core_bounds` read Fortney et al. 2007, cores past theirs scaled by Baraffe et
 al. 2008; `ice_rock_core_radius` is Eq. 7; `heavy_mass_fit` is Thorngren 2016.
 `science::giant_winds`, `science::giant_clouds`: wind, band, cloud and colour;

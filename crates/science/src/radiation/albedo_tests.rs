@@ -373,6 +373,7 @@ pub(crate) fn earth_cover_ground() -> Fraction {
     ground_albedo(
         &covered,
         Bar(air.total()),
+        crate::surface::ICE_ALBEDO,
         crate::radiation::veils::methane_haze(&air),
     )
 }

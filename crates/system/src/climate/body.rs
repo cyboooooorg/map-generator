@@ -438,8 +438,10 @@ impl<'a> ClimateBody<'a> {
     /// What lies under its air at `t` under `air` with `ice` on its
     /// ground: the ground's albedo ([`ground_albedo`] of its [`cover`]:
     /// its [`Sea`] when it is wet, none otherwise, its frost, the ice, under
-    /// its air's pressure and the fallout of its [`methane_haze`], or the
-    /// whole one its destroyed methane laid, #1565), the
+    /// its air's pressure, the ice its age darkened
+    /// ([`super::ClimateInputs::clean_ice`]) and the fallout of its
+    /// [`methane_haze`], or the whole one its destroyed methane laid,
+    /// #1565), the
     /// water clouds ([`cloud_cover`] of its vapour) and the sulphuric deck
     /// ([`sulphuric_deck`] of its SO₂'s partial pressure).
     pub(crate) fn underneath(&mut self, t: Kelvin, air: &Weights, ice: Ice) -> Underneath {
@@ -457,7 +459,7 @@ impl<'a> ClimateBody<'a> {
             methane_haze(&gases)
         };
         Underneath {
-            ground: ground_albedo(&covered, Bar(air.total()), fallout),
+            ground: ground_albedo(&covered, Bar(air.total()), self.inputs.clean_ice, fallout),
             clouds: cloud_cover(t, Bar(air.h2o)),
             deck: sulphuric_deck(t, Bar(gases.so2)),
         }

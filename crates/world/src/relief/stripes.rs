@@ -3,7 +3,7 @@
 //! stripes (Porco et al. 2006, doi:10.1126/science.1123013).
 //!
 //! Ported from the tag `legacy-final` (`stripes.rs`). Left out: the
-//! albedo shift (the world has no albedo field, #560) and the detail
+//! albedo shift (the world has no albedo field) and the detail
 //! tiles.
 use super::geysers::{FractureFrame, Geysers, MAX_MEANDER_KM, angle, meander_km, pole};
 use super::passes::cell_length;

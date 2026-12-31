@@ -802,9 +802,9 @@ nothing changes.
 
 - **No dark ice.** A crust of ice shows as ice everywhere. Callisto and
   Ganymede's dark third, whose ice hides under a dark cover, come out too
-  bright. Spencer (1987) models how fast the cover forms, and legacy had a
+  bright. Spencer (1987) models how fast the cover forms, and the climate has a
   calibrated law of its share ([Icy albedo from surface
-  age](planet-atmospheres.md), #560); neither is in the map, which does not
+  age](planet-atmospheres.md), #560). Neither is in the map, which does not
   place Ganymede's two terrains yet (#1607).
 - **Plants arrive early.** Modern starts at 4.0 Gyr, about 570 million
   years ago on Earth's clock, while land plants came 515 to 470 million
