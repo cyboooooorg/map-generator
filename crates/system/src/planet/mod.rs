@@ -168,7 +168,7 @@ use chain::{Chained, Grounded, Spun, chain, grounded, state_of};
 use draws::draw;
 use science::units::{Degree, KilogramPerCubicMetre};
 use std::sync::Arc;
-use timeline::{PlanetClass, PlanetState, Spin, Trace, Traced};
+use timeline::{PlanetClass, PlanetState, Spin, Storms, Trace, Traced};
 
 /// What `class_read` read of a trial (D2): the outcome, and the obliquity
 /// the climate read, `None` for a planet without a surface (one that kept
@@ -481,7 +481,10 @@ pub(crate) fn model_at(
         chain: None,
         ..placement.clone()
     };
-    let state = state_of(&dated, Arc::unwrap_or_clone(kept.chained), trace)?;
+    let mut state = state_of(&dated, Arc::unwrap_or_clone(kept.chained), trace)?;
+    // On the draw's trial, whose age is the present's: the cycle of the
+    // spots does not move with the date asked.
+    state.storms = storms_of(&state, &placement.trial, trace)?;
     state.validate()?;
     Ok(state)
 }
@@ -505,7 +508,21 @@ pub(crate) fn model_with_moon(
         )?,
     };
     let impact_moon = chained.impact_moon;
-    let state = state_of(placement, chained, trace)?;
+    let mut state = state_of(placement, chained, trace)?;
+    state.storms = storms_of(&state, &placement.trial, trace)?;
     state.validate()?;
     Ok((state, impact_moon))
+}
+
+/// The storms of the planet `state` of the draw's `trial`, a gas giant's
+/// alone.
+fn storms_of(
+    state: &PlanetState,
+    trial: &Trial,
+    trace: &mut Trace,
+) -> Result<Option<Storms>, SystemError> {
+    match state.class.value() {
+        PlanetClass::GasGiant | PlanetClass::HotJupiter => Ok(Some(draws::storms(trial, trace)?)),
+        _ => Ok(None),
+    }
 }

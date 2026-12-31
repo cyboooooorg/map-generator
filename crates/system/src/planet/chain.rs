@@ -626,6 +626,7 @@ pub(super) fn state_of(
         envelope_fraction: bare.drawn.envelope_fraction,
         remnant_core: bare.remnant_core,
         wind_profile,
+        storms: None,
         surface,
         targets,
     })

@@ -10,7 +10,9 @@ use crate::Trial;
 use crate::archetype::ArchetypeId;
 use science::constants::EARTH_MEAN_RADIUS;
 use science::constants::{TITAN_CORE_DENSITY, TITAN_WATER_FRACTION};
+use science::giant_storms::great_spot;
 use science::heat::TidalKind;
+use science::units::Year;
 use science::units::{
     AstronomicalUnit, Day, Degree, Dex, EarthMass, EarthRadius, Fraction, Gyr, Kelvin,
     KilogramPerCubicMetre,
@@ -22,6 +24,7 @@ use timeline::{
     BandLight, Code, LayerPhase, Material, MatterState, NodeValueOf, Orbit, Origin, Provenance,
     Seed, StellarSource, StellarSources, Trace, Traced, WindProfile,
 };
+use timeline::{Hemisphere, StormProfile};
 
 /// Source: the 1901 definition of standard gravity by the 3rd CGPM,
 /// 9.80665 m/s^2.
@@ -1967,6 +1970,57 @@ fn half_of_the_ice_giants_blow_as_uranus() {
         .count();
     // Even odds (`URANUS_WINDS_CHANCE`, study 117) over 1 000 seeds, within 4 standard deviations of 15.8.
     assert!((437..=563).contains(&uranus), "{uranus} of 1 000");
+}
+
+#[test]
+fn an_asked_gas_giant_keeps_its_own_storms() {
+    let mut trace = Trace::new();
+    let mut t = trial(&mut trace, 4, 317.8, 5.2, 0.0);
+    let present = *t.age.value();
+    // Source: Jupiter's spot was first seen in 1831 (Sánchez-Lavega et al.
+    // 2024), in its southern half; Saturn's last Great White Spot broke out
+    // in 2010.9 (Sánchez-Lavega et al. 2018), in its northern one.
+    for (id, profile, side, years) in [
+        (
+            "jupiter-like",
+            StormProfile::Jupiter,
+            Hemisphere::South,
+            195.0,
+        ),
+        ("saturn-like", StormProfile::Saturn, Hemisphere::North, 15.1),
+    ] {
+        t.archetype = Some(ArchetypeId(Code::of(id)));
+        let storms = draws::storms(&t, &mut trace).unwrap();
+        assert_eq!(*storms.profile.value(), profile);
+        assert_eq!(*storms.hemisphere.value(), side);
+        let since = (present.0 - storms.epoch.value().0) * 1e9;
+        assert!((since - years).abs() < 1e-3, "{id}: {since} years");
+    }
+}
+
+#[test]
+fn half_of_the_gas_giants_have_jupiters_storms() {
+    let mut trace = Trace::new();
+    let mut t = trial(&mut trace, 4, 317.8, 5.2, 0.0);
+    let (mut jupiters, mut north, mut spots) = (0, 0, 0);
+    for seed in 0..1000 {
+        t.seed = Seed::new(seed);
+        let storms = draws::storms(&t, &mut trace).unwrap();
+        north += usize::from(*storms.hemisphere.value() == Hemisphere::North);
+        if *storms.profile.value() == StormProfile::Jupiter {
+            jupiters += 1;
+            let since = Year::from(*t.age.value() - *storms.epoch.value());
+            spots += usize::from(great_spot(since).is_some());
+        }
+    }
+    // Even odds (study 121) over 1 000 seeds, within 4 standard deviations
+    // of 15.8.
+    assert!((437..=563).contains(&jupiters), "{jupiters} of 1 000");
+    assert!((437..=563).contains(&north), "{north} of 1 000");
+    // A spot lives 214 years of its cycle of 332, within 4 standard
+    // deviations.
+    let share = spots as f64 / jupiters as f64;
+    assert!((share - 0.645).abs() < 0.09, "{share}");
 }
 
 /// Source: Davies & Davies 2010 (Solid Earth 1, 5), Earth's total surface
