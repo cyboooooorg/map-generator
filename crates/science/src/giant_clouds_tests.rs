@@ -168,7 +168,9 @@ fn a_giant_without_mass_light_or_heat_has_no_clouds() {
 
 /// Source: Jupiter's storms on a Hubble map of 2015 (study 121 of the Wiki,
 /// § 7), and the contrasts of Neptune's dark spot, -0.166 at 467 nm and -0.119
-/// at 547 nm (Wong et al. 2022, Table 3), close to the blue and the green.
+/// at 547 nm (Wong et al. 2022, Table 3), close to the blue and the green: the
+/// tolerance, 0.03, covers the width of the two colours. That of Jupiter, 1.5
+/// of 255, covers the bands of `solar_system`, close to Jupiter's but not it.
 #[test]
 fn storms_have_their_measured_colours() {
     let [jupiter, _, _, neptune] = solar_system();

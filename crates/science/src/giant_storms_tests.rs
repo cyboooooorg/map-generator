@@ -93,6 +93,11 @@ fn the_spot_of_jupiter_lies_in_its_zone_at_its_size() {
     let zone = winds.zone(1).unwrap();
     // Source: between jets at 19.5° and 26.5° (Simon et al. 2018, § 3.1).
     assert!(zone.0.0 > 19.5 && zone.1.0 < 26.5, "{zone:?}");
+    // Twice as wide a zone holds no larger an oval, half as wide a half one.
+    let south = zone.0;
+    let wide = |share: f64| (south, south + (zone.1 - south) * share);
+    assert_eq!(OVAL_BA.on(wide(2.0)), OVAL_BA);
+    assert!((OVAL_BA.on(wide(0.5)).length.0 - 5.5).abs() < 0.01);
     let same = OVAL_BA.on(zone);
     assert!(
         (same.length.0 / OVAL_BA.length.0 - 1.0).abs() < 2e-3,

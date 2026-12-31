@@ -336,11 +336,13 @@ impl GiantClouds {
         mix(colour, [VERY_HOT_ALBEDO; 3], past(self.dark, deep, high))
     }
 
-    /// The colour of a storm: that of the planet's zones, times the ratio
-    /// measured on Jupiter or Neptune; no more than a white sheet.
+    /// The colour of a storm: that of the planet's zones, times the ratio of
+    /// the storm's own colour to Jupiter's equatorial zone or Neptune's disc,
+    /// so that Jupiter and Neptune get the measured colours; no more than a
+    /// white sheet.
     ///
     /// Calibration: the same ratio on a planet of another look, where no
-    /// storm was ever seen (study 121 § 7).
+    /// storm was ever seen (the page's "The storms of the rewrite").
     pub fn storm_colour(&self, tint: Tint) -> Reflectance {
         let (storm, around) = match tint {
             Tint::GreatSpot => (JUPITER_STORMS[0], JUPITER.0),

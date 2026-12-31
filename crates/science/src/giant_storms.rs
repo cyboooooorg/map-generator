@@ -89,13 +89,13 @@ pub const OVAL_BA: Oval = Oval {
 
 /// Source: Jupiter's north tropical oval, 10,500 by 5,800 km at 19° N
 /// (Barrado-Izagirre et al. 2021, Icarus 361, 114394, arXiv:2103.13168), in
-/// degrees on Jupiter's equatorial radius.
+/// degrees of its parallel, on Jupiter's equatorial radius.
 pub const NORTH_OVAL: Oval = Oval {
     length: Degree(8.9),
     width: Degree(4.6),
 };
 
-/// Source: one oval of Jupiter's chain at 40.5° S, about 3.6° long (from
+/// Source: one oval of Jupiter's chain at 40.5° S, about 3.6° long (derived from
 /// Rogers et al. 2006, Icarus 185, 244; study 121 § 3), drawn round.
 pub const CHAIN_OVAL: Oval = Oval {
     length: Degree(3.6),
@@ -120,7 +120,7 @@ pub const DARK_SPOT_INTERVAL: Year = Year(5.0);
 /// Simon 2019).
 ///
 /// Calibration: drawn even in the logarithm between them, so that one is
-/// seen about half of the time (they give 21 to 62 %; study 121 choice 7).
+/// seen about half of the time (study 121 choice 7).
 pub const DARK_SPOT_LIFE: (Year, Year) = (Year(1.0), Year(6.0));
 
 /// Source: the latitude, the length and the width of Neptune's six dark
@@ -148,8 +148,13 @@ pub struct Oval {
 impl Oval {
     /// This oval of Jupiter on a giant whose first zone past its equatorial
     /// jet lies between the latitudes `zone`.
+    ///
+    /// Calibration: never larger than on Jupiter. No larger one was seen on
+    /// a gas giant, and the zones of a light slow one, up to five times
+    /// wider, would give a newborn great spot most of the globe (study 121
+    /// § 9).
     pub fn on(self, zone: (Degree, Degree)) -> Oval {
-        let scale = (zone.1.0 - zone.0.0) / JUPITER_ZONE;
+        let scale = ((zone.1.0 - zone.0.0) / JUPITER_ZONE).min(1.0);
         Oval {
             length: self.length * scale,
             width: self.width * scale,

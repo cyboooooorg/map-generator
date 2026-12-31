@@ -131,8 +131,9 @@ pub fn layer_label(layer: &Layer) -> String {
 
 /// The legend's class names: the 30 of `climate.koppen`, the materials
 /// of `surface.material`, the liquids of `surface.liquid`, the bands of
-/// `wind.band`, the clouds of `cloud.top` and the English names of the
-/// biomes of `surface.biome`, none for another field.
+/// `wind.band`, the clouds of `cloud.top`, the storms of `storm.kind` and
+/// the English names of the biomes of `surface.biome`, none for another
+/// field.
 pub fn field_labels(field: &FieldId) -> Vec<(f32, &'static str)> {
     match field.0.as_str() {
         climate::KOPPEN => Class::ALL

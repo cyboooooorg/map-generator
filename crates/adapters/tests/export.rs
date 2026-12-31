@@ -333,6 +333,8 @@ fn the_map_of_a_giants_bands_shows_its_storms() {
     let mut reader = decoder.read_info().unwrap();
     let mut pixels = vec![0; reader.output_buffer_size().unwrap()];
     reader.next_frame(&mut pixels).unwrap();
-    assert!(pixels.contains(&255), "no storm");
-    assert!(pixels.iter().any(|v| (127..=128).contains(v)), "no zone");
+    let (colours, _) = pixels.as_chunks::<3>();
+    assert!(colours.contains(&[255; 3]), "no storm");
+    let grey = |c: &[u8; 3]| c.iter().all(|v| (127..=128).contains(v));
+    assert!(colours.iter().any(grey), "no zone");
 }

@@ -57,6 +57,11 @@ fn jupiter_has_its_spot_its_ovals_and_its_rings_of_cyclones() {
             storms.iter().filter(latitude).count()
         };
         assert_eq!((cyclones(true), cyclones(false)), (9, 6));
+        // Source: the southern one at 1,100 km of the pole, under 1° on
+        // Jupiter (Gavriel & Kaspi 2021).
+        let pole = storms.iter().find(|s| s.covers([0.0, 0.0, -1.0])).unwrap();
+        assert_eq!(pole.kind, StormKind::PolarCyclone);
+        assert!(pole.covers(at(-89.2, 40.0)) && !pole.covers(at(-89.0, 40.0)));
         // Source: the spot is 12.2° by 9.3° in 2026 by the fit of Simon et
         // al. 2018, near 22° S.
         let spot = storms.last().unwrap();
@@ -123,9 +128,10 @@ fn a_neptune_shows_a_dark_spot_half_of_the_time() {
     let seen = (0..1000)
         .filter(|seed| count(&storms_of(&state, *seed), StormKind::DarkSpot) > 0)
         .count();
-    // Source: 21 to 62 % of the time (Hsu, Wong & Simon 2019: 0.16 to 0.23
-    // spot a year times their lives).
-    assert!((400..=620).contains(&seen), "{seen} of 1 000");
+    // Derived: a new one every 5 years, whose life is even in the logarithm
+    // from 1 to 6 years, 2.8 on average, is there 55 % of the time; four
+    // standard deviations of 1 000 draws on each side.
+    assert!((487..=613).contains(&seen), "{seen} of 1 000");
     let uranus = giant_fixture(&mut trace, class, Some(WindProfile::Uranus));
     assert!(storms_of(&uranus, 1).is_empty());
     let mini = giant_fixture(
@@ -150,4 +156,46 @@ fn a_giant_blown_by_its_star_has_no_storm() {
     let winds = wind::winds(&state, ColdWinds::Gas).unwrap();
     assert!(winds.hot_share() > 0.5);
     assert!(storms(&state, &winds, Seed::new(1)).is_empty());
+}
+
+#[test]
+fn a_dark_spot_stays_in_place_until_it_goes() {
+    let mut trace = Trace::new();
+    let profile = Some(WindProfile::Neptune);
+    let mut state = giant_fixture(&mut trace, PlanetClass::IceGiant, profile);
+    let start = *state.age.value();
+    let (mut spots, mut months) = (Vec::<Storm>::new(), Vec::<u32>::new());
+    // Forty years, month by month.
+    for month in 0..480 {
+        let age = start + Gyr::from(Year(f64::from(month) / 12.0));
+        state.age = leaf(&mut trace, "age", age);
+        for spot in storms_of(&state, 3) {
+            match spots.iter().position(|s| *s == spot) {
+                Some(i) => months[i] += 1,
+                None => {
+                    spots.push(spot);
+                    months.push(1);
+                }
+            }
+        }
+    }
+    // Eight or nine births, each a spot of its own that lasts its 1 to 6
+    // years; the first and the last may be cut short.
+    assert!((8..=10).contains(&spots.len()), "{spots:?}");
+    let whole = &months[1..months.len() - 1];
+    assert!(whole.iter().all(|m| (12..=73).contains(m)), "{months:?}");
+}
+
+#[test]
+fn the_storms_of_the_cells_are_the_same_on_any_number_of_threads() {
+    let state = giant(StormProfile::Jupiter, Hemisphere::South, JUPITER_SPOT_AGE);
+    let (storms, grid) = (storms_of(&state, 1), Grid::new(32));
+    let on = |threads: usize| {
+        let pool = rayon::ThreadPoolBuilder::new().num_threads(threads);
+        pool.build().unwrap().install(|| cells(&storms, &grid))
+    };
+    let one = on(1);
+    assert!(one.contains(&Some(StormKind::GreatSpot)));
+    assert_eq!(one, on(2));
+    assert_eq!(one, on(7));
 }

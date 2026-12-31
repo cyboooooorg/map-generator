@@ -706,7 +706,8 @@ These rules are in `science::giant_storms` (study 121 of the Wiki, issue
 #1606). `map-generator world` lays the storms over the clouds: `storm.kind`
 gives the storm of each place (0 none, 1 a great spot, 2 a white oval, 3 a
 large oval, 4 a great white spot, 5 a hexagon, 6 a polar cyclone, 7 a dark
-spot), and `cloud.reflectance.*` the colour of those that have a known one.
+spot), and `cloud.reflectance.*` the colour of those that have a known one,
+shown by the map of `wind.band`.
 
 **Which giant has what.** Jupiter has a great spot, and rings of cyclones
 round its poles. Saturn has neither: it has a hexagon round one pole, and a
@@ -761,7 +762,10 @@ apart.
 The law gives where the ring is and how many cyclones fit: 8.5 and 5.6 at
 Jupiter's poles, where eight and five are seen, and no ring on Saturn. The
 map shows as many as fit. Saturn's north pole is just short of a ring: a
-planet 2 % wider, with the same day, gets four cyclones there.
+planet 2 % wider, with the same day, gets four cyclones there. The radius the
+engine draws for an asked Saturn varies more than that: about one in three
+has a ring of 4 or 5, which the real one has not. On a giant whose spots are on
+the other side, the two poles are swapped.
 
 **Where the storms lie.** Jets hold the large ovals of Jupiter, so each lies
 in the middle of a zone of the [law of the winds](#the-winds-and-bands-of-the-rewrite),
@@ -774,28 +778,32 @@ counted from the equatorial jet:
 | Chain of 6 to 9 white ovals | 40.5° S | third zone, same side | 3.6°, 2.7° |
 | Lone white oval | 19° N | first zone, other side | 8.9°, 4.6° |
 
-On another giant they are as many times larger as its first zone is wider
-than Jupiter's, 4.0° by the same law. Saturn's hexagon has its corners at
-74.7°, on any planet. Its Great White Spots circle the planet: each fills
+On another giant they are as many times smaller as its first zone is
+narrower than Jupiter's, 4.0° by the same law, and never larger. One that has
+fewer zones lacks the storms of the missing ones. Saturn's hexagon has its
+corners at 74.7° (planetocentric), on any planet. Its Great White Spots circle the planet: each fills
 one of the six bands of latitude that the known ones filled, drawn anew.
 
 **Neptune's dark spots.** An ice giant with Neptune's winds gets a new dark
 spot every 5 years (4 to 6 in Hsu et al. 2019). Each lasts 1 to 6
 years and has the latitude and the size of one of the six known ones (Wong
-et al. 2018, 2022). One shows about half of the time. Uranus and the
+et al. 2018, 2022; Simon et al. 2019). One shows about half of the time. Uranus and the
 mini-Neptunes get none.
 
-**The colours of the storms** are, against the zones round them, those of
-the storms measured:
+**The colours of the storms** are those measured on Jupiter and on Neptune.
+On a planet of another colour, they keep their ratio to Jupiter's equatorial
+zone or to Neptune's disc:
 
-| Storm | Red, green, blue | On |
+| Storm | Red, green, blue | Ratio to |
 | --- | --- | --- |
 | Great spot | 193, 178, 142 | Jupiter's zones, 197, 201, 191 |
 | Large oval | 197, 193, 167 | the same |
 | White ovals | 201, 204, 192 | the same |
 | Dark spot | 140, 172, 187 | Neptune, 141, 183, 202 |
 
-Jupiter's come from Hubble's map of 2015 (OPAL). The dark spot is the one of
+Jupiter's come from Hubble's map of 2015 (OPAL). The air round its ovals was
+191, 190, 174 there, darker than the equatorial zone that gives the map its
+zones: the white ovals barely show on it. The dark spot is the one of
 2018, 10 % darker than its surroundings at 390 nm, 17 % at 467 and 12 % at
 547 (Wong et al. 2022). No colour was found for the White Spots, the hexagon
 and the polar cyclones: they show in `storm.kind` only.
@@ -806,16 +814,17 @@ odds between Jupiter and Saturn; the end of a spot once round; the gap of 118
 years, seen once; the line held outside the years it was fitted on; even odds
 between north and south, one side for the hexagon and the White Spots; the
 cyclones of a ring on a planet like Saturn, as large as the polar one; the
-ovals sized by the zone; the hexagon at the same latitude on every planet;
+ovals sized by the zone, no larger than on Jupiter; the width of a chain
+oval, drawn round; the hexagon at the same latitude on every planet;
 the lives of the dark spots, even in the logarithm; the dark spot no darker
 in the red, at 657 nm, where it was not measured; the same contrasts on a
 planet of another colour.
 
 **Limits.** The line of 1979 to 2017 is 0.7° too long for 2024 (Simon et al.
 2024), and 3 to 7° too long for 1879. The wind and the size of a polar cyclone
-are Jupiter's or Saturn's, whatever the planet: no law gives them. A light
-gas giant that turns slowly has wide zones, so large ovals: the great spot
-can then span a third of the planet. The storms stay at one longitude: their
+are Jupiter's or Saturn's, whatever the planet: no law gives them. The
+large oval, the chain and the lone oval are there at every date, though the
+real ones have only been known for 20 to 40 years. The storms stay at one longitude: their
 drift is not followed. The winds of the map pass through them unchanged.
 
 ### Where it departs from the science
@@ -1132,6 +1141,9 @@ drift is not followed. The winds of the map pass through them unchanged.
     and 2022, *Icarus* 387, 115123,
     [doi:10.1016/j.icarus.2022.115123](https://doi.org/10.1016/j.icarus.2022.115123).
     Their places, sizes and contrasts.
+56. Simon, A. A. et al. 2019, *Geophysical Research Letters* 46, 3108,
+    [doi:10.1029/2019GL081961](https://doi.org/10.1029/2019GL081961)
+    (abstract). The size of the dark spot of 2018.
 
 ## See also
 
