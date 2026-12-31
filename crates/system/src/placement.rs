@@ -53,6 +53,9 @@ pub struct Trial {
     /// this one and whose Roche lobe bounds its escape: the star's (the
     /// primary source's node) for a planet, its planet's for a moon.
     pub host_mass: Traced<SolarMass>,
+    /// The radius of the planet a moon goes round, whose plasma it crosses
+    /// at that many radii (#559); `None` for a planet.
+    pub host_radius: Option<Traced<EarthRadius>>,
     /// The orbit round the star of the planet a moon goes round; `None`
     /// for a planet, whose own orbit is round the star.
     pub heliocentric: Option<Orbit>,
