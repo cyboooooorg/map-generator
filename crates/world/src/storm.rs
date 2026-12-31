@@ -80,12 +80,28 @@ enum Shape {
     /// The six-sided cap of the pole on the `side` of its sign, a corner at
     /// `longitude`.
     Hexagon { side: f64, longitude: f64 },
-    /// A round of `radius` degrees.
-    Disc {
-        latitude: f64,
-        longitude: f64,
-        radius: f64,
-    },
+    /// A round about the unit vector `centre`, out to the cosine `edge`.
+    Disc { centre: [f64; 3], edge: f64 },
+}
+
+/// A point of the map, its angles taken once for all the storms: a fine grid
+/// has millions of cells.
+#[derive(Clone, Copy, Debug)]
+struct Place {
+    point: [f64; 3],
+    latitude: f64,
+    east: f64,
+}
+
+impl Place {
+    /// The place of the unit vector `point`.
+    fn of(point: [f64; 3]) -> Place {
+        Place {
+            point,
+            latitude: point[2].clamp(-1.0, 1.0).asin().to_degrees(),
+            east: point[1].atan2(point[0]).to_degrees(),
+        }
+    }
 }
 
 /// A storm on the map.
@@ -96,10 +112,13 @@ pub struct Storm {
 }
 
 impl Storm {
-    /// Whether it covers the unit vector `point`.
-    fn covers(&self, point: [f64; 3]) -> bool {
-        let latitude = point[2].clamp(-1.0, 1.0).asin().to_degrees();
-        let east = point[1].atan2(point[0]).to_degrees();
+    /// Whether it covers `place`.
+    fn covers(&self, place: &Place) -> bool {
+        let Place {
+            point,
+            latitude,
+            east,
+        } = *place;
         match self.shape {
             Shape::Oval {
                 latitude: centre,
@@ -123,15 +142,8 @@ impl Storm {
                 let edge = corner * half.to_radians().cos() / turn.to_radians().cos();
                 side * point[2] > 0.0 && point[0].hypot(point[1]) <= edge
             }
-            Shape::Disc {
-                latitude,
-                longitude,
-                radius,
-            } => {
-                let (sin, cos) = latitude.to_radians().sin_cos();
-                let (y, x) = longitude.to_radians().sin_cos();
-                let dot = point[0] * cos * x + point[1] * cos * y + point[2] * sin;
-                dot >= radius.to_radians().cos()
+            Shape::Disc { centre, edge } => {
+                point[0] * centre[0] + point[1] * centre[1] + point[2] * centre[2] >= edge
             }
         }
     }
@@ -247,13 +259,16 @@ fn saturn(state: &PlanetState, since: Year, side: f64, draw: &impl Fn(&str) -> f
 /// by the share `turn` of a turn.
 fn pole(state: &PlanetState, cyclone: &PolarCyclone, side: f64, turn: f64) -> Vec<Storm> {
     let radius = Metre::from(*state.bulk.radius.value());
-    let disc = |latitude: f64, longitude: f64, size: Metre| Storm {
-        kind: StormKind::PolarCyclone,
-        shape: Shape::Disc {
-            latitude,
-            longitude,
-            radius: (size.0 / radius.0).to_degrees(),
-        },
+    let disc = |latitude: f64, longitude: f64, size: Metre| {
+        let (sin, cos) = latitude.to_radians().sin_cos();
+        let (y, x) = longitude.to_radians().sin_cos();
+        Storm {
+            kind: StormKind::PolarCyclone,
+            shape: Shape::Disc {
+                centre: [cos * x, cos * y, sin],
+                edge: (size.0 / radius.0).cos(),
+            },
+        }
     };
     let mut storms = vec![disc(side * POLE, 0.0, cyclone.radius)];
     let rotation = Second::from(*state.spin.rotation_period.value());
@@ -308,8 +323,8 @@ pub fn cells(storms: &[Storm], grid: &Grid) -> Vec<Option<StormKind>> {
     (0..grid.cell_count())
         .into_par_iter()
         .map(|k| {
-            let point = grid.point(k);
-            storms.iter().rfind(|s| s.covers(point)).map(|s| s.kind)
+            let place = Place::of(grid.point(k));
+            storms.iter().rfind(|s| s.covers(&place)).map(|s| s.kind)
         })
         .collect()
 }

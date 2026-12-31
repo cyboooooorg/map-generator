@@ -30,11 +30,11 @@ fn count(storms: &[Storm], kind: StormKind) -> usize {
     storms.iter().filter(|s| s.kind == kind).count()
 }
 
-/// The unit vector at `latitude` and `longitude`, in degrees.
-fn at(latitude: f64, longitude: f64) -> [f64; 3] {
+/// The place at `latitude` and `longitude`, in degrees.
+fn at(latitude: f64, longitude: f64) -> Place {
     let (sin, cos) = latitude.to_radians().sin_cos();
     let (y, x) = longitude.to_radians().sin_cos();
-    [cos * x, cos * y, sin]
+    Place::of([cos * x, cos * y, sin])
 }
 
 #[test]
@@ -51,7 +51,7 @@ fn jupiter_has_its_spot_its_ovals_and_its_rings_of_cyclones() {
         // one (Adriani et al. 2020, JGR Planets 125, 2019JE006098).
         let cyclones = |north: bool| {
             let latitude = |s: &&Storm| match s.shape {
-                Shape::Disc { latitude, .. } => latitude > 0.0 && north || latitude < 0.0 && !north,
+                Shape::Disc { centre, .. } => (centre[2] > 0.0) == north,
                 _ => false,
             };
             storms.iter().filter(latitude).count()
@@ -59,9 +59,9 @@ fn jupiter_has_its_spot_its_ovals_and_its_rings_of_cyclones() {
         assert_eq!((cyclones(true), cyclones(false)), (9, 6));
         // Source: the southern one at 1,100 km of the pole, under 1° on
         // Jupiter (Gavriel & Kaspi 2021).
-        let pole = storms.iter().find(|s| s.covers([0.0, 0.0, -1.0])).unwrap();
+        let pole = storms.iter().find(|s| s.covers(&at(-90.0, 0.0))).unwrap();
         assert_eq!(pole.kind, StormKind::PolarCyclone);
-        assert!(pole.covers(at(-89.2, 40.0)) && !pole.covers(at(-89.0, 40.0)));
+        assert!(pole.covers(&at(-89.2, 40.0)) && !pole.covers(&at(-89.0, 40.0)));
         // Source: the spot is 12.2° by 9.3° in 2026 by the fit of Simon et
         // al. 2018, near 22° S.
         let spot = storms.last().unwrap();
@@ -75,10 +75,10 @@ fn jupiter_has_its_spot_its_ovals_and_its_rings_of_cyclones() {
         };
         assert!((latitude + 22.0).abs() < 1.0, "{latitude}");
         assert!((size.length.0 - 12.2).abs() < 0.1 && (size.width.0 - 9.3).abs() < 0.1);
-        assert!(spot.covers(at(latitude, longitude + 6.0)));
-        assert!(!spot.covers(at(latitude, longitude + 6.2)));
-        assert!(spot.covers(at(latitude + 4.6, longitude - 360.0)));
-        assert!(!spot.covers(at(-latitude, longitude)));
+        assert!(spot.covers(&at(latitude, longitude + 6.0)));
+        assert!(!spot.covers(&at(latitude, longitude + 6.2)));
+        assert!(spot.covers(&at(latitude + 4.6, longitude - 360.0)));
+        assert!(!spot.covers(&at(-latitude, longitude)));
     }
 }
 
@@ -107,11 +107,11 @@ fn saturn_has_a_hexagon_on_one_pole_and_a_white_spot_now_and_then() {
     // of a side is cos 30° as far from the pole's axis, at 76.8°.
     for i in 0..6 {
         let corner = longitude + 60.0 * f64::from(i);
-        assert!(hexagon.covers(at(74.8, corner)) && !hexagon.covers(at(74.6, corner)));
+        assert!(hexagon.covers(&at(74.8, corner)) && !hexagon.covers(&at(74.6, corner)));
         let side = corner + 30.0;
-        assert!(hexagon.covers(at(76.9, side)) && !hexagon.covers(at(76.7, side)));
+        assert!(hexagon.covers(&at(76.9, side)) && !hexagon.covers(&at(76.7, side)));
     }
-    assert!(!hexagon.covers(at(-85.0, 0.0)));
+    assert!(!hexagon.covers(&at(-85.0, 0.0)));
     let later = giant(
         StormProfile::Saturn,
         Hemisphere::North,
