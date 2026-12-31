@@ -5,7 +5,7 @@ use timeline::fixtures::leaf;
 use timeline::{LiquidKind, TectonicRegime, Trace};
 
 #[test]
-fn a_hollow_keeps_a_quarter_of_its_depth_and_its_outline() {
+fn a_hollow_keeps_a_fifth_of_its_depth_and_its_outline() {
     // Face 0 is the sea. On another face, a hollow of two cells, 400 m and
     // 800 m under the channel at 100 m that joins it to the sea, on a
     // plateau at 300 m.
@@ -46,8 +46,8 @@ fn a_hollow_keeps_a_quarter_of_its_depth_and_its_outline() {
     h[lower] = -700.0;
     let before = h.clone();
     shallow(&grid, &mut h, &sea);
-    // The definition of the kept depth: 100 m less a quarter of each.
-    assert_eq!((h[upper], h[lower]), (0.0, -100.0));
+    // The definition of the kept depth: 100 m less a fifth of each.
+    assert_eq!((h[upper], h[lower]), (20.0, -60.0));
     for k in (0..n).filter(|&k| k != upper && k != lower) {
         assert_eq!(h[k], before[k], "cell {k}");
     }

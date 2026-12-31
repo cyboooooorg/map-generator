@@ -106,6 +106,10 @@ pub struct Layers {
     /// water cycle, and all false without sea or where liquid water
     /// cannot stand at the surface (#1011).
     pub closed_catchment: Vec<bool>,
+    /// The cells of the hollows that hold their water themselves, their
+    /// lake within its rim, where `closed_catchment` also counts what
+    /// drains to them; empty and all false as `closed_catchment` is.
+    pub closed_hollow: Vec<bool>,
 }
 
 /// What one land cell's year does with water and cold.
@@ -347,12 +351,14 @@ pub fn layers(
     let mut salty = vec![false; n];
     let mut lake = None;
     let mut closed_catchment = Vec::new();
+    let mut closed_hollow = Vec::new();
     let mut discharge = None;
     if rain.is_some() {
         for (k, y) in years.iter().enumerate() {
             ice[k] = y.as_ref().is_some_and(|y| y.perennial);
         }
         closed_catchment = vec![false; n];
+        closed_hollow = vec![false; n];
         // A closed basin holds a lake, and its salt is the lake's floor, or
         // a playa where its water floods no cell (#1317): neither without
         // liquid water (IAPWS R10-06's triple point, #1011), nor rivers.
@@ -370,12 +376,9 @@ pub fn layers(
             // The water stops only on the floors that hold it; what an
             // overflowing floor's lake evaporates (#1408) closes no
             // catchment, since the lake has an outlet.
-            let ends = drainage.ending(|k| {
-                drainage
-                    .depression(k)
-                    .is_some_and(|d| lakes[d].is_some())
-                    .then_some(1.0)
-            });
+            let holds = |k| drainage.depression(k).is_some_and(|d| lakes[d].is_some());
+            closed_hollow = (0..n).map(holds).collect();
+            let ends = drainage.ending(|k| holds(k).then_some(1.0));
             closed_catchment = ends.iter().map(|&e| e >= MOST).collect();
             // The routing of the erosion floors its discharge at 0 instead
             // (`erosion::Routing::new`): the field shows the land only.
@@ -468,6 +471,7 @@ pub fn layers(
         fields,
         notes: notes(forcing, rain.is_some(), sea),
         closed_catchment,
+        closed_hollow,
     })
 }
 

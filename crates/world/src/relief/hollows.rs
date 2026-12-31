@@ -8,16 +8,15 @@ use crate::grid::Grid;
 use crate::surface::{Around, fill};
 
 /// Calibration: the share of its depth a hollow of the drawn relief
-/// keeps. Fitted on ETOPO 2022's depressions on the same grids: on the
-/// eroded `earth-like` worlds of the oracle's seeds 1 to 16 they cover
-/// 9.0 % of the land, 112 m deep on average, at 60 km and 12.5 %, 116 m,
-/// at 15 km (a probe of world engine 37, before the erodibility was
-/// refitted), against ETOPO's 9.6 %, 115 m, and 12.1 %, 103 m. It stands
-/// for the sediment, the subsidence and the captures of a long history;
-/// no published law was found (Wiki study 106; the user's choice,
-/// 2026-12-29, #1433). See
-/// `docs/science/mountains-and-gravity.md#depth-of-the-closed-hollows`.
-const KEPT_DEPTH: f32 = 0.25;
+/// keeps. Fitted at 15 km on Earth's hollows that hold their water, 4.4 %
+/// of the land and 104 m deep on average, the Black Sea and the Baltic
+/// counted as sea: on the eroded `earth-like` worlds of the oracle's seeds
+/// 1 to 16 (world engine 59, medians) they cover 4.8 % of the land, 117 m
+/// deep. It stands for the sediment, the subsidence and the captures of a
+/// long history; no published law was found (Wiki studies 106 and 116,
+/// § 11; the user's choices, 2026-12-29, #1433, and 2026-12-31, #1582).
+/// See `docs/science/mountains-and-gravity.md#depth-of-the-closed-hollows`.
+const KEPT_DEPTH: f32 = 0.2;
 
 /// Whether [`KEPT_DEPTH`] holds on the world of `forcing`: one with
 /// Earth's crusts whose water sea can cover the whole thin crust, as
