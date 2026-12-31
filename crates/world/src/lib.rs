@@ -136,8 +136,11 @@ use timeline::WorldEngine;
 /// instead of 600, fitted on Earth's measured rain, leaves the hollows of
 /// the land a fifth of their depth, opens the closed basins their sediment
 /// fills, and refits the erodibility table on them (#1582, study 116); 46,
-/// 49, 51, 52, 54 and 56 were never released.
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(59);
+/// 49, 51, 52, 54 and 56 were never released; 60 reads the mountains'
+/// noise, at a date other than the present, where the crust lies at the
+/// present, so that a range keeps its crests while its plate carries it
+/// (#1586, study 118): the present's worlds are unchanged.
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(60);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

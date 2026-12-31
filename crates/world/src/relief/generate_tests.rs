@@ -553,3 +553,15 @@ fn past_seventy_million_years_carried_floor_is_old_and_new_floor_stands_by_its_a
         "{young} cells of new floor stand a kilometre up"
     );
 }
+
+#[test]
+fn the_mountains_noise_is_read_where_the_crust_lies_at_the_present() {
+    // #1586 (N1): carried crust reads its origin; the present and new
+    // crust read the cell's own place.
+    let grid = Grid::new(2);
+    let from = grid.point(5);
+    let origin = vec![Some(from), None];
+    assert_eq!(noise_place(&grid, Some(&origin), 0), from);
+    assert_eq!(noise_place(&grid, Some(&origin), 1), grid.point(1));
+    assert_eq!(noise_place(&grid, None, 0), grid.point(0));
+}
