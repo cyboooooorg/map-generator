@@ -211,7 +211,7 @@ The fit, on reference request 7's `earth-like` at its present keyframe
 `crates/regression/tests/erosion_census.rs` refits it and fails beyond
 1 %), in m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid
 water at Earth's gravity (the reference world's own factor
-$\rho_{\ell}\,g$ divided out), refitted at world engine 56 and system
+$\rho_{\ell}\,g$ divided out), refitted at world engine 59 and system
 engine 130, whose rain fades inland over 1500 km instead of 600 (#1582,
 [how rain fades inland](precipitation.md#how-rain-fades-inland)): more
 rain on the land needs less erodibility for the same erosion, and the
@@ -317,7 +317,7 @@ at most 16 times. On the erosion census (oracle seeds 1 to 16,
 `earth-like` and `super-earth` at 15 km, the 26 worlds that erode) the
 last pass that changed a height was the 4th to the 8th for the open
 depressions alone (world engine 37, allowed 64 passes), and the 2nd to
-the 13th with the filled ones (world engine 56, 286 breaches, each ended
+the 13th with the filled ones (world engine 59, 286 breaches, each ended
 before the limit). It is a numerical budget: no source gives one, and the
 passes end on their own.
 
@@ -333,7 +333,7 @@ overflowing depressions breached before its steps since engine 29
 (#1420), its overflowing lakes' net evaporation taken off their water
 since engine 33 (#1408), its breach cutting outlets only since engine 37
 (#1468), its closed basins opened once their sediment fills them since
-engine 56 (#1582). It runs on a
+engine 59 (#1582). It runs on a
 world with a zonal climate, a sea, land and a water cycle, where water
 can be liquid at the surface (`can_be_liquid`) and the surface liquid
 (`surface::Forcing::liquid`) is water: the erosion by other liquids
@@ -409,7 +409,7 @@ relief and the surface (drainage, lakes, layers) on it
   nothing is cut.
 
 What it does, on the oracle's seeds 1 to 16 at 15 km
-(`the_erosion_census`, tier 3, world engine 56), medians, shares of the
+(`the_erosion_census`, tier 3, world engine 59), medians, shares of the
 land:
 
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
@@ -509,7 +509,7 @@ pass does not run on them.
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
-  grow (24 % to 59 % of the land on seed 7, world engine 56) while the
+  grow (24 % to 59 % of the land on seed 7, world engine 59) while the
   lakes shrink. A depression filled to its spill level opens; one only
   partly filled does not.
 - **The grid.** $K$ carries no correction for 15 to 60 km cells, which

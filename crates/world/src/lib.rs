@@ -127,12 +127,15 @@ use timeline::WorldEngine;
 /// colours (#298, study 119), again without a change to the other worlds;
 /// 55 takes for good, at a date other than the present, the ocean floor
 /// that went under another plate on the way (#1586, study 118): the
-/// present's worlds are unchanged; 56 fades the rain inland over 1500 km
-/// instead of 600, fitted on Earth's measured rain, leaves the hollows of
-/// the land a fifth of their depth, opens the closed basins their sediment
-/// fills, and refits the erodibility table on them (#1582, study 116); 46,
-/// 49, 51, 52 and 54 were never released.
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(56);
+/// present's worlds are unchanged; 57 lays the ocean floor of a date
+/// other than the present by its age, new floor by the time since its
+/// ridge made it (#1586, study 118): the present's worlds are unchanged;
+/// 59 fades the rain inland over 1500 km instead of 600, fitted on Earth's
+/// measured rain, leaves the hollows of the land a fifth of their depth,
+/// opens the closed basins their sediment fills, and refits the
+/// erodibility table on them (#1582, study 116); 46, 49, 51, 52, 54 and 56
+/// were never released; 58 is #1606's.
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(59);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

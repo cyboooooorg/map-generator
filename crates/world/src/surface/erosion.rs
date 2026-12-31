@@ -29,7 +29,7 @@ pub(crate) const STEPS: usize = 10;
 /// numerical budget, not a physical value): each pass ends those the water
 /// balance, or the step's sediment, finds open. On the erosion census
 /// (oracle seeds 1 to 16, `earth-like` and `super-earth` at 15 km, 26
-/// eroded worlds, world engine 56) every breach ended on its own, the last
+/// eroded worlds, world engine 59) every breach ended on its own, the last
 /// pass that changed a height the 2nd to the 13th. See
 /// `docs/science/erosion.md#calibrations`.
 const BREACH_PASSES: usize = 16;
@@ -72,7 +72,7 @@ const UNDER_RELAXATION: f64 = 0.5;
 /// coarser cells, and no correction of `K` for 15 to 60 km cells was
 /// found (study 84 § 4; the user's decision, 2026-12-14, #635). Refitted
 /// with the rain's slower fall inland and the shallower hollows (world
-/// engine 56, #1582). See `docs/science/erosion.md#calibrations`.
+/// engine 59, #1582). See `docs/science/erosion.md#calibrations`.
 const ERODIBILITY: [(f64, f64); 3] = [(15e3, 1.019e-3), (60e3, 6.621e-4), (240e3, 4.733e-4)];
 
 /// The erodibility of a grid of cells of `cell` m ([`ERODIBILITY`]):

@@ -660,13 +660,13 @@ refitted), share of the land and area-weighted mean depth:
 | `earth-like`, full depth | 10.3 %, 512 m | 14.1 %, 531 m |
 | `earth-like`, a quarter | 9.0 %, 112 m | 12.5 %, 116 m |
 | `earth-like`, world engine 41 | not measured | 12.6 %, 112 m |
-| `earth-like`, a fifth, world engine 56 | not measured | 5.6 %, 114 m |
+| `earth-like`, a fifth, world engine 59 | not measured | 5.6 %, 114 m |
 
 **All the hollows, or those that hold their water.** The table counts
 every hollow. The erosion pass breaches the worlds' hollows that
 overflow, while ETOPO keeps its own: open lakes, and valleys closed by
 gorges narrower than a cell. The two therefore agree partly by chance,
-and since world engine 56 the erosion census compares only the hollows
+and since world engine 59 the erosion census compares only the hollows
 that hold their water: 4.8 % of the land at 117 m on average on the
 `earth-like` worlds (medians), against 4.4 % at 104 m on Earth, at
 15 km ([orders of magnitude](erosion.md#how-depressions-end); study
@@ -705,7 +705,7 @@ and the factor would raise them into a plateau. The land of the
 `super-earth` of seed 11, with a sea on 3 % of it, rose by 580 m on
 average. The user kept those worlds out (2026-12-29): the hollows of the
 `super-earth` seeds that erode stay 856 m deep at 15 km (median, world
-engine 56). Worlds without plates, whose crusts are Mars's, dry worlds
+engine 59). Worlds without plates, whose crusts are Mars's, dry worlds
 and seas of other liquids are left out too.
 
 **Limits.** The bound is sharp: two worlds with 58 % and 60 % of sea are

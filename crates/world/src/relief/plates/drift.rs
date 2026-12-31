@@ -14,8 +14,10 @@
 //! dives under it), then the lower plate index wins. Ocean floor that
 //! went under another plate on the way is gone for good ([`consumed`],
 //! #1586). Where no plate lies, the plates have parted or the floor is
-//! gone: new oceanic crust, which joins the nearest plate. The boundaries are then read on a smoothed map
-//! ([`BOUNDARY_SMOOTHING`], #1593): the crust keeps its place.
+//! gone: new oceanic crust, which joins the nearest plate and has the
+//! age of its making at a ridge ([`new_floor_age`]). The boundaries are then
+//! read on a smoothed map ([`BOUNDARY_SMOOTHING`], #1593): the crust
+//! keeps its place.
 
 use super::{Drawn, PlateMap, cross, dot, pulled, random_direction, rms_factors, scale, unit};
 use crate::grid::Grid;
@@ -76,6 +78,9 @@ pub(crate) struct Drift {
     /// Where the crust of each cell lies at the present, a unit vector;
     /// `None` for the new crust of a gap.
     pub origin: Vec<Option<[f64; 3]>>,
+    /// The age in Myr of the new crust of a gap ([`new_floor_age`]); `None`
+    /// for the crust the plates carried.
+    pub age: Vec<Option<f32>>,
 }
 
 impl Drift {
@@ -110,14 +115,30 @@ impl Drift {
         let here = drawn.plates_of(grid);
         // Ocean floor that went under another plate on the way is gone:
         // its plate no longer claims the place it would lie at.
-        let gone = consumed(&coarse, &there, crust, &stages, turn, offset_myr);
+        let way = consumed(&coarse, &there, crust, &stages, turn, offset_myr);
         let (plate, origin) = cells(grid, &turned, |o| {
             let k = grid.index_of(o);
-            if !continental[k] && gone[coarse.index_of(o)] {
+            if !continental[k] && way.lost[coarse.index_of(o)] != NEVER {
                 return (u16::MAX, false);
             }
             (here[k], continental[k])
         });
+        // The plate holding crust at a place of the present, the floor
+        // lost by step `s` left out: what `cells` read above, step by step.
+        let holds = |o: [f64; 3], s: u32| {
+            let k = grid.index_of(o);
+            (continental[k] || way.lost[coarse.index_of(o)] > s).then_some(here[k])
+        };
+        let age = new_floor_age(
+            grid,
+            &caps(&coarse, &there, count),
+            holds,
+            &way.states,
+            &turned,
+            &plate,
+            &origin,
+            offset_myr,
+        );
         // The boundaries are read on a smoothed map, the crust keeps its
         // own place (`origin`). The present's map is the drawn one,
         // boundary for boundary.
@@ -126,7 +147,7 @@ impl Drift {
         } else {
             let (sample, _) = cells(&coarse, &turned, |o| {
                 let k = coarse.index_of(o);
-                if gone[k] {
+                if way.lost[k] != NEVER {
                     return (u16::MAX, false);
                 }
                 (there[k], crust[k])
@@ -141,6 +162,7 @@ impl Drift {
             plate,
             motion,
             origin,
+            age,
         }
     }
 
@@ -258,7 +280,23 @@ fn rotations(stages: &[Vec<[f64; 3]>], turn: f64, t: f64) -> Vec<Matrix> {
         .collect()
 }
 
-/// The cells of the speed grid `coarse` whose ocean floor has gone under
+/// Definition: the step of a floor that never went under a plate, past
+/// every step of a drift.
+const NEVER: u32 = u32::MAX;
+
+/// What the way from the present to a date did to the ocean floor.
+struct Consumed {
+    /// Per cell of the speed grid, the step ([`STEP_MYR`] each, counted
+    /// from the present) at which its ocean floor went under another
+    /// plate; [`NEVER`] for the floor still there and for continental
+    /// crust.
+    lost: Vec<u32>,
+    /// The plates' rotations after each step, `[0]` the present's, up to
+    /// the last step before the date.
+    states: Vec<Vec<Matrix>>,
+}
+
+/// The ocean floor of the speed grid `coarse` that has gone under
 /// another plate between the present and `offset_myr`: `present` the
 /// plate of each cell at the present, `crust` whether its crust is
 /// continental. Every [`STEP_MYR`] on the way, where two plates claim
@@ -273,17 +311,18 @@ fn consumed(
     stages: &[Vec<[f64; 3]>],
     turn: f64,
     offset_myr: f64,
-) -> Vec<bool> {
+) -> Consumed {
     let n = coarse.cell_count();
-    let mut gone = vec![false; n];
+    let mut lost = vec![NEVER; n];
     let dt = STEP_MYR.copysign(offset_myr);
     let steps = (offset_myr.abs() / STEP_MYR).ceil() as usize;
     let caps = caps(coarse, present, stages[0].len());
-    let mut turned = vec![IDENTITY; stages[0].len()];
+    let mut states = vec![vec![IDENTITY; stages[0].len()]];
     // The ocean floor still there, in the order of the cells.
     let mut floor: Vec<usize> = (0..n).filter(|&o| !crust[o]).collect();
     // The date itself is left to `cells`, which hides the loser there.
     for i in 0..steps.saturating_sub(1) {
+        let mut turned = states[i].clone();
         for (plate, r) in turned.iter_mut().enumerate() {
             let omega = rotation_at(stages, plate, (i as f64 + 0.5) * dt);
             *r = multiply(&rotation(scale(omega, turn * dt)), r);
@@ -297,17 +336,175 @@ fn consumed(
             .collect();
         // Read on the floor still there before this step, so the order
         // of the cells, and the thread count, do not matter.
-        let lost: Vec<usize> = floor
+        let under: Vec<usize> = floor
             .par_iter()
             .copied()
-            .filter(|&o| under(coarse, present, crust, &gone, &turned, &now, o))
+            .filter(|&o| under(coarse, present, crust, &lost, &turned, &now, o))
             .collect();
-        for &o in &lost {
-            gone[o] = true;
+        for &o in &under {
+            lost[o] = (i + 1) as u32;
         }
-        floor.retain(|&o| !gone[o]);
+        floor.retain(|&o| lost[o] == NEVER);
+        states.push(turned);
     }
-    gone
+    Consumed { lost, states }
+}
+
+#[cfg(test)]
+impl Consumed {
+    /// Whether the floor of each cell was lost on the way.
+    fn gone(&self) -> Vec<bool> {
+        self.lost.iter().map(|&s| s != NEVER).collect()
+    }
+}
+
+/// Definition: the points of the ring [`new_floor_age`] looks for another
+/// plate's crust on, one every 45°. A discretisation of the circle, not a
+/// physical value.
+const RING: usize = 8;
+
+/// Definition: the steps [`new_floor_age`] strides back at a time before it
+/// looks at each step of the stride it stopped in. A truncation of the
+/// search, which can miss crust that lay near a point for fewer steps;
+/// not a physical value.
+const STRIDE: usize = 4;
+
+/// The age in Myr of the new crust of each cell of `grid` at
+/// `offset_myr`, `None` where a plate carried its crust (`origin`).
+///
+/// New crust is made at a ridge, half way between two plates' crust, and
+/// rides its plate from then on: `plate`, the plate of the nearest
+/// carried crust. Carried back with that plate, a point was made when the
+/// crust of another plate lay as near as its own plate's does at the
+/// date, or when crust lay on the point itself: between the latest step
+/// at which one of [`RING`] points around it, that far away, or its own
+/// place, was under a plate, and the step after. `holds` gives the plate
+/// that holds crust at a place of the present, the floor lost by a step
+/// left out, as [`cells`] reads it; `caps` are the plates' caps at the
+/// present, `states` their rotations at each step ([`consumed`]) and
+/// `turned` those at the date (study 118, sections 4 and 10).
+#[allow(clippy::too_many_arguments)]
+fn new_floor_age(
+    grid: &Grid,
+    caps: &[([f64; 3], f64)],
+    holds: impl Fn([f64; 3], u32) -> Option<u16> + Sync,
+    states: &[Vec<Matrix>],
+    turned: &[Matrix],
+    plate: &[u16],
+    origin: &[Option<[f64; 3]>],
+    offset_myr: f64,
+) -> Vec<Option<f32>> {
+    let n = grid.cell_count();
+    if origin.iter().all(Option::is_some) {
+        return vec![None; n];
+    }
+    // The carried cell each cell of a gap is nearest to, breadth first as
+    // its plate in `cells`.
+    let mut source = vec![usize::MAX; n];
+    let mut queue: VecDeque<usize> = (0..n).filter(|&c| origin[c].is_some()).collect();
+    for &c in &queue {
+        source[c] = c;
+    }
+    while let Some(c) = queue.pop_front() {
+        for j in grid.neighbours(c) {
+            if source[j] == usize::MAX {
+                source[j] = source[c];
+                queue.push_back(j);
+            }
+        }
+    }
+    let cell = (4.0 * std::f64::consts::PI / n as f64).sqrt();
+    let last = states.len();
+    let state = |s: usize| if s == last { turned } else { &states[s] };
+    // Where each plate's cap lies at each step.
+    let lids: Vec<Vec<[f64; 3]>> = (0..=last)
+        .map(|s| {
+            state(s)
+                .iter()
+                .zip(caps)
+                .map(|(r, &(centre, _))| r.map(|row| dot(row, centre)))
+                .collect()
+        })
+        .collect();
+    let angles: Vec<f64> = caps.iter().map(|&(_, cos)| cos.acos()).collect();
+    // Whether plate `j` holds crust at the place `x` at step `s`.
+    let covered = |x: [f64; 3], s: usize, j: usize| {
+        if dot(x, lids[s][j]) < caps[j].1 {
+            return false;
+        }
+        holds(back(&state(s)[j], x), s as u32) == Some(j as u16)
+    };
+    (0..n)
+        .into_par_iter()
+        .map(|c| {
+            if origin[c].is_some() || source[c] == usize::MAX {
+                return None;
+            }
+            let k = usize::from(plate[c]);
+            let p = grid.point(c);
+            // The walk counts cells, not kilometres: slide along the
+            // carried crust to the cell that is nearest on the sphere.
+            let mut near = (dot(p, grid.point(source[c])), source[c]);
+            while let Some(nearer) = grid
+                .neighbours(near.1)
+                .filter(|&j| origin[j].is_some())
+                .map(|j| (dot(p, grid.point(j)), j))
+                .find(|&(d, _)| d > near.0)
+            {
+                near = nearer;
+            }
+            // The carried cell reaches half a cell nearer than its centre.
+            let reach = near.0.clamp(-1.0, 1.0).acos();
+            let reach = (reach - cell / 2.0).max(0.0);
+            // The point and its ring, where they lie on the plate at the
+            // present.
+            let axis = if p[0].abs() < p[1].abs() {
+                [1.0, 0.0, 0.0]
+            } else {
+                [0.0, 1.0, 0.0]
+            };
+            let u = cross(p, axis);
+            let u = scale(u, 1.0 / dot(u, u).sqrt());
+            let v = cross(p, u);
+            let (sin, cos) = reach.sin_cos();
+            let centre = back(&turned[k], p);
+            let ring: [[f64; 3]; RING] = std::array::from_fn(|i| {
+                let (s, c) = (i as f64 * std::f64::consts::TAU / RING as f64).sin_cos();
+                back(
+                    &turned[k],
+                    [0, 1, 2].map(|a| cos * p[a] + sin * (c * u[a] + s * v[a])),
+                )
+            });
+            // A plate whose cap, widened by the ring's radius, does not
+            // hold the point holds none of the ring either.
+            let wide: Vec<f64> = angles
+                .iter()
+                .map(|a| (a + reach).min(std::f64::consts::PI).cos())
+                .collect();
+            let made = |s: usize| {
+                let at = |x: [f64; 3]| state(s)[k].map(|row| dot(row, x));
+                let here = at(centre);
+                (0..wide.len())
+                    .filter(|&j| dot(here, lids[s][j]) >= wide[j])
+                    .any(|j| {
+                        covered(here, s, j)
+                            || (j != k && ring.iter().any(|&x| covered(at(x), s, j)))
+                    })
+            };
+            // Every place holds crust at the present, step 0.
+            let mut s = last;
+            let step = loop {
+                let next = s.saturating_sub(STRIDE);
+                if next == 0 || made(next) {
+                    break (next + 1..s).rev().find(|&m| made(m)).unwrap_or(next);
+                }
+                s = next;
+            };
+            // Made between that step and the next: half way.
+            let made_at = ((step as f64 + 0.5) * STEP_MYR).min(offset_myr.abs());
+            Some((offset_myr.abs() - made_at) as f32)
+        })
+        .collect()
 }
 
 /// Per plate, a cap that holds all its cells of `present`: its centre, a
@@ -360,7 +557,7 @@ fn under(
     coarse: &Grid,
     present: &[u16],
     crust: &[bool],
-    gone: &[bool],
+    lost: &[u32],
     turned: &[Matrix],
     caps: &[([f64; 3], f64)],
     o: usize,
@@ -372,7 +569,7 @@ fn under(
             return false;
         }
         let other = coarse.index_of(back(r, p));
-        usize::from(present[other]) == k && !gone[other] && (crust[other] || k < own)
+        usize::from(present[other]) == k && lost[other] == NEVER && (crust[other] || k < own)
     })
 }
 

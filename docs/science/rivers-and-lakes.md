@@ -399,7 +399,7 @@ cell to the sea, each through at least two neighbours.
   others with its sediment, overflowing lakes included (#1415), and opens
   the closed basins it has filled (#1582). An
   `earth-like` keeps lakes on about 3.2 % of its land at 15 km (13.7 %
-  before the pass; world engine 56). It was 3.5 % at world engine 41,
+  before the pass; world engine 59). It was 3.5 % at world engine 41,
   when too little rain reached the inland; the rain that now reaches it
   would make it 5.0 % if the filled basins stayed closed (#1582). It was
   5.6 % before the pass
@@ -409,7 +409,7 @@ cell to the sea, each through at least two neighbours.
   HydroLAKES' 1.8 % of the land is a yardstick for the oracle's report,
   not a target.
 - Most of the excess comes from the relief, not from the lake map; the rain
-  that reaches further inland since world engine 56 adds to it (#1631)
+  that reaches further inland since world engine 59 adds to it (#1631)
   ([study
   90](https://github.com/cyboooooorg/map-generator/wiki/90-open-lakes-and-the-reliefs-depressions)).
   Before any erosion the fill raises 19 % of an `earth-like`'s land at

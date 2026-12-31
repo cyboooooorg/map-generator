@@ -19,8 +19,9 @@ use crate::fields::{Field, Storage, Values};
 use crate::grid::Grid;
 use crate::stats::{area_mean, connected_fill, connected_quantile, connected_sets, held_areas};
 use science::constants::YEARS_PER_GYR;
+use science::relief::plates::{Boundary, RIDGE_FLOOR_AGE, floor_age, floor_height};
 use science::relief::spectrum::HEIGHT_RANGE;
-use science::units::{Fraction, Kilometre};
+use science::units::{Fraction, Gyr, Kilometre, Metre};
 use std::error::Error;
 use std::fmt;
 use timeline::{PlanetState, Seed};
@@ -197,6 +198,48 @@ pub fn generate_at(
     generate_drifted(state, drift_myr(state, present), seed, grid)
 }
 
+/// Height in metres of each cell's ocean floor above the old floor, by
+/// its age, on a body whose plates stand `offset` Myr from the present:
+/// new crust by the age the drift gives it, the floor the plates carried
+/// by its age at the present plus the time since. That present age is the
+/// one its height stood for near the present's ridges (`before` the
+/// present's continental cells, `crust` those of the speed grid), so the
+/// floor of a date close to the present stands as the present's; a floor
+/// carried for [`RIDGE_FLOOR_AGE`] or more is old whatever it was.
+fn dated_floor(
+    grid: &Grid,
+    seed: Seed,
+    forcing: &Forcing,
+    offset: f64,
+    drift: &plates::Drift,
+    before: &[bool],
+    crust: &[bool],
+) -> Vec<f32> {
+    // Myr to Gyr.
+    let gyr = |myr: f64| Gyr(myr / 1000.0);
+    let away = gyr(offset.abs());
+    let present = (away < RIDGE_FLOOR_AGE).then(|| {
+        PlateMap::draw(grid, seed.derive("relief.plates"), before, crust)
+            .relief_of(grid, forcing.radius, forcing.gravity, &[Boundary::Ridge])
+            .height
+    });
+    drift
+        .origin
+        .iter()
+        .zip(&drift.age)
+        .map(|(origin, age)| {
+            let age = match (origin, age, &present) {
+                (_, Some(age), _) => gyr(f64::from(*age)),
+                (Some(o), None, Some(present)) => {
+                    floor_age(Metre(f64::from(present[grid.index_of(*o)]))) + away
+                }
+                _ => return 0.0,
+            };
+            floor_height(age).0 as f32
+        })
+        .collect()
+}
+
 /// [`generate_at`] with the plates `offset` Myr from the present
 /// ([`drift_myr`]: 0 for a planet that does not drift).
 ///
@@ -214,6 +257,7 @@ pub fn generate_drifted(
         .plates
         .then(|| continental_crust(&plates::speed_grid(), seed, &forcing));
     let mut drift = None;
+    let mut before = None;
     let (mut height, continental) = match &crust {
         Some(crust) if offset != 0.0 => continents_at(
             grid,
@@ -230,17 +274,31 @@ pub fn generate_drifted(
                 );
                 let origin = drawn.origin.clone();
                 drift = Some(drawn);
+                before = Some(continental.to_vec());
                 origin
             }),
         ),
         _ => continents(grid, seed, &forcing),
     };
     let (weight, arcs) = if let Some(crust) = &crust {
-        let plates = match drift {
-            Some(drift) => drift.into_map(continental.clone()),
-            None => PlateMap::draw(grid, seed.derive("relief.plates"), &continental, crust),
-        };
-        let relief = plates.relief(grid, forcing.radius, forcing.gravity);
+        let relief =
+            match (drift, before) {
+                (Some(drift), Some(before)) => {
+                    // At a date the ocean floor stands by its age, not by its
+                    // distance to a ridge.
+                    let floor = dated_floor(grid, seed, &forcing, offset, &drift, &before, crust);
+                    let plates = drift.into_map(continental.clone());
+                    let relief = plates.relief_off_ridges(grid, forcing.radius, forcing.gravity);
+                    for ((h, add), land) in height.iter_mut().zip(&floor).zip(&continental) {
+                        if !land {
+                            *h += add;
+                        }
+                    }
+                    relief
+                }
+                _ => PlateMap::draw(grid, seed.derive("relief.plates"), &continental, crust)
+                    .relief(grid, forcing.radius, forcing.gravity),
+            };
         for (h, add) in height.iter_mut().zip(&relief.height) {
             *h += add;
         }
