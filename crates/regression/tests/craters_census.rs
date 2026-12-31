@@ -209,8 +209,8 @@ fn crater_counts_follow_the_laws() {
 fn young_craters_are_as_deep_as_pikes() {
     let mut failures = Vec::new();
     let mut measured = 0;
-    // Not on an Earth: its closed hollows, craters included, keep a quarter
-    // of their depth (#1433).
+    // Not on an Earth: its closed hollows, craters included, keep a fifth
+    // of their depth (#1433, #1582).
     for w in worlds().iter().filter(|w| w.archetype != "earth-like") {
         let Values::F32(height) = generate(&w.state, w.seed, &w.grid).unwrap().height.values else {
             panic!("heights are f32")

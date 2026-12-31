@@ -162,10 +162,17 @@ the land, 73 m deep (15 km), and 8.9 %, 77 m deep (60 km).
 
 Most of them overflow. Under the measured rain (CRU CL 2.0), in the
 engine's water balance, the depressions that hold their water cover
-4.9 % of the land, 176 m deep on average, at 15 km (4.4 %, 104 m, with
-the Black Sea and the Baltic as sea; study
+4.4 % of the land, 104 m deep on average, at 15 km, with the Black Sea
+and the Baltic as sea (4.9 %, 176 m, with them closed; study
 [116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share),
-§ 10).
+§§ 10 and 11).
+
+A closed basin does not stay closed for ever. The sediment its rivers
+bring stays in it and raises its floor until the lake overflows, and the
+outlet wears down: García-Castellanos (2006) finds that closed basins
+end by "sediment overfill and/or outlet erosion". A basin with no room
+left for its sediment fills and spills (Carroll & Bohacs 1999's
+overfilled basins).
 
 ### Hillslopes
 
@@ -205,16 +212,16 @@ The fit, on reference request 7's `earth-like` at its present keyframe
 1 %), in m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid
 water at Earth's gravity (the reference world's own factor
 $\rho_{\ell}\,g$ divided out), refitted at world engine 56 and system
-engine 125, whose rain fades inland over 1500 km instead of 600 (#1582,
+engine 130, whose rain fades inland over 1500 km instead of 600 (#1582,
 [how rain fades inland](precipitation.md#how-rain-fades-inland)): more
 rain on the land needs less erodibility for the same erosion. The last
 fit, at world engine 48, gave 11.41, 7.948 and $6.464 \times 10^{-4}$:
 
 | Cell | $K$ |
 | --- | --- |
-| 15 km | $1.012 \times 10^{-3}$ |
-| 60 km | $6.603 \times 10^{-4}$ |
-| 240 km | $4.723 \times 10^{-4}$ |
+| 15 km | $1.019 \times 10^{-3}$ |
+| 60 km | $6.621 \times 10^{-4}$ |
+| 240 km | $4.733 \times 10^{-4}$ |
 
 Between the sizes $\ln K$ is linear in the logarithm of the cell size;
 outside them the nearest end holds. This form is a calibration too: no
@@ -370,6 +377,12 @@ relief and the surface (drainage, lakes, layers) on it
   within the step and passes all the rest on, as FastScape's lakes do,
   whatever its lake evaporates; a closed lake has no outlet, and the
   rest is lost (a departure, below);
+- **filled basins**: a depression whose free volume a step's sediment has
+  filled is opened after that step, as the open depressions below are,
+  even if its lake would evaporate all its water: it has no room left to
+  hold a lake (García-Castellanos 2006; study
+  [116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share),
+  § 11, #1582);
 - **open depressions**: before the steps, the outlet of each depression
   whose lake overflows is cut, and nothing is filled (#1420, #1468;
   studies
@@ -396,19 +409,20 @@ land:
 
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
-| Relief alone | 32.1 % | 19.7 % | 7.1 % | 13.6 % | 27.9 % |
-| Eroded | 34.2 % | 18.4 % | 6.2 % | 5.1 % | 22.6 % |
-| Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | 25.1 % |
+| Relief alone | 31.9 % | 19.8 % | 7.1 % | 13.7 % | 27.9 % |
+| Eroded | 34.0 % | 18.5 % | 6.2 % | 3.4 % | 19.0 % |
+| Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | 23.7 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
 study 84 on a 0.25° grid), its lakes HydroLAKES (Messager et al. 2016)
 and its closed basins the engine's water balance on ETOPO's 15 km grid
-under the measured rain (study 116, § 3; Wang et al. 2018's map gives
-21.8 %). The land of an `earth-like` loses 60 m on average (median; 45
-to 87 m: the drop of its mean height
+under the measured rain, the Black Sea and the Baltic as sea (study 116,
+§ 11; 25.1 % with them closed; Wang et al. 2018's map gives
+21.8 %). The land of an `earth-like` loses 60 m on average (median; 46
+to 86 m: the drop of its mean height
 above the sea, the sea level placed back included). The pass runs on 10
 of the 16 `super-earth` seeds, where the land's mean height drops by
-33 m in the median, 11 to 63 m: their rivers end mostly in closed
+34 m in the median, 11 to 63 m: their rivers end mostly in closed
 basins, whose floors the pass does not erode. On all 26 worlds the breach
 and each step remove rock on the whole; none adds any (world engine 37).
 `mars-like`, `venus-like`, `mercury-like` and `lava-world` have
@@ -426,13 +440,14 @@ pass does not run on them.
   it; the gap is followed in #1340 (the W2 relief, glacial erosion
   after Egholm et al. 2009, isostasy), see [W2 hypsometry
   departures](mountains-and-gravity.md#w2-hypsometry-departures).
-- **Lakes and closed basins.** The lakes cover nearly three times
+- **Lakes and closed basins.** The lakes cover nearly twice
   Earth's share of the land (#1631); their water balance, not the erosion,
   decides the rest ([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)).
-  Closed basins drain about Earth's share since the rain reaches further
-  inland (#1582). On a world like Earth the depressions that hold their
-  water cover 6.0 % of the land, 133 m deep on average, against 4.9 % and
-  176 m on Earth ([depth of the closed
+  Closed basins drain 19.0 % of the land, against 23.7 % on Earth by
+  the same measure, since the rain reaches further inland (#1582). On a
+  world like Earth the depressions that hold their water cover 4.9 % of
+  the land, 117 m deep on average, against 4.4 % and 104 m on Earth
+  ([depth of the closed
   hollows](mountains-and-gravity.md#depth-of-the-closed-hollows), #1433).
   On the `super-earth` seeds that erode, whose sea leaves ocean floor
   dry, they stay hundreds of metres deep.
@@ -456,8 +471,12 @@ pass does not run on them.
   with the sediment reaching it, the rest going on downstream
   (`StreamPowerLaw.f90`). The map's overflowing lakes do the same
   (#1415). Its closed lakes have no outlet, so what exceeds a full
-  closed lake within a step is lost: mass is lost in the steps where a
-  closed lake fills up.
+  closed lake within a step is lost: mass is lost in the step where a
+  closed lake fills up. The basin then opens (#1582), and its rivers
+  carry the next steps' sediment on.
+- **The filled basins' outlet.** It is cut at once, down to the raised
+  floor, like the open depressions' (above), whatever the climate. No source was
+  found that says how much water a filled basin needs to open.
 - **Ice.** A cell under perennial ice receives deposition but is not
   eroded: the stream-power law is for rivers, and glacial erosion
   (Egholm et al. 2009) is not modelled (#1340). The breach does not look
@@ -484,8 +503,9 @@ pass does not run on them.
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
-  grow (37 % to 74 % of the land on seed 7, world engine 41) while the
-  lakes shrink.
+  grow (24 % to 59 % of the land on seed 7, world engine 56) while the
+  lakes shrink. A depression filled to its spill level opens; one only
+  partly filled does not.
 - **The grid.** $K$ carries no correction for 15 to 60 km cells, which
   flatten slopes; none was found. Large rivers' profiles are the part
   least sensitive to resolution (Hergarten 2020a), and an MFD routing
@@ -538,6 +558,10 @@ pass does not run on them.
 - Braun, J., Willett, S. D. (2013). *Geomorphology* 180-181, 170-179.
   [doi:10.1016/j.geomorph.2012.10.008](https://doi.org/10.1016/j.geomorph.2012.10.008).
   Not read; via Barnes (2018, arXiv:1803.02977) and the FastScape code.
+- Carroll, A. R., Bohacs, K. M. (1999). Stratigraphic classification of
+  ancient lakes: balancing tectonic and climatic controls. *Geology*
+  27(2), 99-102. Search extracts read.
+  [doi:10.1130/0091-7613(1999)027<0099:SCOALB>2.3.CO;2](https://doi.org/10.1130/0091-7613%281999%29027%3C0099:SCOALB%3E2.3.CO;2).
 - Davy, P., Lague, D. (2009). Fluvial erosion/transport equation of
   landscape evolution models revisited. *Journal of Geophysical
   Research* 114, F03007.

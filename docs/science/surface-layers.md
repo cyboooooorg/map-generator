@@ -882,7 +882,7 @@ Earth's, with no tolerance:
 | Northern Hemisphere snow extent in January | 46.6 million km² (47.24 for 1991-2020) | Robinson (1993); Rutgers Global Snow Lab, the study's mean |
 | Vegetated share of dry ground, SWI > 35, crops ≤ 20 % | 0.786 | study 50, § 7 |
 | Vegetated share of dry ground, SWI ≤ 35 | 0.736 | study 50, § 7 |
-| Closed basins, share of land (basins that overflow or spill excluded; the census prints the share of all depressions apart) | a fifth (32.67 million km²); 25.1 % by the map's own measure on Earth's relief at 15 km, the figure the census prints | Wang et al. 2018; Wiki study 116, § 3 |
+| Closed basins, share of land (basins that overflow or spill excluded; the census prints the share of all depressions apart) | a fifth (32.67 million km²); 23.7 % by the map's own measure on Earth's relief at 15 km, the Black Sea and the Baltic as sea, the figure the census prints | Wang et al. 2018; Wiki study 116, § 11 |
 | Natural lakes of 10 ha and more, share of land | 1.8 % (2.67 million km²) | Messager et al. 2016 (HydroLAKES) |
 | Global mean annual available energy $A$ | 139.6 W m⁻² (0.578 × 241.6) | CERES EBAF-TOA Ed4.2.1, Loeb et al. 2018 |
 

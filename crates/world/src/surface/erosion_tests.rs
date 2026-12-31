@@ -83,7 +83,7 @@ fn the_fit_erodes_the_land_at_the_earth_rate_at_the_start() {
     // One year without deposition (a reference runoff of 0): the
     // detachment alone, which the calibration anchors on EARTH_RATE (its
     // Source: the 10Be basin median, science::surface).
-    let next = step(&routing, &area, &start, k, 0.0, 1.0, &mut vec![0.0; n]);
+    let (next, _) = step(&routing, &area, &start, k, 0.0, 1.0, &mut vec![0.0; n]);
     // Over the land that erodes: lake floors and ice are left out.
     let (mut lowered, mut land) = (0.0, 0.0);
     let eroding = routing.land.iter().enumerate();
@@ -176,12 +176,14 @@ fn a_lake_fills_in_proportion_to_its_depth_up_to_its_volume() {
     let volume: f64 = floor.iter().map(|&k| depth(k) * area[k]).sum();
 
     let mut half = start.clone();
-    fill_lakes(&drainage, &[volume / 2.0], &[volume], 1.0, &mut half);
+    let filled = fill_lakes(&drainage, &[volume / 2.0], &[volume], 1.0, &mut half);
+    assert!(filled.iter().all(|f| !f), "room is left");
     for &k in &floor {
         assert!((half[k] - (start[k] + depth(k) / 2.0)).abs() < 1e-9);
     }
     let mut full = start.clone();
-    fill_lakes(&drainage, &[volume * 2.0], &[volume], 1.0, &mut full);
+    let filled = fill_lakes(&drainage, &[volume * 2.0], &[volume], 1.0, &mut full);
+    assert!((0..filled.len()).all(|k| filled[k] == floor.contains(&k)));
     for &k in &floor {
         assert!((full[k] - f64::from(level[k])).abs() < 1e-9);
     }
@@ -267,7 +269,7 @@ fn a_floor_passes_on_only_the_sediment_it_does_not_keep() {
     let mut after = |holds: bool, start: &[f64], k: f64| {
         routing.holds[0] = holds;
         let mut raised = vec![0.0; n];
-        let next = step(&routing, &area, start, k * dt, runoff, dt, &mut raised);
+        let (next, _) = step(&routing, &area, start, k * dt, runoff, dt, &mut raised);
         let passed: f64 = past.iter().map(|&k| raised[k] * area[k]).sum();
         (next, passed)
     };
@@ -312,6 +314,59 @@ fn a_floor_passes_on_only_the_sediment_it_does_not_keep() {
     // No sediment: nothing moves, and the share passed on is not 0 / 0
     // (`Drainage::accumulate`'s debug assertion would panic).
     assert_eq!(after(false, &empty, 0.0), (empty.clone(), 0.0));
+}
+
+#[test]
+fn a_closed_basin_opens_once_its_sediment_fills_it() {
+    // The two ends of a closed lake: evaporation keeps it closed, its
+    // sediment's overfill opens it (García-Castellanos 2006; Wiki study
+    // 116, § 11). A peak, a moat around it, a rim, then the sea, under a
+    // rain the moat's lake evaporates.
+    let (grid, theta) = setup();
+    let sea = sea(&theta);
+    let n = grid.cell_count();
+    let deep: Vec<f32> = theta
+        .iter()
+        .map(|&t| match t {
+            t if t > 2.5 => -1000.0,
+            t if t < 0.8 => (3000.0 - 2500.0 * t) as f32,
+            t if t < 1.3 => (1000.0 * (t + 0.2)) as f32,
+            t => (1500.0 - 1000.0 * (t - 1.3)) as f32,
+        })
+        .collect();
+    let drainage = Drainage::new(&grid, &deep, &sea).unwrap();
+    let mut shallow = deep.clone();
+    for &k in &drainage.floors()[0] {
+        shallow[k] = drainage.level()[k] - 1.0;
+    }
+    let water = Water {
+        precipitation_mm: vec![RAIN_MM / 4.0; n],
+        pet_mm: vec![PET_MM * 4.0; n],
+        ice: vec![false; n],
+        year_seconds: YEAR,
+    };
+    let around = Around::new(&grid);
+    // The share of the peak's water that ends in a lake that holds it.
+    let closed = |height: &[f32]| {
+        let h: Vec<f64> = height.iter().map(|&h| f64::from(h)).collect();
+        let routing = Routing::new(&grid, &around, RADIUS, &h, &sea, &water).unwrap();
+        let ending = routing.drainage.ending(|k| {
+            routing
+                .drainage
+                .depression(k)
+                .filter(|&d| routing.holds[d])
+                .map(|_| 1.0)
+        });
+        ending[grid.cell(0, 8, 8)]
+    };
+    let k = fit(&grid, RADIUS, &deep, &sea, &water).unwrap();
+    let after = |height: &[f32]| closed(&erode(&grid, RADIUS, height, &sea, &water, k).unwrap());
+    // All of it, but for the shares' rounding.
+    let all = 1.0 - 1e-9;
+    assert!(closed(&deep) > all && closed(&shallow) > all);
+    assert!(after(&deep) > all, "room is left: still closed");
+    // The engine's own bound of a closed catchment: half the water.
+    assert!(after(&shallow) < 0.5, "full: open to the sea");
 }
 
 #[test]

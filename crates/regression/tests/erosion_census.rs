@@ -40,10 +40,12 @@ const TOP: f32 = 4000.0;
 /// grid: ETOPO 2022's depressions (NOAA NCEI 2022) whose lake does not
 /// overflow under CRU CL 2.0's rain (New et al. 2002) in the engine's
 /// water balance, their share of the land and their area-weighted mean
-/// depth, m (Wiki study 116, § 10). ETOPO's other depressions, 7.2 % of
-/// the land, are left out: they overflow, and the pass breaches the
-/// worlds' ones (the user's decision, 2026-12-30, #1582).
-const EARTH_CLOSED_HOLLOWS: (f64, f64) = (0.049, 176.0);
+/// depth, m (Wiki study 116, § 10). The Black Sea and the Baltic, closed
+/// at 15 km for lack of their straits, count as sea (the user's decision,
+/// 2026-12-31, #1582). ETOPO's other depressions, 7.3 % of the land, are
+/// left out: they overflow, and the pass breaches the worlds' ones (the
+/// user's decision, 2026-12-30, #1582).
+const EARTH_CLOSED_HOLLOWS: (f64, f64) = (0.0439, 103.5);
 
 /// Calibration: how far the eroded `earth-like` worlds' medians may stray
 /// from [`EARTH_CLOSED_HOLLOWS`], as a share of them: twice the 13 % the

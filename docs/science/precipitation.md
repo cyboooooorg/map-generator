@@ -934,14 +934,14 @@ tropics, where the census does not ask for it.
 With the windward rise from the local base and the shadow reset at the
 sea ("How a shadow fades downwind") the census gives, for the first
 Earth-like planet (MGS 20230 b, the only reference with a water cycle),
-at system engine 125 and world engine 54:
+at system engine 130 and world engine 56:
 
 | Ratio | Planet | Reference |
 | --- | --- | --- |
 | Equal latitude, global | 0.797 | Earth 0.783 |
 | Equal latitude, 40° S–40° N | 0.809 | Earth 0.916 |
 | Raw, global | 0.879 | Adler 0.779 |
-| Raw, 40° S–40° N | 0.852 | Adler 0.937 |
+| Raw, 40° S–40° N | 0.851 | Adler 0.937 |
 
 At equal latitude the land gets about Earth's share of its sea's rain, a
 little less between 40° S and 40° N. With the inland decay of 600 km it was too
@@ -1294,7 +1294,8 @@ numbers of the page are sourced, derived or definitions.
   the land that drains to closed basins decided between the two. With
   Earth's relief under the engine's climate it is 22.2 % at 60 km and
   24.3 % at 15 km with 1500 km, and 10.8 and 13.0 % with 3000 km, against
-  22.4 and 25.1 % with the measured rain (Wiki study 116, § 7). It was
+  22.4 and 25.1 % with the measured rain, all with the Black Sea closed
+  (Wiki study 116, § 7). It was
   600 km before, the mean of Makarieva & Gorshkov's transects, which gave
   36.5 and 41.2 %. *Searched and not found:* a published fall of the
   rain with the distance to the sea over the world's land (Hergarten &
