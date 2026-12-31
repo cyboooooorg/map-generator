@@ -739,6 +739,10 @@ fn a_closed_basin_keeps_its_discharge() {
     for k in (0..n).filter(|&k| theta[k] > 2.1) {
         assert!(!l.closed_catchment[k], "cell {k}");
     }
+    // The hollow is part of what drains to it, and smaller.
+    assert!(l.closed_hollow[centre]);
+    assert!((0..n).all(|k| !l.closed_hollow[k] || l.closed_catchment[k]));
+    assert!(l.closed_hollow != l.closed_catchment);
     let q = floats(&l, DISCHARGE);
     assert!(q[centre] > 0.0);
     // What reaches the sea is the runoff of each land cell times the

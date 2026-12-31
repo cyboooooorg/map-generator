@@ -45,9 +45,7 @@ pub struct Drainage<'a> {
     /// Every cell, upstream first: filled level descending, ties by the
     /// flat gradient descending, then index.
     order: Vec<u32>,
-    /// The depression each cell's floor belongs to, if any.
-    depression: Vec<Option<u32>>,
-    floors: Vec<Vec<usize>>,
+    depressions: Depressions,
     /// Each cell's [`Drainage::shares`], computed once and laid out in
     /// `order`: the cell at place `i` has `routes[offsets[i]..offsets[i +
     /// 1]]` (the passes that carry water down read them many times, in
@@ -91,7 +89,10 @@ pub(crate) fn fill(around: &Around, height: &[f32], sea: &[u8]) -> Vec<f32> {
     for k in (0..n).filter(|&k| sea[k] != 0) {
         level[k] = height[k];
         reached[k] = true;
-        queue.push(key(height[k], k));
+        // The open sea reaches no land: only its coast waits in the heap.
+        if around.of(k).any(|(j, _)| sea[j] == 0) {
+            queue.push(key(height[k], k));
+        }
     }
     // A cell at or under the level it is reached from goes to a plain
     // queue, taken before the heap: its level is that of the cell it was
@@ -121,6 +122,57 @@ pub(crate) fn fill(around: &Around, height: &[f32], sea: &[u8]) -> Vec<f32> {
         }
     }
     level
+}
+
+/// The depressions of a height map, without the routing of its water: what
+/// the breach reads, at a fraction of a [`Drainage`]'s cost (#1582).
+#[derive(Clone, Debug)]
+pub(super) struct Depressions {
+    /// The depression each cell's floor belongs to, if any.
+    depression: Vec<Option<u32>>,
+    floors: Vec<Vec<usize>>,
+}
+
+impl Depressions {
+    /// The depressions under the filled `level` ([`fill`]): the connected
+    /// land cells filled above their height.
+    pub(super) fn under(around: &Around, height: &[f32], sea: &[u8], level: &[f32]) -> Depressions {
+        let n = height.len();
+        let low = |k: usize| sea[k] == 0 && level[k] > height[k];
+        let mut depression: Vec<Option<u32>> = vec![None; n];
+        let mut floors: Vec<Vec<usize>> = Vec::new();
+        for start in 0..n {
+            if !low(start) || depression[start].is_some() {
+                continue;
+            }
+            let id = floors.len() as u32;
+            depression[start] = Some(id);
+            let mut stack = vec![start];
+            let mut floor = Vec::new();
+            while let Some(k) = stack.pop() {
+                floor.push(k);
+                for (j, _) in around.of(k) {
+                    if low(j) && depression[j].is_none() {
+                        depression[j] = Some(id);
+                        stack.push(j);
+                    }
+                }
+            }
+            floor.sort_by(|&a, &b| height[a].total_cmp(&height[b]).then(a.cmp(&b)));
+            floors.push(floor);
+        }
+        Depressions { depression, floors }
+    }
+
+    /// The floors, each lowest first, ties by index.
+    pub(super) fn floors(&self) -> &[Vec<usize>] {
+        &self.floors
+    }
+
+    /// The depression whose floor holds cell `k`, if any.
+    pub(super) fn at(&self, k: usize) -> Option<usize> {
+        self.depression[k].map(|d| d as usize)
+    }
 }
 
 /// The bits of `x` as an integer in [`f32::total_cmp`]'s order.
@@ -287,31 +339,7 @@ impl<'a> Drainage<'a> {
             return None;
         }
         let level = fill(&around, height, sea);
-
-        // Depressions: connected land cells filled above their height.
-        let low = |k: usize| sea[k] == 0 && level[k] > height[k];
-        let mut depression: Vec<Option<u32>> = vec![None; n];
-        let mut floors: Vec<Vec<usize>> = Vec::new();
-        for start in 0..n {
-            if !low(start) || depression[start].is_some() {
-                continue;
-            }
-            let id = floors.len() as u32;
-            depression[start] = Some(id);
-            let mut stack = vec![start];
-            let mut floor = Vec::new();
-            while let Some(k) = stack.pop() {
-                floor.push(k);
-                for (j, _) in around.of(k) {
-                    if low(j) && depression[j].is_none() {
-                        depression[j] = Some(id);
-                        stack.push(j);
-                    }
-                }
-            }
-            floor.sort_by(|&a, &b| height[a].total_cmp(&height[b]).then(a.cmp(&b)));
-            floors.push(floor);
-        }
+        let depressions = Depressions::under(&around, height, sea, &level);
 
         // Flats. Two neighbouring flat cells share their level, so the
         // searches stay on one flat by walking flat cells only.
@@ -382,8 +410,7 @@ impl<'a> Drainage<'a> {
             level,
             mask,
             order,
-            depression,
-            floors,
+            depressions,
             offsets: Vec::with_capacity(n + 1),
             routes: Vec::new(),
             busy: Vec::new(),
@@ -397,7 +424,7 @@ impl<'a> Drainage<'a> {
             rank[k as usize] = i as u32;
         }
         let mut last = vec![u32::MAX; n];
-        for (d, floor) in drainage.floors.iter().enumerate() {
+        for (d, floor) in drainage.floors().iter().enumerate() {
             let r = floor
                 .iter()
                 .map(|&k| rank[k])
@@ -407,7 +434,7 @@ impl<'a> Drainage<'a> {
         }
         let mut slot = vec![u32::MAX; n];
         let by_rank = drainage
-            .floors
+            .floors()
             .iter()
             .map(|floor| {
                 let mut cells: Vec<u32> = floor.iter().map(|&k| k as u32).collect();
@@ -427,7 +454,7 @@ impl<'a> Drainage<'a> {
             drainage.compute_shares(k, &mut buffer);
             routes.extend(buffer.iter().map(|&(j, s)| (j as u32, s)));
             offsets.push(routes.len() as u32);
-            let routed = drainage.depression[k].is_none() && !buffer.is_empty();
+            let routed = drainage.depression(k).is_none() && !buffer.is_empty();
             if routed || drainage.last[i] != u32::MAX {
                 busy.push(i as u32);
             }
@@ -455,12 +482,17 @@ impl<'a> Drainage<'a> {
 
     /// The depressions' floors, each lowest first, ties by index.
     pub fn floors(&self) -> &[Vec<usize>] {
-        &self.floors
+        self.depressions.floors()
     }
 
     /// The depression whose floor holds cell `k`, if any.
     pub fn depression(&self, k: usize) -> Option<usize> {
-        self.depression[k].map(|d| d as usize)
+        self.depressions.at(k)
+    }
+
+    /// The depressions alone.
+    pub(super) fn into_depressions(self) -> Depressions {
+        self.depressions
     }
 
     /// The share of cell `k`'s water each neighbour receives, into `out`
@@ -552,12 +584,12 @@ impl<'a> Drainage<'a> {
         assert_eq!(source.len(), n, "one source per cell");
         let (rank, last) = (&self.rank, &self.last);
         // Each depression's choice: undecided, holds, overflows.
-        let mut kept: Vec<Option<bool>> = vec![None; self.floors.len()];
+        let mut kept: Vec<Option<bool>> = vec![None; self.floors().len()];
         let mut through = source.to_vec();
         for &i in &self.busy {
             let i = i as usize;
             let k = self.order[i] as usize;
-            if self.depression[k].is_none() {
+            if self.depression(k).is_none() {
                 let v = through[k];
                 for &(j, s) in self.route(i) {
                     let j = j as usize;
@@ -569,7 +601,7 @@ impl<'a> Drainage<'a> {
             let Some(d) = (last[i] != u32::MAX).then_some(last[i] as usize) else {
                 continue;
             };
-            let floor = &self.floors[d];
+            let floor = &self.floors()[d];
             let total = floor.iter().fold([0.0; D], |mut sum, &f| {
                 for x in 0..D {
                     sum[x] += through[f][x];
@@ -628,10 +660,10 @@ impl<'a> Drainage<'a> {
                     for x in 0..D {
                         through[j][x] += add[x];
                     }
-                    let passes = self.depression[j].is_none_or(|e| kept[e as usize] == Some(false));
+                    let passes = self.depression(j).is_none_or(|e| kept[e] == Some(false));
                     if rank[j] as usize <= i && passes {
                         let waiting =
-                            self.depression[j] == Some(d as u32) && self.slot[j] as usize >= next;
+                            self.depression(j) == Some(d) && self.slot[j] as usize >= next;
                         let carry = if waiting {
                             &mut value[self.slot[j] as usize]
                         } else {

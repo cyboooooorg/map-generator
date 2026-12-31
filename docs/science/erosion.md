@@ -21,7 +21,7 @@ carries (Davy & Lague 2009; Hergarten 2020b).
 The map runs that law on its own rivers (#635), for 2.5 million
 years: the time real rivers take to readjust to a change of their
 relief (Whipple 2001), not the much longer time they take to wear a
-range flat. Over that time an Earth-like world loses some 63 m of its
+range flat. Over that time an Earth-like world loses some 60 m of its
 land on average.
 Pits are cut open or filled, so the map holds fewer lakes, but its land
 stays much higher than Earth's: rivers alone, over a sourced time, do
@@ -160,6 +160,20 @@ one of these, closed on the grid and joined to the Caspian's hollow.
 With it and the Baltic counted as sea, the depressions cover 11.7 % of
 the land, 73 m deep (15 km), and 8.9 %, 77 m deep (60 km).
 
+Most of them overflow. Under the measured rain (CRU CL 2.0), in the
+engine's water balance, the depressions that hold their water cover
+4.4 % of the land, 104 m deep on average, at 15 km, with the Black Sea
+and the Baltic as sea (4.9 %, 176 m, with them closed; study
+[116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share),
+§§ 10 and 11).
+
+A closed basin does not stay closed for ever. The sediment its rivers
+bring stays in it and raises its floor until the lake overflows, and the
+outlet wears down: the two ends of a tectonic lake in García-Castellanos
+(2006), quoted above. A basin with no room
+left for its sediment fills and spills (Carroll & Bohacs 1999's
+overfilled basins).
+
 ### Hillslopes
 
 Soil also creeps down slopes, as a diffusion of the height, $D \approx
@@ -197,18 +211,18 @@ The fit, on reference request 7's `earth-like` at its present keyframe
 `crates/regression/tests/erosion_census.rs` refits it and fails beyond
 1 %), in m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid
 water at Earth's gravity (the reference world's own factor
-$\rho_{\ell}\,g$ divided out), refitted at world engine 48 and system
-engine 125, where a continental margin raises its plateau only when
-its continent advances on the trench (#1593,
-[plate tectonics](plate-tectonics.md)): the reference world has less
-high ground to erode. The last fit, at world engine 45, gave 10.06,
-7.411 and $5.911 \times 10^{-4}$:
+$\rho_{\ell}\,g$ divided out), refitted at world engine 59 and system
+engine 130, whose rain fades inland over 1500 km instead of 600 (#1582,
+[how rain fades inland](precipitation.md#how-rain-fades-inland)): more
+rain on the land needs less erodibility for the same erosion, and the
+shallower hollows of that engine change it by under 1 %. The last
+fit, at world engine 48, gave 11.41, 7.948 and $6.464 \times 10^{-4}$:
 
 | Cell | $K$ |
 | --- | --- |
-| 15 km | $1.141 \times 10^{-3}$ |
-| 60 km | $7.948 \times 10^{-4}$ |
-| 240 km | $6.464 \times 10^{-4}$ |
+| 15 km | $1.019 \times 10^{-3}$ |
+| 60 km | $6.621 \times 10^{-4}$ |
+| 240 km | $4.733 \times 10^{-4}$ |
 
 Between the sizes $\ln K$ is linear in the logarithm of the cell size;
 outside them the nearest end holds. This form is a calibration too: no
@@ -297,13 +311,15 @@ undamped (#1351). Damped, the change between two passes is about half
 the distance to the fixed point, so the rule stops a little earlier
 than its tolerance says; the errors above include it.
 
-**Breach passes.** The breach of the open depressions (In the app)
-repeats until no height changes, at most 16 times. On the erosion census
-(oracle seeds 1 to 16, `earth-like` and `super-earth` at 15 km, the 26
-worlds that erode, world engine 37) allowed 64 passes, the last pass
-that changed a height was the 4th to the 8th; 16 leaves a margin. It is
-a numerical budget: no source gives one, and the passes end on their
-own.
+**Breach passes.** The breach of the open depressions (In the app), and
+that of the filled ones after each step, repeat until no height changes,
+at most 16 times. On the erosion census (oracle seeds 1 to 16,
+`earth-like` and `super-earth` at 15 km, the 26 worlds that erode) the
+last pass that changed a height was the 4th to the 8th for the open
+depressions alone (world engine 37, allowed 64 passes), and the 2nd to
+the 13th with the filled ones (world engine 59, 286 breaches, each ended
+before the limit). It is a numerical budget: no source gives one, and the
+passes end on their own.
 
 The duration, $G$ and the exponents are not calibrated: they come from
 their sources (above).
@@ -316,7 +332,8 @@ lakes filled by their sediment since engine 28 (#1415), its
 overflowing depressions breached before its steps since engine 29
 (#1420), its overflowing lakes' net evaporation taken off their water
 since engine 33 (#1408), its breach cutting outlets only since engine 37
-(#1468). It runs on a
+(#1468), its closed basins opened once their sediment fills them since
+engine 59 (#1582). It runs on a
 world with a zonal climate, a sea, land and a water cycle, where water
 can be liquid at the surface (`can_be_liquid`) and the surface liquid
 (`surface::Forcing::liquid`) is water: the erosion by other liquids
@@ -364,6 +381,12 @@ relief and the surface (drainage, lakes, layers) on it
   within the step and passes all the rest on, as FastScape's lakes do,
   whatever its lake evaporates; a closed lake has no outlet, and the
   rest is lost (a departure, below);
+- **filled basins**: a depression whose free volume a step's sediment has
+  filled is opened after that step, as the open depressions below are,
+  even if its lake would evaporate all its water: it has no room left to
+  hold a lake (García-Castellanos 2006; study
+  [116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share),
+  § 11, #1582);
 - **open depressions**: before the steps, the outlet of each depression
   whose lake overflows is cut, and nothing is filled (#1420, #1468;
   studies
@@ -381,26 +404,30 @@ relief and the surface (drainage, lakes, layers) on it
   steps' sediment fills. The water a cut outlet lets through may make
   another depression overflow, so the breach repeats until nothing
   changes ([calibration](#calibrations)); a depression that holds its
-  lake keeps its rim (García-Castellanos 2006). Without erodibility
+  lake keeps its rim (García-Castellanos 2006) until its sediment fills
+  it. Without erodibility
   nothing is cut.
 
 What it does, on the oracle's seeds 1 to 16 at 15 km
-(`the_erosion_census`, tier 3, world engine 41), medians, shares of the
+(`the_erosion_census`, tier 3, world engine 59), medians, shares of the
 land:
 
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
-| Relief alone | 30.8 % | 21.9 % | 7.5 % | 8.7 % | 45.1 % |
-| Eroded | 32.5 % | 20.4 % | 6.6 % | 3.5 % | 39.9 % |
-| Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | about 20 % |
+| Relief alone | 31.9 % | 19.8 % | 7.1 % | 13.7 % | 27.9 % |
+| Eroded | 34.0 % | 18.5 % | 6.2 % | 3.2 % | 18.7 % |
+| Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | 23.7 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
 study 84 on a 0.25° grid), its lakes HydroLAKES (Messager et al. 2016)
-and its closed basins Wang et al. (2018). The land of an `earth-like`
-loses 63 m on average (median; 42 to 87 m: the drop of its mean height
+and its closed basins the engine's water balance on ETOPO's 15 km grid
+under the measured rain, the Black Sea and the Baltic as sea (study 116,
+§ 11; 25.1 % with them closed; Wang et al. 2018's map gives
+21.8 %). The land of an `earth-like` loses 60 m on average (median; 46
+to 86 m: the drop of its mean height
 above the sea, the sea level placed back included). The pass runs on 10
 of the 16 `super-earth` seeds, where the land's mean height drops by
-20 m in the median, 7 to 53 m: their rivers end mostly in closed
+34 m in the median, 11 to 63 m: their rivers end mostly in closed
 basins, whose floors the pass does not erode. On all 26 worlds the breach
 and each step remove rock on the whole; none adds any (world engine 37).
 `mars-like`, `venus-like`, `mercury-like` and `lava-world` have
@@ -418,11 +445,15 @@ pass does not run on them.
   it; the gap is followed in #1340 (the W2 relief, glacial erosion
   after Egholm et al. 2009, isostasy), see [W2 hypsometry
   departures](mountains-and-gravity.md#w2-hypsometry-departures).
-- **Lakes and closed basins.** Fewer than before, still more than on
-  Earth; their water balance, not the erosion, decides the rest
-  ([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)).
-  On a world like Earth the closed depressions now cover about ETOPO's
-  share of the land at about its depth ([depth of the closed
+- **Lakes and closed basins.** The lakes cover nearly twice
+  Earth's share of the land (#1631); their water balance decides which
+  of those the erosion leaves hold water ([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)).
+  Closed basins drain 18.7 % of the land, against 23.7 % on Earth by
+  the same measure, since the rain reaches further inland and the
+  basins full of sediment open (#1582). On a
+  world like Earth the depressions that hold their water cover 4.8 % of
+  the land, 117 m deep on average, against 4.4 % and 104 m on Earth
+  ([depth of the closed
   hollows](mountains-and-gravity.md#depth-of-the-closed-hollows), #1433).
   On the `super-earth` seeds that erode, whose sea leaves ocean floor
   dry, they stay hundreds of metres deep.
@@ -446,8 +477,12 @@ pass does not run on them.
   with the sediment reaching it, the rest going on downstream
   (`StreamPowerLaw.f90`). The map's overflowing lakes do the same
   (#1415). Its closed lakes have no outlet, so what exceeds a full
-  closed lake within a step is lost: mass is lost in the steps where a
-  closed lake fills up.
+  closed lake within a step is lost: mass is lost in the step where a
+  closed lake fills up. The basin then opens (#1582), and its rivers
+  carry the next steps' sediment on.
+- **The filled basins' outlet.** It is cut at once, down to the raised
+  floor, like the open depressions' (above), whatever the climate. No source was
+  found that says how much water a filled basin needs to open.
 - **Ice.** A cell under perennial ice receives deposition but is not
   eroded: the stream-power law is for rivers, and glacial erosion
   (Egholm et al. 2009) is not modelled (#1340). The breach does not look
@@ -474,8 +509,9 @@ pass does not run on them.
 - **Lakes that fill up close their basins.** A lake raised by its
   sediment holds less water, so a depression that used to overflow can
   end its water instead: on some `super-earth` seeds the closed basins
-  grow (37 % to 74 % of the land on seed 7, world engine 41) while the
-  lakes shrink.
+  grow (24 % to 59 % of the land on seed 7, world engine 59) while the
+  lakes shrink. A depression filled to its spill level opens; one only
+  partly filled does not.
 - **The grid.** $K$ carries no correction for 15 to 60 km cells, which
   flatten slopes; none was found. Large rivers' profiles are the part
   least sensitive to resolution (Hergarten 2020a), and an MFD routing
@@ -516,6 +552,9 @@ pass does not run on them.
   basins": the breach that only cuts (#1468).
 - Study [106](https://github.com/cyboooooorg/map-generator/wiki/106-depth-of-the-closed-basins)
   (the depth of the closed hollows and the deepest cut with it).
+- Study [116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share)
+  of the Wiki, "Why the closed basins drain twice Earth's share": Earth's
+  depressions that hold their water (#1582).
 - Armitage, J. J. (2019). *Earth Surface Dynamics* 7, 67-75.
   [doi:10.5194/esurf-7-67-2019](https://doi.org/10.5194/esurf-7-67-2019).
 - Baldwin, J. A., Whipple, K. X., Tucker, G. E. (2003). *Journal of
@@ -525,6 +564,10 @@ pass does not run on them.
 - Braun, J., Willett, S. D. (2013). *Geomorphology* 180-181, 170-179.
   [doi:10.1016/j.geomorph.2012.10.008](https://doi.org/10.1016/j.geomorph.2012.10.008).
   Not read; via Barnes (2018, arXiv:1803.02977) and the FastScape code.
+- Carroll, A. R., Bohacs, K. M. (1999). Stratigraphic classification of
+  ancient lakes: balancing tectonic and climatic controls. *Geology*
+  27(2), 99-102. Search extracts read.
+  [doi:10.1130/0091-7613(1999)027<0099:SCOALB>2.3.CO;2](https://doi.org/10.1130/0091-7613%281999%29027%3C0099:SCOALB%3E2.3.CO;2).
 - Davy, P., Lague, D. (2009). Fluvial erosion/transport equation of
   landscape evolution models revisited. *Journal of Geophysical
   Research* 114, F03007.
@@ -592,6 +635,9 @@ pass does not run on them.
   (2016). Estimating the volume and age of water stored in global lakes
   using a geo-statistical approach. *Nature Communications* 7, 13603.
   [doi:10.1038/ncomms13603](https://doi.org/10.1038/ncomms13603).
+- New, M., Lister, D., Hulme, M., Makin, I. (2002). A high-resolution
+  data set of surface climate over global land areas (CRU CL 2.0).
+  *Climate Research* 21, 1-25. The measured rain of study 116.
 - Portenga, E. W., Bierman, P. R. (2011). *GSA Today* 21(8), 4-10.
   [doi:10.1130/G111A.1](https://doi.org/10.1130/G111A.1).
 - Roering, J. J., Kirchner, J. W., Dietrich, W. E. (1999). *Water

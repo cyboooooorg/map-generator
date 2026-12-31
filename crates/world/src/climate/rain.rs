@@ -9,7 +9,7 @@
 use rayon::prelude::*;
 use science::energy_balance::coast::{RAIN_LENGTH, cold_sea_rain};
 use science::energy_balance::orography::{
-    DECAY_LENGTH, LEE_FACTOR, inland_decay, relief_weight, saturation_scale_height,
+    LEE_FACTOR, inland_decay, relief_weight, saturation_scale_height,
 };
 use science::radiation::column::moist_ascent;
 use science::units::{Metre, Pascal, Radian};
@@ -21,12 +21,13 @@ use crate::grid::Grid;
 use crate::stats::{cell_points, faded_from};
 
 /// Calibration: the radius of the upwind search for the relief's shadow
-/// and crest, the [`DECAY_LENGTH`] reused, as study 44 does, a use no source
-/// makes (one number, two calibrations; `docs/science/precipitation.md`,
-/// "Calibrations"). The search also stops at the first sea upwind, which
-/// resets the shadow (Hergarten & Robl 2022, p. 2074), so the window
-/// bounds a run over land only.
-pub const UPWIND_WINDOW: Metre = DECAY_LENGTH;
+/// and crest, 600 km, the inland decay's length of study 44, a use no
+/// source makes; kept when that length was refitted (#1582), inside
+/// Hergarten & Robl 2022's transport lengths, 119 to 1191 km (p. 2068;
+/// `docs/science/precipitation.md`, "Calibrations"). The search also
+/// stops at the first sea upwind, which resets the shadow (Hergarten &
+/// Robl 2022, p. 2074), so the window bounds a run over land only.
+pub const UPWIND_WINDOW: Metre = Metre(600e3);
 
 /// Calibration: the radius of the local base the windward rise is
 /// measured from, 40 km: Daly et al. 2002's effective terrain takes the
