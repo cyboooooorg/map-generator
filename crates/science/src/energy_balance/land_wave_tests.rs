@@ -2,6 +2,7 @@ use super::*;
 use crate::energy_balance::diffusion::EARTH_SIDEREAL_DAY;
 use crate::energy_balance::moisture::EARTH_HADLEY_EDGE;
 
+/// Source: IUGG, the mean radius of the Earth (R1), rounded.
 const EARTH: Metre = Metre(6.371e6);
 
 fn reach(degrees: f64, days: f64) -> f64 {
