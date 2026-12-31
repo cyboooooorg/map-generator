@@ -806,6 +806,7 @@ fn zonal_of(
         insolation,
         ocean_share: ground.water.ocean_share.map(|share| share.node()),
         fallout: ground.fallout.node(),
+        clean_ice: ground.ice.map(|ice| ice.albedo.node()),
     };
     zonal(&inputs, profile, cycle, climate, &causes, trace).map(Some)
 }

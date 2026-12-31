@@ -125,7 +125,7 @@ fn titans_ice_lies_under_its_haze() {
     };
     let titan = ground(&titan(), HUYGENS_SURFACE);
     assert!((titan - FALLOUT_ALBEDO).abs() < 1e-3, "{titan}");
-    assert_eq!(ground(&earth(), EARTH_SURFACE), ICE_ALBEDO);
+    assert_eq!(ground(&earth(), EARTH_SURFACE), ICE_ALBEDO.get());
 }
 
 /// #1565: the ice under an old fallout is as dark without a haze in the
@@ -150,7 +150,7 @@ fn an_old_fallout_darkens_the_ice_without_a_haze() {
             .get()
     };
     assert!((ground(true) - FALLOUT_ALBEDO).abs() < 1e-12);
-    assert!((ground(false) - ICE_ALBEDO).abs() < 1e-12);
+    assert!((ground(false) - ICE_ALBEDO.get()).abs() < 1e-12);
     assert!(!earth().fallout);
 }
 

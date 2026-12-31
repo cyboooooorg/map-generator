@@ -13,6 +13,7 @@ use super::draws::{Drawn, draw};
 use super::enveloped::Body;
 use super::ice_shell::frozen;
 use super::interior::Water;
+use super::settled_tests::nodes_of;
 use super::tests::{HOT_ORBIT_AU, VENUS, jupiter_at, neptune_at, reference_trial, trial};
 use super::{Chain, KeptChain, class_of, class_read, classified, group_of, model};
 use crate::Classify;
@@ -27,7 +28,7 @@ use science::classes::basin_capacity_oceans;
 use science::constants::{MARS_SURFACE_PRESSURE, TITAN_SURFACE_PRESSURE};
 use science::habitable::OCEAN_MASS;
 use science::heat::TidalKind;
-use science::surface::ocean_fraction;
+use science::surface::{icy_albedo, ocean_fraction};
 use science::units::{
     AstronomicalUnit, Bar, Day, Degree, Dex, EarthMass, EarthRadius, Fraction, Gyr, Metre,
     SolarMass,
@@ -1477,7 +1478,7 @@ fn asked_shell(moon: &AskedMoon) -> timeline::IceShell {
 }
 
 /// #1371's acceptance targets: an Enceladus has an ocean under a shell
-/// thinner at the pole (mean 18 to 33 km, pole under 5 km, #536).
+/// thinner at the pole (mean 18 to 33 km, pole under 11 km, #536, #560).
 #[test]
 fn an_asked_enceladus_has_an_ocean_under_a_thinner_pole() {
     let shell = asked_shell(&ENCELADUS_LIKE);
@@ -1486,8 +1487,10 @@ fn an_asked_enceladus_has_an_ocean_under_a_thinner_pole() {
     // Source: Cadek et al. 2016, 18 to 22 km; Park et al. 2024, 27 to 33
     // km, as quoted by Miles et al. 2025 (Sci. Adv. 11, PMC12594170).
     assert!((18e3..33e3).contains(&shell.thickness.0), "{shell:?}");
-    // Source: Cadek et al. 2016, south pole under 5 km.
-    assert!(shell.polar_thickness.0 < 5e3, "{shell:?}");
+    // Source: Beuthe, Rivoldini & Trinh 2016 (Geophys. Res. Lett. 43,
+    // doi:10.1002/2016GL070650), south polar crust 7 ± 4 km; Cadek et al.
+    // 2016 give under 5 km.
+    assert!(shell.polar_thickness.0 < 11e3, "{shell:?}");
 }
 
 #[test]
@@ -1685,8 +1688,8 @@ fn an_asked_ganymede_has_an_ocean_under_80_to_250_km() {
 /// Kronrod 2006, COSPAR2006-A-00761, abstract: heated by its rock's
 /// radioactivity alone, under 135 to 150 km of ice). Calibration: a shell
 /// over 100 km (the user's choice, 2026-12-30, #1565), under the published
-/// one: seeds 1 to 8 give 115 to 140 km (`docs/science/planet-interiors.md`),
-/// and a darker ice would thin them (107 to 118 km at engine 125, #560).
+/// one: seeds 1 to 8 give 103 to 116 km, over 156 to 182 km of ocean, since
+/// its ice is dark (#560, `docs/science/planet-interiors.md`).
 /// Legacy's bounds, a shell over 120 km and an ocean under 120 km, had no
 /// source (#1354).
 #[test]
@@ -1694,6 +1697,51 @@ fn an_asked_callisto_has_an_ocean_under_a_thick_shell() {
     let s = asked_shell(&CALLISTO_LIKE);
     assert!((120e3..=180e3).contains(&s.ocean.0), "{s:?}");
     assert!(s.thickness.0 > 100e3, "{s:?}");
+}
+
+/// #560: the ice of an airless crust takes the albedo of its terrain's
+/// age: an old Callisto is dark, a young Europa bright, a Ganymede of two
+/// terrains between them. The terrain reads the draw that albedo read,
+/// recorded once; a dry Io has no such ice.
+#[test]
+fn an_airless_ice_darkens_with_its_terrain() {
+    let albedo = |moon: &AskedMoon, units: usize| {
+        let mut trace = Trace::new();
+        let (placement, chained) = asked_moon_chain(moon, &mut trace);
+        let ground = chained.living.settled.bare.surface.clone().unwrap();
+        let state = state_of(&placement, chained, &mut trace).unwrap();
+        let terrain = &state.surface.as_ref().unwrap().terrain.units;
+        assert_eq!(terrain.len(), units, "{}: {terrain:?}", moon.name);
+        let draws = nodes_of(&trace, crate::terrain::codes::TERRAIN_DRAW).len();
+        assert_eq!(draws, 1, "{}", moon.name);
+        let ice = ground.ice?;
+        let rock = 1.0 - state.composition.water_fraction.value().get();
+        let rock = Fraction::new(rock).unwrap();
+        let mixed: f64 = terrain
+            .iter()
+            .map(|u| u.share.value().get() * icy_albedo(*u.age.value(), rock).get())
+            .sum();
+        assert!((ice.albedo.value().get() - mixed).abs() < 1e-12, "{mixed}");
+        let bond = state.surface.as_ref().unwrap().climate.bond_albedo;
+        // The climate and its zonal light name that albedo among their causes.
+        let light = nodes_of(&trace, crate::climate::codes::ZONAL_WATER_SURFACE_LIGHT);
+        assert_eq!(light.len(), 1, "{}", moon.name);
+        for node in light.iter().map(|(id, _)| *id).chain([bond.node()]) {
+            let Origin::Derived { from } = &trace.node(node).unwrap().origin else {
+                panic!("{}: a climate is derived", moon.name);
+            };
+            assert!(from.contains(&ice.albedo.node()), "{}", moon.name);
+        }
+        Some(bond.value().get())
+    };
+    let callisto = albedo(&CALLISTO_LIKE, 1).unwrap();
+    let ganymede = albedo(&GANYMEDE_LIKE, 2).unwrap();
+    let europa = albedo(&EUROPA_LIKE, 1).unwrap();
+    assert!(
+        callisto < ganymede && ganymede < europa,
+        "{callisto} {ganymede} {europa}"
+    );
+    assert_eq!(albedo(&IO_LIKE, 1), None);
 }
 
 /// #1354: a chondritic moon's radiogenic heat is counted per kilogram of

@@ -449,4 +449,8 @@ use timeline::EngineVersion;
 /// rain, and an ice giant, a hot Neptune or a mini-Neptune the cooling of
 /// its envelope, 0.30 times it for one that takes after Uranus. Only these
 /// planets' secular heat moves.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(129);
+/// 130: #560: the ice of an airless ice crust darkens with its surface's
+/// age and its body's rock, from 0.60 to 0.11-0.16 on the asked Callistos,
+/// to 0.78-0.79 on the Enceladuses. Of 380 moons, 154 move by more than 1 K,
+/// 127 of them warmer; no sea, class or terrain age changes.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(130);
