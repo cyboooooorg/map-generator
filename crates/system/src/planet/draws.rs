@@ -1,7 +1,8 @@
 //! The draws of a planet's composition, each from its own sub-seed of the
 //! seed the caller passes (`planet/cmf`, `planet/water`,
 //! `planet/radiogenic`, `planet/envelope`, `planet/volatiles`,
-//! `planet/snowball`, `planet/winds`), so that changing one draw never moves another.
+//! `planet/snowball`, `planet/winds`, `planet/storms`), so that changing one
+//! draw never moves another.
 //! `Chain` and `model` both pass the trial seed.
 //!
 //! Why a planet is a water world is recorded beside its water: a flag
@@ -35,9 +36,14 @@ use crate::archetype::{self, ArchetypeComposition};
 use crate::random::{normal, uniform};
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
-use science::units::{Dex, EarthMass, Fraction, KilogramPerCubicMetre};
+use science::giant_storms::{
+    GREAT_SPOT_CYCLE, JUPITER_SPOT_AGE, SATURN_SPOT_AGE, WHITE_SPOT_CYCLE,
+};
+use science::units::{Dex, EarthMass, Fraction, Gyr, KilogramPerCubicMetre};
 use science::volatiles::VOLATILE_SPREAD;
-use timeline::{Code, NodeId, Provenance, Seed, Trace, Traced, WindProfile};
+use timeline::{
+    Code, Hemisphere, NodeId, Provenance, Seed, StormProfile, Storms, Trace, Traced, WindProfile,
+};
 
 /// Source: Elkins-Tanton & Seager 2008, "Coreless Terrestrial Exoplanets"
 /// (arXiv:0808.1908), section 2, p. 2-3: a planet may form with no
@@ -186,6 +192,7 @@ pub(crate) struct Labels {
     pub life: &'static str,
     pub terrain: &'static str,
     pub winds: &'static str,
+    pub storms: &'static str,
 }
 
 /// The labels of the engine.
@@ -199,6 +206,7 @@ pub(crate) const LABELS: Labels = Labels {
     life: "planet/life",
     terrain: "planet/terrain",
     winds: "planet/winds",
+    storms: "planet/storms",
 };
 
 /// What an archetype's backward search changes in a draw (#1079): `dex`
@@ -493,6 +501,66 @@ pub(crate) fn wind_profile(trial: &Trial) -> Leaf<WindProfile> {
         WindProfile::Neptune
     };
     (profile, Provenance::Drawn)
+}
+
+/// Calibration: the odds of Jupiter's storms against Saturn's, even: the
+/// Solar System has one of each, and no law says which giant has a great
+/// spot (Wiki study 121, choice 1; the user's of 2026-12-31;
+/// `docs/science/gas-giant-bands.md`).
+const JUPITER_STORMS_CHANCE: f64 = 0.5;
+
+/// Calibration: the odds of the north against the south for the storms of a
+/// drawn giant, even: Jupiter's great spot is in the south, Saturn's hexagon
+/// and White Spots in the north, and no law says why (study 121 § 4).
+const NORTH_CHANCE: f64 = 0.5;
+
+/// The storms of the gas giant `trial`, at the system's present: Jupiter's
+/// or Saturn's own of 2026 for an asked one, else drawn on its
+/// `planet/storms` sub-seed. `trial` is the draw's, at every date.
+///
+/// # Errors
+///
+/// Those of the trace.
+pub(crate) fn storms(trial: &Trial, trace: &mut Trace) -> Result<Storms, InteriorError> {
+    let asked = trial.archetype.as_ref().and_then(archetype::composition);
+    let (profile, hemisphere, phase, provenance) = match asked.and_then(|a| a.storm_profile) {
+        Some(StormProfile::Jupiter) => (
+            StormProfile::Jupiter,
+            Hemisphere::South,
+            JUPITER_SPOT_AGE,
+            Provenance::Input,
+        ),
+        Some(profile) => (
+            profile,
+            Hemisphere::North,
+            SATURN_SPOT_AGE,
+            Provenance::Input,
+        ),
+        None => {
+            let mut rng = ChaCha8Rng::seed_from_u64(trial.seed.derive(LABELS.storms).get());
+            let (profile, cycle) = if uniform(&mut rng) < JUPITER_STORMS_CHANCE {
+                (StormProfile::Jupiter, GREAT_SPOT_CYCLE)
+            } else {
+                (StormProfile::Saturn, WHITE_SPOT_CYCLE)
+            };
+            let side = if uniform(&mut rng) < NORTH_CHANCE {
+                Hemisphere::North
+            } else {
+                Hemisphere::South
+            };
+            (profile, side, cycle * uniform(&mut rng), Provenance::Drawn)
+        }
+    };
+    let phase = trace.leaf(Code::of(codes::STORM_PHASE), phase, provenance)?;
+    Ok(Storms {
+        profile: trace.leaf(Code::of(codes::STORM_PROFILE), profile, provenance)?,
+        hemisphere: trace.leaf(Code::of(codes::STORM_HEMISPHERE), hemisphere, provenance)?,
+        epoch: trace.record(
+            Code::of(codes::STORM_EPOCH),
+            *trial.age.value() - Gyr::from(*phase.value()),
+            &[trial.age.node(), phase.node()],
+        )?,
+    })
 }
 
 /// The snowball draw of `trial` with its provenance: [`uniform_draw`] of

@@ -41,7 +41,9 @@ the kind of the central object.
   never by the world.
   A giant has no `Surface`; an ice giant, a hot Neptune or a mini-Neptune has a
   `WindProfile` (`uranus` or `neptune`), the measured winds it blows without its
-  star. A free or corotating spin turns in a time above zero. An `Atmosphere`
+  star, and a gas giant has `Storms`: whose it has (`jupiter` or `saturn`), their
+  side, and the star's age when their cycle started. A free or corotating spin
+  turns in a time above zero. An `Atmosphere`
   holds its surface pressure and a weight per `Gas` (N₂, CO₂, H₂O, CH₄, NH₃,
   SO₂, O₂, Ar; the gas's mass times the gravity over the planet's area, in bar,
   in the field `partial`), whose sum is the surface pressure. A gas's partial

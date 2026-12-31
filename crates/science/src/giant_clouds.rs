@@ -92,7 +92,7 @@ const AMMONIA_BASES: (f64, f64) = (0.81, 2.80);
 type Srgb = [f64; 3];
 
 /// Source: the zones and the belts of Jupiter, the equatorial zone and the
-/// south equatorial belt of the Hubble maps of 2015 (OPAL,
+/// north equatorial belt (13° N) of the Hubble maps of 2015 (OPAL,
 /// doi:10.17909/T9G593) on the disc's spectrum (Karkoschka 1994, Icarus 111,
 /// 174); computed in study 119 of the Wiki, as every colour below.
 const JUPITER: (Srgb, Srgb) = ([197.0, 201.0, 191.0], [178.0, 168.0, 148.0]);

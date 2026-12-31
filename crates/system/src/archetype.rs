@@ -67,7 +67,7 @@ use science::energy_balance::diffusion::EARTH_SIDEREAL_DAY;
 use science::habitable::{EARTH_BULK_WATER_FRACTION, MARS_BULK_WATER_FRACTION};
 use science::units::{Bar, Day, Degree, EarthFlux, EarthMass, Gyr, Second, SolarMass};
 use serde::{Deserialize, Serialize};
-use timeline::{Code, Gas, PlanetClass, WindProfile};
+use timeline::{Code, Gas, PlanetClass, StormProfile, WindProfile};
 
 use crate::SystemError;
 
@@ -213,6 +213,9 @@ pub struct ArchetypeComposition {
     /// The measured winds the planet blows without its star: its own, for
     /// an asked Uranus or Neptune (#1605).
     pub wind_profile: Option<WindProfile>,
+    /// The storms the planet has: its own, for an asked Jupiter or Saturn
+    /// (#1606).
+    pub storm_profile: Option<StormProfile>,
     /// The present air the archetype promises (#1079): the planet chain
     /// scales the factors of each target until its air lands on it.
     pub targets: &'static [AirTarget],
@@ -762,6 +765,7 @@ const FREE: ArchetypeComposition = ArchetypeComposition {
     methane_stock: None,
     snowball: None,
     wind_profile: None,
+    storm_profile: None,
     targets: &[],
 };
 
@@ -773,7 +777,23 @@ const FREE: ArchetypeComposition = ArchetypeComposition {
 /// chondritic value itself, L/LL's U, Th and K, as every moon of a giant
 /// has (#1354, Wiki study 94). Legacy drew [0.9, 1.1], a calibration
 /// without a source for its 10 %.
-static COMPOSITIONS: [(&str, ArchetypeComposition); 16] = [
+static COMPOSITIONS: [(&str, ArchetypeComposition); 18] = [
+    (
+        // Source: Jupiter's own storms (`science::giant_storms`).
+        "jupiter-like",
+        ArchetypeComposition {
+            storm_profile: Some(StormProfile::Jupiter),
+            ..FREE
+        },
+    ),
+    (
+        // Source: Saturn's own storms (`science::giant_storms`).
+        "saturn-like",
+        ArchetypeComposition {
+            storm_profile: Some(StormProfile::Saturn),
+            ..FREE
+        },
+    ),
     (
         // Source: Neptune's own winds (`science::giant_winds`).
         "neptune-like",
@@ -829,6 +849,7 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 16] = [
             methane_stock: None,
             snowball: Some(false),
             wind_profile: None,
+            storm_profile: None,
             targets: &[
                 AirTarget {
                     quantity: AirQuantity::Weight(Gas::N2),
@@ -1386,11 +1407,13 @@ mod tests {
         );
         let listed = [
             "earth-like",
+            "jupiter-like",
             "mars-like",
             "mercury-like",
             "mini-neptune",
             "neptune-like",
             "ocean-world",
+            "saturn-like",
             "super-earth",
             "uranus-like",
             "venus-like",
