@@ -141,7 +141,7 @@ use timeline::WorldEngine;
 /// present, so that a range keeps its crests while its plate carries it
 /// (#1586, study 118): the present's worlds are unchanged; 62 digs icy
 /// craters as deep as Ganymede's, with a rim of 30 % of their depth, and
-/// caps the noise of an airless body at the depth of the largest crater not
+/// caps the noise of an airless body at the depth of the deepest crater not
 /// drawn, no longer its depth and rim (#507, study 124).
 pub const ENGINE_VERSION: WorldEngine = WorldEngine(62);
 

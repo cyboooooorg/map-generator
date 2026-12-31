@@ -153,11 +153,12 @@ km with the simple fit's exponent taken as 1): a 100 km crater's rim stands
 
 In ice, large craters are shallow. Simple craters keep rock's shape (0.21 of
 their diameter on Ganymede), but they turn complex from about 2 km across,
-and complex ones stop deepening near 26 km: a 100 km crater of Ganymede is
-1.0 km deep, not 4.2, and nothing there is 2 km deep (Schenk et al. 2004).
-Ice flows even when cold: Bland & Bray (2023) find that the craters over
-40 km wide could form deep and sink to these depths within 0.5 to 3 billion
-years, while their rims stay.
+and complex ones stop deepening near 26 km; nothing there is 2 km deep
+(Schenk et al. 2004). A 100 km crater of Ganymede is 1.0 km deep, not 4.2
+(Schurmeier et al. 2024). Ice flows slowly where it is warm enough: Bland &
+Bray (2023) find that the craters over 40 km wide could form deep and sink
+to these depths within 0.5 to 3 billion years, while their rims stay, but
+hardly at all near the poles, at 100 K.
 
 Larger still, the central peak gives way to a ring of peaks. On the Moon,
 Baker et al. (2011) count "3 protobasins (137-170 km", with a ring and a
@@ -472,7 +473,7 @@ departs from legacy:
   Gault's saturation: about 30 % more craters on saturated surfaces than
   legacy's 0.115. The craters kept are the youngest; no erased one is drawn
   (`ERASED_DRAWN` served the epochs, #960).
-- **Rims** follow Pike's two fits, joined where they meet, 1.52 transitions
+- **Rims** on rock follow Pike's two fits, joined where they meet, 1.52 transitions
   (22.8 km on the Moon): Pike's own rims on the Moon, where legacy's were 20
   to 25 % low.
 - **Basins** keep a share of their relief, against the Moon's, on an
@@ -529,12 +530,13 @@ departs from legacy:
   (`science::craters::ICE_COMPLEX_DEPTHS`): $0.29\,D^{0.42}$ for the craters
   of 2.2 to 40 km and $1.63\,D^{-0.102}$ for the fresh ones of 40 to 100 km
   (Schurmeier et al. 2024, after Schenk 2002), then $78.6\,D^{-0.83}$ for
-  the largest, from 1.07 km deep at 177 km to 0.55 km at 395 km (Schenk et
-  al. 2004, read off their Fig. 18.2). They cross at 27 and 205 km. Another
+  the largest, drawn through 1.07 km at 177 km and 0.55 km at 395 km (Schenk
+  et al. 2004, read off their Fig. 18.2). They cross at 27 and 205 km, so
+  the law gives 0.96 km at 177 km. Another
   icy body scales diameters and depths alike with its transition. The rim
   stands at 30 % of the depth (`ICE_RIM_SHARE`, a calibration).
 - **The relief before the craters** of those airless bodies is capped
-  at the depth of the largest crater not drawn (#984, see [Why
+  at the depth of the deepest crater not drawn (#984, see [Why
   are mountains lower on heavier planets?](mountains-and-gravity.md)):
   the noise stands for the craters under the grid. The depth runs from the
   rim's crest to the floor; the rim's height was added to it, so counted
@@ -722,7 +724,7 @@ more are flooded flat at a date of that window and darkened.
 - **Basin depths rest on one abstract.** Williams & Zuber's (1998) full
   text was not reachable: their fit is read as km, and its range and
   depth's definition are not read. It is applied past the 29 lunar
-  craters and basins it was fitted on, to every body through the
+  craters and basins it was fitted on, to every rock body through the
   transition, and the basins' rims take the same ratio as their depth: no
   law of rim height for basins was found. Checked on the Moon and
   Mercury only: a Moon analogue (a `mercury-like` state at the Moon's
@@ -772,9 +774,12 @@ more are flooded flat at a date of that window and darkened.
   the low end of their 0.31 to 1.19 km past 51 km. Their own rim law was
   searched and could not be read. No source checks the scaling of
   Ganymede's curve with gravity: against the 47 craters of Pluto and the 23
-  of Charon that Bray et al. (2025) measure, it is 20 and 27 % too deep in
-  the median. Europa's craters turn shallow from 8 km, for its thin warm
-  shell; the law waits for 28 km (#1608). Every icy crater is dug at
+  of Charon that Bray et al. (2025) measure are 20 and 27 % shallower than
+  it in the median. Nothing was compared under Rhea's gravity, 0.26 m/s²: on
+  Enceladus the law is an extrapolation, and digs deep. Europa's craters
+  turn shallow from 8 km, for its thin warm shell; the law waits for 30 km
+  (#1608). Titan's are 250 to 800 m shallower than Ganymede's (Schurmeier et
+  al. 2024), which the law ignores (#1646). Every icy crater is dug at
   today's depth: craters that sink with age, and Ganymede's older ones,
   which Schenk et al. (2004) draw shallower, are left out.
 - **Basin relief rests on two fits of one abstract.** Baker et al.'s

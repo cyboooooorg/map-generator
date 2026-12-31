@@ -354,8 +354,8 @@ fn the_noise_stands_for_the_craters_not_drawn() {
     let cap = noise_cap_km(&moon(4.0), 60.0);
     let pike = 1.044 * f64::powf(60.0, 0.301);
     assert!((cap - pike).abs() < 1e-9, "{cap} vs {pike}");
-    // Ganymede's, 1.63 D^-0.102 (Schurmeier et al. 2024): 1.07 km, the
-    // span of its terrains, within ±500 m (Schenk et al. 2021).
+    // Ganymede's deepest crater is 1.1 ± 0.3 km deep at 26 km (Schenk
+    // 2002), whatever the grid: wider ones are shallower.
     let ice = Impacts {
         crust: Crust::Ice,
         transition_km: transition_km(Crust::Ice, GANYMEDE_GRAVITY),
@@ -363,7 +363,9 @@ fn the_noise_stands_for_the_craters_not_drawn() {
         ..moon(4.0)
     };
     let cap = noise_cap_km(&ice, 60.0);
-    assert!((cap - 1.07).abs() < 0.01, "{cap}");
+    assert!((cap - 1.1).abs() < 0.3, "{cap}");
+    assert_eq!(noise_cap_km(&ice, 400.0), cap);
+    assert!(noise_cap_km(&ice, 15.0) < cap);
     // Less with a finer grid, which draws smaller craters.
     assert!(noise_cap_km(&moon(4.0), 30.0) < pike);
 }

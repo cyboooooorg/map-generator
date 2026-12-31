@@ -88,7 +88,7 @@ the body seed (no shared stream):
    Williams & Zuber's basin depths, the basins' share of relief, Ganymede's
    depths on ice, the air's screen), 4 cells across or more, dug oldest first.
    On an impact-shaped body (airless, a stagnant or episodic lid) the relief
-   before them is first scaled down to the depth of the largest crater not
+   before them is first scaled down to the depth of the deepest crater not
    drawn (`noise_cap_km`, #984). On a world with liquid water, those under the
    sea's height before them leave nothing. `craters::field` gives the crater
    list for tests (`crates/regression/tests/craters_census.rs`).

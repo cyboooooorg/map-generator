@@ -400,8 +400,8 @@ flowchart LR
    rock basins are the Moon's at their own diameter, times the ratio
    of Baker et al.'s Mercury and Moon basin depth fits at that
    diameter, interpolated in $\ln g$ between the two bodies, and
-   grow as $1.62/g$ below the Moon's gravity; an icy crust keeps its
-   own transition (#1051, see [How do
+   grow as $1.62/g$ below the Moon's gravity; an icy crust takes
+   Ganymede's depths (#1051, #507, see [How do
    impact craters form and fade?](impact-craters.md)). In legacy, `mercury-like` on a surface
    4 Ga old or more spans 9.6–11.3 km at 256 × 128 (19.7–22.7 km with the
    Moon's relief), and a heavier airless dry world keeps Mercury's share
@@ -539,9 +539,8 @@ More choices and departures of the rewrite:
 - **`PLATE_WEIGHT` is not fitted yet** (see the plates page).
 - **Impact-shaped bodies** (airless, under a stagnant or episodic lid;
   not a heat pipe) keep, before their craters, at most the relief of the
-  largest crater the grid does not draw: its depth, rim crest to floor, at
-  the smallest drawn size, 3.6 km on the Moon at 60 km and 1.1 km on
-  Ganymede (`world::relief::craters::noise_cap_km`, #984; the rim's height
+  deepest crater the grid does not draw, rim crest to floor: 3.6 km on the
+  Moon at 60 km and 1.2 km on Ganymede (`world::relief::craters::noise_cap_km`, #984; the rim's height
   was added to it until #507). Their noise and
   highland ranges stand for those small craters; neither plates nor
   volcanism build ranges there. Legacy capped them at 9 km, calibrated
@@ -752,7 +751,8 @@ these worlds lose their depth with the other hollows.
   with a fixed `gravity` of 4 (a constant of the droplet method, not the
   planet's); a heavier world is not worn faster or slower. There is no
   glacial erosion capping ranges at a snowline.
-- **Small bodies rest on weak numbers.** The 8 % comes from one figure,
+- **Small bodies rest on weak numbers** (legacy's; the rewrite caps them
+  another way, see The rewrite). The 8 % comes from one figure,
   Vesta's mound, in an EGU abstract that is not peer-reviewed. The 9 km cap
   of airless bodies without plates is a calibration on the Moon's 13 km
   span, the NASA fact sheet's (LOLA measures 19.9 km, Smith et al. 2010):

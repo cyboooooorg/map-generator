@@ -302,14 +302,33 @@ pub fn depth_km(d: Kilometre, transition: Kilometre, crust: Crust) -> Kilometre 
     Kilometre(simple + complexity * (complex - simple))
 }
 
+/// The size of a crater in ice over a transition of `transition` km against
+/// Ganymede's.
+fn ice_scale(transition: Kilometre) -> f64 {
+    transition.0 / transition_km(Crust::Ice, GANYMEDE_GRAVITY).0
+}
+
+/// The depth of the deepest crater up to `d` km wide, km: the widest on
+/// rock; on ice, where the depth falls past the crossing of the first two
+/// [`ICE_COMPLEX_DEPTHS`] (27 km on Ganymede), the one at the crossing.
+pub fn deepest_km(d: Kilometre, transition: Kilometre, crust: Crust) -> Kilometre {
+    if crust != Crust::Ice {
+        return depth_km(d, transition, crust);
+    }
+    let [(k0, e0), (k1, e1), _] = ICE_COMPLEX_DEPTHS;
+    let peak = ice_scale(transition) * (k1 / k0).powf(1.0 / (e0 - e1));
+    depth_km(Kilometre(d.0.min(peak)), transition, crust)
+}
+
 /// Depth of a complex crater `d` km wide in ice, km, over a transition of
 /// `transition` km: Ganymede's curve ([`ICE_COMPLEX_DEPTHS`]), its
 /// diameters and depths scaled with the transition. The scaling is a
-/// modelling choice: on 70 craters of Pluto and Charon it is 20 to 30 %
-/// too deep in the median, and Europa's craters turn shallow at a third of
-/// the diameter it gives (Wiki study 124).
+/// modelling choice: the craters of Pluto and Charon are 20 and 27 %
+/// shallower than it in the median, and Europa's turn shallow at a third of
+/// the diameter it gives (Wiki study 124). No crater was compared under
+/// Rhea's gravity, 0.26 m/s².
 fn ice_depth_km(d: Kilometre, transition: Kilometre) -> Kilometre {
-    let scale = transition.0 / transition_km(Crust::Ice, GANYMEDE_GRAVITY).0;
+    let scale = ice_scale(transition);
     let ganymede = d.0 / scale;
     let depth = ICE_COMPLEX_DEPTHS
         .iter()

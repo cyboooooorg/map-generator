@@ -38,7 +38,7 @@ const SIGMAS: f64 = 3.0;
 const DEPTH_TOLERANCE: f64 = 0.2;
 
 /// Definition: the same in km, for shallow craters (an ice crust's,
-/// 0.4 of rock's depth): the rim stands on the ground it is dug in, so
+/// about 1 km deep): the rim stands on the ground it is dug in, so
 /// it keeps the few hundred metres of relief the ground had there.
 const DEPTH_TOLERANCE_KM: f64 = 0.25;
 

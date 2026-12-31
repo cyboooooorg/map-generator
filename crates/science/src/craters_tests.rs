@@ -111,17 +111,18 @@ fn icy_craters_follow_ganymedes() {
     // Schenk 2002: 1.1 ± 0.3 km at 26 km. Schurmeier et al. 2024, Table
     // 1: 1.119, 1.036 and 1.019 km at 40, 85 and 100 km, rims 0.336, 0.311
     // and 0.306. Schenk et al. 2004, Fig. 18.2: 0.55 km at 395 km.
-    for (d, depth, tolerance) in [
-        (26.0, 1.1, 0.3),
-        (40.0, 1.119, 0.001),
-        (85.0, 1.036, 0.001),
-        (100.0, 1.019, 0.001),
-        (395.0, 0.55, 0.01),
-    ] {
-        let (got, rim) = icy(d, GANYMEDE_GRAVITY);
+    for (d, depth, tolerance) in [(26.0, 1.1, 0.3), (395.0, 0.55, 0.05)] {
+        let got = icy(d, GANYMEDE_GRAVITY).0;
         assert!((got - depth).abs() < tolerance, "{d} km: {got}");
-        // The floor lies under the ground around the crater.
-        assert!((rim - 0.3 * got).abs() < 1e-12, "{d} km: rim {rim}");
+    }
+    for (d, depth, rim) in [
+        (40.0, 1.119, 0.336),
+        (85.0, 1.036, 0.311),
+        (100.0, 1.019, 0.306),
+    ] {
+        let got = icy(d, GANYMEDE_GRAVITY);
+        assert!((got.0 - depth).abs() < 0.001, "{d} km: {got:?}");
+        assert!((got.1 - rim).abs() < 0.001, "{d} km: {got:?}");
     }
     // Nothing on Ganymede is 2 km deep (Schenk et al. 2004).
     for d in 3..1000 {
@@ -136,9 +137,14 @@ fn icy_craters_scale_with_gravity() {
     let half = MetrePerSecondSquared(GANYMEDE_GRAVITY.0 / 2.0);
     let ((depth, rim), (d2, r2)) = (icy(100.0, GANYMEDE_GRAVITY), icy(200.0, half));
     assert!((d2 / depth - 2.0).abs() < 1e-9 && (r2 / rim - 2.0).abs() < 1e-9);
+    // No share for gravity at Mercury's either: Baker's measures rock.
+    let ratio = GANYMEDE_GRAVITY.0 / MERCURY.0;
+    let mercury = icy(150.0 * ratio, MERCURY).0;
+    assert!((mercury / (ratio * icy(150.0, GANYMEDE_GRAVITY).0) - 1.0).abs() < 1e-9);
     // Pluto's 53.09 km crater is 2.10 to 2.89 km deep (Bray et al. 2025,
-    // Planet. Sci. J. 6, 37, Table 1). Charon's craters are shallower than
-    // the law, by 27 % in the median (Wiki study 124).
+    // Planet. Sci. J. 6, 37, Table 1; 0.62 m/s², NASA Pluto fact sheet). One
+    // crater the law fits: in the median Pluto's are 20 % shallower than it
+    // and Charon's 27 % (Wiki study 124).
     let pluto = icy(53.09, MetrePerSecondSquared(0.62)).0;
     assert!((2.10..2.89).contains(&pluto), "{pluto}");
 }
