@@ -15306,7 +15306,7 @@ msgstr "0,000 K"
 msgid "0.027 K"
 msgstr "0,027 K"
 
-#: keyframes.md
+#: keyframes.md gas-giant-bands.md
 msgid "80"
 msgstr "80"
 
@@ -23387,13 +23387,14 @@ msgid ""
 "rewrite holds its winds and its bands: see [The winds and bands of the "
 "rewrite](#the-winds-and-bands-of-the-rewrite), and its clouds and its "
 "colours: see [The clouds and colours of the rewrite](#the-clouds-and-colours-"
-"of-the-rewrite). Its storms are still to come (track T3, #605). Two inputs "
-"already differ: the internal heat (see [The heat of the rewrite](#the-heat-"
-"of-the-rewrite)), which replaces the power law of step 1, and the spin of "
-"step 2, which it draws as a fraction of the break-up rate (`system::spin`), "
-"then braked by the star's tides to a pseudo-synchronous rate at most, never "
-"locked; an asked giant of the Solar System takes its measured day instead "
-"(#1535)._"
+"of-the-rewrite). What its storms follow from is in [The storms of the "
+"rewrite](#the-storms-of-the-rewrite); its maps do not show them yet. Two "
+"inputs already differ: the internal heat (see [The heat of the rewrite](#the-"
+"heat-of-the-rewrite)), which replaces the power law of step 1, and the spin "
+"of step 2, which it draws as a fraction of the break-up rate "
+"(`system::spin`), then braked by the star's tides to a pseudo-synchronous "
+"rate at most, never locked; an asked giant of the Solar System takes its "
+"measured day instead (#1535)._"
 msgstr ""
 "_Ancien code seulement : cette partie décrit l’application de l’ancien code "
 "(`legacy-final`) et son visualiseur (`web/`, en pause pendant la phase "
@@ -23401,13 +23402,15 @@ msgstr ""
 "bandes : voir [Les vents et les bandes de la réécriture](#the-winds-and-"
 "bands-of-the-rewrite), ainsi que ses nuages et ses couleurs : voir [Les "
 "nuages et les couleurs de la réécriture](#the-clouds-and-colours-of-the-"
-"rewrite). Ses tempêtes restent à venir (piste T3, #605). Deux entrées "
-"diffèrent déjà : la chaleur interne (voir [La chaleur de la réécriture](#the-"
-"heat-of-the-rewrite)), qui remplace la loi de puissance de l’étape 1, et la "
-"rotation de l’étape 2, qu’elle tire comme une fraction de la vitesse de "
-"rupture (`system::spin`), puis freinée par les marées de l’étoile au plus "
-"jusqu’à un taux pseudo-synchrone, jamais verrouillée ; une géante demandée "
-"du Système solaire prend plutôt son jour mesuré (#1535)._"
+"rewrite). Ce dont dépendent ses tempêtes est dans [Les tempêtes de la "
+"réécriture](#the-storms-of-the-rewrite) ; ses cartes ne les montrent pas "
+"encore. Deux entrées diffèrent déjà : la chaleur interne (voir [La chaleur "
+"de la réécriture](#the-heat-of-the-rewrite)), qui remplace la loi de "
+"puissance de l’étape 1, et la rotation de l’étape 2, qu’elle tire comme une "
+"fraction de la vitesse de rupture (`system::spin`), puis freinée par les "
+"marées de l’étoile au plus jusqu’à un taux pseudo-synchrone, jamais "
+"verrouillée ; une géante demandée du Système solaire prend plutôt son jour "
+"mesuré (#1535)._"
 
 #: gas-giant-bands.md
 msgid ""
@@ -24679,6 +24682,240 @@ msgstr ""
 "pluie refroidit l’extérieur au lieu de le réchauffer (Sur et al. 2026)."
 
 #: gas-giant-bands.md
+msgid "The storms of the rewrite"
+msgstr "Les tempêtes de la réécriture {#the-storms-of-the-rewrite}"
+
+#: gas-giant-bands.md
+msgid ""
+"These rules are in `science::giant_storms` (study 121 of the Wiki, issue "
+"\\#1606). The maps do not show the storms yet."
+msgstr ""
+"Ces règles sont dans `science::giant_storms` (étude 121 du Wiki, ticket "
+"\\#1606). Les cartes ne montrent pas encore les tempêtes."
+
+#: gas-giant-bands.md
+msgid ""
+"**Which giant has what.** Jupiter has a great spot, and rings of cyclones "
+"round its poles. Saturn has neither: it has a hexagon round one pole, and a "
+"Great White Spot now and then. No law found says why. A gas giant therefore "
+"takes after one or the other, at even odds, drawn once "
+"(`planet.storm.profile`), with the side of its spots, that of the hexagon "
+"too, and where it is in their cycle. An asked Jupiter or Saturn keeps its "
+"own, as in 2026. No storm was ever seen on a hot giant: one whose star's jet "
+"makes half of its wind or more will show none, whatever it takes after."
+msgstr ""
+"**Quelle géante a quoi.** Jupiter a une grande tache et des anneaux de "
+"cyclones autour de ses pôles. Saturne n’a ni l’une ni les autres : elle a un "
+"hexagone autour d’un pôle et, de temps en temps, une Grande Tache Blanche. "
+"Aucune loi trouvée ne dit pourquoi. Une géante gazeuse tient donc de l’une "
+"ou de l’autre, une chance sur deux, tirée une seule fois "
+"(`planet.storm.profile`), avec le côté de ses taches, qui est aussi celui de "
+"l’hexagone, et leur position dans leur cycle. Une Jupiter ou une Saturne "
+"demandée garde les siennes, comme en 2026. Aucune tempête n’a jamais été vue "
+"sur une géante chaude : celle dont le jet créé par l’étoile fait au moins la "
+"moitié du vent n’en montrera aucune, de qui qu’elle tienne."
+
+#: gas-giant-bands.md
+msgid ""
+"**The great spot at a date.** Simon et al. (2018) fitted its size from 1979 "
+"to 2017, with $Y$ the year:"
+msgstr ""
+"**La grande tache à une date.** Simon et al. (2018) ont ajusté sa taille de "
+"1979 à 2017, avec $Y$ l’année :"
+
+#: gas-giant-bands.md
+msgid ""
+"$$\n"
+"\\text{length} = 405.0 - 0.1939\\,Y \\qquad \\text{width} = 107.2 - "
+"0.0483\\,Y\n"
+"$$"
+msgstr ""
+"$$\n"
+"\\text{longueur} = 405.0 - 0.1939\\,Y \\qquad \\text{largeur} = 107.2 - "
+"0.0483\\,Y\n"
+"$$"
+
+#: gas-giant-bands.md
+msgid ""
+"in degrees of longitude and of latitude. A spot is born 50° long, as the "
+"line gives for 1831, when the present one was first seen. It shrinks along "
+"the line for 214 years, until it is round, and ends. None follows for 118 "
+"years, the one gap on record, from 1713 to 1831 (Sánchez-Lavega et al. "
+"2024). Then the cycle starts again."
+msgstr ""
+"en degrés de longitude et de latitude. Une tache naît longue de 50°, ce que "
+"la droite donne pour 1831, quand l’actuelle a été vue pour la première fois. "
+"Elle rétrécit le long de la droite pendant 214 ans, jusqu’à être ronde, puis "
+"disparaît. Aucune ne la suit pendant 118 ans, le seul intervalle connu, de "
+"1713 à 1831 (Sánchez-Lavega et al. 2024). Puis le cycle recommence."
+
+#: gas-giant-bands.md
+msgid ""
+"**In words.** Jupiter's spot is 12° long in 2026, against 21° in 1979. By "
+"this rule it ends in 2045, which nobody predicts: it could also settle at a "
+"rounder size."
+msgstr ""
+"**En clair.** La tache de Jupiter est longue de 12° en 2026, contre 21° en "
+"1979. Selon cette règle, elle disparaît en 2045, ce que personne ne prédit : "
+"elle pourrait aussi se stabiliser à une taille plus ronde."
+
+#: gas-giant-bands.md
+msgid ""
+"**Saturn's Great White Spots** broke out in 1876, 1903, 1933, 1960, 1990 and "
+"2010, one every 27 years. The one of 2010 was active for 7 months, the only "
+"duration given (Sánchez-Lavega et al. 2018): the rule takes it for all."
+msgstr ""
+"**Les Grandes Taches Blanches de Saturne** sont apparues en 1876, 1903, "
+"1933, 1960, 1990 et 2010, une tous les 27 ans. Celle de 2010 a été active 7 "
+"mois, la seule durée donnée (Sánchez-Lavega et al. 2018) : la règle la prend "
+"pour toutes."
+
+#: gas-giant-bands.md
+msgid ""
+"**The ring of cyclones** round a pole lies where the push of the planet's "
+"rotation, towards the pole, balances that of the cyclone on the pole itself, "
+"away from it (Gavriel & Kaspi 2021):"
+msgstr ""
+"**L’anneau de cyclones** autour d’un pôle se trouve là où la poussée de la "
+"rotation de la planète, vers le pôle, équilibre celle du cyclone posé sur le "
+"pôle lui-même, vers l’extérieur (Gavriel & Kaspi 2021) :"
+
+#: gas-giant-bands.md
+msgid ""
+"$$\n"
+"\\frac{V}{R^2}\\,e^{-(r-R)/2R}\\left(\\frac{1}{4} - \\frac{R}{2r} - "
+"\\frac{R^2}{r^2}\\right) = \\frac{2\\Omega}{a}\\sin\\frac{r}{a}\n"
+"$$"
+msgstr ""
+"$$\n"
+"\\frac{V}{R^2}\\,e^{-(r-R)/2R}\\left(\\frac{1}{4} - \\frac{R}{2r} - "
+"\\frac{R^2}{r^2}\\right) = \\frac{2\\Omega}{a}\\sin\\frac{r}{a}\n"
+"$$"
+
+#: gas-giant-bands.md
+msgid ""
+"$V$ is the fastest wind of the polar cyclone and $R$ its distance to the "
+"centre, $r$ the distance of the ring to the pole, $a$ the planet's radius "
+"and $\\Omega$ its rotation. Two neighbours are at least 5.87 times their own "
+"$R$ apart."
+msgstr ""
+"$V$ est le vent le plus rapide du cyclone polaire et $R$ sa distance au "
+"centre, $r$ la distance de l’anneau au pôle, $a$ le rayon de la planète et $"
+"\\Omega$ sa rotation. Deux voisins sont séparés d’au moins 5,87 fois leur "
+"propre $R$."
+
+#: gas-giant-bands.md
+msgid "Polar cyclone"
+msgstr "Cyclone polaire"
+
+#: gas-giant-bands.md
+msgid "$V$, m/s"
+msgstr "$V$, m/s"
+
+#: gas-giant-bands.md
+msgid "$R$, km"
+msgstr "$R$, km"
+
+#: gas-giant-bands.md
+msgid "$R$ of the ring's, km"
+msgstr "$R$ de ceux de l’anneau, km"
+
+#: gas-giant-bands.md
+msgid "Jupiter, north"
+msgstr "Jupiter, nord"
+
+#: gas-giant-bands.md
+msgid "900"
+msgstr "900"
+
+#: gas-giant-bands.md
+msgid "Jupiter, south"
+msgstr "Jupiter, sud"
+
+#: gas-giant-bands.md
+msgid "85"
+msgstr "85"
+
+#: gas-giant-bands.md
+msgid "1,100"
+msgstr "1 100"
+
+#: gas-giant-bands.md
+msgid "1,467"
+msgstr "1 467"
+
+#: gas-giant-bands.md
+msgid "Saturn, north"
+msgstr "Saturne, nord"
+
+#: gas-giant-bands.md
+msgid "136"
+msgstr "136"
+
+#: gas-giant-bands.md
+msgid "1,728"
+msgstr "1 728"
+
+#: gas-giant-bands.md
+msgid "1,728 (a choice)"
+msgstr "1 728 (un choix)"
+
+#: gas-giant-bands.md
+msgid "Saturn, south"
+msgstr "Saturne, sud"
+
+#: gas-giant-bands.md
+msgid "174"
+msgstr "174"
+
+#: gas-giant-bands.md
+msgid "2,541"
+msgstr "2 541"
+
+#: gas-giant-bands.md
+msgid "2,541 (a choice)"
+msgstr "2 541 (un choix)"
+
+#: gas-giant-bands.md
+msgid ""
+"The law gives where the ring is and how many cyclones fit: 8.5 and 5.6 at "
+"Jupiter's poles, where eight and five are seen, and no ring on Saturn."
+msgstr ""
+"La loi donne la place de l’anneau et le nombre de cyclones qui y tiennent : "
+"8,5 et 5,6 aux pôles de Jupiter, où l’on en voit huit et cinq, et aucun "
+"anneau sur Saturne."
+
+#: gas-giant-bands.md
+msgid ""
+"**Calibrations** (study 121). Searched and not found: how often a giant has "
+"a great spot, a hexagon or a ring; what ends a spot. Chosen instead: the "
+"even odds between Jupiter and Saturn; the end of a spot once round; the gap "
+"of 118 years, seen once; the line held outside the years it was fitted on; "
+"even odds between north and south, one side for the hexagon and the White "
+"Spots; the cyclones of a ring on a planet like Saturn, as large as the polar "
+"one."
+msgstr ""
+"**Calibrations** (étude 121). Cherché sans être trouvé : la fréquence des "
+"grandes taches, des hexagones ou des anneaux ; ce qui met fin à une tache. "
+"Choisi à la place : une chance sur deux entre Jupiter et Saturne ; la fin "
+"d’une tache devenue ronde ; l’intervalle de 118 ans, vu une seule fois ; la "
+"droite prolongée hors des années où elle a été ajustée ; une chance sur deux "
+"entre nord et sud, un seul côté pour l’hexagone et les Taches Blanches ; sur "
+"une planète comme Saturne, des cyclones d’anneau aussi grands que celui du "
+"pôle."
+
+#: gas-giant-bands.md
+msgid ""
+"**Limits.** The line of 1979 to 2017 is 0.7° too long for 2024 (Simon et al. "
+"2024), and 3 to 7° too long for 1879. The wind and the size of a polar "
+"cyclone are Jupiter's or Saturn's, whatever the planet: no law gives them."
+msgstr ""
+"**Limites.** La droite de 1979 à 2017 est trop longue de 0,7° pour 2024 "
+"(Simon et al. 2024), et de 3 à 7° pour 1879. Le vent et la taille d’un "
+"cyclone polaire sont ceux de Jupiter ou de Saturne, quelle que soit la "
+"planète : aucune loi ne les donne."
+
+#: gas-giant-bands.md
 msgid "_This list is about the legacy app._"
 msgstr "_Cette liste porte sur l’ancienne application._"
 
@@ -25444,6 +25681,45 @@ msgstr ""
 
 #: gas-giant-bands.md
 msgid ""
+"Simon, A. et al. 2024, _The Planetary Science Journal_ 5, 223, [doi:10.3847/"
+"PSJ/ad71d1](https://doi.org/10.3847/PSJ/ad71d1). The great spot in 2023 and "
+"2024."
+msgstr ""
+"Simon, A. et al. 2024, _The Planetary Science Journal_ 5, 223, [doi:10.3847/"
+"PSJ/ad71d1](https://doi.org/10.3847/PSJ/ad71d1). La grande tache en 2023 et "
+"2024."
+
+#: gas-giant-bands.md
+msgid ""
+"Sánchez-Lavega, A. et al. 2024, _Geophysical Research Letters_ 51, preprint "
+"[arXiv:2406.13222](https://arxiv.org/abs/2406.13222). The great spot since "
+"1665."
+msgstr ""
+"Sánchez-Lavega, A. et al. 2024, _Geophysical Research Letters_ 51, "
+"prépublication [arXiv:2406.13222](https://arxiv.org/abs/2406.13222). La "
+"grande tache depuis 1665."
+
+#: gas-giant-bands.md
+msgid ""
+"Sánchez-Lavega, A. et al. 2018, in _Saturn in the 21st Century_, preprint "
+"[arXiv:1611.07669](https://arxiv.org/abs/1611.07669), table 13.1. The Great "
+"White Spots."
+msgstr ""
+"Sánchez-Lavega, A. et al. 2018, dans _Saturn in the 21st Century_, "
+"prépublication [arXiv:1611.07669](https://arxiv.org/abs/1611.07669), tableau "
+"13.1. Les Grandes Taches Blanches."
+
+#: gas-giant-bands.md
+msgid ""
+"Gavriel, N. & Kaspi, Y. 2021, _Nature Geoscience_ 14, 559, preprint "
+"[arXiv:2110.09422](https://arxiv.org/abs/2110.09422). The rings of cyclones."
+msgstr ""
+"Gavriel, N. & Kaspi, Y. 2021, _Nature Geoscience_ 14, 559, prépublication "
+"[arXiv:2110.09422](https://arxiv.org/abs/2110.09422). Les anneaux de "
+"cyclones."
+
+#: gas-giant-bands.md
+msgid ""
 "[12-gas-giants (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/12-"
 "gas-giants): the study behind the app's giant planets and giant worlds."
 msgstr ""
@@ -25480,6 +25756,16 @@ msgstr ""
 "[120-internal-heat-of-the-giants (wiki)](https://github.com/cyboooooorg/map-"
 "generator/wiki/120-internal-heat-of-the-giants) : l’étude derrière la "
 "chaleur interne de la réécriture."
+
+#: gas-giant-bands.md
+msgid ""
+"[121-storms-and-poles-of-the-giants (Wiki)](https://github.com/cyboooooorg/"
+"map-generator/wiki/121-storms-and-poles-of-the-giants): the study behind the "
+"rewrite's storms."
+msgstr ""
+"[121-storms-and-poles-of-the-giants (Wiki)](https://github.com/cyboooooorg/"
+"map-generator/wiki/121-storms-and-poles-of-the-giants) : l’étude derrière "
+"les tempêtes de la réécriture."
 
 #: gas-giant-bands.md
 msgid ""
