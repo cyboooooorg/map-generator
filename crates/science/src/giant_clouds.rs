@@ -134,6 +134,37 @@ const TITAN: Srgb = [144.0, 128.0, 97.0];
 /// and colours of the rewrite".
 const VERY_HOT_ALBEDO: f64 = 0.135;
 
+/// Source: the great spot, Oval BA and the white ovals at 40.5° S of Jupiter
+/// (the median of seven) on the same Hubble map as [`JUPITER`], computed in
+/// study 121 of the Wiki, § 7.
+const JUPITER_STORMS: [Srgb; 3] = [
+    [193.0, 178.0, 142.0],
+    [197.0, 193.0, 167.0],
+    [201.0, 204.0, 192.0],
+];
+
+/// Source: Neptune's disc under the contrasts of its dark spot of 2018 in
+/// December 2020, -0.103, -0.166 and -0.119 at 390, 467 and 547 nm (Wong et
+/// al. 2022, Icarus 387, 115123, Table 3).
+///
+/// Calibration: the contrast fades to nothing at 657 nm, where it was not
+/// measured: past 547 nm the spot of 2015 was brighter than its surroundings
+/// (Wong et al. 2018), a companion cloud covering it.
+const NEPTUNE_DARK_SPOT: Srgb = [140.0, 172.0, 187.0];
+
+/// A storm whose colour was measured.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Tint {
+    /// Jupiter's great spot.
+    GreatSpot,
+    /// Jupiter's Oval BA.
+    OvalBa,
+    /// A white oval of Jupiter.
+    WhiteOval,
+    /// A dark spot of Neptune.
+    DarkSpot,
+}
+
 /// The cloud on top of a giant.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cloud {
@@ -303,6 +334,25 @@ impl GiantClouds {
         let (deep, high) = (DEEP_SILICATES.0, HIGH_SILICATES.0);
         colour = mix(colour, linear(HOT), past(self.dark, clear, deep));
         mix(colour, [VERY_HOT_ALBEDO; 3], past(self.dark, deep, high))
+    }
+
+    /// The colour of a storm: that of the planet's zones, times the ratio of
+    /// the storm's own colour to Jupiter's equatorial zone or Neptune's disc,
+    /// so that Jupiter and Neptune get the measured colours; no more than a
+    /// white sheet.
+    ///
+    /// Calibration: the same ratio on a planet of another look, where no
+    /// storm was ever seen (the page's "The storms of the rewrite").
+    pub fn storm_colour(&self, tint: Tint) -> Reflectance {
+        let (storm, around) = match tint {
+            Tint::GreatSpot => (JUPITER_STORMS[0], JUPITER.0),
+            Tint::OvalBa => (JUPITER_STORMS[1], JUPITER.0),
+            Tint::WhiteOval => (JUPITER_STORMS[2], JUPITER.0),
+            Tint::DarkSpot => (NEPTUNE_DARK_SPOT, NEPTUNE),
+        };
+        let (storm, around) = (linear(storm), linear(around));
+        let zone = self.colour(Some(Band::Zone));
+        std::array::from_fn(|i| (zone[i] * storm[i] / around[i]).min(1.0))
     }
 
     /// The share of `gas` in the molecules of the air.

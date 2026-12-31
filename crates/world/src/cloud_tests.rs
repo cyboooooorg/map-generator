@@ -10,7 +10,12 @@ use timeline::{PlanetClass, StellarSources, Trace, WindProfile};
 fn laid(state: &PlanetState, grid: &Grid) -> [(FieldId, Field); 4] {
     let kind = cold_winds(state).unwrap().unwrap();
     let clouds = clouds(state, kind).unwrap();
-    fields(&clouds, &winds(state, kind).unwrap(), grid)
+    fields(
+        &clouds,
+        &winds(state, kind).unwrap(),
+        &vec![None; grid.cell_count()],
+        grid,
+    )
 }
 
 /// `state` with a single star that gives it `equilibrium`, at the albedo the
@@ -81,4 +86,46 @@ fn the_clouds_follow_the_light_and_the_class() {
     let [(_, top), (_, red), _, (_, blue)] = laid(&ice, &grid);
     assert_eq!(top.values.get_f32(0), 1.0);
     assert!(red.values.get_f32(0) < blue.values.get_f32(0));
+}
+
+#[test]
+fn a_storm_of_known_colour_covers_its_band() {
+    let mut trace = Trace::new();
+    let state = giant_fixture(&mut trace, PlanetClass::GasGiant, None);
+    let kind = cold_winds(&state).unwrap().unwrap();
+    let (clouds, winds) = (clouds(&state, kind).unwrap(), winds(&state, kind).unwrap());
+    let grid = Grid::new(8);
+    let calm = vec![None; grid.cell_count()];
+    let mut storms = calm.clone();
+    storms[0] = Some(StormKind::GreatSpot);
+    // Its colour is not known: the cell keeps its band's.
+    storms[1] = Some(StormKind::PolarCyclone);
+    let red = |storms: &[Option<StormKind>], k: usize| {
+        fields(&clouds, &winds, storms, &grid)[1]
+            .1
+            .values
+            .get_f32(k)
+    };
+    let spot = clouds.storm_colour(Tint::GreatSpot)[0] as f32;
+    assert_eq!(red(&storms, 0), spot);
+    assert_ne!(red(&calm, 0), spot);
+    assert_eq!(red(&storms, 1), red(&calm, 1));
+}
+
+#[test]
+fn a_giants_fields_are_the_same_on_any_number_of_threads() {
+    let mut trace = Trace::new();
+    let state = giant_fixture(&mut trace, PlanetClass::GasGiant, None);
+    let kind = cold_winds(&state).unwrap().unwrap();
+    let grid = Grid::new(32);
+    let on = |threads: usize| {
+        let pool = rayon::ThreadPoolBuilder::new().num_threads(threads);
+        pool.build().unwrap().install(|| {
+            let winds = winds(&state, kind).unwrap();
+            (crate::wind::fields(&winds, &grid), laid(&state, &grid))
+        })
+    };
+    let one = on(1);
+    assert_eq!(one, on(2));
+    assert_eq!(one, on(7));
 }

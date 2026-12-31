@@ -3,6 +3,8 @@
 
 use std::f64::consts::PI;
 
+use rayon::prelude::*;
+
 use crate::error::WorldError;
 use crate::fields::{FieldId, World};
 
@@ -56,9 +58,9 @@ pub fn project(world: &World, id: &FieldId, width: u32) -> Result<Raster, WorldE
     let cell = (4.0 * PI / grid.cell_count() as f64).sqrt();
     let dlon = 2.0 * PI / f64::from(width);
     let dlat = PI / f64::from(height);
-    let mut values = Vec::with_capacity(width as usize * height as usize);
-    let mut classes: Vec<(f32, u32)> = Vec::new();
-    for j in 0..height {
+    let row = |j: u32| {
+        let mut values = Vec::with_capacity(width as usize);
+        let mut classes: Vec<(f32, u32)> = Vec::new();
         let north = PI / 2.0 - dlat * f64::from(j);
         let south = north - dlat;
         let (s_lo, s_hi) = (south.sin(), north.sin());
@@ -102,11 +104,12 @@ pub fn project(world: &World, id: &FieldId, width: u32) -> Result<Raster, WorldE
                 (sum / (kx * ky) as f64) as f32
             });
         }
-    }
+        values
+    };
     Ok(Raster {
         width,
         height,
-        values,
+        values: (0..height).into_par_iter().flat_map_iter(row).collect(),
     })
 }
 

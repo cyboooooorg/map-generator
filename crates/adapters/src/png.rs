@@ -10,6 +10,7 @@ use world::climate::{
 };
 use world::cloud::{BLUE, GREEN, RED, TOP};
 use world::relief::{HEIGHT, SEA};
+use world::storm::KIND;
 use world::surface::{
     BIOME, BIOMES, LIQUID, LIQUIDS, MATERIAL, SNOW_SEASON, VEGETATION, biome_code, liquid_code,
     material_code,
@@ -36,6 +37,9 @@ const FREEZING: f32 = 273.15;
 #[derive(Clone, Debug)]
 pub struct Ramp {
     stops: Vec<(f32, [u8; 3])>,
+    /// Whether the export draws a giant's own colours, cell by cell, the
+    /// stops being the legend alone ([`Ramp::true_band`]).
+    own_colours: bool,
 }
 
 /// How `surface.biome` and the bands of a giant (`wind.band`) are drawn.
@@ -60,7 +64,10 @@ impl Ramp {
             stops.windows(2).all(|pair| pair[0].0 <= pair[1].0),
             "the stops of a ramp must be sorted by value"
         );
-        Ramp { stops }
+        Ramp {
+            stops,
+            own_colours: false,
+        }
     }
 
     /// Black at `min`, white at `max`.
@@ -304,19 +311,45 @@ impl Ramp {
 
     /// The bands of the giant of `world` in its own colours under a white
     /// star, one per code of `wind.band` it has: 255 is a white sheet
-    /// (`cloud.reflectance.*`, in sRGB). `None` without those fields.
+    /// (`cloud.reflectance.*`, in sRGB), away from its storms, which the
+    /// export draws in theirs. `None` without those fields.
     pub fn true_band(world: &World) -> Option<Ramp> {
         let field = |code| world.field(&FieldId(Code::of(code)));
         let band = field(BAND)?;
         let rgb = [field(RED)?, field(GREEN)?, field(BLUE)?];
+        let calm = |k: usize| field(KIND).is_none_or(|storm| storm.values.get_f32(k) == 0.0);
         let mut stops: Vec<(f32, [u8; 3])> = Vec::new();
         for code in [0.0, 1.0, 2.0] {
-            let cell = (0..band.values.len()).find(|&k| band.values.get_f32(k) == code);
+            let cell = (0..band.values.len()).find(|&k| band.values.get_f32(k) == code && calm(k));
             if let Some(k) = cell {
                 stops.push((code, rgb.map(|c| srgb(c.values.get_f32(k)))));
             }
         }
-        (!stops.is_empty()).then(|| Ramp::new(stops))
+        (!stops.is_empty()).then(|| Ramp {
+            own_colours: true,
+            ..Ramp::new(stops)
+        })
+    }
+
+    /// Whether the export draws a giant's own colours, cell by cell.
+    pub(crate) fn own_colours(&self) -> bool {
+        self.own_colours
+    }
+
+    /// The storm of a giant, one colour per code of `storm.kind`: a display
+    /// choice, for contrast.
+    pub fn storm() -> Ramp {
+        let colours = [
+            [225, 220, 205],
+            [200, 70, 40],
+            [90, 160, 220],
+            [235, 150, 60],
+            [120, 90, 170],
+            [240, 205, 80],
+            [30, 90, 90],
+            [40, 50, 110],
+        ];
+        Ramp::new((0..8u8).map(f32::from).zip(colours).collect())
     }
 
     /// The cloud on top of a giant, one colour per code of `cloud.top`: a
@@ -489,6 +522,7 @@ impl Ramp {
 ///   `surface.snow-season`: [`Ramp::snow_season`] up to its largest value;
 /// - `wind.zonal`: [`Ramp::zonal_wind`] up to its strongest wind; `wind.band`:
 ///   [`Ramp::true_band`], or [`Ramp::band`] in the schematic style;
+/// - `storm.kind`: [`Ramp::storm`];
 /// - `cloud.top`: [`Ramp::cloud`]; `cloud.reflectance.*`: grey from 0 to 1;
 /// - another field: grey over the min and max of its finite values (0
 ///   to 1 when it has none); an absent field gets [`Ramp::relief`], and
@@ -538,6 +572,7 @@ pub fn ramp_for(world: &World, field: &FieldId, biome: BiomeStyle) -> Ramp {
             let (low, high) = world.field(field).map_or((-1.0, 1.0), finite_range);
             return Ramp::zonal_wind(low.abs().max(high.abs()).max(1.0));
         }
+        KIND => return Ramp::storm(),
         TOP => return Ramp::cloud(),
         RED | GREEN | BLUE => return Ramp::grey(0.0, 1.0),
         SNOW_SEASON => {
@@ -594,15 +629,33 @@ fn finite_range(field: &world::Field) -> (f32, f32) {
 /// `world::project`.
 pub fn encode_png(raster: &Raster, ramp: &Ramp) -> Vec<u8> {
     let data: Vec<u8> = raster.values.iter().flat_map(|&v| ramp.colour(v)).collect();
+    encode_rgb(raster.width, raster.height, &data)
+}
+
+/// The red, the green and the blue `channels` of a reflectance, 0 to 1 in
+/// linear sRGB, as a PNG file (8-bit RGB).
+///
+/// # Panics
+///
+/// As [`encode_png`].
+pub(crate) fn encode_reflectance([red, green, blue]: &[Raster; 3]) -> Vec<u8> {
+    let data: Vec<u8> = (red.values.iter().zip(&green.values).zip(&blue.values))
+        .flat_map(|((&r, &g), &b)| [r, g, b].map(srgb))
+        .collect();
+    encode_rgb(red.width, red.height, &data)
+}
+
+/// The 8-bit RGB pixels `data` as a PNG file.
+fn encode_rgb(width: u32, height: u32, data: &[u8]) -> Vec<u8> {
     let mut out = Vec::new();
-    let mut encoder = png::Encoder::new(&mut out, raster.width, raster.height);
+    let mut encoder = png::Encoder::new(&mut out, width, height);
     encoder.set_color(png::ColorType::Rgb);
     encoder.set_depth(png::BitDepth::Eight);
     let mut writer = encoder
         .write_header()
         .expect("a header into memory cannot fail");
     writer
-        .write_image_data(&data)
+        .write_image_data(data)
         .expect("the raster holds width * height values");
     writer.finish().expect("a PNG into memory cannot fail");
     out

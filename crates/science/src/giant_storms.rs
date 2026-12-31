@@ -62,6 +62,80 @@ pub const SATURN_SPOT_AGE: Year = Year(2026.0 - 2010.9);
 /// 14, 559, arXiv:2110.09422, Methods, eq. 18).
 const RING_SPACING: f64 = 5.87;
 
+/// Source: the latitudes, in the hemisphere of the storms, between which each
+/// of the six Great White Spots spread, in degrees (Sánchez-Lavega et al.
+/// 2018, Table 13.1).
+pub const WHITE_SPOT_BANDS: [(f64, f64); 6] = [
+    (0.0, 20.0),
+    (30.0, 45.0),
+    (-5.0, 20.0),
+    (48.0, 60.0),
+    (-15.0, 25.0),
+    (25.0, 48.0),
+];
+
+/// Calibration: the width of the zone of Jupiter's great spot by
+/// [`crate::giant_winds::GiantWinds::zone`], in degrees. Jets hold the large
+/// ovals, so a storm of Jupiter is as many times wider on another planet as
+/// this zone is (study 121 § 8).
+const JUPITER_ZONE: f64 = 3.996;
+
+/// Source: Oval BA, in 2007 (Choi, Showman & Vasavada 2010, Icarus 207, 359,
+/// arXiv:1301.6126).
+pub const OVAL_BA: Oval = Oval {
+    length: Degree(11.0),
+    width: Degree(6.8),
+};
+
+/// Source: Jupiter's north tropical oval, 10,500 by 5,800 km at 19° N
+/// (Barrado-Izagirre et al. 2021, Icarus 361, 114394, arXiv:2103.13168), in
+/// degrees of its parallel, on Jupiter's equatorial radius.
+pub const NORTH_OVAL: Oval = Oval {
+    length: Degree(8.9),
+    width: Degree(4.6),
+};
+
+/// Source: one oval of Jupiter's chain at 40.5° S, about 3.6° long (derived from
+/// Rogers et al. 2006, Icarus 185, 244; study 121 § 3), drawn round.
+pub const CHAIN_OVAL: Oval = Oval {
+    length: Degree(3.6),
+    width: Degree(2.7),
+};
+
+/// Source: how many ovals the chain has had from 2015 to 2023 (Rogers &
+/// Hansen 2024, EPSC2024-378, abstract).
+pub const CHAIN_COUNT: (u32, u32) = (6, 9);
+
+/// Source: the latitude of the corners of Saturn's hexagon, planetocentric
+/// (Sánchez-Lavega et al. 2014, GRL 41, 1425, arXiv:2402.06371).
+///
+/// Calibration: the same on every planet: no law was found.
+pub const HEXAGON_CORNERS: Degree = Degree(74.7);
+
+/// Source: a new dark spot of Neptune every 4 to 6 years (Hsu, Wong & Simon
+/// 2019, AJ 157, 152, doi:10.3847/1538-3881/ab0747), the middle taken.
+pub const DARK_SPOT_INTERVAL: Year = Year(5.0);
+
+/// Source: a dark spot lasts at least 1 to 2 years and at most 6 (Hsu, Wong &
+/// Simon 2019).
+///
+/// Calibration: drawn even in the logarithm between them, so that one is
+/// seen about half of the time (study 121 choice 7).
+pub const DARK_SPOT_LIFE: (Year, Year) = (Year(1.0), Year(6.0));
+
+/// Source: the latitude, the length and the width of Neptune's six dark
+/// spots, in degrees (Wong et al. 2018, AJ 155, 117, Table 1; the last one:
+/// Wong et al. 2022, Icarus 387, 115123, and Simon et al. 2019, GRL 46,
+/// 3108).
+pub const DARK_SPOTS: [(f64, f64, f64); 6] = [
+    (-20.0, 38.0, 15.0),
+    (-55.0, 39.0, 6.0),
+    (32.0, 35.0, 10.0),
+    (15.0, 22.0, 12.0),
+    (-49.0, 15.0, 5.0),
+    (20.0, 27.0, 12.0),
+];
+
 /// The size of a storm on the map.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Oval {
@@ -69,6 +143,23 @@ pub struct Oval {
     pub length: Degree,
     /// Its width, in degrees of latitude.
     pub width: Degree,
+}
+
+impl Oval {
+    /// This oval of Jupiter on a giant whose first zone past its equatorial
+    /// jet lies between the latitudes `zone`.
+    ///
+    /// Calibration: never larger than on Jupiter. No larger one was seen on
+    /// a gas giant, and the zones of a light slow one, up to five times
+    /// wider, would give a newborn great spot most of the globe (study 121
+    /// § 9).
+    pub fn on(self, zone: (Degree, Degree)) -> Oval {
+        let scale = ((zone.1.0 - zone.0.0) / JUPITER_ZONE).min(1.0);
+        Oval {
+            length: self.length * scale,
+            width: self.width * scale,
+        }
+    }
 }
 
 /// Jupiter's great spot `since` its birth, `None` once it has ended. Spots
@@ -82,10 +173,11 @@ pub fn great_spot(since: Year) -> Option<Oval> {
     })
 }
 
-/// Whether a Great White Spot is active `since` the outbreak of one: they
-/// follow one another every [`WHITE_SPOT_CYCLE`].
-pub fn white_spot(since: Year) -> bool {
-    since.0.rem_euclid(WHITE_SPOT_CYCLE.0) < WHITE_SPOT_LIFE.0
+/// The Great White Spot active `since` the outbreak of one, as its rank from
+/// it: they follow one another every [`WHITE_SPOT_CYCLE`]. `None` between two.
+pub fn white_spot(since: Year) -> Option<i64> {
+    let active = since.0.rem_euclid(WHITE_SPOT_CYCLE.0) < WHITE_SPOT_LIFE.0;
+    active.then(|| since.0.div_euclid(WHITE_SPOT_CYCLE.0) as i64)
 }
 
 /// The cyclone at a pole.

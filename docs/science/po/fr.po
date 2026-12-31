@@ -23387,30 +23387,27 @@ msgid ""
 "rewrite holds its winds and its bands: see [The winds and bands of the "
 "rewrite](#the-winds-and-bands-of-the-rewrite), and its clouds and its "
 "colours: see [The clouds and colours of the rewrite](#the-clouds-and-colours-"
-"of-the-rewrite). What its storms follow from is in [The storms of the "
-"rewrite](#the-storms-of-the-rewrite); its maps do not show them yet. Two "
-"inputs already differ: the internal heat (see [The heat of the rewrite](#the-"
-"heat-of-the-rewrite)), which replaces the power law of step 1, and the spin "
-"of step 2, which it draws as a fraction of the break-up rate "
-"(`system::spin`), then braked by the star's tides to a pseudo-synchronous "
-"rate at most, never locked; an asked giant of the Solar System takes its "
-"measured day instead (#1535)._"
+"of-the-rewrite), and its storms: see [The storms of the rewrite](#the-storms-"
+"of-the-rewrite). Two inputs already differ: the internal heat (see [The heat "
+"of the rewrite](#the-heat-of-the-rewrite)), which replaces the power law of "
+"step 1, and the spin of step 2, which it draws as a fraction of the break-up "
+"rate (`system::spin`), then braked by the star's tides to a pseudo-"
+"synchronous rate at most, never locked; an asked giant of the Solar System "
+"takes its measured day instead (#1535)._"
 msgstr ""
 "_Ancien code seulement : cette partie décrit l’application de l’ancien code "
 "(`legacy-final`) et son visualiseur (`web/`, en pause pendant la phase "
 "moteur). Dans la réécriture, le monde d’une géante porte ses vents et ses "
 "bandes : voir [Les vents et les bandes de la réécriture](#the-winds-and-"
-"bands-of-the-rewrite), ainsi que ses nuages et ses couleurs : voir [Les "
-"nuages et les couleurs de la réécriture](#the-clouds-and-colours-of-the-"
-"rewrite). Ce dont dépendent ses tempêtes est dans [Les tempêtes de la "
-"réécriture](#the-storms-of-the-rewrite) ; ses cartes ne les montrent pas "
-"encore. Deux entrées diffèrent déjà : la chaleur interne (voir [La chaleur "
-"de la réécriture](#the-heat-of-the-rewrite)), qui remplace la loi de "
-"puissance de l’étape 1, et la rotation de l’étape 2, qu’elle tire comme une "
-"fraction de la vitesse de rupture (`system::spin`), puis freinée par les "
-"marées de l’étoile au plus jusqu’à un taux pseudo-synchrone, jamais "
-"verrouillée ; une géante demandée du Système solaire prend plutôt son jour "
-"mesuré (#1535)._"
+"bands-of-the-rewrite), ses nuages et ses couleurs : voir [Les nuages et les "
+"couleurs de la réécriture](#the-clouds-and-colours-of-the-rewrite), et ses "
+"tempêtes : voir [Les tempêtes de la réécriture](#the-storms-of-the-rewrite). "
+"Deux entrées diffèrent déjà : la chaleur interne (voir [La chaleur de la "
+"réécriture](#the-heat-of-the-rewrite)), qui remplace la loi de puissance de "
+"l’étape 1, et la rotation de l’étape 2, qu’elle tire comme une fraction de "
+"la vitesse de rupture (`system::spin`), puis freinée par les marées de "
+"l’étoile au plus jusqu’à un taux pseudo-synchrone, jamais verrouillée ; une "
+"géante demandée du Système solaire prend plutôt son jour mesuré (#1535)._"
 
 #: gas-giant-bands.md
 msgid ""
@@ -24688,10 +24685,19 @@ msgstr "Les tempêtes de la réécriture {#the-storms-of-the-rewrite}"
 #: gas-giant-bands.md
 msgid ""
 "These rules are in `science::giant_storms` (study 121 of the Wiki, issue "
-"\\#1606). The maps do not show the storms yet."
+"\\#1606). `map-generator world` lays the storms over the clouds: "
+"`storm.kind` gives the storm of each place (0 none, 1 a great spot, 2 a "
+"white oval, 3 a large oval, 4 a great white spot, 5 a hexagon, 6 a polar "
+"cyclone, 7 a dark spot), and `cloud.reflectance.*` the colour of those that "
+"have a known one, shown by the map of `wind.band`."
 msgstr ""
 "Ces règles sont dans `science::giant_storms` (étude 121 du Wiki, ticket "
-"\\#1606). Les cartes ne montrent pas encore les tempêtes."
+"\\#1606). `map-generator world` pose les tempêtes sur les nuages : "
+"`storm.kind` donne la tempête de chaque endroit (0 aucune, 1 une grande "
+"tache, 2 un ovale blanc, 3 un grand ovale, 4 une grande tache blanche, 5 un "
+"hexagone, 6 un cyclone polaire, 7 une tache sombre), et "
+"`cloud.reflectance.*` la couleur de celles dont elle est connue, que montre "
+"la carte de `wind.band`."
 
 #: gas-giant-bands.md
 msgid ""
@@ -24702,7 +24708,7 @@ msgid ""
 "(`planet.storm.profile`), with the side of its spots, that of the hexagon "
 "too, and where it is in their cycle. An asked Jupiter or Saturn keeps its "
 "own, as in 2026. No storm was ever seen on a hot giant: one whose star's jet "
-"makes half of its wind or more will show none, whatever it takes after."
+"makes half of its wind or more shows none, whatever it takes after."
 msgstr ""
 "**Quelle géante a quoi.** Jupiter a une grande tache et des anneaux de "
 "cyclones autour de ses pôles. Saturne n’a ni l’une ni les autres : elle a un "
@@ -24713,7 +24719,7 @@ msgstr ""
 "l’hexagone, et leur position dans leur cycle. Une Jupiter ou une Saturne "
 "demandée garde les siennes, comme en 2026. Aucune tempête n’a jamais été vue "
 "sur une géante chaude : celle dont le jet créé par l’étoile fait au moins la "
-"moitié du vent n’en montrera aucune, de qui qu’elle tienne."
+"moitié du vent n’en montre aucune, de qui qu’elle tienne."
 
 #: gas-giant-bands.md
 msgid ""
@@ -24879,11 +24885,213 @@ msgstr "2 541 (un choix)"
 #: gas-giant-bands.md
 msgid ""
 "The law gives where the ring is and how many cyclones fit: 8.5 and 5.6 at "
-"Jupiter's poles, where eight and five are seen, and no ring on Saturn."
+"Jupiter's poles, where eight and five are seen, and no ring on Saturn. The "
+"map shows as many as fit. Saturn's north pole is just short of a ring: a "
+"planet 2 % wider, with the same day, gets four cyclones there. The radius "
+"the engine draws for an asked Saturn varies more than that: about one in "
+"three has a ring of 4 or 5, which the real one has not. On a giant whose "
+"spots are on the other side, the two poles are swapped."
 msgstr ""
 "La loi donne la place de l’anneau et le nombre de cyclones qui y tiennent : "
 "8,5 et 5,6 aux pôles de Jupiter, où l’on en voit huit et cinq, et aucun "
-"anneau sur Saturne."
+"anneau sur Saturne. La carte en montre autant qu’il en tient. Le pôle nord "
+"de Saturne est tout près d’avoir un anneau : une planète 2 % plus large, "
+"avec le même jour, y a quatre cyclones. Le rayon que le moteur tire pour une "
+"Saturne demandée varie davantage : environ une sur trois a un anneau de 4 ou "
+"5, que la vraie n’a pas. Sur une géante dont les taches sont de l’autre "
+"côté, les deux pôles sont échangés."
+
+#: gas-giant-bands.md
+msgid ""
+"**Where the storms lie.** Jets hold the large ovals of Jupiter, so each lies "
+"in the middle of a zone of the [law of the winds](#the-winds-and-bands-of-"
+"the-rewrite), counted from the equatorial jet:"
+msgstr ""
+"**La place des tempêtes.** Les jets retiennent les grands ovales de "
+"Jupiter : chacun est donc au milieu d’une zone de la [loi des vents](#the-"
+"winds-and-bands-of-the-rewrite), comptée depuis le jet équatorial :"
+
+#: gas-giant-bands.md
+msgid "Storm"
+msgstr "Tempête"
+
+#: gas-giant-bands.md
+msgid "On Jupiter"
+msgstr "Sur Jupiter"
+
+#: gas-giant-bands.md
+msgid "On the map"
+msgstr "Sur la carte"
+
+#: gas-giant-bands.md
+msgid "Length, width"
+msgstr "Longueur, largeur"
+
+#: gas-giant-bands.md
+msgid "Great spot"
+msgstr "Grande tache"
+
+#: gas-giant-bands.md
+msgid "22° S"
+msgstr "22° S"
+
+#: gas-giant-bands.md
+msgid "first zone, side of the spot"
+msgstr "première zone, côté de la tache"
+
+#: gas-giant-bands.md
+msgid "by date"
+msgstr "selon la date"
+
+#: gas-giant-bands.md
+msgid "Large oval, \"BA\""
+msgstr "Grand ovale, « BA »"
+
+#: gas-giant-bands.md
+msgid "33° S"
+msgstr "33° S"
+
+#: gas-giant-bands.md
+msgid "second zone, same side"
+msgstr "deuxième zone, même côté"
+
+#: gas-giant-bands.md
+msgid "11.0°, 6.8°"
+msgstr "11,0°, 6,8°"
+
+#: gas-giant-bands.md
+msgid "Chain of 6 to 9 white ovals"
+msgstr "Chaîne de 6 à 9 ovales blancs"
+
+#: gas-giant-bands.md
+msgid "40.5° S"
+msgstr "40,5° S"
+
+#: gas-giant-bands.md
+msgid "third zone, same side"
+msgstr "troisième zone, même côté"
+
+#: gas-giant-bands.md
+msgid "3.6°, 2.7°"
+msgstr "3,6°, 2,7°"
+
+#: gas-giant-bands.md
+msgid "Lone white oval"
+msgstr "Ovale blanc isolé"
+
+#: gas-giant-bands.md
+msgid "19° N"
+msgstr "19° N"
+
+#: gas-giant-bands.md
+msgid "first zone, other side"
+msgstr "première zone, autre côté"
+
+#: gas-giant-bands.md
+msgid "8.9°, 4.6°"
+msgstr "8,9°, 4,6°"
+
+#: gas-giant-bands.md
+msgid ""
+"On another giant they are as many times smaller as its first zone is "
+"narrower than Jupiter's, 4.0° by the same law, and never larger. One that "
+"has fewer zones lacks the storms of the missing ones. Saturn's hexagon has "
+"its corners at 74.7° (planetocentric), on any planet. Its Great White Spots "
+"circle the planet: each fills one of the six bands of latitude that the "
+"known ones filled, drawn anew."
+msgstr ""
+"Sur une autre géante, ils sont réduits autant de fois que sa première zone "
+"est plus étroite que celle de Jupiter, 4,0° par la même loi, et jamais "
+"agrandis. Une géante qui a moins de zones n’a pas les tempêtes de celles qui "
+"manquent. L’hexagone de Saturne a ses coins à 74,7° (planétocentrique), sur "
+"toute planète. Ses Grandes Taches Blanches font le tour de la planète : "
+"chacune remplit l’une des six bandes de latitude qu’ont remplies celles que "
+"l’on connaît, tirée à chaque fois."
+
+#: gas-giant-bands.md
+msgid ""
+"**Neptune's dark spots.** An ice giant with Neptune's winds gets a new dark "
+"spot every 5 years (4 to 6 in Hsu et al. 2019). Each lasts 1 to 6 years and "
+"has the latitude and the size of one of the six known ones (Wong et al. "
+"2018, 2022; Simon et al. 2019). One shows about half of the time. Uranus and "
+"the mini-Neptunes get none."
+msgstr ""
+"**Les taches sombres de Neptune.** Une géante de glace qui a les vents de "
+"Neptune reçoit une nouvelle tache sombre tous les 5 ans (4 à 6 dans Hsu et "
+"al. 2019). Chacune dure de 1 à 6 ans et a la latitude et la taille de l’une "
+"des six connues (Wong et al. 2018, 2022 ; Simon et al. 2019). On en voit une "
+"environ la moitié du temps. Uranus et les mini-Neptunes n’en ont aucune."
+
+#: gas-giant-bands.md
+msgid ""
+"**The colours of the storms** are those measured on Jupiter and on Neptune. "
+"On a planet of another colour, they keep their ratio to Jupiter's equatorial "
+"zone or to Neptune's disc:"
+msgstr ""
+"**Les couleurs des tempêtes** sont celles mesurées sur Jupiter et sur "
+"Neptune. Sur une planète d’une autre couleur, elles gardent leur rapport à "
+"la zone équatoriale de Jupiter ou au disque de Neptune :"
+
+#: gas-giant-bands.md
+msgid "Ratio to"
+msgstr "Rapport à"
+
+#: gas-giant-bands.md
+msgid "193, 178, 142"
+msgstr "193, 178, 142"
+
+#: gas-giant-bands.md
+msgid "Jupiter's zones, 197, 201, 191"
+msgstr "les zones de Jupiter, 197, 201, 191"
+
+#: gas-giant-bands.md
+msgid "Large oval"
+msgstr "Grand ovale"
+
+#: gas-giant-bands.md
+msgid "197, 193, 167"
+msgstr "197, 193, 167"
+
+#: gas-giant-bands.md
+msgid "the same"
+msgstr "les mêmes"
+
+#: gas-giant-bands.md
+msgid "White ovals"
+msgstr "Ovales blancs"
+
+#: gas-giant-bands.md
+msgid "201, 204, 192"
+msgstr "201, 204, 192"
+
+#: gas-giant-bands.md
+msgid "Dark spot"
+msgstr "Tache sombre"
+
+#: gas-giant-bands.md
+msgid "140, 172, 187"
+msgstr "140, 172, 187"
+
+#: gas-giant-bands.md
+msgid "Neptune, 141, 183, 202"
+msgstr "Neptune, 141, 183, 202"
+
+#: gas-giant-bands.md
+msgid ""
+"Jupiter's come from Hubble's map of 2015 (OPAL). The air round its ovals was "
+"191, 190, 174 there, darker than the equatorial zone that gives the map its "
+"zones: the white ovals barely show on it. The dark spot is the one of 2018, "
+"10 % darker than its surroundings at 390 nm, 17 % at 467 and 12 % at 547 "
+"(Wong et al. 2022). No colour was found for the White Spots, the hexagon and "
+"the polar cyclones: they show in `storm.kind` only."
+msgstr ""
+"Celles de Jupiter viennent de la carte de Hubble de 2015 (OPAL). L’air "
+"autour de ses ovales y était à 191, 190, 174, plus sombre que la zone "
+"équatoriale qui donne leur couleur aux zones de la carte : les ovales blancs "
+"s’y voient à peine. La tache sombre est celle de 2018, plus sombre que ce "
+"qui l’entoure de 10 % à 390 nm, de 17 % à 467 et de 12 % à 547 (Wong et al. "
+"2022). Aucune couleur n’a été trouvée pour les Taches Blanches, l’hexagone "
+"et les cyclones polaires : ils n’apparaissent que dans `storm.kind`."
 
 #: gas-giant-bands.md
 msgid ""
@@ -24893,7 +25101,11 @@ msgid ""
 "of 118 years, seen once; the line held outside the years it was fitted on; "
 "even odds between north and south, one side for the hexagon and the White "
 "Spots; the cyclones of a ring on a planet like Saturn, as large as the polar "
-"one."
+"one; the ovals sized by the zone, no larger than on Jupiter; the width of a "
+"chain oval, drawn round; the hexagon at the same latitude on every planet; "
+"the lives of the dark spots, even in the logarithm; the dark spot no darker "
+"in the red, at 657 nm, where it was not measured; the same contrasts on a "
+"planet of another colour."
 msgstr ""
 "**Calibrations** (étude 121). Cherché sans être trouvé : la fréquence des "
 "grandes taches, des hexagones ou des anneaux ; ce qui met fin à une tache. "
@@ -24902,18 +25114,30 @@ msgstr ""
 "droite prolongée hors des années où elle a été ajustée ; une chance sur deux "
 "entre nord et sud, un seul côté pour l’hexagone et les Taches Blanches ; sur "
 "une planète comme Saturne, des cyclones d’anneau aussi grands que celui du "
-"pôle."
+"pôle ; la taille des ovales, réglée sur la zone, jamais plus grande que sur "
+"Jupiter ; la largeur d’un ovale de la chaîne, dessiné rond ; l’hexagone à la "
+"même latitude sur toute planète ; la durée des taches sombres, uniforme en "
+"logarithme ; la tache sombre pas plus sombre dans le rouge, à 657 nm, où "
+"elle n’a pas été mesurée ; les mêmes contrastes sur une planète d’une autre "
+"couleur."
 
 #: gas-giant-bands.md
 msgid ""
 "**Limits.** The line of 1979 to 2017 is 0.7° too long for 2024 (Simon et al. "
 "2024), and 3 to 7° too long for 1879. The wind and the size of a polar "
-"cyclone are Jupiter's or Saturn's, whatever the planet: no law gives them."
+"cyclone are Jupiter's or Saturn's, whatever the planet: no law gives them. "
+"The large oval, the chain and the lone oval are there at every date, though "
+"the real ones have only been known for 20 to 40 years. The storms stay at "
+"one longitude: their drift is not followed. The winds of the map pass "
+"through them unchanged."
 msgstr ""
 "**Limites.** La droite de 1979 à 2017 est trop longue de 0,7° pour 2024 "
 "(Simon et al. 2024), et de 3 à 7° pour 1879. Le vent et la taille d’un "
 "cyclone polaire sont ceux de Jupiter ou de Saturne, quelle que soit la "
-"planète : aucune loi ne les donne."
+"planète : aucune loi ne les donne. Le grand ovale, la chaîne et l’ovale "
+"isolé sont là à toute date, alors que les vrais ne sont connus que depuis 20 "
+"à 40 ans. Les tempêtes restent à une seule longitude : leur dérive n’est pas "
+"suivie. Les vents de la carte les traversent sans changer."
 
 #: gas-giant-bands.md
 msgid "_This list is about the legacy app._"
@@ -25717,6 +25941,79 @@ msgstr ""
 "Gavriel, N. & Kaspi, Y. 2021, _Nature Geoscience_ 14, 559, prépublication "
 "[arXiv:2110.09422](https://arxiv.org/abs/2110.09422). Les anneaux de "
 "cyclones."
+
+#: gas-giant-bands.md
+msgid ""
+"Choi, D. S., Showman, A. P. & Vasavada, A. R. 2010, _Icarus_ 207, 359, "
+"preprint [arXiv:1301.6126](https://arxiv.org/abs/1301.6126). Oval BA."
+msgstr ""
+"Choi, D. S., Showman, A. P. & Vasavada, A. R. 2010, _Icarus_ 207, 359, "
+"prépublication [arXiv:1301.6126](https://arxiv.org/abs/1301.6126). L’ovale "
+"BA."
+
+#: gas-giant-bands.md
+msgid ""
+"Barrado-Izagirre, N. et al. 2021, _Icarus_ 361, 114394, preprint "
+"[arXiv:2103.13168](https://arxiv.org/abs/2103.13168). The lone oval of the "
+"north."
+msgstr ""
+"Barrado-Izagirre, N. et al. 2021, _Icarus_ 361, 114394, prépublication "
+"[arXiv:2103.13168](https://arxiv.org/abs/2103.13168). L’ovale isolé du nord."
+
+#: gas-giant-bands.md
+msgid ""
+"Rogers, J. H. et al. 2006, _Icarus_ 185, 244, [doi:10.1016/"
+"j.icarus.2006.05.022](https://doi.org/10.1016/j.icarus.2006.05.022), and "
+"Rogers, J. & Hansen, C. 2024, EPSC2024-378 (abstract). The chain of white "
+"ovals."
+msgstr ""
+"Rogers, J. H. et al. 2006, _Icarus_ 185, 244, [doi:10.1016/"
+"j.icarus.2006.05.022](https://doi.org/10.1016/j.icarus.2006.05.022), et "
+"Rogers, J. & Hansen, C. 2024, EPSC2024-378 (résumé). La chaîne d’ovales "
+"blancs."
+
+#: gas-giant-bands.md
+msgid ""
+"Sánchez-Lavega, A. et al. 2014, _Geophysical Research Letters_ 41, 1425, "
+"preprint [arXiv:2402.06371](https://arxiv.org/abs/2402.06371). Saturn's "
+"hexagon."
+msgstr ""
+"Sánchez-Lavega, A. et al. 2014, _Geophysical Research Letters_ 41, 1425, "
+"prépublication [arXiv:2402.06371](https://arxiv.org/abs/2402.06371). "
+"L’hexagone de Saturne."
+
+#: gas-giant-bands.md
+msgid ""
+"Hsu, A. I., Wong, M. H. & Simon, A. A. 2019, _The Astronomical Journal_ 157, "
+"152, [doi:10.3847/1538-3881/ab0747](https://doi.org/10.3847/1538-3881/"
+"ab0747). The rate and the lives of Neptune's dark spots."
+msgstr ""
+"Hsu, A. I., Wong, M. H. & Simon, A. A. 2019, _The Astronomical Journal_ 157, "
+"152, [doi:10.3847/1538-3881/ab0747](https://doi.org/10.3847/1538-3881/"
+"ab0747). La fréquence et la durée des taches sombres de Neptune."
+
+#: gas-giant-bands.md
+msgid ""
+"Wong, M. H. et al. 2018, _The Astronomical Journal_ 155, 117, "
+"[doi:10.3847/1538-3881/aaa6d6](https://doi.org/10.3847/1538-3881/aaa6d6), "
+"and 2022, _Icarus_ 387, 115123, [doi:10.1016/j.icarus.2022.115123](https://"
+"doi.org/10.1016/j.icarus.2022.115123). Their places, sizes and contrasts."
+msgstr ""
+"Wong, M. H. et al. 2018, _The Astronomical Journal_ 155, 117, "
+"[doi:10.3847/1538-3881/aaa6d6](https://doi.org/10.3847/1538-3881/aaa6d6), et "
+"2022, _Icarus_ 387, 115123, [doi:10.1016/j.icarus.2022.115123](https://"
+"doi.org/10.1016/j.icarus.2022.115123). Leurs places, leurs tailles et leurs "
+"contrastes."
+
+#: gas-giant-bands.md
+msgid ""
+"Simon, A. A. et al. 2019, _Geophysical Research Letters_ 46, 3108, "
+"[doi:10.1029/2019GL081961](https://doi.org/10.1029/2019GL081961) (abstract). "
+"The size of the dark spot of 2018."
+msgstr ""
+"Simon, A. A. et al. 2019, _Geophysical Research Letters_ 46, 3108, "
+"[doi:10.1029/2019GL081961](https://doi.org/10.1029/2019GL081961) (résumé). "
+"La taille de la tache sombre de 2018."
 
 #: gas-giant-bands.md
 msgid ""
@@ -111520,6 +111817,23 @@ msgstr ""
 
 #~ msgid "0.041"
 #~ msgstr "0,041"
+
+#~ msgid ""
+#~ "**The colours of the storms** are, against the zones round them, those of "
+#~ "the storms measured:"
+#~ msgstr ""
+#~ "**Les couleurs des tempêtes** sont, par rapport aux zones qui les "
+#~ "entourent, celles des tempêtes mesurées :"
+
+#~ msgid "On"
+#~ msgstr "Sur"
+
+#~ msgid ""
+#~ "These rules are in `science::giant_storms` (study 121 of the Wiki, issue "
+#~ "\\#1606). The maps do not show the storms yet."
+#~ msgstr ""
+#~ "Ces règles sont dans `science::giant_storms` (étude 121 du Wiki, ticket "
+#~ "\\#1606). Les cartes ne montrent pas encore les tempêtes."
 
 #~ msgid ""
 #~ "The condition reads the chain's air, not the climate's: a body whose air "
