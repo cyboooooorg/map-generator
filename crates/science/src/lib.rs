@@ -33,6 +33,7 @@ pub mod numeric;
 pub mod orbit;
 pub mod outgassing;
 pub mod photochemistry;
+pub mod plasma_loss;
 pub mod radiation;
 pub mod relief;
 pub mod steam;

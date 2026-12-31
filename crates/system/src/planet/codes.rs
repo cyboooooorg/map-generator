@@ -415,7 +415,8 @@ pub(crate) const AIR_TRAPPED_CO2: &str = "planet.air.trapped.co2";
 pub(crate) const AIR_TRAPPED_NH3: &str = "planet.air.trapped.nh3";
 /// CO2 the cold trap froze out, bar: the photolysed CO2 (the photolysis
 /// leaves it as kept) less the trapped one. Legacy books all of it as a
-/// frost, which overstates it on small cold bodies (#590).
+/// frost, which overstates it on small cold bodies (#590). A giant's moon
+/// records it again, less what the plasma takes (`air::spared`).
 pub(crate) const AIR_FROZEN_CO2: &str = "planet.air.frozen-co2";
 /// Weight of N2 once the photochemistry has run: the kept N2
 /// plus the N2 the trapped NH3 leaves once photolysed
@@ -432,20 +433,85 @@ pub(crate) const AIR_PHOTOCHEMISTRY_CH4: &str = "planet.air.photochemistry.ch4";
 /// Whether the organics of the methane its light destroyed cover its
 /// ground (`science::photochemistry::fallout_covers`).
 pub(crate) const AIR_FALLOUT: &str = "planet.air.fallout";
+/// Weight of air a giant's moon loses to the giant's plasma over its age
+/// (`science::plasma_loss`), whatever air it has; recorded for a giant's
+/// moon only, as the weights it leaves.
+pub(crate) const AIR_PLASMA_LOSS: &str = "planet.air.plasma-loss";
+/// Weight of N2 the giant's plasma left a moon: its part of what is left
+/// of the air.
+pub(crate) const AIR_SPARED_N2: &str = "planet.air.spared.n2";
+/// Weight of CO2 the giant's plasma left a moon (see [`AIR_SPARED_N2`]).
+pub(crate) const AIR_SPARED_CO2: &str = "planet.air.spared.co2";
+/// Weight of H2O the giant's plasma left a moon (see [`AIR_SPARED_N2`]).
+pub(crate) const AIR_SPARED_H2O: &str = "planet.air.spared.h2o";
+/// Weight of CH4 the giant's plasma left a moon (see [`AIR_SPARED_N2`]).
+pub(crate) const AIR_SPARED_CH4: &str = "planet.air.spared.ch4";
+/// Weight of NH3 the giant's plasma left a moon (see [`AIR_SPARED_N2`]).
+pub(crate) const AIR_SPARED_NH3: &str = "planet.air.spared.nh3";
+/// Weight of SO2 the giant's plasma left a moon (see [`AIR_SPARED_N2`]).
+pub(crate) const AIR_SPARED_SO2: &str = "planet.air.spared.so2";
+/// Weight of O2 the giant's plasma left a moon (see [`AIR_SPARED_N2`]).
+pub(crate) const AIR_SPARED_O2: &str = "planet.air.spared.o2";
+/// Weight of Ar the giant's plasma left a moon (see [`AIR_SPARED_N2`]).
+pub(crate) const AIR_SPARED_AR: &str = "planet.air.spared.ar";
+/// The CO2 a giant's moon outgassed, less what the plasma took of it: the
+/// CO2 of the air and, once the gases are gone, what the loss still asks.
+pub(crate) const AIR_SPARED_CARBON: &str = "planet.air.spared.carbon";
 /// Surface pressure: the sum of the weights.
 pub(crate) const AIR_PRESSURE: &str = "planet.air.pressure";
 
 /// The gases of the air, each with the code of its outgassed weight and
-/// of its weight the shoreline kept, in the contract's order.
-pub(crate) const AIR_GASES: [(timeline::Gas, &str, &str); 8] = [
-    (timeline::Gas::N2, AIR_OUTGASSED_N2, AIR_KEPT_N2),
-    (timeline::Gas::Co2, AIR_OUTGASSED_CO2, AIR_KEPT_CO2),
-    (timeline::Gas::H2o, AIR_OUTGASSED_H2O, AIR_KEPT_H2O),
-    (timeline::Gas::Ch4, AIR_OUTGASSED_CH4, AIR_KEPT_CH4),
-    (timeline::Gas::Nh3, AIR_OUTGASSED_NH3, AIR_KEPT_NH3),
-    (timeline::Gas::So2, AIR_OUTGASSED_SO2, AIR_KEPT_SO2),
-    (timeline::Gas::O2, AIR_OUTGASSED_O2, AIR_KEPT_O2),
-    (timeline::Gas::Ar, AIR_OUTGASSED_AR, AIR_KEPT_AR),
+/// of its weights the shoreline kept and a giant's plasma left, in the
+/// contract's order.
+pub(crate) const AIR_GASES: [(timeline::Gas, &str, &str, &str); 8] = [
+    (
+        timeline::Gas::N2,
+        AIR_OUTGASSED_N2,
+        AIR_KEPT_N2,
+        AIR_SPARED_N2,
+    ),
+    (
+        timeline::Gas::Co2,
+        AIR_OUTGASSED_CO2,
+        AIR_KEPT_CO2,
+        AIR_SPARED_CO2,
+    ),
+    (
+        timeline::Gas::H2o,
+        AIR_OUTGASSED_H2O,
+        AIR_KEPT_H2O,
+        AIR_SPARED_H2O,
+    ),
+    (
+        timeline::Gas::Ch4,
+        AIR_OUTGASSED_CH4,
+        AIR_KEPT_CH4,
+        AIR_SPARED_CH4,
+    ),
+    (
+        timeline::Gas::Nh3,
+        AIR_OUTGASSED_NH3,
+        AIR_KEPT_NH3,
+        AIR_SPARED_NH3,
+    ),
+    (
+        timeline::Gas::So2,
+        AIR_OUTGASSED_SO2,
+        AIR_KEPT_SO2,
+        AIR_SPARED_SO2,
+    ),
+    (
+        timeline::Gas::O2,
+        AIR_OUTGASSED_O2,
+        AIR_KEPT_O2,
+        AIR_SPARED_O2,
+    ),
+    (
+        timeline::Gas::Ar,
+        AIR_OUTGASSED_AR,
+        AIR_KEPT_AR,
+        AIR_SPARED_AR,
+    ),
 ];
 
 /// What life has made of the planet (`timeline::Biosphere`), from the
