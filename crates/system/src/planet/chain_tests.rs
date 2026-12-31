@@ -1728,7 +1728,9 @@ fn an_asked_moons_impacts_are_focused_by_its_planet() {
     use science::escape::escape_velocity;
     use science::units::Kilogram;
 
-    let state = asked_moon_state(&IO_LIKE);
+    let mut trace = Trace::new();
+    let (placement, chained) = asked_moon_chain(&IO_LIKE, &mut trace);
+    let state = state_of(&placement, chained, &mut trace).unwrap();
     let ((au, host), (km, _)) = (IO_LIKE.host, IO_LIKE.orbit);
     let law = science::impacts::rates(
         *state.sources.primary().mass.value(),
@@ -1744,6 +1746,15 @@ fn an_asked_moons_impacts_are_focused_by_its_planet() {
     assert!((scale / law.crater_scale.0 - 1.0).abs() < 1e-9, "{scale}");
     // Definition: 4.2 by the law, 0.5 without its planet's focusing.
     assert!((3.5..5.0).contains(&flux), "{flux}");
+    let trial = &placement.trial;
+    for node in [impacts.flux.node(), impacts.crater_scale.node()] {
+        let Origin::Derived { from } = &trace.node(node).unwrap().origin else {
+            panic!("the impacts are not derived");
+        };
+        for cause in [trial.host_mass.node(), trial.orbit.semi_major_axis.node()] {
+            assert!(from.contains(&cause), "{from:?}");
+        }
+    }
 }
 
 /// #560: the ice of an airless crust takes the albedo of its terrain's

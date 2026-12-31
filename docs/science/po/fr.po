@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-31T21:33:41+01:00\n"
+"POT-Creation-Date: 2026-12-31T21:39:26+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -79410,15 +79410,16 @@ msgstr ""
 
 #: impact-craters.md
 msgid ""
-"Against the impacts of bodies over 1 km of Nesvorný et al. (2023, Tables 1 "
-"to 3, with comet disruption), over each moon's area and the Moon's own rate "
-"(a 1 km body strikes the Earth every 650 kyr, and the Moon 20 times less "
-"often: sources 62 and 63):"
+"Against the times between impacts of bodies over 1 km of Nesvorný et al. "
+"(2023, Tables 1 to 3, with comet disruption), over each moon's area and the "
+"Moon's own rate (a 1 km body strikes the Earth every 650 kyr, and the Moon "
+"20 times less often: sources 62 and 63):"
 msgstr ""
-"Face aux impacts de corps de plus de 1 km de Nesvorný et al. (2023, tableaux "
-"1 à 3, avec la désagrégation des comètes), rapportés à l’aire de chaque lune "
-"et au taux de la Lune (un corps de 1 km frappe la Terre tous les 650 000 "
-"ans, et la Lune 20 fois moins souvent : sources 62 et 63) :"
+"Face aux temps entre deux impacts de corps de plus de 1 km de Nesvorný et "
+"al. (2023, tableaux 1 à 3, avec la désagrégation des comètes), rapportés à "
+"l’aire de chaque lune et au taux de la Lune (un corps de 1 km frappe la "
+"Terre tous les 650 000 ans, et la Lune 20 fois moins souvent : sources 62 et "
+"63) :"
 
 #: impact-craters.md
 msgid "Flux (rule)"
@@ -79440,9 +79441,9 @@ msgstr "4,4"
 msgid "31.5"
 msgstr "31,5"
 
-#: impact-craters.md life-gases.md
-msgid "3.1"
-msgstr "3,1"
+#: impact-craters.md
+msgid "3.2"
+msgstr "3,2"
 
 #: impact-craters.md
 msgid "25.0"
@@ -79485,8 +79486,8 @@ msgid "4.3"
 msgstr "4,3"
 
 #: impact-craters.md
-msgid "25.3"
-msgstr "25,3"
+msgid "25.4"
+msgstr "25,4"
 
 #: impact-craters.md
 msgid "26.6"
@@ -79497,8 +79498,8 @@ msgid "2.24"
 msgstr "2,24"
 
 #: impact-craters.md
-msgid "3.2"
-msgstr "3,2"
+msgid "3.9"
+msgstr "3,9"
 
 #: impact-craters.md
 msgid "23.3"
@@ -79531,6 +79532,10 @@ msgstr "12,7"
 #: impact-craters.md
 msgid "Oberon"
 msgstr "Obéron"
+
+#: impact-craters.md
+msgid "2.9"
+msgstr "2,9"
 
 #: impact-craters.md
 msgid "6.8"
@@ -79915,9 +79920,9 @@ msgid ""
 "scaling), not a comet population: no source ties the two, nor gives a rate "
 "for a giant of any mass and orbit. It lands on Jupiter's and Saturn's moons, "
 "but gives Uranus's 5 to 8 times fewer impacts than Nesvorný et al. (2023). "
-"The published rates themselves differ: Brasser et al. (2025) find 1.9 to 3.8 "
-"times fewer than theirs on the thirteen moons both give, so that the rule is "
-"1.7 to 3.1 times over them round Jupiter and Saturn, and 0.4 to 0.5 times "
+"The published rates themselves differ: Brasser et al. (2025) find 1.9 to 3.7 "
+"times fewer than theirs on the fifteen moons both give, so that the rule is "
+"1.7 to 3.1 times over them round Jupiter and Saturn, and 0.4 to 0.65 times "
 "theirs round Uranus."
 msgstr ""
 "**Les comètes d’une géante sont la règle des astéroïdes déplacée vers "
@@ -79928,9 +79933,9 @@ msgstr ""
 "taux pour une géante de masse et d’orbite quelconques. Elle tombe juste sur "
 "les lunes de Jupiter et de Saturne, mais donne à celles d’Uranus 5 à 8 fois "
 "moins d’impacts que Nesvorný et al. (2023). Les taux publiés diffèrent eux-"
-"mêmes : Brasser et al. (2025) en trouvent 1,9 à 3,8 fois moins sur les "
-"treize lunes communes, si bien que la règle est 1,7 à 3,1 fois au-dessus des "
-"leurs autour de Jupiter et de Saturne, et à 0,4 à 0,5 fois les leurs autour "
+"mêmes : Brasser et al. (2025) en trouvent 1,9 à 3,7 fois moins sur les "
+"quinze lunes communes, si bien que la règle est 1,7 à 3,1 fois au-dessus des "
+"leurs autour de Jupiter et de Saturne, et à 0,4 à 0,65 fois les leurs autour "
 "d’Uranus."
 
 #: impact-craters.md
@@ -80197,9 +80202,10 @@ msgid ""
 "a 0.2 M☉ dwarf of 0.005 L☉ the belt moves from 0.19 to 0.54 au. A moon adds "
 "its planet's gravity since engine 133 (#977). The values are those of the "
 "keyframe's date; how they add up over a surface's age is the world's (#634, "
-"then #960 across keyframes). The Moon itself gets exactly its own flux, but "
-"a crater 0.95 times its own: its impact speed rebuilt from Earth's encounter "
-"speed (17.3 km/s) is not its cited 19.7 km/s, the gap noted above."
+"then #960 across keyframes). Without the Earth's focusing, the Moon gets "
+"exactly its own flux, but a crater 0.95 times its own: its impact speed "
+"rebuilt from Earth's encounter speed (17.3 km/s) is not its cited 19.7 km/s, "
+"the gap noted above."
 msgstr ""
 "**Les impacts de la réécriture : les impacteurs du Système solaire, une "
 "ceinture à la ligne des glaces (#958).** Le moteur du système publie le flux "
@@ -80218,10 +80224,10 @@ msgstr ""
 "UA. Une lune y ajoute la gravité de sa planète depuis le moteur 133 (#977). "
 "Les valeurs sont celles de la date de l’image-clé ; leur cumul sur l’âge "
 "d’une surface relève du monde (#634, puis #960 à travers les images-clés). "
-"La Lune elle-même reçoit exactement son propre flux, mais un cratère 0,95 "
-"fois le sien : sa vitesse d’impact reconstruite à partir de la vitesse de "
-"rencontre de la Terre (17,3 km/s) n’est pas ses 19,7 km/s cités, l’écart "
-"noté plus haut."
+"Sans la focalisation de la Terre, la Lune reçoit exactement son propre flux, "
+"mais un cratère 0,95 fois le sien : sa vitesse d’impact reconstruite à "
+"partir de la vitesse de rencontre de la Terre (17,3 km/s) n’est pas ses 19,7 "
+"km/s cités, l’écart noté plus haut."
 
 #: impact-craters.md
 msgid ""
@@ -109119,6 +109125,10 @@ msgid "1.7"
 msgstr "1,7"
 
 #: life-gases.md
+msgid "3.1"
+msgstr "3,1"
+
+#: life-gases.md
 msgid ""
 "Methane rises monotonically along this grid until the authors fix it at 1000 "
 "ppm, \"the last stable run\" of an active M5: past M5, Earth's flux has no "
@@ -112366,6 +112376,9 @@ msgid ""
 msgstr ""
 "Excentricités : fiche NASA de la Lune (0,0549) ; éléments moyens JPL des "
 "satellites planétaires (Io 0,004)."
+
+#~ msgid "25.3"
+#~ msgstr "25,3"
 
 #~ msgid ""
 #~ "**Impacts without focusing.** A moon's impact rates are its planet's "

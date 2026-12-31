@@ -626,7 +626,7 @@ $v_K$, adds $v_K^2$ on average (Zahnle et al. 2003, as quoted by
 Brasser et al. 2025). The crater size is the π-scaling of that speed
 and of the moon's own gravity.
 
-Against the impacts of bodies over 1 km of Nesvorný et al. (2023, Tables 1
+Against the times between impacts of bodies over 1 km of Nesvorný et al. (2023, Tables 1
 to 3, with comet disruption), over each moon's area and the Moon's own
 rate (a 1 km body strikes the Earth every 650 kyr, and the Moon 20 times
 less often: sources 62 and 63):
@@ -634,14 +634,14 @@ less often: sources 62 and 63):
 | Moon | Flux (rule) | Published | Speed (rule), km/s | Published | Crater size (rule) |
 |---|---|---|---|---|---|
 | Io | 4.2 | 4.4 | 31.1 | 31.5 | 1.19 |
-| Europa | 3.0 | 3.1 | 25.0 | 25.2 | 1.16 |
+| Europa | 3.0 | 3.2 | 25.0 | 25.2 | 1.16 |
 | Ganymede | 2.1 | 1.8 | 20.5 | 20.0 | 1.04 |
 | Callisto | 1.5 | 1.2 | 16.3 | 15.5 | 0.98 |
-| Mimas | 3.8 | 4.3 | 25.3 | 26.6 | 2.24 |
-| Enceladus | 3.2 | 3.8 | 22.5 | 23.3 | 1.88 |
+| Mimas | 3.8 | 4.3 | 25.4 | 26.6 | 2.24 |
+| Enceladus | 3.2 | 3.9 | 22.5 | 23.3 | 1.88 |
 | Titan | 1.0 | 1.2 | 11.4 | 11.2 | 0.82 |
 | Miranda | 1.5 | 10.9 | 12.2 | 12.7 | 1.57 |
-| Oberon | 0.5 | 3.0 | 6.8 | 6.5 | 0.88 |
+| Oberon | 0.5 | 2.9 | 6.8 | 6.5 | 0.88 |
 
 The tests hold the flux of the eleven moons of Jupiter and Saturn within
 25 % of the published one, and the speeds of the sixteen moons, Uranus's
@@ -804,9 +804,9 @@ more are flooded flat at a date of that window and darkened.
   gives a rate for a giant of any mass and orbit. It lands on Jupiter's
   and Saturn's moons, but gives Uranus's 5 to 8 times fewer impacts than
   Nesvorný et al. (2023). The published rates themselves differ: Brasser
-  et al. (2025) find 1.9 to 3.8 times fewer than theirs on the thirteen
+  et al. (2025) find 1.9 to 3.7 times fewer than theirs on the fifteen
   moons both give, so that the rule is 1.7 to 3.1 times over them round
-  Jupiter and Saturn, and 0.4 to 0.5 times theirs round Uranus.
+  Jupiter and Saturn, and 0.4 to 0.65 times theirs round Uranus.
 - **A moon's craters are rock's, all around it.** The crater size takes the
   impactor's density as the Moon's: a comet's, lower, would dig smaller
   craters. The leading side, struck more often than the trailing one, is
@@ -929,8 +929,8 @@ more are flooded flat at a date of that window and darkened.
   0.54 au. A moon
   adds its planet's gravity since engine 133 (#977). The values are
   those of the keyframe's date; how they add up over a surface's age is
-  the world's (#634, then #960 across keyframes). The Moon itself gets
-  exactly its own flux, but a crater 0.95 times its own: its impact speed
+  the world's (#634, then #960 across keyframes). Without the Earth's focusing, the Moon
+  gets exactly its own flux, but a crater 0.95 times its own: its impact speed
   rebuilt from Earth's encounter speed (17.3 km/s) is not its cited
   19.7 km/s, the gap noted above.
 - **An ice lid's age follows its heat by a calibration.** A world with an
