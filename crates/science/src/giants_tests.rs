@@ -508,6 +508,19 @@ fn helium_rain_starts_at_the_published_ages() {
 }
 
 #[test]
+fn helium_rain_slows_the_cooling_by_the_published_factor() {
+    // Source: Fortney & Hubbard 2004, § 3.1: an isolated Jupiter cools 4.5
+    // times slower from 3.25 Gyr on. At 5 Gyr it is under the largest excess.
+    let mass = EarthMass(EARTH_MASSES_PER_JUPITER_MASS);
+    let flux = flux_at(FAR_FROM_A_STAR);
+    let slowed = Gyr(3.25 + (5.0 - 3.25) / 4.5);
+    let wet = giant(mass, CORES[1], Gyr(5.0), flux).unwrap().luminosity;
+    let dry = fortney(mass, CORES[1], slowed, flux).unwrap().luminosity;
+    // The star's delay at that distance leaves 0.03 %.
+    assert!((wet.0 / dry.0 - 1.0).abs() < 1e-3);
+}
+
+#[test]
 fn helium_rain_stays_within_the_published_excess() {
     // Source: Fortney & Hubbard 2004, § 3.1: at most 2.25 times the model
     // without rain up to 0.3 M_J, near 1.7 above; no metallic hydrogen

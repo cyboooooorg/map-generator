@@ -746,6 +746,22 @@ fn a_giant_above_the_tables_cites_the_mass_they_were_read_at() {
     assert!(read.contains(&t.age.node()));
 }
 
+#[test]
+fn a_giant_older_than_the_tables_cites_both_ages() {
+    // Definition: 13 Gyr, past the tables' last age, 10 Gyr (Fortney et al.
+    // 2007). The radius reads theirs; the helium rain also reads the asked.
+    let mut trace = Trace::new();
+    let (mut t, drawn) = jupiter(&mut trace);
+    t.age = leaf(&mut trace, "test.age", Gyr(13.0));
+    let Body::Giant(record) = interior(&t, &drawn, &mut trace).unwrap() else {
+        panic!("a giant");
+    };
+    let mut read = derived_from(&trace, record.bulk.radius.node());
+    assert!(!read.contains(&t.age.node()));
+    read.push(t.age.node());
+    assert_eq!(derived_from(&trace, record.luminosity.node()), read);
+}
+
 /// Every node `node` derives from, itself included, walking the
 /// `Origin::Derived` links back to the leaves.
 pub(super) fn ancestry(
@@ -2004,17 +2020,16 @@ fn an_asked_earth_like_makes_earths_internal_heat() {
 
 #[test]
 fn an_ice_giant_radiates_its_envelopes_heat_a_uranus_less() {
-    let heat_of = |id| {
+    let heat_of = |id, water| {
         let mut trace = Trace::new();
         let (mass, au, envelope) = NEPTUNE;
         let mut t = trial(&mut trace, 1, mass, au, 0.0);
         t.archetype = Some(ArchetypeId(Code::of(id)));
-        // An icy core: a rocky one makes more than 0.30 of the law alone.
         let drawn = Drawn::fixed(
             &t,
             &mut trace,
             EARTH_CORE_MASS_FRACTION,
-            0.5,
+            water,
             0.0,
             None,
             envelope,
@@ -2030,22 +2045,23 @@ fn an_ice_giant_radiates_its_envelopes_heat_a_uranus_less() {
             &mut trace,
         )
         .unwrap();
-        let Body::MiniNeptune { envelope, .. } = &body else {
+        let Body::MiniNeptune { core, envelope, .. } = &body else {
             panic!("a mini-Neptune");
         };
+        let own = science::heat::secular(*core.mantle_mass.value(), *t.age.value());
+        assert!(heat.secular.value().0 >= own.0, "{id}, {water} of water");
         let law = science::heat::enveloped(
             *envelope.mass_without.value(),
             EarthMass::from(*envelope.mass.value()),
             *t.age.value(),
         );
-        let Origin::Derived { from } = &trace.node(heat.secular.node()).unwrap().origin else {
-            panic!("a derived heat");
-        };
-        assert!(from.contains(&envelope.profile.node()));
+        assert!(derived_from(&trace, heat.secular.node()).contains(&envelope.profile.node()));
         (heat.radiogenic.value().0 + heat.secular.value().0) / law.0
     };
     // Wiring: the whole of Mordasini 2020's law, or 0.30 of it (Wiki study
     // 120 § 4).
-    assert!((heat_of("neptune-like") - 1.0).abs() < 1e-12);
-    assert!((heat_of("uranus-like") - 0.30).abs() < 1e-12);
+    assert!((heat_of("neptune-like", 0.5) - 1.0).abs() < 1e-12);
+    assert!((heat_of("uranus-like", 0.5) - 0.30).abs() < 1e-12);
+    // A rocky core makes more than that alone, and keeps its own heat.
+    assert!(heat_of("uranus-like", EARTH_WATER_FRACTION) > 0.30);
 }

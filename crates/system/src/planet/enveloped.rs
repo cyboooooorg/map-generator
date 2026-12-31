@@ -409,16 +409,13 @@ fn gas_giant(
             )?
             .node()
     };
-    let from = [mass_read, heavy.node(), age_read, flux.node()];
+    let mut from = vec![mass_read, heavy.node(), age_read, flux.node()];
     let radius = trace.record(Code::of(codes::RADIUS), table.radius, &from)?;
     // The helium rain reads the age asked, whatever the tables' age.
-    let luminosity = if age_read == trial.age.node() {
-        trace.record(Code::of(codes::GIANT_LUMINOSITY), table.luminosity, &from)?
-    } else {
-        let mut from = from.to_vec();
+    if age_read != trial.age.node() {
         from.push(trial.age.node());
-        trace.record(Code::of(codes::GIANT_LUMINOSITY), table.luminosity, &from)?
-    };
+    }
+    let luminosity = trace.record(Code::of(codes::GIANT_LUMINOSITY), table.luminosity, &from)?;
     let core_radius = trace.record(
         Code::of(codes::GIANT_CORE_RADIUS),
         Metre::from(core),
