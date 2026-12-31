@@ -2,8 +2,8 @@
 //! body, the boil-off and the escape of its envelope, its heat and, for a planet with a
 //! surface, its water, its tectonic regime, its core and its air: what it
 //! outgasses, what the cosmic shoreline keeps, the methane photolysis, the
-//! cold trap at the equilibrium temperature and the photochemistry, before
-//! any climate. Ported from
+//! cold trap at the equilibrium temperature, the photochemistry and, for a
+//! giant's moon, what its plasma takes, before any climate. Ported from
 //! `legacy-final:crates/mapgen/src/planet/mod.rs` (`chain`, l.480-640,
 //! and `bare_air`, l.895-1075), in their order, with the boil-off of
 //! study 30 (not in legacy) between the body and the escape.
@@ -76,11 +76,12 @@ pub(crate) struct BareSurface {
     pub volcanism: Traced<Fraction>,
     pub core: timeline::Core,
     /// The water once the air is made: in a runaway, the vapour the
-    /// cosmic shoreline kept.
+    /// cosmic shoreline kept, less a giant's plasma's part.
     pub water: Water,
     pub atmosphere: Atmosphere,
     /// The CO2 outgassed before the shoreline and the cold trap
-    /// (`planet.air.outgassed.co2`): the carbon inventory of the
+    /// (`planet.air.outgassed.co2`), less a giant's plasma's part
+    /// (`planet.air.spared.carbon`): the carbon inventory of the
     /// climate's carbon cycle.
     pub outgassed_co2: Traced<Bar>,
     /// The CO2 the cold trap froze out, which the climate's carbon cycle
@@ -92,7 +93,7 @@ pub(crate) struct BareSurface {
     /// The ice of an airless ice crust, darkened by its age, which the
     /// climate's ice reads; `None` for any other ground ([`aged_ice`]).
     pub ice: Option<AgedIce>,
-    /// Whether the air kept the methane stock its asked archetype aims at
+    /// Whether the photolysis left the methane stock its asked archetype aims at
     /// (`planet.archetype.target.methane`); `None` without one.
     pub methane_target: Option<Traced<TargetOutcome>>,
 }

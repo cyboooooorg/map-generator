@@ -18,6 +18,7 @@ pub mod eos;
 pub mod error_codes;
 pub mod escape;
 pub mod giant_clouds;
+pub mod giant_storms;
 pub mod giant_winds;
 pub mod giants;
 pub mod habitable;

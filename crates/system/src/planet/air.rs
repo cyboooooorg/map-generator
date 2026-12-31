@@ -54,13 +54,15 @@ use timeline::{
 /// The air of a planet with a surface, and what its making leaves.
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct Air {
-    /// The air once the photochemistry has run.
+    /// The air once the photochemistry has run and a giant's plasma has
+    /// taken its part.
     pub atmosphere: Atmosphere,
     /// The water once the air is made: in a runaway, the vapour the
-    /// cosmic shoreline kept.
+    /// cosmic shoreline kept, less a giant's plasma's part.
     pub water: Water,
     /// The CO2 outgassed (`planet.air.outgassed.co2`), before the cosmic
-    /// shoreline and the cold trap: the carbon inventory weathering and
+    /// shoreline and the cold trap, less a giant's plasma's part
+    /// (`planet.air.spared.carbon`): the carbon inventory weathering and
     /// volcanoes trade with the air, which the climate's carbon cycle
     /// reads (legacy `CarbonCycle::inventory_bar`).
     pub outgassed_co2: Traced<Bar>,
@@ -168,7 +170,9 @@ pub(crate) struct Air {
 /// 8. **Plasma** ([`spared`], #559), for a giant's moon only: the weight
 ///    `planet.air.plasma-loss` ([`plasma_loss`]) leaves the gases, each in
 ///    proportion to its own (`planet.air.spared.<gas>`), and what no gas
-///    is left to give leaves the frozen CO2, which sublimes. It comes
+///    is left to give leaves the frozen CO2, which sublimes. The CO2 it
+///    takes leaves the carbon stock too (`planet.air.spared.carbon`), so
+///    that no carbon cycle brings it back (as legacy). It comes
 ///    last, so that a gas the light destroys or the cold freezes does not
 ///    shield the others.
 /// 9. **Pressure** (`planet.air.pressure`): the sum of the final
@@ -383,9 +387,16 @@ pub(crate) fn air(
     )?;
     partial.insert(Gas::Ch4, ch4);
 
+    let mut carbon = outgassed[&Gas::Co2];
     // Step 8: what the plasma of a giant takes from its moon.
     if let Some(lost) = lost_to_plasma(trial, exposed, body, trace)? {
-        spared(lost, &mut partial, &mut frozen_co2, &mut kept_water, trace)?;
+        spared(
+            lost,
+            &mut partial,
+            (&mut carbon, &mut frozen_co2),
+            &mut kept_water,
+            trace,
+        )?;
     }
 
     // Step 9: the pressure.
@@ -420,7 +431,7 @@ pub(crate) fn air(
             partial,
         },
         water: kept_water,
-        outgassed_co2: outgassed[&Gas::Co2],
+        outgassed_co2: carbon,
         frozen_co2,
         fallout,
         methane_target,
@@ -870,12 +881,13 @@ fn lost_to_plasma(
 }
 
 /// Takes the weight `lost` from the gases of `partial`, each in proportion
-/// to its own, then from the `frozen_co2`; a runaway's `water` is its
+/// to its own, then from the `frozen_co2`. The `carbon`
+/// stock loses the CO2 of both, and what the loss still asks; a runaway's `water` is its
 /// vapour, and loses the same share.
 pub(super) fn spared(
     lost: Traced<Bar>,
     partial: &mut BTreeMap<Gas, Traced<Bar>>,
-    frozen_co2: &mut Traced<Bar>,
+    (carbon, frozen_co2): (&mut Traced<Bar>, &mut Traced<Bar>),
     water: &mut Water,
     trace: &mut Trace,
 ) -> Result<(), InteriorError> {
@@ -887,12 +899,16 @@ pub(super) fn spared(
     };
     let mut from: Vec<NodeId> = partial.values().map(Traced::node).collect();
     from.push(lost.node());
+    let co2 = partial.get(&Gas::Co2).map_or(0.0, |p| p.value().0);
     for (gas, _, _, code) in AIR_GASES {
         if let Some(p) = partial.get_mut(&gas) {
             *p = trace.record(Code::of(code), Bar(p.value().0 * share), &from)?;
         }
     }
     let over = (lost.value().0 - air).max(0.0);
+    let stock = Bar((carbon.value().0 - co2 * (1.0 - share) - over).max(0.0));
+    let stock_from = [&from[..], &[carbon.node()]].concat();
+    *carbon = trace.record(Code::of(codes::AIR_SPARED_CARBON), stock, &stock_from)?;
     let frost = Bar((frozen_co2.value().0 - over).max(0.0));
     let frost_from = [&from[..], &[frozen_co2.node()]].concat();
     *frozen_co2 = trace.record(Code::of(codes::AIR_FROZEN_CO2), frost, &frost_from)?;

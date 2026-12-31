@@ -42,8 +42,8 @@ pub struct PlasmaHost {
 }
 
 /// The loss of [`JOVIAN_LOSS`] at `radii` from Jupiter, 1e26 u/cm² in
-/// 4 Gyr: interpolated in log-log, its last segment extended outwards.
-/// Inside Io's orbit, Io's: a calibration (the user's choice, 2026-12-31,
+/// 4 Gyr: interpolated in log-log. Its last segment extended outwards is a calibration, nothing
+/// being published there. Inside Io's orbit, Io's: a calibration (the user's choice, 2026-12-31,
 /// #559), nothing being published there.
 fn jovian_loss(radii: f64) -> f64 {
     let last = JOVIAN_LOSS.len() - 2;

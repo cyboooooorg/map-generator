@@ -229,8 +229,9 @@ its viewer (`web/`, paused during the engine phase). A giant's world in
 the rewrite holds its winds and its bands: see [The winds and bands of the
 rewrite](#the-winds-and-bands-of-the-rewrite), and its clouds and its
 colours: see [The clouds and colours of the
-rewrite](#the-clouds-and-colours-of-the-rewrite). Its storms are still to
-come (track T3, #605). Two inputs already differ: the internal heat (see
+rewrite](#the-clouds-and-colours-of-the-rewrite). What its storms
+follow from is in [The storms of the rewrite](#the-storms-of-the-rewrite);
+its maps do not show them yet. Two inputs already differ: the internal heat (see
 [The heat of the rewrite](#the-heat-of-the-rewrite)), which replaces the
 power law of step 1, and the spin of step 2, which it draws as a fraction of the
 break-up rate (`system::spin`), then braked by the star's tides to a
@@ -700,6 +701,75 @@ envelopes his own planets grew: an icy core gives more heat. With another
 treatment of convection, the rain cools the outside instead of warming it
 (Sur et al. 2026).
 
+### The storms of the rewrite
+
+These rules are in `science::giant_storms` (study 121 of the Wiki, issue
+#1606). The maps do not show the storms yet.
+
+**Which giant has what.** Jupiter has a great spot, and rings of cyclones
+round its poles. Saturn has neither: it has a hexagon round one pole, and a
+Great White Spot now and then. No law found says why. A gas giant therefore
+takes after one or the other, at even odds, drawn once
+(`planet.storm.profile`), with the side of its spots, that of the hexagon
+too, and where it is in their cycle. An asked Jupiter or Saturn keeps its
+own, as in 2026. No storm was ever seen on a hot giant: one whose star's jet
+makes half of its wind or more will show none, whatever it takes after.
+
+**The great spot at a date.** Simon et al. (2018) fitted its size from 1979
+to 2017, with $Y$ the year:
+
+$$
+\text{length} = 405.0 - 0.1939\,Y \qquad \text{width} = 107.2 - 0.0483\,Y
+$$
+
+in degrees of longitude and of latitude. A spot is born 50° long, as the line
+gives for 1831, when the present one was first seen. It shrinks along the line
+for 214 years, until it is round, and ends. None follows for 118 years, the
+one gap on record, from 1713 to 1831 (Sánchez-Lavega et al. 2024). Then the
+cycle starts again.
+
+**In words.** Jupiter's spot is 12° long in 2026, against 21° in 1979. By
+this rule it ends in 2045, which nobody predicts: it could also settle at a
+rounder size.
+
+**Saturn's Great White Spots** broke out in 1876, 1903, 1933, 1960, 1990 and
+2010, one every 27 years. The one of 2010 was active for 7 months, the only
+duration given (Sánchez-Lavega et al. 2018): the rule takes it for all.
+
+**The ring of cyclones** round a pole lies where the push of the planet's
+rotation, towards the pole, balances that of the cyclone on the pole itself,
+away from it (Gavriel & Kaspi 2021):
+
+$$
+\frac{V}{R^2}\,e^{-(r-R)/2R}\left(\frac{1}{4} - \frac{R}{2r} - \frac{R^2}{r^2}\right) = \frac{2\Omega}{a}\sin\frac{r}{a}
+$$
+
+$V$ is the fastest wind of the polar cyclone and $R$ its distance to the
+centre, $r$ the distance of the ring to the pole, $a$ the planet's radius and
+$\Omega$ its rotation. Two neighbours are at least 5.87 times their own $R$
+apart.
+
+| Polar cyclone | $V$, m/s | $R$, km | $R$ of the ring's, km |
+| --- | --- | --- | --- |
+| Jupiter, north | 80 | 900 | 900 |
+| Jupiter, south | 85 | 1,100 | 1,467 |
+| Saturn, north | 136 | 1,728 | 1,728 (a choice) |
+| Saturn, south | 174 | 2,541 | 2,541 (a choice) |
+
+The law gives where the ring is and how many cyclones fit: 8.5 and 5.6 at Jupiter's poles, where eight
+and five are seen, and no ring on Saturn.
+
+**Calibrations** (study 121). Searched and not found: how often a giant has a
+great spot, a hexagon or a ring; what ends a spot. Chosen instead: the even
+odds between Jupiter and Saturn; the end of a spot once round; the gap of 118
+years, seen once; the line held outside the years it was fitted on; even odds
+between north and south, one side for the hexagon and the White Spots; the
+cyclones of a ring on a planet like Saturn, as large as the polar one.
+
+**Limits.** The line of 1979 to 2017 is 0.7° too long for 2024 (Simon et al.
+2024), and 3 to 7° too long for 1879. The wind and the size of a polar cyclone
+are Jupiter's or Saturn's, whatever the planet: no law gives them.
+
 ### Where it departs from the science
 
 *This list is about the legacy app.*
@@ -982,6 +1052,18 @@ treatment of convection, the rain cools the outside instead of warming it
 45. Sur, A. et al. 2026, preprint
     [arXiv:2510.08681](https://arxiv.org/abs/2510.08681). Helium rain and
     convection.
+46. Simon, A. et al. 2024, *The Planetary Science Journal* 5, 223,
+    [doi:10.3847/PSJ/ad71d1](https://doi.org/10.3847/PSJ/ad71d1). The great
+    spot in 2023 and 2024.
+47. Sánchez-Lavega, A. et al. 2024, *Geophysical Research Letters* 51,
+    preprint [arXiv:2406.13222](https://arxiv.org/abs/2406.13222). The great
+    spot since 1665.
+48. Sánchez-Lavega, A. et al. 2018, in *Saturn in the 21st Century*, preprint
+    [arXiv:1611.07669](https://arxiv.org/abs/1611.07669), table 13.1. The
+    Great White Spots.
+49. Gavriel, N. & Kaspi, Y. 2021, *Nature Geoscience* 14, 559, preprint
+    [arXiv:2110.09422](https://arxiv.org/abs/2110.09422). The rings of
+    cyclones.
 
 ## See also
 
@@ -996,6 +1078,9 @@ treatment of convection, the rain cools the outside instead of warming it
 - [120-internal-heat-of-the-giants
   (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/120-internal-heat-of-the-giants):
   the study behind the rewrite's internal heat.
+- [121-storms-and-poles-of-the-giants
+  (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/121-storms-and-poles-of-the-giants):
+  the study behind the rewrite's storms.
 - [Why are giant planets far from their star, and what is a hot
   Jupiter?](giant-planet-placement.md)
 - [How far can rings reach?](ring-extent.md) and [Why are ring moons so

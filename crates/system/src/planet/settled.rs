@@ -352,6 +352,8 @@ pub(super) fn after_boil(
     if left.inventory.value().0 <= 0.0 {
         return Ok(steam);
     }
+    // shortcut: a giant's plasma takes its whole loss again from this run's
+    // air, twice the loss at most, until a boiled moon needs its budget split.
     let condensed = recondensed(left, trace)?;
     let wet = run(formed, condensed, rotation, draw, trace)?;
     if *verdict(&wet, trace)?.value() {

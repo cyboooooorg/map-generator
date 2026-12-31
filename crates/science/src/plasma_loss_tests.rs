@@ -15,6 +15,8 @@ const SATURN: PlasmaHost = PlasmaHost {
 /// Source: mass, mean radius and orbit, NASA NSSDCA Jovian satellite fact sheet.
 const IO: (f64, f64, f64) = (8.932e22, 1.8215e6, 4.218e8);
 /// Source: mass, mean radius and orbit, NASA NSSDCA Jovian satellite fact sheet.
+const EUROPA: (f64, f64, f64) = (4.800e22, 1.5608e6, 6.711e8);
+/// Source: mass, mean radius and orbit, NASA NSSDCA Jovian satellite fact sheet.
 const GANYMEDE: (f64, f64, f64) = (1.4819e23, 2.6312e6, 1.0704e9);
 /// Source: mass, mean radius and orbit, NASA NSSDCA Jovian satellite fact sheet.
 const CALLISTO: (f64, f64, f64) = (1.0759e23, 2.4103e6, 1.8827e9);
@@ -31,19 +33,21 @@ fn loss(moon: (f64, f64, f64), host: PlasmaHost, age: f64) -> Bar {
 }
 
 /// Johnson 2004, Table 2, in 4 Gyr. Io and Callisto pin the unit and the
-/// distance (the escape energies move them by 10 % at most), Titan the
-/// giant's mass.
+/// distance, Titan the giant's mass. He scales Europa's from Io's by the
+/// pressure alone; its escape energy, 0.021 eV/u for Io's 0.034, makes it
+/// 1.6 times his.
 #[test]
 fn the_moons_lose_what_johnson_gives() {
     for (moon, host, published) in [
         (IO, JUPITER, 2000.0),
+        (EUROPA, JUPITER, 150.0 * 0.034 / 0.021),
         (GANYMEDE, JUPITER, 20.0),
         (CALLISTO, JUPITER, 2.0),
         (TITAN, SATURN, 0.3),
     ] {
         let lost = Pascal::from(loss(moon, host, 4.0)).0 / gravity(moon).0 / ATOMIC_MASS.0 / 1e30;
         assert!(
-            (lost / published - 1.0).abs() < 0.2,
+            (lost / published - 1.0).abs() < 0.13,
             "{lost} against {published}"
         );
     }

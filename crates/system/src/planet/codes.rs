@@ -133,6 +133,19 @@ pub(crate) const REMNANT_CORE: &str = "planet.remnant-core";
 /// Uranus's or Neptune's, an ice giant, a hot Neptune or a mini-Neptune
 /// blows without its star: drawn, or an input of an asked `uranus-like` or `neptune-like`.
 pub(crate) const WIND_PROFILE: &str = "planet.wind-profile";
+/// Definition (Wiki study 121, choice 1, #1606): the gas giant, Jupiter or
+/// Saturn, whose storms a gas giant has: drawn, or an input of an asked
+/// `jupiter-like` or `saturn-like`.
+pub(crate) const STORM_PROFILE: &str = "planet.storm.profile";
+/// Definition: the side of a gas giant's great spot, or of its hexagon and
+/// its Great White Spots: drawn, or an input as [`STORM_PROFILE`].
+pub(crate) const STORM_HEMISPHERE: &str = "planet.storm.hemisphere";
+/// Definition: how far a gas giant is in the cycle of its spots at the
+/// system's present: drawn, or an input as [`STORM_PROFILE`].
+pub(crate) const STORM_PHASE: &str = "planet.storm.phase";
+/// Definition: the star's age at the start of that cycle, from the system's
+/// present and [`STORM_PHASE`].
+pub(crate) const STORM_EPOCH: &str = "planet.storm.epoch";
 /// Mass of the planet once the escape has taken its share: `M - lost`, or
 /// `M - f M` for a planet stripped of its whole envelope (under the floor,
 /// or a giant that runs away).
@@ -441,6 +454,9 @@ pub(crate) const AIR_SPARED_SO2: &str = "planet.air.spared.so2";
 pub(crate) const AIR_SPARED_O2: &str = "planet.air.spared.o2";
 /// Weight of Ar the giant's plasma left a moon (see [`AIR_SPARED_N2`]).
 pub(crate) const AIR_SPARED_AR: &str = "planet.air.spared.ar";
+/// The CO2 a giant's moon outgassed, less what the plasma took of it: the
+/// CO2 of the air and, once the gases are gone, what the loss still asks.
+pub(crate) const AIR_SPARED_CARBON: &str = "planet.air.spared.carbon";
 /// Surface pressure: the sum of the weights.
 pub(crate) const AIR_PRESSURE: &str = "planet.air.pressure";
 

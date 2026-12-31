@@ -1395,31 +1395,35 @@ E = v_esc² / 2, E_Io = 0.034 eV/u
 ```
 
 `σ` is Johnson's loss in 4 Gyr (his Table 2), interpolated in log-log against
-the orbit in radii of the giant. In bar, at each moon's own gravity:
+the orbit in radii of the giant. `ΔP` for the real moons:
 
 | Moon | Orbit, radii | `σ`, 1e26 u/cm² | `ΔP` in 4 Gyr, bar |
 | --- | --- | --- | --- |
 | Io | 5.9 | 2000 | 60 |
-| Europa | 9.4 | 150 | 3.3 |
-| Ganymede | 15.0 | 20 | 0.47 |
-| Callisto | 26.4 | 2 | 0.041 |
+| Europa | 9.4 | 150 | 5.3 |
+| Ganymede | 15.0 | 20 | 0.42 |
+| Callisto | 26.4 | 2 | 0.046 |
 | Titan | 20.3 | 0.3 | 0.007 |
 
 Io's is twice its present loss, for a wider and looser air. Johnson scales the
-other three from it by the pressure of the plasma, "a very rough estimate".
-Outside Callisto the last segment goes on.
+other three from it by the pressure of the plasma alone, "a very rough
+estimate". The law adds the escape energy, which his section 3 puts in the loss:
+Europa, at 0.021 eV/u, loses 1.6 times his figure; the others move by 12 %
+at most.
 
 **Calibrations** (the user's choices of 2026-12-31): the power 2.4 of the
 giant's mass, set on Titan's line alone, no source giving the plasma of another
 giant; above Jupiter's mass, Jupiter's loss, since nothing measured holds the
-power there; inside Io's orbit, Io's loss.
+power there; inside Io's orbit, Io's loss. Outside Callisto's, the segment from
+Ganymede to Callisto goes on, no loss being published there.
 
 The loss comes after the photochemistry, on the final gases, each in proportion
 to its weight. A gas the light destroys or the cold freezes therefore does not
 shield the others. What no gas is left to give comes off the frozen CO₂, which
-sublimes. A runaway's vapour goes with the other gases. An exhausted air is
+sublimes. The CO₂ it takes leaves the stock of the carbon cycle too, which could
+bring it back. A runaway's vapour goes with the other gases. An exhausted air is
 0 bar; a moon with ice then keeps the vapour of its ice. The nodes are
-`planet.air.plasma-loss` and `planet.air.spared.<gas>`, for these moons only.
+`planet.air.plasma-loss`, `planet.air.spared.<gas>` and `planet.air.spared.carbon`, for these moons only.
 
 Measured with system engine 130, without and with this loss, on free seeds 1 to
 32 and seven asked moons over seeds 1 to 8 (88 systems, 380 distinct moons):
@@ -1430,7 +1434,7 @@ Measured with system engine 130, without and with this loss, on free seeds 1 to
 | Europa | up to 0.00003 | under 1e-19 |
 | Ganymede | 0.004 to 0.21 | under 1e-16 |
 | Callisto | 0.0008 to 0.030 | under 1e-14 |
-| Titan | 1.5 | 1.5, 0.0065 to 0.012 less |
+| Titan | 1.5 | 1.5, for a loss of 0.0065 to 0.012 |
 | Triton | 0.00003 | unchanged, the vapour of its frost |
 
 Six Ganymedes of eight get cooler, by 3 to 7 K, and brighter, their albedo
@@ -1442,7 +1446,7 @@ warm by 8 to 29 K, to 121 to 125 K, under a bare rock of albedo 0.11.
 Of the 380 moons, 82 move by more than 1 K, 48 warmer and 34 colder. Those with
 at least 0.01 bar go from 88 to 55, those with at least 1 bar from 40 to 35. Two
 water seas of eight go, and one hydrocarbon sea of fourteen. The largest loss is
-163 bar. Without the bound at Jupiter's mass it would be 4200 bar, and 34 moons
+163 bar. Without the bound at Jupiter's mass it would be 10 900 bar, and 34 moons
 would keep 0.01 bar.
 
 Known departures:
@@ -1456,6 +1460,8 @@ Known departures:
 - The loss driven by sunlight, which he tabulates beside this one (4.5e26 u/cm²
   at Jupiter, 1.3e26 at Titan), is not added: the shoreline, a fit on
   the planets, probably counts it already.
+- An ocean's vapour is not charged, and a boiled moon whose water condenses again
+  pays the loss twice.
 - The giant's plasma comes from its moons: Io feeds Jupiter's. The model gives
   the same to a giant without an Io.
 

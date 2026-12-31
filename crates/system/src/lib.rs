@@ -453,6 +453,9 @@ use timeline::EngineVersion;
 /// age and its body's rock, from 0.60 to 0.11-0.16 on the asked Callistos,
 /// to 0.78-0.79 on the Enceladuses. Of 380 moons, 154 move by more than 1 K,
 /// 127 of them warmer; no sea, class or terrain age changes.
+/// 131: #1606 (Wiki study 121): a gas giant publishes what its storms
+/// follow from, Jupiter's or Saturn's, drawn on a sub-seed of its own: the
+/// profile, the side and the start of their cycle. No other value moves.
 /// 132: #559: the plasma of a planet of 10 Earth masses or more takes air
 /// from its moons (Johnson 2004): the asked Ios, Europas, Ganymedes and
 /// Callistos are airless, Titan and Triton keep theirs. Of 380 moons, 82
