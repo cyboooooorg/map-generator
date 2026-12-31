@@ -426,10 +426,12 @@ included. Past 300 Myr (`DRIFT_REACH_MYR`, half a supercontinent
 cycle) the world carries the note `world.relief.drift-past-reach`.
 
 A world at a date stands higher than the present's, by less than
-before the two rules above (#1593; same fixture and seeds, 15 km cells,
-before erosion; [study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 11): 18.0 to 19.2 % of
+before the plateau's rule, the smoothing and the floor's consumption
+(#1593, #1586; same fixture and seeds, 15 km cells, before erosion;
+[study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 11): 18.0 to 19.2 % of
 the present's land lies above 2 km (the quartiles across seeds),
-against medians of 25 to 28 % at the dates measured; with the plateau's
+against medians of about 23 % at the dates measured, and of 25 to 28 %
+before the floor was consumed; with the plateau's
 rule alone a date 75 Myr ahead stood at 48 to 49 % (two seeds). See the
 departures below.
 
@@ -602,17 +604,20 @@ section 9):
   the coast it followed: inland it reads as a collision between two
   continents, offshore as an island arc. Measured on 120 km cells
   (medians of eight seeds at 75 Myr ahead, 150 Myr back and 300 Myr
-  ahead), the smoothing does not add collisions: 36 000 to 38 000 km,
+  ahead, at world engine 48, before the ocean floor was consumed, and
+  not measured again), the smoothing does not add collisions: 36 000 to 38 000 km,
   against 42 000 to 47 000 km without it and 42 000 km at the present.
   The Andean margins go from 57 000 to 66 000 km down to 24 000 to
   30 000 km, where the present has 7 000 km and Earth about 15 000 km.
 - **A date still stands higher than the present.** On 15 km cells
   (same fixture, eight seeds, before erosion) 18.0 to 19.2 % of the
-  present's land lies above 2 km, against medians of 25 to 28 % at
-  75 Myr ahead, 150 Myr back and 300 Myr ahead; above 4 km, 6.2 to
-  6.8 % against 7.7 to 8.8 %. The erosion does not close the gap: on
-  60 km cells it leaves 17.6 to 21.1 % at the present against medians
-  of 25 to 26 %. Without any boundary relief a date
+  present's land lies above 2 km, against medians of about 23 % at
+  75 Myr ahead, 150 Myr back and 300 Myr ahead (25 to 28 % before the
+  ocean floor was consumed, #1586), and the seeds spread wider, from 11
+  to 31 %; above 4 km, 6.2 to 6.8 % against medians of 5.3 to 8.1 %.
+  The erosion did not close the gap at world engine 48, before the
+  floor was consumed: on 60 km cells it left 17.6 to 21.1 % at the
+  present against medians of 25 to 26 %; not measured again. Without any boundary relief a date
   already stands higher: the continents that hide one another leave
   the sea less crust to cover, and it keeps its share of the sphere, so
   more of the continents stands above it (study 114, section 11; #1581,
@@ -642,7 +647,8 @@ section 9):
   its age needs the age of the crust, which the drift does not keep.
   The present's floor is consumed where it goes under another plate,
   slower than Earth's, whose mean age is 64.2 Myr (Seton et al. 2020):
-  a third of it is left at 150 Myr and a tenth at 300 Myr. New floor is
+  between a quarter and a third of it is left at 150 Myr and a tenth at
+  300 Myr. New floor is
   not consumed in turn, since no plate carries it, and its oldest parts
   outlive Earth's oldest floor; the stages' speeds are still read on
   maps that keep the floor
