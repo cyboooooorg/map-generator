@@ -11,7 +11,7 @@ use crate::surface::{Around, fill};
 /// keeps. Fitted at 15 km on Earth's hollows that hold their water, 4.4 %
 /// of the land and 104 m deep on average, the Black Sea and the Baltic
 /// counted as sea: on the eroded `earth-like` worlds of the oracle's seeds
-/// 1 to 16 (world engine 56, medians) they cover 4.9 % of the land, 117 m
+/// 1 to 16 (world engine 56, medians) they cover 4.8 % of the land, 117 m
 /// deep. It stands for the sediment, the subsidence and the captures of a
 /// long history; no published law was found (Wiki studies 106 and 116,
 /// § 11; the user's choices, 2026-12-29, #1433, and 2026-12-31, #1582).

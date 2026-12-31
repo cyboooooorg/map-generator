@@ -398,7 +398,7 @@ cell to the sea, each through at least two neighbours.
   over 2.5 million years only: the pass breaches some pits and fills
   others with its sediment, overflowing lakes included (#1415), and opens
   the closed basins it has filled (#1582). An
-  `earth-like` keeps lakes on about 3.4 % of its land at 15 km (13.7 %
+  `earth-like` keeps lakes on about 3.2 % of its land at 15 km (13.7 %
   before the pass; world engine 56). It was 3.5 % at world engine 41,
   when too little rain reached the inland; the rain that now reaches it
   would make it 5.0 % if the filled basins stayed closed (#1582). It was

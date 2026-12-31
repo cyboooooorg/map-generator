@@ -311,13 +311,15 @@ undamped (#1351). Damped, the change between two passes is about half
 the distance to the fixed point, so the rule stops a little earlier
 than its tolerance says; the errors above include it.
 
-**Breach passes.** The breach of the open depressions (In the app)
-repeats until no height changes, at most 16 times. On the erosion census
-(oracle seeds 1 to 16, `earth-like` and `super-earth` at 15 km, the 26
-worlds that erode, world engine 37) allowed 64 passes, the last pass
-that changed a height was the 4th to the 8th; 16 leaves a margin. It is
-a numerical budget: no source gives one, and the passes end on their
-own.
+**Breach passes.** The breach of the open depressions (In the app), and
+that of the filled ones after each step, repeat until no height changes,
+at most 16 times. On the erosion census (oracle seeds 1 to 16,
+`earth-like` and `super-earth` at 15 km, the 26 worlds that erode) the
+last pass that changed a height was the 4th to the 8th for the open
+depressions alone (world engine 37, allowed 64 passes), and the 2nd to
+the 13th with the filled ones (world engine 56, 286 breaches, each ended
+before the limit). It is a numerical budget: no source gives one, and the
+passes end on their own.
 
 The duration, $G$ and the exponents are not calibrated: they come from
 their sources (above).
@@ -413,7 +415,7 @@ land:
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |
 | --- | --- | --- | --- | --- | --- |
 | Relief alone | 31.9 % | 19.8 % | 7.1 % | 13.7 % | 27.9 % |
-| Eroded | 34.0 % | 18.5 % | 6.2 % | 3.4 % | 19.0 % |
+| Eroded | 34.0 % | 18.5 % | 6.2 % | 3.2 % | 18.7 % |
 | Earth | 56.0 % | 10.9 % | 1.77 % | 1.8 % | 23.7 % |
 
 Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in
@@ -446,10 +448,10 @@ pass does not run on them.
 - **Lakes and closed basins.** The lakes cover nearly twice
   Earth's share of the land (#1631); their water balance decides which
   of those the erosion leaves hold water ([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)).
-  Closed basins drain 19.0 % of the land, against 23.7 % on Earth by
+  Closed basins drain 18.7 % of the land, against 23.7 % on Earth by
   the same measure, since the rain reaches further inland and the
   basins full of sediment open (#1582). On a
-  world like Earth the depressions that hold their water cover 4.9 % of
+  world like Earth the depressions that hold their water cover 4.8 % of
   the land, 117 m deep on average, against 4.4 % and 104 m on Earth
   ([depth of the closed
   hollows](mountains-and-gravity.md#depth-of-the-closed-hollows), #1433).

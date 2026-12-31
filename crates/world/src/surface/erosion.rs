@@ -27,10 +27,10 @@ pub(crate) const STEPS: usize = 10;
 /// Calibration: the most passes that end the relief's overflowing
 /// depressions before the erosion, and the filled ones after a step (a
 /// numerical budget, not a physical value): each pass ends those the water
-/// balance, or the step's sediment, finds open. On the
-/// erosion census (oracle seeds 1 to 16, `earth-like` and `super-earth`
-/// at 15 km, 26 eroded worlds, world engine 37, allowed 64 passes) the
-/// breach changed nothing after 4 to 8 passes; 16 leaves a margin. See
+/// balance, or the step's sediment, finds open. On the erosion census
+/// (oracle seeds 1 to 16, `earth-like` and `super-earth` at 15 km, 26
+/// eroded worlds, world engine 56) every breach ended on its own, the last
+/// pass that changed a height the 2nd to the 13th. See
 /// `docs/science/erosion.md#calibrations`.
 const BREACH_PASSES: usize = 16;
 

@@ -613,7 +613,7 @@ target first.
 
 Asserted and met, in tier 2 on the reference planets: the connected
 sea's share, equal to the ocean share (#773), over 70 % of the sea floor deeper than 1 km
-(83 %) and Earth's H within 0.08 of 0.479 (0.444) on reference 7's
+(83 %) and Earth's H within 0.08 of 0.479 (0.445) on reference 7's
 `earth-like`; over 80 % within 1 km of the mean, the band scaled to the
 planet's gravity by the relief scale, on the dry, solid, episodic
 reference 5 b (99 % within 1.2 km); every reference relief within the
@@ -660,14 +660,14 @@ refitted), share of the land and area-weighted mean depth:
 | `earth-like`, full depth | 10.3 %, 512 m | 14.1 %, 531 m |
 | `earth-like`, a quarter | 9.0 %, 112 m | 12.5 %, 116 m |
 | `earth-like`, world engine 41 | not measured | 12.6 %, 112 m |
-| `earth-like`, a fifth, world engine 56 | not measured | 5.9 %, 101 m |
+| `earth-like`, a fifth, world engine 56 | not measured | 5.6 %, 114 m |
 
 **All the hollows, or those that hold their water.** The table counts
 every hollow. The erosion pass breaches the worlds' hollows that
 overflow, while ETOPO keeps its own: open lakes, and valleys closed by
 gorges narrower than a cell. The two therefore agree partly by chance,
 and since world engine 56 the erosion census compares only the hollows
-that hold their water: 4.9 % of the land at 117 m on average on the
+that hold their water: 4.8 % of the land at 117 m on average on the
 `earth-like` worlds (medians), against 4.4 % at 104 m on Earth, at
 15 km ([orders of magnitude](erosion.md#how-depressions-end); study
 [116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share),
@@ -681,7 +681,7 @@ average to 104 m. A quarter left the worlds' 133 m deep, on 6.0 % of the
 land; a fifth leaves them 102 m deep, but still on 5.8 %. The excess was
 in basins the erosion had filled with sediment and still counted as
 closed; they now open ([in the app](erosion.md#in-the-app)), which gives
-the 4.9 % and 117 m above. The factor was not fitted at 60 km again.
+the 4.8 % and 117 m above. The factor was not fitted at 60 km again.
 
 **Why a factor.** On Earth sediment fills the closed basins: the Tarim
 holds 1.36 million km³ of solid rock (Métivier & Gaudemer 1997). Laid
@@ -704,7 +704,7 @@ basins are oceans without water, not the closed basins of a continent,
 and the factor would raise them into a plateau. The land of the
 `super-earth` of seed 11, with a sea on 3 % of it, rose by 580 m on
 average. The user kept those worlds out (2026-12-29): the hollows of the
-`super-earth` seeds that erode stay 853 m deep at 15 km (median, world
+`super-earth` seeds that erode stay 856 m deep at 15 km (median, world
 engine 56). Worlds without plates, whose crusts are Mars's, dry worlds
 and seas of other liquids are left out too.
 
