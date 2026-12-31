@@ -411,11 +411,13 @@ both dates (`world::relief::plates::drift`, a port of the legacy's
    plate that holds most of the area within 375 km
    (`BOUNDARY_SMOOTHING`), counted on the speed grid. The crust is not
    smoothed, so a coast keeps its outline.
-4. **What travels.** The crust and the continents' noise are read where
-   the crust lay at the present: a continent keeps its outline and its
-   plains. Everything else is laid again at the date: the continental
-   platform and its slope, the relief of the boundaries as they lie and
-   move then, the mountains, the volcanoes, the erosion and the climate.
+4. **What travels.** The crust, the continents' noise and the mountains'
+   ridged noise are read where the crust lay at the present: a continent
+   keeps its outline and its plains, and a range the crests it has at the
+   present for as long as a boundary raises it. Everything else is laid
+   again at the date: the continental platform and its slope, the relief
+   of the boundaries as they lie and move then, so where the mountains
+   stand and how high, the volcanoes, the erosion and the climate.
 5. **The ocean floor's depth.** At a date the floor stands by its age
    (Parsons & Sclater's relation, as at a ridge of the present), not by
    its distance to a ridge of the date: new crust by the age of step 3,
@@ -657,10 +659,11 @@ section 9):
   the cycle of about 600 Myr (Mitchell et al. 2021). Within 300 Myr of
   the present the map reads as the present's continents moved; beyond,
   as a plausible arrangement of them, not their history.
-- **The mountains do not travel.** Their noise is drawn where they
-  stand at the date, on the ranges the date's boundaries raise: a range
-  does not keep its ridges from one date to another, and none outlasts
-  its boundary (#1586; [study 118](https://github.com/cyboooooorg/map-generator/wiki/118-what-the-drift-must-remember), sections 5 and 6).
+- **A range does not outlast its boundary.** The mountains' noise
+  travels with the crust, so a range keeps its crests from one date to
+  another, but its weight is the date's: it stands only where a boundary
+  of the date raises it, and is gone as soon as that boundary is (#1586;
+  [study 118](https://github.com/cyboooooorg/map-generator/wiki/118-what-the-drift-must-remember), sections 5 and 6).
 - **New crust is the old floor's noise.** The floor the plates uncover
   takes the continents' noise of its own place, folded under the crust
   line: as rough as the old floor. It stands by its age, but only to

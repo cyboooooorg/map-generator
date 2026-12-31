@@ -524,12 +524,23 @@ pub fn highlands(grid: &Grid, body: Seed) -> Vec<f32> {
 /// on), times [`MOUNTAIN_RELIEF`] and [`relief_scale`], in metres per cell. Uses
 /// `body.derive("relief.mountains")`.
 ///
+/// The noise of cell `k` is read at `place(k)`, a unit vector: the cell's
+/// own place at the present, and at another date where its crust lies at
+/// the present ([`super::plates::Drift::origin`]), so that a range keeps
+/// its crests while its plate carries it (study 118, section 6, #1586).
+///
 /// # Panics
 ///
 /// Panics when `weight` does not hold one value per cell, and on a
 /// `forcing` of a radius that is not positive, which [`Forcing::read`]
 /// refuses.
-pub fn mountains(grid: &Grid, body: Seed, forcing: &Forcing, weight: &[f32]) -> Vec<f32> {
+pub(crate) fn mountains(
+    grid: &Grid,
+    body: Seed,
+    forcing: &Forcing,
+    weight: &[f32],
+    place: impl Fn(usize) -> [f64; 3],
+) -> Vec<f32> {
     assert_eq!(weight.len(), grid.cell_count(), "one weight per cell");
     let spectrum = Spectrum {
         hurst: hurst(forcing.analogue),
@@ -543,7 +554,7 @@ pub fn mountains(grid: &Grid, body: Seed, forcing: &Forcing, weight: &[f32]) -> 
             if weight[k] <= 0.0 {
                 return 0.0;
             }
-            octs.ridged(grid.point(k)).max(0.0)
+            octs.ridged(place(k)).max(0.0)
         })
         .collect();
     let peak = crests.iter().copied().fold(0.0, f64::max);

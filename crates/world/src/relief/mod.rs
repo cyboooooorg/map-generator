@@ -280,6 +280,8 @@ pub fn generate_drifted(
         ),
         _ => continents(grid, seed, &forcing),
     };
+    // Where each cell's crust lies at the present, at a date.
+    let carried = drift.as_ref().map(|d| d.origin.clone());
     let (weight, arcs) = if let Some(crust) = &crust {
         let relief =
             match (drift, before) {
@@ -317,7 +319,14 @@ pub fn generate_drifted(
             vec![0.0; grid.cell_count()],
         )
     };
-    let ranges = mountains(grid, seed, &forcing, &weight);
+    // A range keeps its crests while its plate carries it: the noise is
+    // read where the crust lies at the present.
+    let ranges = mountains(grid, seed, &forcing, &weight, |k| {
+        carried
+            .as_ref()
+            .and_then(|origin| origin[k])
+            .unwrap_or_else(|| grid.point(k))
+    });
     let cones = volcanoes(grid, seed, &forcing, &arcs);
     for ((h, m), c) in height.iter_mut().zip(&ranges).zip(&cones) {
         *h += m + c;

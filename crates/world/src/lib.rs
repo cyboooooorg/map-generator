@@ -131,8 +131,11 @@ use timeline::WorldEngine;
 /// never released and 54 is #1582's; 57 lays the ocean floor of a date
 /// other than the present by its age, new floor by the time since its
 /// ridge made it (#1586, study 118): the present's worlds are unchanged;
-/// 56 is #1582's.
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(57);
+/// 56 is #1582's; 60 reads the mountains' noise, at a date other than the
+/// present, where the crust lies at the present, so that a range keeps its
+/// crests while its plate carries it (#1586, study 118): the present's
+/// worlds are unchanged; 58 is #1606's and 59 #1582's.
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(60);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it
