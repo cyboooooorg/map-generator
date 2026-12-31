@@ -174,6 +174,7 @@ pub(crate) fn placed(trace: &mut Trace, mass: f64, au: f64, e: f64, asked: bool)
         archetype: None,
         host_mass: lit_sources_mass,
         heliocentric: None,
+        host_radius: None,
         laplace: None,
         chondritic: None,
         resonance: None,

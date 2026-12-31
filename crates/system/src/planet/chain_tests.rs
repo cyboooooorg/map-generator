@@ -248,6 +248,7 @@ fn sun_trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, e: f64) -> Trial 
         archetype: None,
         host_mass: lit_sources_mass,
         heliocentric: None,
+        host_radius: None,
         laplace: None,
         chondritic: None,
         resonance: None,
@@ -429,6 +430,7 @@ fn an_asked_moon_draws_its_water_in_its_range() {
     let moon = Trial {
         archetype: Some(ArchetypeId(Code::of("europa-like"))),
         heliocentric: Some(t.orbit.clone()),
+        host_radius: None,
         laplace: None,
         chondritic: None,
         resonance: None,
@@ -1152,6 +1154,7 @@ fn a_moon_draws_no_impact_moon() {
     let (t, _) = with_impact_moon(&mut trace);
     let moon = Trial {
         heliocentric: Some(t.orbit.clone()),
+        host_radius: None,
         laplace: None,
         chondritic: None,
         resonance: None,
@@ -1393,6 +1396,18 @@ fn asked_moon_chain(moon: &AskedMoon, trace: &mut Trace) -> (Placement, Chained)
             Provenance::Input,
         )
         .unwrap();
+    let radius_km = if host == SATURN_SOLAR_MASSES {
+        SATURN_RADIUS_KM
+    } else {
+        JUPITER_RADIUS_KM
+    };
+    let radius = trace
+        .leaf(
+            Code::of("test.giant-radius"),
+            EarthRadius::from(Metre(radius_km * 1e3)),
+            Provenance::Input,
+        )
+        .unwrap();
     // The outer partner sits in 2:1, at 2^(2/3) of the moon's axis.
     let resonance = moon.partner.map(|partner| {
         fn leaf<T: timeline::NodeValueOf>(
@@ -1404,16 +1419,6 @@ fn asked_moon_chain(moon: &AskedMoon, trace: &mut Trace) -> (Placement, Chained)
                 .leaf(Code::of(code), value, Provenance::Input)
                 .unwrap()
         }
-        let radius_km = if host == SATURN_SOLAR_MASSES {
-            SATURN_RADIUS_KM
-        } else {
-            JUPITER_RADIUS_KM
-        };
-        let radius = leaf(
-            trace,
-            "test.giant-radius",
-            EarthRadius::from(Metre(radius_km * 1e3)),
-        );
         let inner_mass = leaf(trace, "test.inner-mass", EarthMass(moon.mass));
         let outer_mass = leaf(trace, "test.outer-mass", EarthMass(partner));
         let outer_axis = leaf(
@@ -1447,6 +1452,7 @@ fn asked_moon_chain(moon: &AskedMoon, trace: &mut Trace) -> (Placement, Chained)
         heliocentric: Some(t.orbit.clone()),
         orbit,
         host_mass,
+        host_radius: Some(radius),
         laplace,
         chondritic,
         resonance,
@@ -1697,6 +1703,21 @@ fn an_asked_callisto_has_an_ocean_under_a_thick_shell() {
     let s = asked_shell(&CALLISTO_LIKE);
     assert!((120e3..=180e3).contains(&s.ocean.0), "{s:?}");
     assert!(s.thickness.0 > 100e3, "{s:?}");
+}
+
+/// #559: Jupiter's plasma leaves its asked moons the vapour of their ice
+/// at most. Observed: exospheres of 1e-12 bar (Ganymede, O2) and 7.5e-12
+/// bar (Callisto, CO2), `docs/science/planet-atmospheres.md`. Definition:
+/// under 1e-9 bar, an exosphere. Titan's air is held by
+/// `an_asked_titan_has_a_hydrated_core_and_an_ocean`.
+#[test]
+fn the_asked_moons_of_jupiter_are_airless() {
+    for moon in [&IO_LIKE, &EUROPA_LIKE, &GANYMEDE_LIKE, &CALLISTO_LIKE] {
+        let state = asked_moon_state(moon);
+        let air = state.surface.unwrap().atmosphere;
+        let bar = air.map_or(0.0, |air| air.surface_pressure.value().0);
+        assert!(bar < 1e-9, "{}: {bar} bar", moon.name);
+    }
 }
 
 /// #560: the ice of an airless crust takes the albedo of its terrain's

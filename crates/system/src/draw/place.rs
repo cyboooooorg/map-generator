@@ -727,6 +727,7 @@ impl<C: Classify> Placer<'_, '_, C> {
             archetype: archetype.cloned(),
             host_mass: *host,
             heliocentric: None,
+            host_radius: None,
             laplace: None,
             chondritic: None,
             resonance: None,

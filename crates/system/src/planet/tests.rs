@@ -125,6 +125,7 @@ pub(super) fn trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, ecc: f64) 
         archetype: None,
         host_mass: lit_sources_mass,
         heliocentric: None,
+        host_radius: None,
         laplace: None,
         chondritic: None,
         resonance: None,

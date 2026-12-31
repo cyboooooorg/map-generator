@@ -315,7 +315,7 @@ fn ancestor(trace: &Trace, node: NodeId, code: &'static str) -> NodeId {
 
 /// The codes of the outgassed and kept partial pressures of `gas`.
 fn codes_of(gas: Gas) -> (&'static str, &'static str) {
-    let (_, outgassed, kept) = codes::AIR_GASES
+    let (_, outgassed, kept, _) = codes::AIR_GASES
         .into_iter()
         .find(|(g, ..)| *g == gas)
         .unwrap();
@@ -656,6 +656,43 @@ fn moon_kept(host: EarthMass, dynamo: bool) -> f64 {
     let kept = ancestor(&p.trace, a.partial[&Gas::N2].node(), code);
     assert!(derived_from(&p.trace, kept).contains(&p.trial.host_mass.node()));
     number(&p.trace, kept)
+}
+
+/// #559: the plasma takes its weight from the gases, each in proportion to
+/// its own, then from the frozen CO2, and a runaway's vapour goes with
+/// them.
+#[test]
+fn the_plasma_takes_the_gases_then_the_frost() {
+    let spare = |lost: f64| {
+        let mut p = planet(&MARS);
+        let mut leaf = |value: f64| {
+            let code = Code::of("test.weight");
+            p.trace.leaf(code, Bar(value), Provenance::Input).unwrap()
+        };
+        let mut partial = [(Gas::N2, leaf(3.0)), (Gas::Ch4, leaf(1.0))].into();
+        let (lost, mut frost) = (leaf(lost), leaf(2.0));
+        let mut water = p.water.clone();
+        let steam = p
+            .trace
+            .leaf(Code::of("test.runaway"), true, Provenance::Input);
+        water.runaway = steam.unwrap();
+        let ocean = Code::of("test.ocean");
+        let ocean = p.trace.leaf(ocean, Kilogram(8.0), Provenance::Input);
+        water.inventory = ocean.unwrap();
+        super::air::spared(lost, &mut partial, &mut frost, &mut water, &mut p.trace).unwrap();
+        let left = |gas| partial[&gas].value().0;
+        assert!(derived_from(&p.trace, partial[&Gas::N2].node()).contains(&lost.node()));
+        [
+            left(Gas::N2),
+            left(Gas::Ch4),
+            frost.value().0,
+            water.inventory.value().0,
+        ]
+    };
+    assert_eq!(spare(0.0), [3.0, 1.0, 2.0, 8.0]);
+    assert_eq!(spare(1.0), [2.25, 0.75, 2.0, 6.0]);
+    assert_eq!(spare(5.0), [0.0, 0.0, 1.0, 0.0]);
+    assert_eq!(spare(60.0), [0.0, 0.0, 0.0, 0.0]);
 }
 
 /// #658: a moon's own dynamo shields its air round a small planet, not
@@ -1334,7 +1371,7 @@ fn every_gas_of_the_air_has_a_weight() {
     let mut trace = Trace::new();
     let mut partial = std::collections::BTreeMap::new();
     let mut sum = 0.0;
-    for (n, (gas, code, _)) in codes::AIR_GASES.into_iter().enumerate() {
+    for (n, (gas, code, ..)) in codes::AIR_GASES.into_iter().enumerate() {
         // Distinct powers of two: the total is exact only if each lands.
         let weight = f64::from(1u32 << n);
         sum += weight;

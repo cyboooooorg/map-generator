@@ -10,7 +10,7 @@
 //!
 //! Not in this chain: the climate, which [`super::settled`] chains after
 //! it (with the condensation it drives); the boiling loop and life
-//! (#659); the non-thermal loss (#658). PR 2d replaces the end of the
+//! (#659). PR 2d replaces the end of the
 //! chain with the climate.
 
 use super::MINI_NEPTUNE_MAX_MASS;

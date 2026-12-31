@@ -1140,7 +1140,7 @@ shoreline of `atmosphere`, the SO₂ wash-out, `methane_photolysis`,
 cosmic shoreline (`science::escape::shoreline_kept`), the runaway's steam and
 the wash-out (`science::outgassing::so2_kept`) on the pre-steam trial and
 the post-steam body, then the photolysis, the icy bodies' CO₂ test, the cold
-trap and the photochemistry. The non-thermal loss waits for #658;
+trap, the photochemistry and, for a giant's moon, the plasma loss (#559);
 the climate is the solver's (2d-3a, see "The climate
 solver of the rewrite" below), and the climate is solved again after
 oxygenation (planet PR 2d-4, #659). The carbonate
@@ -1252,8 +1252,8 @@ the bulk radius before the climate and the steam envelope's once the boil
 loop has one (PR 2d).
 
 **Non-thermal loss** (`non_thermal_loss`, after the shoreline, on the whole
-stock, frosts to come included). *Legacy only: the rewrite has no
-non-thermal loss yet (#658).* A thin air is an atmosphere only if the body
+stock, frosts to come included). *Legacy only: the rewrite has a loss of
+its own (#559), "Plasma loss of a giant's moon" below.* A thin air is an atmosphere only if the body
 supplies it faster than it loses it. Inside a giant's magnetosphere (a moon of a
 host of 10 M⊕ to 13 Jupiter masses, the heaviest giant drawn,
 `HOST_PLASMA_MAX_MASS_EARTH`, `LossContext.host`; a heavier host is the star
@@ -1341,8 +1341,8 @@ too: Ganymede and Callisto no longer have the CO₂ frost that brightened
 them (`surface::frost` reads what the cold trap froze out of what is
 left), and the carbon cycle's inventory is what is left of their CO₂.
 Since #1328 the rewrite's bodies with a water layer under 150 K,
-Ganymede and Callisto among them, outgas no CO₂, so the port of this
-loss (#658) must check its calibration on Callisto's CO₂ again.
+Ganymede and Callisto among them, outgas no CO₂, so this calibration
+does not hold there.
 
 A moon of a giant meets its giant's plasma in two places. The
 shoreline already takes it as unshielded (*Moons* below: its own dynamo
@@ -1379,6 +1379,85 @@ air, as do every planet and every archetype but the four Galilean moons
 moons of giants with thin airs (2e-8 to 1.4e-3 bar) become exospheres;
 no class changes, and the thick airs of drawn moons (up to 36 bar round
 giants of 4 to 12 Jupiter masses) stay.
+
+**Plasma loss of a giant's moon** (#559; `science::plasma_loss`,
+`system::planet::air`, step 8). The rewrite does not port the legacy loss
+above, calibrated on a CO₂ the rewrite's Callisto no longer outgasses (#1328).
+It takes the air that Johnson 2004 (*ApJ* 609, L99, doi:10.1086/422912, read)
+gives for the Galilean moons. The ions of the giant's plasma, and those it picks
+up from the air, knock molecules out of the exobase. The mass lost per unit area
+does not depend on the air, as long as there is one. For a moon of a planet of
+`UNSHIELDING_HOST` (10 M⊕) or more:
+
+```text
+ΔP = g σ(a / R_host) min(M / M_J, 1)^2.4 (E_Io / E) (t / 4 Gyr)
+E = v_esc² / 2, E_Io = 0.034 eV/u
+```
+
+`σ` is Johnson's loss in 4 Gyr (his Table 2), interpolated in log-log against
+the orbit in radii of the giant. In bar, at each moon's own gravity:
+
+| Moon | Orbit, radii | `σ`, 1e26 u/cm² | `ΔP` in 4 Gyr, bar |
+| --- | --- | --- | --- |
+| Io | 5.9 | 2000 | 60 |
+| Europa | 9.4 | 150 | 3.3 |
+| Ganymede | 15.0 | 20 | 0.47 |
+| Callisto | 26.4 | 2 | 0.041 |
+| Titan | 20.3 | 0.3 | 0.007 |
+
+Io's is twice its present loss, for a wider and looser air. Johnson scales the
+other three from it by the pressure of the plasma, "a very rough estimate".
+Outside Callisto the last segment goes on.
+
+**Calibrations** (the user's choices of 2026-12-31): the power 2.4 of the
+giant's mass, set on Titan's line alone, no source giving the plasma of another
+giant; above Jupiter's mass, Jupiter's loss, since nothing measured holds the
+power there; inside Io's orbit, Io's loss.
+
+The loss comes after the photochemistry, on the final gases, each in proportion
+to its weight. A gas the light destroys or the cold freezes therefore does not
+shield the others. What no gas is left to give comes off the frozen CO₂, which
+sublimes. A runaway's vapour goes with the other gases. An exhausted air is
+0 bar; a moon with ice then keeps the vapour of its ice. The nodes are
+`planet.air.plasma-loss` and `planet.air.spared.<gas>`, for these moons only.
+
+Measured with system engine 130, without and with this loss, on free seeds 1 to
+32 and seven asked moons over seeds 1 to 8 (88 systems, 380 distinct moons):
+
+| Asked moon, seeds 1 to 8 | Air before, bar | Air after, bar |
+| --- | --- | --- |
+| Io | 0.00005 to 0.0013 | 0 |
+| Europa | up to 0.00003 | under 1e-19 |
+| Ganymede | 0.004 to 0.21 | under 1e-16 |
+| Callisto | 0.0008 to 0.030 | under 1e-14 |
+| Titan | 1.5 | 1.5, 0.0065 to 0.012 less |
+| Triton | 0.00003 | unchanged, the vapour of its frost |
+
+Six Ganymedes of eight get cooler, by 3 to 7 K, and brighter, their albedo
+going from 0.20–0.31 to 0.34–0.38: an airless ice has the albedo of its age (*Icy
+albedo from surface age* below), near the observed 0.4. The eighth
+Callisto joins the others, from 111 to 115 K. The Ios lose their CO₂ frost and
+warm by 8 to 29 K, to 121 to 125 K, under a bare rock of albedo 0.11.
+
+Of the 380 moons, 82 move by more than 1 K, 48 warmer and 34 colder. Those with
+at least 0.01 bar go from 88 to 55, those with at least 1 bar from 40 to 35. Two
+water seas of eight go, and one hydrocarbon sea of fourteen. The largest loss is
+163 bar. Without the bound at Jupiter's mass it would be 4200 bar, and 34 moons
+would keep 0.01 bar.
+
+Known departures:
+
+- Io is too dark, 0.11 for the observed 0.63: its volcanic SO₂ frost is not
+  in the rewrite (#678).
+- No exosphere: the CO₂ of Callisto and the O₂ of Ganymede and Europa, about
+  1e-12 to 1e-11 bar, need a supply the model lacks.
+- The plasma is today's. Johnson expects a denser one early, and leaves out
+  Ganymede's own field, which would shield it in part.
+- The loss driven by sunlight, which he tabulates beside this one (4.5e26 u/cm²
+  at Jupiter, 1.3e26 at Titan), is not added: the shoreline, a fit on
+  the planets, probably counts it already.
+- The giant's plasma comes from its moons: Io feeds Jupiter's. The model gives
+  the same to a giant without an Io.
 
 **Volcanic SO₂** (`volcanic_so2_supply`, `volcanic_so2_frost_bar`,
 `volcanic_so2_vapour`; issue #525). *Legacy only: the rewrite has no
@@ -1784,8 +1863,8 @@ it. Where it departs from legacy: `Y` is fitted again, 14.1 for legacy's
 13.9, on the history of #622 (a share of the ZAMS light times the
 history's scale); the destruction is summed over every star the planet
 sees, where legacy had one; the onset is a 60-step bisection, not an
-analytic form; the supply carries the young pulse; and no non-thermal
-loss precedes the photolysis (#658).
+analytic form; the supply carries the young pulse; and the plasma loss
+of a giant's moon follows the photolysis, where legacy took it first (#559).
 
 **Icy bodies keep their CO₂** (`ice_stores_co2`, `ICE_STORES_CO2_BELOW`,
 issues #557 and #1328). A body whose water is a layer of its structure
@@ -1847,14 +1926,14 @@ theirs. The asked moons, Bond albedo and temperature:
 some (Cruikshank et al. 1993, Science 261, 742; Quirico et al. 1999,
 Icarus 139, 159): this is the CO₂ half of #590, and its CH₄ half stays
 open. A body whose water is beyond the water laws (355 K or more) is not
-covered. Dry Io-like moons keep a CO₂ frost until the plasma loss
-(#658) exists. The asked Europas, whose 6 to 10 % of water is a layer
+covered. Dry Io-like moons lose their CO₂ frost to the plasma (#559).
+The asked Europas, whose 6 to 10 % of water is a layer
 since #1462, store their CO₂ too, with little effect: with the CO₂ they
 outgassed before removed, they moved by at most 0.2 K and 0.003 of Bond
 albedo. Titan's N₂ comes from the ammonia its interior
 decomposes (*Titan's nitrogen* below), though ammonia dissolves in an
-ocean as well. Callisto is too bright again since #658 took its air (*Ice
-under an old fallout* below). The table is #1328's; Ganymede and Callisto have moved
+ocean as well. Callisto was too bright again from #658, which took
+its air, until #560 darkened its ice (*Icy albedo from surface age* below). The table is #1328's; Ganymede and Callisto have moved
 since.
 
 **Air of a melted icy moon** (#1554). A moon whose ice melts under a
@@ -2007,7 +2086,8 @@ trap (above).
 nodes are `planet.air.photochemistry.n2` (citing the kept N₂ and the
 trapped NH₃), `.nh3` (the trapped NH₃) and `.ch4` (the photolysed
 methane and the equilibrium temperature); the partial pressures of the final air are
-these nodes and the trapped CO₂, so each gas's tree reads in
+these nodes and the trapped CO₂ (for a giant's moon, what the plasma
+leaves of them, `planet.air.spared.<gas>`, #559), so each gas's tree reads in
 chain order (outgassed, shoreline-kept, then photolysed, trapped or
 photochemistry, as the gas goes through them). Where it
 departs from legacy: `N2_PER_NH3` comes from the molar masses
@@ -2263,8 +2343,8 @@ for a slowly rotating young Sun and 0.48 to 2.02 for a moderate or fast
 one (2.22 and 15.73 are their losses for an air present from the
 start). The fit counts only what the model's shoreline takes, 22 % of
 what Titan outgasses, 0.28 times its present air. With Erkaev et al.'s losses in its place `ξ` would
-be 0.26 to 0.53, so the fitted 0.224 lies below that range: Titan's
-escape waits for #658.
+be 0.26 to 0.53, so the fitted 0.224 lies below that range. Saturn's plasma
+(#559) takes less than 1 % of the asked Titans' air and does not close that gap.
 
 **The nitrogen of organics** (study 96 of the
 [Wiki](https://github.com/cyboooooorg/map-generator/wiki/96-titan-organic-nitrogen),
@@ -2457,8 +2537,8 @@ than 1 K, and those with more than 0.01 bar go from 51 to 45.
 These last four have no dynamo in the model, so they had no shield to lose.
 Known departures:
 
-- The real Ganymede and Callisto have only exospheres. What is left waits for
-  the non-thermal loss, still missing (#658).
+- The real Ganymede and Callisto have only exospheres. Since system engine 132
+  the plasma takes what is left (#559, *Plasma loss of a giant's moon* above).
 - Seven Callistos of eight and two Ganymedes of eight fall under the 0.01 bar
   of the old fallout's rule (*Ice under an old fallout* below). Their ice was
   bright again, 0.60, until system engine 130 gave the ice of an airless moon
@@ -2832,8 +2912,8 @@ doi:10.1126/science.aai7721, abstract); Hutchins & Jakosky 1996 (*JGR* 101,
 14933, doi:10.1029/96JE00860, abstract) found more than 85 % of the outgassed
 ³⁶Ar sputtered; Lichtenegger et al. 2022 (arXiv:2105.09789, read) model the
 sputtering from the pick-up ions. The model's laws carry argon without a new
-one: the shoreline takes the same share of every gas, and the non-thermal loss
-of the moons (#658) weighs a gas by `m v_esc² / 2`, which counts argon's mass.
+one: the shoreline takes the same share of every gas, and so does the plasma
+loss of the giants' moons (#559).
 The shoreline takes too much of it on Mars: the reference Mars keeps about 0.5 %
 of its air (`(2 × 0.4306 / 0.3578)^6` ≈ 194 against 1, derived from the law),
 while its argon lost 66 % to 95 % of itself, and its ⁴⁰Ar came out after most of
@@ -3780,7 +3860,8 @@ no longer holds for seven of the eight Callistos and two of the eight
 Ganymedes: they went back to 96 to 99 K under an ice of 0.60, until system
 engine 130 darkened it by its age (#560, below). The eighth
 Callisto keeps 0.030 bar, at 111 K and an albedo of 0.23. The six other
-Ganymedes stay dark, at 110 to 118 K.
+Ganymedes stay dark, at 110 to 118 K. Since system engine 132 (#559) the plasma
+takes the air of all of them, and the rule holds for none.
 
 Limitations:
 
@@ -7057,6 +7138,8 @@ another paper, from memory) is said where it is used.
   2012, p. 15, quotes it).
 - Johnson 1990, *Energetic Charged-Particle Interactions with
   Atmospheres and Surfaces*.
+- Johnson 2004, *ApJ* 609, L99, doi:10.1086/422912, the Galilean moons' and
+  Titan's losses to the plasma (read).
 - Johnson et al. 2004, "Radiation effects on the surfaces of the
   Galilean satellites", in *Jupiter: The Planet, Satellites and
   Magnetosphere*, ch. 20.

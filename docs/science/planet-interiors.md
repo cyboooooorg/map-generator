@@ -1748,6 +1748,12 @@ Kuskov & Kronrod 2006, under a ground as dark as observed. Two Ganymedes thin by
 20 to 28 km, 4.3 to 6.2 km at the poles (3.9 to 5.6 before), still a quarter of
 its mean or less. Europa's shells move by 0.7 km at most.
 
+Since system engine 132 (#559) the giant's plasma takes the air of these moons
+([Plasma loss of a giant's moon](planet-atmospheres.md)). On the same eight
+seeds, six Ganymedes cool and thicken by 3 to 6 km: Ganymede has 80 to 108 km of
+ice over 135 to 154 km of ocean. One Callisto thins by 4 km; Callisto has 103 to
+115 km over 156 to 182 km. Titan, Europa, Enceladus and Triton do not move.
+
 **Europa against Juno.** Juno's microwave radiometer finds a conductive shell of
 29 ± 10 km, for pure ice and over the region it saw, and 15 to 35 mW/m² through
 it (Levin et al. 2025). The sources disagree. Equilibrium models find 23 to 47

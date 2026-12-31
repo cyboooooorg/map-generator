@@ -13,9 +13,9 @@
 //!
 //! The climate's condensation (`condense`, the N2, SO2 and argon frost
 //! curves, the methane of the seas), which reads the surface temperature,
-//! is the climate's (`super::climate`, chained by `super::settled`). The
-//! non-thermal loss is not in the rewrite (#658): the photolysis reads
-//! the air the shoreline kept.
+//! is the climate's (`super::climate`, chained by `super::settled`). A
+//! giant's moon last loses air to its plasma ([`science::plasma_loss`],
+//! #559); legacy took it before the photolysis.
 
 use std::collections::BTreeMap;
 
@@ -40,6 +40,7 @@ use science::photochemistry::{
     LymanSource, METHANE_PULSE_SHARE, fallout_covers, methane_left, methane_supply_for,
     methane_survives, nitrogen_from_ammonia,
 };
+use science::plasma_loss::{PlasmaHost, plasma_loss};
 use science::radiation::gases::Weights;
 use science::surface::cold_trapped;
 use science::units::{Bar, Dex, EarthMass, Fraction, Kelvin, Kilogram, Metre, WattPerSquareMetre};
@@ -164,11 +165,17 @@ pub(crate) struct Air {
 ///    of water vapour ([`methane_survives`] at the equilibrium
 ///    temperature), 0 bar otherwise. H2O, SO2, O2 and Ar stay as kept:
 ///    argon's frost is the climate's (`science::surface::condense`).
-/// 8. **Pressure** (`planet.air.pressure`): the sum of the final
+/// 8. **Plasma** ([`spared`], #559), for a giant's moon only: the weight
+///    `planet.air.plasma-loss` ([`plasma_loss`]) leaves the gases, each in
+///    proportion to its own (`planet.air.spared.<gas>`), and what no gas
+///    is left to give leaves the frozen CO2, which sublimes. It comes
+///    last, so that a gas the light destroys or the cold freezes does not
+///    shield the others.
+/// 9. **Pressure** (`planet.air.pressure`): the sum of the final
 ///    partials.
-/// 9. **Fallout** (`planet.air.fallout`): whether the organics of the CH4
-///    the photolysis destroyed, the kept less the photolysed, cover the
-///    ground under that pressure ([`fallout_covers`], #1565).
+/// 10. **Fallout** (`planet.air.fallout`): whether the organics of the CH4
+///     the photolysis destroyed, the kept less the photolysed, cover the
+///     ground under that pressure ([`fallout_covers`], #1565).
 ///
 /// # Errors
 ///
@@ -218,7 +225,7 @@ pub(crate) fn air(
     let share = shoreline.value().get();
     let runaway = *water.runaway.value();
     let keep = |gas: Gas, out: Traced<Bar>, trace: &mut Trace| {
-        let (.., code) = AIR_GASES
+        let (_, _, code, _) = AIR_GASES
             .into_iter()
             .find(|&(g, ..)| g == gas)
             .expect("every gas of the air has its codes");
@@ -273,7 +280,7 @@ pub(crate) fn air(
     }
 
     // Step 4: a runaway keeps its water as the vapour the shoreline kept.
-    let kept_water = if runaway {
+    let mut kept_water = if runaway {
         Water {
             inventory: trace.record(
                 Code::of(codes::WATER_INVENTORY),
@@ -344,7 +351,7 @@ pub(crate) fn air(
     let co2 = partial[&Gas::Co2];
     let trapped_co2 = trap(codes::AIR_TRAPPED_CO2, co2, trapped.co2)?;
     let trapped_nh3 = trap(codes::AIR_TRAPPED_NH3, partial[&Gas::Nh3], trapped.nh3)?;
-    let frozen_co2 = trace.record(
+    let mut frozen_co2 = trace.record(
         Code::of(codes::AIR_FROZEN_CO2),
         Bar(co2.value().0 - trapped_co2.value().0),
         &[co2.node(), trapped_co2.node()],
@@ -376,7 +383,12 @@ pub(crate) fn air(
     )?;
     partial.insert(Gas::Ch4, ch4);
 
-    // Step 8: the pressure.
+    // Step 8: what the plasma of a giant takes from its moon.
+    if let Some(lost) = lost_to_plasma(trial, exposed, body, trace)? {
+        spared(lost, &mut partial, &mut frozen_co2, &mut kept_water, trace)?;
+    }
+
+    // Step 9: the pressure.
     let from: Vec<NodeId> = partial.values().map(Traced::node).collect();
     let surface_pressure = trace.record(
         Code::of(codes::AIR_PRESSURE),
@@ -384,7 +396,7 @@ pub(crate) fn air(
         &from,
     )?;
 
-    // Step 9: the fallout of the methane its light destroyed.
+    // Step 10: the fallout of the methane its light destroyed.
     let gravity = body.bulk().surface_gravity;
     let fallout = trace.record(
         Code::of(codes::AIR_FALLOUT),
@@ -454,7 +466,7 @@ impl Volatiles {
     /// (`planet.air.outgassed.<gas>`).
     fn record(&self, gas: Gas, trace: &mut Trace) -> Result<Traced<Bar>, InteriorError> {
         let (p, from) = self.of(gas);
-        let (_, code, _) = AIR_GASES
+        let (_, code, ..) = AIR_GASES
             .into_iter()
             .find(|&(g, ..)| g == gas)
             .expect("every volatile is a gas of the air");
@@ -810,6 +822,89 @@ pub(super) fn lyman_sources<'a>(trial: &Trial, histories: &'a [History]) -> Vec<
             history,
         })
         .collect()
+}
+
+/// The weight of air the plasma of its giant takes from a moon over its
+/// age (step 8 of [`air`]): [`plasma_loss`] on the bulk's surface gravity,
+/// at the shoreline's escape velocity; `None` for a planet and round a
+/// body under [`UNSHIELDING_HOST`].
+fn lost_to_plasma(
+    trial: &Trial,
+    exposed: &Exposed,
+    body: &Body,
+    trace: &mut Trace,
+) -> Result<Option<Traced<Bar>>, InteriorError> {
+    let mass = Kilogram::from(*trial.host_mass.value());
+    let Some(host_radius) = trial
+        .host_radius
+        .filter(|_| mass.0 >= Kilogram::from(UNSHIELDING_HOST).0)
+    else {
+        return Ok(None);
+    };
+    let (gravity, radius) = (body.bulk().surface_gravity, exposed.radius);
+    let axis = trial.orbit.semi_major_axis;
+    let lost = plasma_loss(
+        *gravity.value(),
+        escape_velocity(exposed.mass, Metre::from(*radius.value())),
+        PlasmaHost {
+            mass,
+            radius: Metre::from(*host_radius.value()),
+        },
+        Metre::from(*axis.value()),
+        *trial.age.value(),
+    );
+    let mut from = exposed.mass_from.clone();
+    from.extend([
+        radius.node(),
+        gravity.node(),
+        trial.host_mass.node(),
+        host_radius.node(),
+        axis.node(),
+        trial.age.node(),
+    ]);
+    Ok(Some(trace.record(
+        Code::of(codes::AIR_PLASMA_LOSS),
+        lost,
+        &from,
+    )?))
+}
+
+/// Takes the weight `lost` from the gases of `partial`, each in proportion
+/// to its own, then from the `frozen_co2`; a runaway's `water` is its
+/// vapour, and loses the same share.
+pub(super) fn spared(
+    lost: Traced<Bar>,
+    partial: &mut BTreeMap<Gas, Traced<Bar>>,
+    frozen_co2: &mut Traced<Bar>,
+    water: &mut Water,
+    trace: &mut Trace,
+) -> Result<(), InteriorError> {
+    let air: f64 = partial.values().map(|p| p.value().0).sum();
+    let share = if lost.value().0 < air {
+        1.0 - lost.value().0 / air
+    } else {
+        0.0
+    };
+    let mut from: Vec<NodeId> = partial.values().map(Traced::node).collect();
+    from.push(lost.node());
+    for (gas, _, _, code) in AIR_GASES {
+        if let Some(p) = partial.get_mut(&gas) {
+            *p = trace.record(Code::of(code), Bar(p.value().0 * share), &from)?;
+        }
+    }
+    let over = (lost.value().0 - air).max(0.0);
+    let frost = Bar((frozen_co2.value().0 - over).max(0.0));
+    let frost_from = [&from[..], &[frozen_co2.node()]].concat();
+    *frozen_co2 = trace.record(Code::of(codes::AIR_FROZEN_CO2), frost, &frost_from)?;
+    if *water.runaway.value() {
+        let water_from = [&from[..], &[water.inventory.node()]].concat();
+        water.inventory = trace.record(
+            Code::of(codes::WATER_INVENTORY),
+            Kilogram(water.inventory.value().0 * share),
+            &water_from,
+        )?;
+    }
+    Ok(())
 }
 
 /// Calibration: mass of a planet from which its moons' own dynamos do not
