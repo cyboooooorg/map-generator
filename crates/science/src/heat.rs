@@ -1,5 +1,6 @@
 //! Heat a planet makes or loses inside: radioactive decay of its silicates
-//! ([`radiogenic`]), the cooling of its mantle and core ([`secular`]) and
+//! ([`radiogenic`]), the cooling of its mantle and core ([`secular`]), the
+//! whole heat of a planet under a hydrogen envelope ([`enveloped`]) and
 //! the tides a host raises in it on an eccentric orbit ([`tidal`]).
 //!
 //! Ported from the tag `legacy-final` (`planet/heat.rs`) with the values
@@ -9,9 +10,10 @@
 
 use crate::constants::{
     AVOGADRO, DAY, ELECTRON_MASS_ENERGY_KEV, GRAVITATIONAL_CONSTANT, JOULES_PER_KEV,
-    JULIAN_YEAR_DAYS, YEARS_PER_GYR,
+    JULIAN_YEAR_DAYS, SOLAR_LUMINOSITY, YEARS_PER_GYR,
 };
-use crate::units::{Gyr, Kilogram, Metre, Mole, Watt};
+use crate::numeric::bracket_clamped;
+use crate::units::{EarthMass, Gyr, Kilogram, Metre, Mole, Watt};
 use std::f64::consts::LN_2;
 
 /// Source: mass of Earth's bulk silicate part, 4.03e24 kg (Dye 2012,
@@ -278,6 +280,58 @@ pub fn secular(silicate: Kilogram, age: Gyr) -> Watt {
     let mass = silicate.0 / EARTH_SILICATE_MASS.0;
     let tau = SECULAR_COOLING_TIME.0 * mass.powf(COOLING_MASS_EXPONENT);
     Watt(earth_secular * mass * (EARTH_AGE.0 / SECULAR_COOLING_TIME.0 - age.0 / tau).exp())
+}
+
+/// Source: the intrinsic luminosity of Jupiter that Mordasini 2020 divides
+/// by, "about 8.7 x 10^-10 L_sun" (arXiv:2002.02455, under Eq. 14).
+const JUPITER_LUMINOSITY: Watt = Watt(8.7e-10 * SOLAR_LUMINOSITY.0);
+
+/// Source: Mordasini 2020 (A&A 638, A52, arXiv:2002.02455), Table A.1: the
+/// coefficients `a0, b1, b2, c1, c2` of Eq. A.1 by age, Gyr.
+#[rustfmt::skip]
+const ENVELOPED_FIT: [(f64, [f64; 5]); 14] = [
+    (0.1, [0.00252906, -0.00200238, 0.00104408, 0.0586485, 0.000967878]),
+    (0.3, [0.00121324, -0.000533601, 0.000360703, 0.0214114, 0.000368533]),
+    (0.5, [0.000707416, -0.000394131, 0.000212475, 0.0138138, 0.000189456]),
+    (0.8, [0.000423376, -0.000187283, 0.000125872, 0.00887292, 0.000117141]),
+    (1.0, [0.000352187, -0.00014148, 9.94382e-5, 0.00718831, 9.20563e-5]),
+    (2.0, [0.000175775, -4.07832e-5, 4.5853e-5, 0.00357941, 5.52851e-5]),
+    (3.0, [0.00011412, -2.09944e-5, 2.91169e-5, 0.00232693, 4.00546e-5]),
+    (4.0, [8.81462e-5, -2.07673e-5, 2.12932e-5, 0.00171412, 2.90984e-5]),
+    (5.0, [6.91819e-5, -1.90159e-5, 1.62128e-5, 0.00134355, 2.30387e-5]),
+    (6.0, [5.49615e-5, -1.6862e-5, 1.29045e-5, 0.00109019, 1.96163e-5]),
+    (7.0, [4.5032e-5, -1.51951e-5, 1.05948e-5, 0.00091005, 1.70934e-5]),
+    (8.0, [3.80363e-5, -1.40113e-5, 8.93639e-6, 0.00077687, 1.50107e-5]),
+    (9.0, [3.30102e-5, -1.31146e-5, 7.69121e-6, 0.000675243, 1.32482e-5]),
+    (10.0, [2.92937e-5, -1.24023e-5, 6.73922e-6, 0.000595191, 1.17809e-5]),
+];
+
+/// Calibration: the least core Eq. A.1 is read at, 1 M⊕, the lower end of
+/// its range; a smaller core has its luminosity there times its mass. No
+/// planet of that size has a published one (Wiki study 120).
+const ENVELOPED_MIN_CORE: EarthMass = EarthMass(1.0);
+
+/// The internal luminosity of a planet of a condensed `core` under a
+/// hydrogen-helium `envelope` at `age`, by Mordasini 2020 Eq. A.1:
+/// `L / L_J = a0 + b1 Mc + b2 Mc^2 + c1 Me + c2 Me^2`, masses in M⊕, `log L`
+/// linear in `log t`, the age held at 0.1 and 10 Gyr. It is the whole heat:
+/// "the contribution of the cooling and contraction of the core and
+/// envelope" and the radiogenic one.
+///
+/// The fit is made on rocky cores (at most 10 % ice) of 1 to 20 M⊕ under
+/// envelopes up to 20 that go with them as in its author's synthetic
+/// planets, without a term for starlight; past them the same formula goes
+/// on (Wiki study 120 § 4,
+/// `docs/science/gas-giant-bands.md#the-heat-of-the-rewrite`).
+pub fn enveloped(core: EarthMass, envelope: EarthMass, age: Gyr) -> Watt {
+    let read = core.0.max(ENVELOPED_MIN_CORE.0);
+    let fit = |i: usize| {
+        let [a0, b1, b2, c1, c2] = ENVELOPED_FIT[i].1;
+        a0 + b1 * read + b2 * read.powi(2) + c1 * envelope.0 + c2 * envelope.0.powi(2)
+    };
+    let ages = bracket_clamped(ENVELOPED_FIT.len(), |i| ENVELOPED_FIT[i].0, age.0, f64::ln);
+    let log_l: f64 = ages.terms().map(|(i, weight)| weight * fit(i).ln()).sum();
+    Watt(JUPITER_LUMINOSITY.0 * log_l.exp() * core.0 / read)
 }
 
 /// Source: coefficient 21/2 of the tidal heating of a synchronous
@@ -569,5 +623,45 @@ mod tests {
         let chondrite = potassium_40_decayed(Rock::Chondritic, Kilogram(1.0), EARTH_AGE).0;
         let ratio = CHONDRITIC_POTASSIUM_ABUNDANCE / POTASSIUM_ABUNDANCE;
         assert!((chondrite / earth / ratio - 1.0).abs() < 1e-12);
+    }
+
+    #[test]
+    fn the_enveloped_law_gives_its_authors_two_checks() {
+        // Source: Mordasini 2020 (arXiv:2002.02455), appendix A: an Earth
+        // without envelope has 0.6 of Earth's 1e-4 Jupiter luminosities at
+        // 5 Gyr, and a core of 17.8 M⊕ under 300 (past the fit's range) 2.78
+        // Jupiter luminosities at 4.5 Gyr. (Its 0.007 for a Neptune comes
+        // out at 4.5 Gyr too, not at the 5 Gyr it is given for.)
+        for (core, envelope, age, expected, margin) in [
+            (1.0, 0.0, 5.0, 0.6e-4, 0.1e-4),
+            (17.8, 300.0, 4.5, 2.78, 0.01),
+        ] {
+            let l = enveloped(EarthMass(core), EarthMass(envelope), Gyr(age));
+            let share = l.0 / JUPITER_LUMINOSITY.0;
+            assert!((share - expected).abs() < margin, "{share}");
+        }
+    }
+
+    #[test]
+    fn an_enveloped_planet_cools_and_a_smaller_core_is_fainter() {
+        for (core, envelope) in [
+            (0.2, 0.01),
+            (1.0, 0.01),
+            (5.0, 0.5),
+            (15.0, 3.0),
+            (27.0, 3.0),
+        ] {
+            let at = |age| enveloped(EarthMass(core), EarthMass(envelope), Gyr(age)).0;
+            let ages = [0.1, 0.25, 0.5, 1.0, 2.5, 4.5, 7.0, 10.0];
+            assert!(
+                ages.windows(2)
+                    .all(|w| at(w[0]) > at(w[1]) && at(w[1]) > 0.0)
+            );
+            // The age is held at the ends of the table.
+            assert_eq!(at(0.01), at(0.1));
+            assert_eq!(at(13.0), at(10.0));
+            let lighter = enveloped(EarthMass(core * 0.9), EarthMass(envelope), Gyr(4.5));
+            assert!(lighter.0 < at(4.5), "{core} M⊕");
+        }
     }
 }

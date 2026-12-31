@@ -9,10 +9,10 @@ use super::interior::{Interior, InteriorError};
 use crate::Trial;
 use crate::moons::RESONANT_RATIO;
 use science::constants::ASTRONOMICAL_UNIT;
-use science::heat::{Rock, TidalKind, k2_over_q, radiogenic, secular, tidal};
+use science::heat::{Rock, TidalKind, enveloped, k2_over_q, radiogenic, secular, tidal};
 use science::tides::{circularisation_time, damped_eccentricity};
-use science::units::{Dex, Fraction, Kilogram, Metre, Second, Watt, Year};
-use timeline::{Code, Heat, NodeId, Trace, Traced};
+use science::units::{Dex, EarthMass, Fraction, Kilogram, Metre, Second, Watt, Year};
+use timeline::{Code, Heat, NodeId, Trace, Traced, WindProfile};
 
 /// Calibration: least share of the mass in hydrogen and helium that makes
 /// a body respond to tides as an enveloped one, 0.001. Searched: a
@@ -50,8 +50,18 @@ pub(crate) fn body_tidal_kind(body: &Body, envelope: f64) -> TidalKind {
 
 /// Definition: a giant's radiogenic power, 0 W: the internal luminosity
 /// of the Fortney et al. 2007 tables, its secular heat, already includes
-/// whatever its interior radiates (one model for the radius and the heat).
+/// whatever its interior radiates, and the helium rain added to it is the
+/// rest.
 const GIANT_RADIOGENIC: Watt = Watt(0.0);
+
+/// Calibration: the heat of a planet that takes after Uranus over
+/// Mordasini 2020's law, 0.30: 0.078 W/m² (Wang et al. 2025,
+/// arXiv:2502.20722) over the 0.262 the law gives the real Uranus (a core
+/// of 12.1 M⊕ under 2.5, Linder et al. 2019). Models make Uranus too bright
+/// and no law says when a planet is so cold; that it goes with Uranus's
+/// winds is a choice (Wiki study 120 § 4, choices 3 and 4, the user's of
+/// 2026-12-31; `docs/science/gas-giant-bands.md`).
+const URANUS_HEAT_SHARE: f64 = 0.30;
 
 /// The eccentricity the tides leave a giant's drawn moon at the age of
 /// `trial` ([`damped_eccentricity`], #1520): its drawn one damped, on the
@@ -129,10 +139,13 @@ pub(crate) fn eccentricity_left(
 
 /// The heat sources of the planet at the age of the trial.
 ///
-/// - A rocky planet, and a mini-Neptune's core: radiogenic and secular
-///   power of the interior's mantle (its recorded mass node, which holds a
-///   dry planet's water).
-/// - A giant: the tables' internal luminosity as the secular power, no
+/// - A rocky planet: radiogenic and secular power of the interior's mantle
+///   (its recorded mass node, which holds a dry planet's water).
+/// - A mini-Neptune: its core's radiogenic power, and as the secular one
+///   the rest of the whole planet's heat ([`science::heat::enveloped`],
+///   times [`URANUS_HEAT_SHARE`] for one that takes after Uranus), at least
+///   its core's own.
+/// - A giant: its internal luminosity (`GiantRecord`) as the secular power, no
 ///   radiogenic power apart ([`GIANT_RADIOGENIC`]).
 ///
 /// The tide comes from the primary star on the trial's orbit, with a
@@ -153,8 +166,38 @@ pub(crate) fn heat(
 ) -> Result<Heat, InteriorError> {
     let radius = body.bulk().radius;
     let (radiogenic_power, secular_power, water) = match body {
-        Body::Rocky(interior) | Body::MiniNeptune { core: interior, .. } => {
-            let (radiogenic, secular) = condensed(trial, interior, abundance, trace)?;
+        Body::Rocky(interior) => {
+            let radiogenic = condensed_radiogenic(trial, interior, abundance, trace)?;
+            let (power, from) = condensed_secular(trial, interior);
+            let secular = trace.record(Code::of(codes::HEAT_SECULAR), power, &from)?;
+            let water = interior.composition.water_fraction;
+            (radiogenic, secular, Some(water.node()))
+        }
+        Body::MiniNeptune {
+            core: interior,
+            envelope,
+            ..
+        } => {
+            let radiogenic = condensed_radiogenic(trial, interior, abundance, trace)?;
+            let (core, mut from) = condensed_secular(trial, interior);
+            let whole = enveloped(
+                *envelope.mass_without.value(),
+                EarthMass::from(*envelope.mass.value()),
+                *trial.age.value(),
+            );
+            let share = if *envelope.profile.value() == WindProfile::Uranus {
+                URANUS_HEAT_SHARE
+            } else {
+                1.0
+            };
+            let secular = Watt((whole.0 * share - radiogenic.value().0).max(core.0));
+            from.extend([
+                envelope.mass_without.node(),
+                envelope.mass.node(),
+                envelope.profile.node(),
+                radiogenic.node(),
+            ]);
+            let secular = trace.record(Code::of(codes::HEAT_SECULAR), secular, &from)?;
             let water = interior.composition.water_fraction;
             (radiogenic, secular, Some(water.node()))
         }
@@ -234,20 +277,18 @@ pub(super) fn radioactive_rock(
     }
 }
 
-/// The radiogenic and secular power of a condensed interior, from its
-/// rock ([`radioactive_rock`]) and its mantle (secular) at the age of the
-/// trial.
-fn condensed(
+/// The radiogenic power of a condensed interior, from its rock
+/// ([`radioactive_rock`]) at the age of the trial.
+fn condensed_radiogenic(
     trial: &Trial,
     interior: &Interior,
     abundance: &Traced<Dex>,
     trace: &mut Trace,
-) -> Result<(Traced<Watt>, Traced<Watt>), InteriorError> {
-    let silicate = interior.mantle_mass;
+) -> Result<Traced<Watt>, InteriorError> {
     let age = trial.age;
     let (rock, rock_mass, mut from) = radioactive_rock(trial, interior);
     from.extend([abundance.node(), age.node()]);
-    let radiogenic_power = trace.record(
+    Ok(trace.record(
         Code::of(codes::HEAT_RADIOGENIC),
         radiogenic(
             rock,
@@ -256,11 +297,15 @@ fn condensed(
             *age.value(),
         ),
         &from,
-    )?;
-    let secular_power = trace.record(
-        Code::of(codes::HEAT_SECULAR),
+    )?)
+}
+
+/// The secular power of a condensed interior, from its mantle at the age
+/// of the trial, and the nodes it comes from.
+fn condensed_secular(trial: &Trial, interior: &Interior) -> (Watt, Vec<NodeId>) {
+    let (silicate, age) = (interior.mantle_mass, trial.age);
+    (
         secular(*silicate.value(), *age.value()),
-        &[silicate.node(), age.node()],
-    )?;
-    Ok((radiogenic_power, secular_power))
+        vec![silicate.node(), age.node()],
+    )
 }

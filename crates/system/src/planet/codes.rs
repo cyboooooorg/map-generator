@@ -143,7 +143,7 @@ pub(crate) const ENVELOPE_THICKNESS: &str = "planet.envelope.thickness";
 /// Radius of a giant's ice-rock core, Fortney et al. 2007 Eq. 7.
 pub(crate) const GIANT_CORE_RADIUS: &str = "planet.giant.core-radius";
 /// Internal luminosity of a giant, read with its radius in the Fortney et
-/// al. 2007 tables.
+/// al. 2007 tables, helium rain added.
 pub(crate) const GIANT_LUMINOSITY: &str = "planet.giant.internal-luminosity";
 /// Radius where a giant's hydrogen turns metallic: where the index-one
 /// polytrope of the planet reaches the metallic pressure.

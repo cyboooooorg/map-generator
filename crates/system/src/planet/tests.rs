@@ -2001,3 +2001,51 @@ fn an_asked_earth_like_makes_earths_internal_heat() {
         assert!((low..=high).contains(&tw), "{tw} TW");
     }
 }
+
+#[test]
+fn an_ice_giant_radiates_its_envelopes_heat_a_uranus_less() {
+    let heat_of = |id| {
+        let mut trace = Trace::new();
+        let (mass, au, envelope) = NEPTUNE;
+        let mut t = trial(&mut trace, 1, mass, au, 0.0);
+        t.archetype = Some(ArchetypeId(Code::of(id)));
+        // An icy core: a rocky one makes more than 0.30 of the law alone.
+        let drawn = Drawn::fixed(
+            &t,
+            &mut trace,
+            EARTH_CORE_MASS_FRACTION,
+            0.5,
+            0.0,
+            None,
+            envelope,
+            None,
+            None,
+        );
+        let body = interior(&t, &drawn, &mut trace).unwrap();
+        let heat = heat::heat(
+            &t,
+            &body,
+            &drawn.radiogenic_abundance,
+            &drawn.envelope_fraction,
+            &mut trace,
+        )
+        .unwrap();
+        let Body::MiniNeptune { envelope, .. } = &body else {
+            panic!("a mini-Neptune");
+        };
+        let law = science::heat::enveloped(
+            *envelope.mass_without.value(),
+            EarthMass::from(*envelope.mass.value()),
+            *t.age.value(),
+        );
+        let Origin::Derived { from } = &trace.node(heat.secular.node()).unwrap().origin else {
+            panic!("a derived heat");
+        };
+        assert!(from.contains(&envelope.profile.node()));
+        (heat.radiogenic.value().0 + heat.secular.value().0) / law.0
+    };
+    // Wiring: the whole of Mordasini 2020's law, or 0.30 of it (Wiki study
+    // 120 § 4).
+    assert!((heat_of("neptune-like") - 1.0).abs() < 1e-12);
+    assert!((heat_of("uranus-like") - 0.30).abs() < 1e-12);
+}

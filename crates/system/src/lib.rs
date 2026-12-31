@@ -441,4 +441,8 @@ use timeline::EngineVersion;
 /// mini-Neptune publishes the measured winds it blows without its star,
 /// Uranus's or Neptune's, drawn on a sub-seed of its own. No other value
 /// moves. (126 is #658's.)
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(127);
+/// 129: #297 (Wiki study 120): a gas giant gains the heat of its helium
+/// rain, and an ice giant, a hot Neptune or a mini-Neptune the cooling of
+/// its envelope, 0.30 times it for one that takes after Uranus. Only these
+/// planets' secular heat moves. (128 is #1615's.)
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(129);
