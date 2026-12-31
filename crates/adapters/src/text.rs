@@ -131,7 +131,8 @@ pub fn layer_label(layer: &Layer) -> String {
 
 /// The legend's class names: the 30 of `climate.koppen`, the materials
 /// of `surface.material`, the liquids of `surface.liquid`, the bands of
-/// `wind.band` and the English names of the biomes of `surface.biome`, none for another field.
+/// `wind.band`, the clouds of `cloud.top` and the English names of the
+/// biomes of `surface.biome`, none for another field.
 pub fn field_labels(field: &FieldId) -> Vec<(f32, &'static str)> {
     match field.0.as_str() {
         climate::KOPPEN => Class::ALL
@@ -157,6 +158,15 @@ pub fn field_labels(field: &FieldId) -> Vec<(f32, &'static str)> {
             .map(|&b| (f32::from(surface::biome_code(b)), biome(b)))
             .collect(),
         world::wind::BAND => vec![(0.0, "none"), (1.0, "belt"), (2.0, "zone")],
+        world::cloud::TOP => vec![
+            (0.0, "clear air"),
+            (1.0, "methane"),
+            (2.0, "ammonia"),
+            (3.0, "water"),
+            (4.0, "haze"),
+            (5.0, "deep silicates"),
+            (6.0, "silicates"),
+        ],
         _ => Vec::new(),
     }
 }
@@ -164,6 +174,7 @@ pub fn field_labels(field: &FieldId) -> Vec<(f32, &'static str)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use science::giant_clouds::Cloud;
     use science::giant_winds::Band;
     use timeline::fixtures::leaf;
     use timeline::{Code, Trace};
@@ -340,6 +351,20 @@ mod tests {
                 (code(None), "none"),
                 (code(Some(Band::Belt)), "belt"),
                 (code(Some(Band::Zone)), "zone"),
+            ]
+        );
+        let clouds = field_labels(&FieldId(Code::of(world::cloud::TOP)));
+        let code = |cloud| f32::from(world::cloud::cloud_code(cloud));
+        assert_eq!(
+            clouds,
+            [
+                (code(Cloud::Clear), "clear air"),
+                (code(Cloud::Methane), "methane"),
+                (code(Cloud::Ammonia), "ammonia"),
+                (code(Cloud::Water), "water"),
+                (code(Cloud::Haze), "haze"),
+                (code(Cloud::DeepSilicate), "deep silicates"),
+                (code(Cloud::Silicate), "silicates"),
             ]
         );
         let biome = field_labels(&FieldId(Code::of(surface::BIOME)));

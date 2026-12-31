@@ -994,9 +994,9 @@ more are flooded flat at a date of that window and darkened.
   `ganymede-like` has the two units, the grooved terrain and its dark
   terrain on the ice lid's age; `europa-like` has one. In the free-seed
   census of the drawn moons (tier 3, `moons_census::asked_moon_terrain`,
-  seeds 1 to 32; it skips a `ganymede-like` whose air keeps a liquid
-  cycle, seed 8, #1361), 4 of 37 drawn icy moons carry an episode (11 %,
-  system engine 113; the legacy's 58 of 449, 13 %).
+  seeds 1 to 32), 8 of 41 drawn icy moons carry an episode (20 %, system
+  engine 128; the legacy's 58 of 449, 13 %). Until engine 128 the
+  `ganymede-like` of seed 8 kept enough air for a liquid cycle (#1361).
 - **A liquid cycle renews a stagnant lid's surface (Titan).** A world in
   the stagnant regime with air of 0.01 bar or more over liquid water,
   hydrocarbons or nitrogen gets one `LiquidCycle` terrain unit

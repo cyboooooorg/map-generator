@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-31T01:05:32+01:00\n"
+"POT-Creation-Date: 2026-12-31T04:53:02+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -18308,7 +18308,7 @@ msgstr "2,15 à 2,62 R"
 msgid "2.27 R (A ring)"
 msgstr "2,27 R (anneau A)"
 
-#: ring-extent.md images/ring-extent-giants.svg
+#: ring-extent.md gas-giant-bands.md images/ring-extent-giants.svg
 msgid "Uranus"
 msgstr "Uranus"
 
@@ -18320,7 +18320,7 @@ msgstr "1,27"
 msgid "2.01 R (ε ring)"
 msgstr "2,01 R (anneau ε)"
 
-#: ring-extent.md images/ring-extent-giants.svg
+#: ring-extent.md gas-giant-bands.md images/ring-extent-giants.svg
 msgid "Neptune"
 msgstr "Neptune"
 
@@ -23385,27 +23385,29 @@ msgid ""
 "_Legacy only: this part describes the legacy app (`legacy-final`) and its "
 "viewer (`web/`, paused during the engine phase). A giant's world in the "
 "rewrite holds its winds and its bands: see [The winds and bands of the "
-"rewrite](#the-winds-and-bands-of-the-rewrite). Its storms, clouds and "
-"colours are still to come (track T3, #605). Two inputs already differ: the "
-"internal heat, which the rewrite reads from evolution tables "
-"(`science::giants`) instead of the power law of step 1, and the spin of step "
-"2, which it draws as a fraction of the break-up rate (`system::spin`), then "
-"braked by the star's tides to a pseudo-synchronous rate at most, never "
-"locked; an asked giant of the Solar System takes its measured day instead "
-"(#1535)._"
+"rewrite](#the-winds-and-bands-of-the-rewrite), and its clouds and its "
+"colours: see [The clouds and colours of the rewrite](#the-clouds-and-colours-"
+"of-the-rewrite). Its storms are still to come (track T3, #605). Two inputs "
+"already differ: the internal heat, which the rewrite reads from evolution "
+"tables (`science::giants`) instead of the power law of step 1, and the spin "
+"of step 2, which it draws as a fraction of the break-up rate "
+"(`system::spin`), then braked by the star's tides to a pseudo-synchronous "
+"rate at most, never locked; an asked giant of the Solar System takes its "
+"measured day instead (#1535)._"
 msgstr ""
 "_Ancien code seulement : cette partie décrit l’application de l’ancien code "
 "(`legacy-final`) et son visualiseur (`web/`, en pause pendant la phase "
 "moteur). Dans la réécriture, le monde d’une géante porte ses vents et ses "
 "bandes : voir [Les vents et les bandes de la réécriture](#the-winds-and-"
-"bands-of-the-rewrite). Ses tempêtes, ses nuages et ses couleurs restent à "
-"venir (piste T3, #605). Deux entrées diffèrent déjà : la chaleur interne, "
-"que la réécriture lit dans des tables d’évolution (`science::giants`) au "
-"lieu de la loi de puissance de l’étape 1, et la rotation de l’étape 2, "
-"qu’elle tire comme une fraction de la vitesse de rupture (`system::spin`), "
-"puis freinée par les marées de l’étoile au plus jusqu’à un taux pseudo-"
-"synchrone, jamais verrouillée ; une géante demandée du Système solaire prend "
-"plutôt son jour mesuré (#1535)._"
+"bands-of-the-rewrite), ainsi que ses nuages et ses couleurs : voir [Les "
+"nuages et les couleurs de la réécriture](#the-clouds-and-colours-of-the-"
+"rewrite). Ses tempêtes restent à venir (piste T3, #605). Deux entrées "
+"diffèrent déjà : la chaleur interne, que la réécriture lit dans des tables "
+"d’évolution (`science::giants`) au lieu de la loi de puissance de l’étape 1, "
+"et la rotation de l’étape 2, qu’elle tire comme une fraction de la vitesse "
+"de rupture (`system::spin`), puis freinée par les marées de l’étoile au plus "
+"jusqu’à un taux pseudo-synchrone, jamais verrouillée ; une géante demandée "
+"du Système solaire prend plutôt son jour mesuré (#1535)._"
 
 #: gas-giant-bands.md
 msgid ""
@@ -24081,6 +24083,423 @@ msgstr ""
 "devrait freiner les vents ; aucune loi n’en a été trouvée."
 
 #: gas-giant-bands.md
+msgid "The clouds and colours of the rewrite"
+msgstr ""
+"Les nuages et les couleurs de la réécriture {#the-clouds-and-colours-of-the-"
+"rewrite}"
+
+#: gas-giant-bands.md
+msgid ""
+"These laws are in `science::giant_clouds` (study 119 of the Wiki, issue "
+"#298). They give the cloud a giant or a mini-Neptune shows and the colour of "
+"each belt and zone. `map-generator world` lays them beside the winds: "
+"`cloud.top`, the cloud (0 a clear air, 1 methane, 2 ammonia, 3 water, 4 "
+"haze, 5 deep silicates, 6 high ones), and `cloud.reflectance.red`, `.green` "
+"and `.blue`, the share of a white light sent back, in linear sRGB. The map "
+"of `wind.band` is drawn in these colours; with `--biome-style schematic`, in "
+"brown and cream."
+msgstr ""
+"Ces lois sont dans `science::giant_clouds` (étude 119 du wiki, ticket #298). "
+"Elles donnent le nuage que montre une géante ou une mini-Neptune, et la "
+"couleur de chaque ceinture et de chaque zone. `map-generator world` les pose "
+"à côté des vents : `cloud.top`, le nuage (0 air clair, 1 méthane, 2 "
+"ammoniac, 3 eau, 4 brume, 5 silicates profonds, 6 silicates élevés), et "
+"`cloud.reflectance.red`, `.green` et `.blue`, la part d’une lumière blanche "
+"renvoyée, en sRGB linéaire. La carte de `wind.band` est dessinée dans ces "
+"couleurs ; avec `--biome-style schematic`, en brun et crème."
+
+#: gas-giant-bands.md
+msgid ""
+"**The temperature.** A giant radiates its starlight, less the 30 % it "
+"reflects, and its own heat $F$:"
+msgstr ""
+"**La température.** Une géante rayonne la lumière reçue de son étoile, moins "
+"les 30 % qu’elle réfléchit, et sa propre chaleur $F$ :"
+
+#: gas-giant-bands.md
+msgid ""
+"$$\n"
+"T_\\text{eff}^4 = 0.7\\,T_0^4 + \\frac{F}{\\sigma}\n"
+"$$"
+msgstr ""
+"$$\n"
+"T_\\text{eff}^4 = 0.7\\,T_0^4 + \\frac{F}{\\sigma}\n"
+"$$"
+
+#: gas-giant-bands.md
+msgid ""
+"$T_0$ is the temperature of a body that reflects nothing. Below the coldest "
+"level of the air, near 0.1 bar on six thick atmospheres of the Solar System "
+"(Robinson & Catling 2014), the air warms with the pressure $P$, in bar:"
+msgstr ""
+"$T_0$ est la température d’un corps qui ne réfléchit rien. Sous le niveau le "
+"plus froid de l’air, vers 0,1 bar dans six atmosphères épaisses du Système "
+"solaire (Robinson & Catling 2014), l’air se réchauffe avec la pression $P$, "
+"en bars :"
+
+#: gas-giant-bands.md
+msgid ""
+"$$\n"
+"T(P) = \\max\\left(1.31\\,T_\\text{eff}\\,P^{0.306},\\ 0.90\\,T_\\text{eff}"
+"\\right)\n"
+"$$"
+msgstr ""
+"$$\n"
+"T(P) = \\max\\left(1.31\\,T_\\text{eff}\\,P^{0.306},\\ 0.90\\,T_\\text{eff}"
+"\\right)\n"
+"$$"
+
+#: gas-giant-bands.md
+msgid ""
+"**In words.** Every giant has the same air as the four we know, colder or "
+"warmer. The two factors are the means of the four, whose own values run from "
+"1.21 to 1.42 and from 0.88 to 0.93 (Guillot & Gautier 2014; NASA fact "
+"sheets)."
+msgstr ""
+"**En clair.** Toutes les géantes ont le même air que les quatre que nous "
+"connaissons, en plus froid ou en plus chaud. Les deux facteurs sont les "
+"moyennes des quatre, dont les valeurs vont de 1,21 à 1,42 et de 0,88 à 0,93 "
+"(Guillot & Gautier 2014 ; fiches de la NASA)."
+
+#: gas-giant-bands.md
+msgid ""
+"**The gases.** The lighter the giant, the more methane it holds, against the "
+"Sun's share (Welbanks et al. 2019, fitted on our four giants):"
+msgstr ""
+"**Les gaz.** Plus une géante est légère, plus elle contient de méthane par "
+"rapport à la part du Soleil (Welbanks et al. 2019, loi ajustée sur nos "
+"quatre géantes) :"
+
+#: gas-giant-bands.md
+msgid ""
+"$$\n"
+"\\log_{10} E = 0.38 - 1.11 \\log_{10}\\frac{M}{M_J}\n"
+"$$"
+msgstr ""
+"$$\n"
+"\\log_{10} E = 0.38 - 1.11 \\log_{10}\\frac{M}{M_J}\n"
+"$$"
+
+#: gas-giant-bands.md
+msgid ""
+"This gives 2.4 times the Sun's share to Jupiter, 9 to Saturn, 74 to Uranus "
+"and 61 to Neptune."
+msgstr ""
+"Cela donne 2,4 fois la part du Soleil à Jupiter, 9 à Saturne, 74 à Uranus et "
+"61 à Neptune."
+
+#: gas-giant-bands.md
+msgid ""
+"**The clouds.** A gas makes a cloud where the air holds more of it than its "
+"vapour pressure allows. The base is the deepest such level, and the cloud "
+"that shows is that of the coldest gas that has one. The vapour pressures are "
+"those the climates use for methane, ammonia and water."
+msgstr ""
+"**Les nuages.** Un gaz forme un nuage là où l’air en contient plus que ne le "
+"permet sa pression de vapeur. La base est le plus profond de ces niveaux, et "
+"le nuage visible est celui du gaz le plus froid qui en possède un. Les "
+"pressions de vapeur sont celles que les climats utilisent pour le méthane, "
+"l’ammoniac et l’eau."
+
+#: gas-giant-bands.md
+msgid "Law"
+msgstr "Loi"
+
+#: gas-giant-bands.md planet-interiors.md
+msgid "Published"
+msgstr "Publié"
+
+#: gas-giant-bands.md
+msgid "Jupiter, ammonia"
+msgstr "Jupiter, ammoniac"
+
+#: gas-giant-bands.md
+msgid "0.81 bar"
+msgstr "0,81 bar"
+
+#: gas-giant-bands.md
+msgid "0.72 to 0.84 bar"
+msgstr "0,72 à 0,84 bar"
+
+#: gas-giant-bands.md
+msgid "Saturn, ammonia"
+msgstr "Saturne, ammoniac"
+
+#: gas-giant-bands.md
+msgid "2.8 bar"
+msgstr "2,8 bars"
+
+#: gas-giant-bands.md
+msgid "ammonia"
+msgstr "ammoniac"
+
+#: gas-giant-bands.md
+msgid "Uranus, methane"
+msgstr "Uranus, méthane"
+
+#: gas-giant-bands.md
+msgid "1.3 bar"
+msgstr "1,3 bar"
+
+#: gas-giant-bands.md
+msgid "about 1.5 bar"
+msgstr "environ 1,5 bar"
+
+#: gas-giant-bands.md
+msgid "Neptune, methane"
+msgstr "Neptune, méthane"
+
+#: gas-giant-bands.md
+msgid "1.2 bar"
+msgstr "1,2 bar"
+
+#: gas-giant-bands.md
+msgid ""
+"The published bases are those of Atreya & Wong (2005) and Irwin et al. "
+"(2022). Nothing is fitted on them. With the mass, methane clouds end at 69 "
+"to 85 K, ammonia's at 163 to 188 K and water's at 277 to 325 K, from Jupiter "
+"to Uranus. Sudarsky et al. (2000) put ammonia below about 150 K, water near "
+"250 K and a clear air above about 350 K."
+msgstr ""
+"Les bases publiées sont celles d’Atreya & Wong (2005) et d’Irwin et al. "
+"(2022). Rien n’est ajusté sur elles. Selon la masse, de Jupiter à Uranus, "
+"les nuages de méthane disparaissent entre 69 et 85 K, ceux d’ammoniac entre "
+"163 et 188 K et ceux d’eau entre 277 et 325 K. Sudarsky et al. (2000) "
+"placent l’ammoniac sous environ 150 K, l’eau vers 250 K et un air clair au-"
+"dessus d’environ 350 K."
+
+#: gas-giant-bands.md
+msgid ""
+"Past the last of these ices, the temperature $T$ of a body that reflects "
+"nothing, its own heat included, decides. Silicates make the clouds above 950 "
+"K, and their signs are the strongest above 1,600 K (Gao et al. 2020). In "
+"between they lie deep, under a dark air. The spectra of Neptune-size planets "
+"are the flattest from 500 to 700 K, a sign of haze or of high clouds (Brande "
+"et al. 2024): a mini-Neptune or an ice giant is hazy there."
+msgstr ""
+"Au-delà de la dernière de ces glaces, c’est la température $T$ d’un corps "
+"qui ne réfléchit rien, chaleur propre comprise, qui décide. Les silicates "
+"forment les nuages au-dessus de 950 K, et leurs signes sont les plus forts "
+"au-dessus de 1 600 K (Gao et al. 2020). Entre les deux, ils sont profonds, "
+"sous un air sombre. Les spectres des planètes de la taille de Neptune sont "
+"les plus plats de 500 à 700 K, signe d’une brume ou de nuages élevés (Brande "
+"et al. 2024) : une mini-Neptune ou une géante de glace y est brumeuse."
+
+#: gas-giant-bands.md
+msgid ""
+"**The colours.** Each look has one colour, that of its light under a white "
+"star. 255 is a white sheet."
+msgstr ""
+"**Les couleurs.** Chaque aspect a une couleur, celle de sa lumière sous une "
+"étoile blanche. 255 correspond à une feuille blanche."
+
+#: gas-giant-bands.md
+msgid "Look"
+msgstr "Aspect"
+
+#: gas-giant-bands.md
+msgid "Red, green, blue"
+msgstr "Rouge, vert, bleu"
+
+#: gas-giant-bands.md planet-atmospheres.md surface-temperature.md
+#: radiative-transfer.md
+msgid "From"
+msgstr "Origine"
+
+#: gas-giant-bands.md
+msgid "Jupiter, zones"
+msgstr "Jupiter, zones"
+
+#: gas-giant-bands.md
+msgid "197, 201, 191"
+msgstr "197, 201, 191"
+
+#: gas-giant-bands.md
+msgid "measured"
+msgstr "mesurée"
+
+#: gas-giant-bands.md
+msgid "Jupiter, belts"
+msgstr "Jupiter, ceintures"
+
+#: gas-giant-bands.md
+msgid "178, 168, 148"
+msgstr "178, 168, 148"
+
+#: gas-giant-bands.md
+msgid "Saturn, zones"
+msgstr "Saturne, zones"
+
+#: gas-giant-bands.md
+msgid "198, 186, 157"
+msgstr "198, 186, 157"
+
+#: gas-giant-bands.md
+msgid "measured, contrast chosen"
+msgstr "mesurée, contraste choisi"
+
+#: gas-giant-bands.md
+msgid "Saturn, belts"
+msgstr "Saturne, ceintures"
+
+#: gas-giant-bands.md
+msgid "192, 180, 151"
+msgstr "192, 180, 151"
+
+#: gas-giant-bands.md
+msgid "162, 196, 202"
+msgstr "162, 196, 202"
+
+#: gas-giant-bands.md
+msgid "141, 183, 202"
+msgstr "141, 183, 202"
+
+#: gas-giant-bands.md
+msgid "Water clouds"
+msgstr "Nuages d’eau"
+
+#: gas-giant-bands.md
+msgid "225, 226, 225"
+msgstr "225, 226, 225"
+
+#: gas-giant-bands.md
+msgid "a model"
+msgstr "un modèle"
+
+#: gas-giant-bands.md
+msgid "Clear and warm"
+msgstr "Claire et tiède"
+
+#: gas-giant-bands.md
+msgid "54, 119, 184"
+msgstr "54, 119, 184"
+
+#: gas-giant-bands.md
+msgid "Hot, to 1,600 K"
+msgstr "Chaude, jusqu’à 1 600 K"
+
+#: gas-giant-bands.md
+msgid "35, 69, 128"
+msgstr "35, 69, 128"
+
+#: gas-giant-bands.md
+msgid "a cooler model, chosen"
+msgstr "un modèle plus froid, choisi"
+
+#: gas-giant-bands.md
+msgid "Hotter"
+msgstr "Plus chaude"
+
+#: gas-giant-bands.md
+msgid "103, 103, 103"
+msgstr "103, 103, 103"
+
+#: gas-giant-bands.md
+msgid "brightness measured, grey assumed"
+msgstr "éclat mesuré, gris supposé"
+
+#: gas-giant-bands.md
+msgid "Hazy mini-Neptune"
+msgstr "Mini-Neptune brumeuse"
+
+#: gas-giant-bands.md
+msgid "144, 128, 97"
+msgstr "144, 128, 97"
+
+#: gas-giant-bands.md
+msgid "a guess: Titan's"
+msgstr "une supposition : celle de Titan"
+
+#: gas-giant-bands.md
+msgid ""
+"The measured colours come from the spectra of the discs (Karkoschka 1994) "
+"and, for Jupiter's bands, from Hubble's maps (OPAL). The models are a grid "
+"of giants around a Sun-like star (Batalha et al. 2018): 2 to 5 au from it "
+"for the water clouds, 0.5 au for the clear air. The hot look is that last "
+"giant with ten times the Sun's metals, near 400 K only. It is chosen because "
+"HD 189733b was seen \"deep blue\" (Evans et al. 2013), with measures too "
+"uncertain to give a colour. Above 1,600 K the brightness is the median of 26 "
+"measured albedos (Jones et al. 2026)."
+msgstr ""
+"Les couleurs mesurées viennent des spectres des disques (Karkoschka 1994) "
+"et, pour les bandes de Jupiter, des cartes de Hubble (OPAL). Les modèles "
+"sont une grille de géantes autour d’une étoile semblable au Soleil (Batalha "
+"et al. 2018) : à une distance de 2 à 5 UA pour les nuages d’eau, de 0,5 UA "
+"pour l’air clair. L’aspect chaud est cette dernière géante avec dix fois les "
+"métaux du Soleil, à près de 400 K seulement. Il est choisi parce que HD "
+"189733b a été vue « bleu profond » (Evans et al. 2013), avec des mesures "
+"trop incertaines pour donner une couleur. Au-dessus de 1 600 K, l’éclat est "
+"la médiane de 26 albédos mesurés (Jones et al. 2026)."
+
+#: gas-giant-bands.md
+msgid ""
+"One look fades into the next over the last tenth of its range of "
+"temperatures. A gas giant goes from Jupiter's colours to Saturn's as its "
+"ammonia sinks from 0.81 to 2.8 bar. A colder one keeps Saturn's, even under "
+"a methane cloud. An ice giant or a mini-Neptune keeps the colour of Uranus "
+"or of Neptune, with whose winds it goes, until its ammonia clouds end: the "
+"methane that makes it blue is there with or without a cloud."
+msgstr ""
+"Un aspect se fond dans le suivant sur le dernier dixième de sa plage de "
+"températures. Une géante gazeuse passe des couleurs de Jupiter à celles de "
+"Saturne quand son ammoniac descend de 0,81 à 2,8 bars. Une géante plus "
+"froide garde celles de Saturne, même sous un nuage de méthane. Une géante de "
+"glace ou une mini-Neptune garde la couleur d’Uranus ou de Neptune, celle "
+"dont elle a les vents, jusqu’à la disparition de ses nuages d’ammoniac : le "
+"méthane qui la rend bleue est là, avec ou sans nuage."
+
+#: gas-giant-bands.md
+msgid ""
+"**Calibrations.** No law was found for: the factors 1.31 and 0.90 and the "
+"exponent 0.306, taken from Galileo's 166 K at 1 bar and 428 K at 22 bar "
+"(both in Guillot & Gautier 2014); the 30 % reflected, close to the 0.29 to "
+"0.34 of the four giants; ammonia and water as enriched as methane, and a gas "
+"held at half of the air; the contrast of Saturn's bands; the passage from "
+"Jupiter's colours to Saturn's, and Saturn's kept below; the colour of an ice "
+"giant, which goes with its winds; the fading; the bounds of 950 and 1,600 K, "
+"which Gao et al. (2020) give for the clouds, not for the colours; the dark "
+"blue of the hot look; the grey of silicates; the colour of the haze."
+msgstr ""
+"**Calibrations.** Aucune loi n’a été trouvée pour : les facteurs 1,31 et "
+"0,90 et l’exposant 0,306, tiré des 166 K à 1 bar et des 428 K à 22 bars de "
+"Galileo (tous dans Guillot & Gautier 2014) ; les 30 % réfléchis, proches des "
+"0,29 à 0,34 des quatre géantes ; l’ammoniac et l’eau aussi enrichis que le "
+"méthane, et un gaz limité à la moitié de l’air ; le contraste des bandes de "
+"Saturne ; le passage des couleurs de Jupiter à celles de Saturne, et celles "
+"de Saturne gardées en dessous ; la couleur d’une géante de glace, qui va "
+"avec ses vents ; le fondu ; les limites de 950 et 1 600 K, que Gao et al. "
+"(2020) donnent pour les nuages, pas pour les couleurs ; le bleu sombre de "
+"l’aspect chaud ; le gris des silicates ; la couleur de la brume."
+
+#: gas-giant-bands.md
+msgid ""
+"**Limits.** What tints Jupiter's belts is not known well enough to predict "
+"it on another giant. The law of the gases rests on four planets, from Uranus "
+"to Jupiter. Elsewhere it is an extrapolation: it gives a giant of 10 Jupiter "
+"masses less than the Sun's share, and a planet of 5 Earth masses 240 times "
+"it. The water measured on exoplanets does not follow it (Welbanks et al. "
+"2019), and no law was found for mini-Neptunes. The deeper clouds, hidden, "
+"are left out: ammonium hydrosulphide, hydrogen sulphide, and water near 40 "
+"bar on the ice giants. Hot giants vary far more than the law: Kepler-7b "
+"reflects 0.25 of the light and TrES-2b 0.01 (Jones et al. 2026). Above about "
+"2,300 K, by this project's estimate, a giant's own glow outshines what it "
+"reflects; it is not counted here."
+msgstr ""
+"**Limites.** On ne sait pas assez bien ce qui teinte les ceintures de "
+"Jupiter pour le prédire sur une autre géante. La loi des gaz repose sur "
+"quatre planètes, d’Uranus à Jupiter. Ailleurs, c’est une extrapolation : "
+"elle donne à une géante de 10 masses de Jupiter moins que la part du Soleil, "
+"et à une planète de 5 masses terrestres 240 fois cette part. L’eau mesurée "
+"sur les exoplanètes ne la suit pas (Welbanks et al. 2019), et aucune loi n’a "
+"été trouvée pour les mini-Neptunes. Les nuages plus profonds, cachés, sont "
+"laissés de côté : l’hydrogénosulfure d’ammonium, le sulfure d’hydrogène, et "
+"l’eau vers 40 bars sur les géantes de glace. Les géantes chaudes varient "
+"bien plus que la loi : Kepler-7b réfléchit 0,25 de la lumière et TrES-2b "
+"0,01 (Jones et al. 2026). Au-dessus d’environ 2 300 K, selon une estimation "
+"de ce projet, la lueur propre d’une géante dépasse ce qu’elle réfléchit ; "
+"elle n’est pas comptée ici."
+
+#: gas-giant-bands.md
 msgid "_This list is about the legacy app._"
 msgstr "_Cette liste porte sur l’ancienne application._"
 
@@ -24680,6 +25099,117 @@ msgstr ""
 
 #: gas-giant-bands.md
 msgid ""
+"Guillot, T. & Gautier, D. 2014, \"Giant planets\", preprint [arXiv:1405.3752]"
+"(https://arxiv.org/abs/1405.3752), Tables 2 and 3. The temperatures, the "
+"heat and the gases of the four giants. This source and the next ones were "
+"read in part (study 119)."
+msgstr ""
+"Guillot, T. & Gautier, D. 2014, \"Giant planets\", prépublication "
+"[arXiv:1405.3752](https://arxiv.org/abs/1405.3752), tableaux 2 et 3. Les "
+"températures, la chaleur et les gaz des quatre géantes. Cette source et les "
+"suivantes ont été lues en partie (étude 119)."
+
+#: gas-giant-bands.md
+msgid ""
+"Robinson, T. D. & Catling, D. C. 2014, _Nature Geoscience_ 7, 12, preprint "
+"[arXiv:1312.6859](https://arxiv.org/abs/1312.6859) (abstract). The coldest "
+"level near 0.1 bar."
+msgstr ""
+"Robinson, T. D. & Catling, D. C. 2014, _Nature Geoscience_ 7, 12, "
+"prépublication [arXiv:1312.6859](https://arxiv.org/abs/1312.6859) (résumé). "
+"Le niveau le plus froid vers 0,1 bar."
+
+#: gas-giant-bands.md
+msgid ""
+"Welbanks, L. et al. 2019, _The Astrophysical Journal Letters_ 887, L20, "
+"preprint [arXiv:1912.04904](https://arxiv.org/abs/1912.04904). Methane "
+"against the mass."
+msgstr ""
+"Welbanks, L. et al. 2019, _The Astrophysical Journal Letters_ 887, L20, "
+"prépublication [arXiv:1912.04904](https://arxiv.org/abs/1912.04904). Le "
+"méthane selon la masse."
+
+#: gas-giant-bands.md
+msgid ""
+"Irwin, P. G. J. et al. 2022, _Journal of Geophysical Research: Planets_, "
+"preprint [arXiv:2201.04516](https://arxiv.org/abs/2201.04516). The clouds of "
+"Uranus and Neptune."
+msgstr ""
+"Irwin, P. G. J. et al. 2022, _Journal of Geophysical Research: Planets_, "
+"prépublication [arXiv:2201.04516](https://arxiv.org/abs/2201.04516). Les "
+"nuages d’Uranus et de Neptune."
+
+#: gas-giant-bands.md
+msgid ""
+"Gao, P. et al. 2020, _Nature Astronomy_ 4, 951, preprint [arXiv:2005.11939]"
+"(https://arxiv.org/abs/2005.11939). Silicates and haze."
+msgstr ""
+"Gao, P. et al. 2020, _Nature Astronomy_ 4, 951, prépublication "
+"[arXiv:2005.11939](https://arxiv.org/abs/2005.11939). Les silicates et la "
+"brume."
+
+#: gas-giant-bands.md
+msgid ""
+"Brande, J. et al. 2024, preprint [arXiv:2310.07714](https://arxiv.org/abs/"
+"2310.07714). The haze of Neptune-size planets."
+msgstr ""
+"Brande, J. et al. 2024, prépublication [arXiv:2310.07714](https://arxiv.org/"
+"abs/2310.07714). La brume des planètes de la taille de Neptune."
+
+#: gas-giant-bands.md
+msgid ""
+"Karkoschka, E. 1994, _Icarus_ 111, 174, [tables of the PDS Atmospheres node]"
+"(https://atmos.nmsu.edu/planetary_datasets/infraredjupiter.txt). The spectra "
+"of the four giants and of Titan."
+msgstr ""
+"Karkoschka, E. 1994, _Icarus_ 111, 174, [tables du nœud Atmosphères du PDS]"
+"(https://atmos.nmsu.edu/planetary_datasets/infraredjupiter.txt). Les "
+"spectres des quatre géantes et de Titan."
+
+#: gas-giant-bands.md
+msgid ""
+"OPAL, the Hubble maps of the giants, [doi:10.17909/T9G593](https://doi.org/"
+"10.17909/T9G593), and the CIE 1931 observer, [doi:10.25039/CIE.DS.xvudnb9b]"
+"(https://doi.org/10.25039/CIE.DS.xvudnb9b)."
+msgstr ""
+"OPAL, les cartes des géantes par Hubble, [doi:10.17909/T9G593](https://"
+"doi.org/10.17909/T9G593), et l’observateur CIE 1931, [doi:10.25039/"
+"CIE.DS.xvudnb9b](https://doi.org/10.25039/CIE.DS.xvudnb9b)."
+
+#: gas-giant-bands.md
+msgid ""
+"Batalha, N. E. et al. 2018, _The Astrophysical Journal Letters_ 856, L34, "
+"preprint [arXiv:1807.08453](https://arxiv.org/abs/1807.08453), grid "
+"[doi:10.5281/zenodo.2003949](https://doi.org/10.5281/zenodo.2003949). The "
+"colours of giants with water clouds and of clear ones."
+msgstr ""
+"Batalha, N. E. et al. 2018, _The Astrophysical Journal Letters_ 856, L34, "
+"prépublication [arXiv:1807.08453](https://arxiv.org/abs/1807.08453), grille "
+"[doi:10.5281/zenodo.2003949](https://doi.org/10.5281/zenodo.2003949). Les "
+"couleurs des géantes à nuages d’eau et des géantes à air clair."
+
+#: gas-giant-bands.md
+msgid ""
+"Evans, T. M. et al. 2013, _The Astrophysical Journal Letters_ 772, L16, "
+"preprint [arXiv:1307.3239](https://arxiv.org/abs/1307.3239). The colour of "
+"HD 189733b."
+msgstr ""
+"Evans, T. M. et al. 2013, _The Astrophysical Journal Letters_ 772, L16, "
+"prépublication [arXiv:1307.3239](https://arxiv.org/abs/1307.3239). La "
+"couleur de HD 189733b."
+
+#: gas-giant-bands.md
+msgid ""
+"Jones, K. D., Morris, B. M. & Heng, K. 2026, preprint [arXiv:2603.02409]"
+"(https://arxiv.org/abs/2603.02409), Table 1. The albedos of hot Jupiters; "
+"the median is computed here."
+msgstr ""
+"Jones, K. D., Morris, B. M. & Heng, K. 2026, prépublication "
+"[arXiv:2603.02409](https://arxiv.org/abs/2603.02409), tableau 1. Les albédos "
+"des Jupiters chauds ; la médiane est calculée ici."
+
+#: gas-giant-bands.md
+msgid ""
 "[12-gas-giants (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/12-"
 "gas-giants): the study behind the app's giant planets and giant worlds."
 msgstr ""
@@ -24696,6 +25226,16 @@ msgstr ""
 "[117-giant-winds-and-bands (wiki)](https://github.com/cyboooooorg/map-"
 "generator/wiki/117-giant-winds-and-bands) : l’étude derrière les vents et "
 "les bandes de la réécriture."
+
+#: gas-giant-bands.md
+msgid ""
+"[119-giant-clouds-and-colours (Wiki)](https://github.com/cyboooooorg/map-"
+"generator/wiki/119-giant-clouds-and-colours): the study behind the rewrite's "
+"clouds and colours."
+msgstr ""
+"[119-giant-clouds-and-colours (Wiki)](https://github.com/cyboooooorg/map-"
+"generator/wiki/119-giant-clouds-and-colours): l’étude derrière les nuages et "
+"les couleurs de la réécriture."
 
 #: gas-giant-bands.md
 msgid ""
@@ -29371,6 +29911,22 @@ msgstr ""
 
 #: planet-interiors.md
 msgid ""
+"Since system engine 128 (#658) the giants' moons lose their air as bodies "
+"without a magnetic field ([The rewrite's giant moons, without their shield]"
+"(planet-atmospheres.md)), and most of the Callistos are bright and cold "
+"again. On the same eight seeds Callisto has 115 to 140 km of ice over 133 to "
+"165 km of ocean, and Ganymede 76 to 111 km over 132 to 159 km. Titan, Europa "
+"and Triton do not move."
+msgstr ""
+"Depuis le moteur system 128 (#658), les lunes des géantes perdent leur air "
+"comme des corps sans champ magnétique ([Les lunes de géantes de la "
+"réécriture, sans leur bouclier](planet-atmospheres.md)), et la plupart des "
+"Callisto sont de nouveau claires et froides. Sur les mêmes huit graines, "
+"Callisto a 115 à 140 km de glace sur 133 à 165 km d’océan, et Ganymède 76 à "
+"111 km sur 132 à 159 km. Titan, Europe et Triton ne bougent pas."
+
+#: planet-interiors.md
+msgid ""
 "**Europa against Juno.** Juno's microwave radiometer finds a conductive "
 "shell of 29 ± 10 km, for pure ice and over the region it saw, and 15 to 35 "
 "mW/m² through it (Levin et al. 2025). The sources disagree. Equilibrium "
@@ -29477,10 +30033,6 @@ msgstr "30 km"
 #: planet-interiors.md
 msgid "156 to 185 Ma"
 msgstr "156 à 185 Ma"
-
-#: planet-interiors.md
-msgid "Published"
-msgstr "Publié"
 
 #: planet-interiors.md
 msgid "15 to 35 mW/m²"
@@ -30656,7 +31208,7 @@ msgid ""
 "ever measured in a moon's rock: L/LL is a model's choice from density and "
 "moment of inertia (Kuskov & Kronrod 2006; Kronrod et al. 2020, for Titan; "
 "study 94 lists the CI cores others take). It is 6 to 20 % high on Callisto "
-"and 25 % on Enceladus's bound, and it leaves an asked Ganymede 80 to 116 km "
+"and 25 % on Enceladus's bound, and it leaves an asked Ganymede 76 to 111 km "
 "of ice, under the about 150 km of Saur et al. 2015 (entry 188). Water bound "
 "in hydrated rock (Titan's core, perhaps 10 % and more) is counted as rock, "
 "which overstates its heat by that share; potassium leached into Titan's "
@@ -30671,7 +31223,7 @@ msgstr ""
 "est un choix du modèle, tiré de la densité et du moment d’inertie (Kuskov & "
 "Kronrod 2006 ; Kronrod et al. 2020, pour Titan ; l’étude 94 liste les noyaux "
 "CI que d’autres retiennent). Elle est trop haute de 6 à 20 % sur Callisto et "
-"de 25 % sur la borne d’Encelade, et laisse à une Ganymède demandée 80 à 116 "
+"de 25 % sur la borne d’Encelade, et laisse à une Ganymède demandée 76 à 111 "
 "km de glace, sous les quelque 150 km de Saur et al. 2015 (entrée 188). L’eau "
 "liée dans la roche hydratée (le noyau de Titan, peut-être 10 % et plus) est "
 "comptée comme roche, ce qui surestime sa chaleur de cette part ; le "
@@ -38439,10 +38991,6 @@ msgstr ""
 msgid "Phase"
 msgstr "Phase"
 
-#: planet-atmospheres.md surface-temperature.md radiative-transfer.md
-msgid "From"
-msgstr "Origine"
-
 #: planet-atmospheres.md
 msgid "Dynamo"
 msgstr "Dynamo"
@@ -39384,41 +39932,42 @@ msgstr ""
 msgid ""
 "with `s = 2` for a body without a dynamo, whose upper air the stellar wind "
 "strips (`UNMAGNETISED_ESCAPE`, a calibration with no source, tied to issue "
-"\\#344). The normalisation 6.5 km/s, the steepness 6 and `s` are "
-"calibrations on the Solar System bodies ([study 21](https://github.com/"
-"cyboooooorg/map-generator/wiki/21-escape-outgassing-audit)): the line passes "
-"close to Mars, as in the paper, Titan keeps a bar, and `s` is small enough "
-"that Venus, which has no dynamo, keeps its air. Every gas is kept in the "
-"same share. `escape_velocity_km_s` gives `sqrt(2 G M / R)`. The rewrite "
-"ports both to `science::escape::{escape_velocity, shoreline_kept}`, the "
-"fluence in J/m² divided by `EARTH_XUV_FLUENCE`, with `SHORELINE_VELOCITY`, "
-"`SHORELINE_STEEPNESS` and `UNMAGNETISED_ESCAPE`; the exponent 4 "
-"(`SHORELINE_EXPONENT`) is the paper's. The rewrite's `v_esc` reads the whole "
-"mass (`Body::whole_mass`: the bulk mass plus a water beyond the laws, which "
-"the bulk leaves out), as legacy read the trial's mass, and the runaway's "
-"steam loss reads the same mass; both read them through `Body::exposed` (an "
-"`Exposed`: the radius and the whole mass), the bulk radius before the "
-"climate and the steam envelope's once the boil loop has one (PR 2d)."
+"\\#344), and for a giant's moon, dynamo or not (#658). The normalisation 6.5 "
+"km/s, the steepness 6 and `s` are calibrations on the Solar System bodies "
+"([study 21](https://github.com/cyboooooorg/map-generator/wiki/21-escape-"
+"outgassing-audit)): the line passes close to Mars, as in the paper, Titan "
+"keeps a bar, and `s` is small enough that Venus, which has no dynamo, keeps "
+"its air. Every gas is kept in the same share. `escape_velocity_km_s` gives "
+"`sqrt(2 G M / R)`. The rewrite ports both to `science::escape::"
+"{escape_velocity, shoreline_kept}`, the fluence in J/m² divided by "
+"`EARTH_XUV_FLUENCE`, with `SHORELINE_VELOCITY`, `SHORELINE_STEEPNESS` and "
+"`UNMAGNETISED_ESCAPE`; the exponent 4 (`SHORELINE_EXPONENT`) is the paper's. "
+"The rewrite's `v_esc` reads the whole mass (`Body::whole_mass`: the bulk "
+"mass plus a water beyond the laws, which the bulk leaves out), as legacy "
+"read the trial's mass, and the runaway's steam loss reads the same mass; "
+"both read them through `Body::exposed` (an `Exposed`: the radius and the "
+"whole mass), the bulk radius before the climate and the steam envelope's "
+"once the boil loop has one (PR 2d)."
 msgstr ""
 "avec `s = 2` pour un corps sans dynamo, dont le vent stellaire arrache la "
 "haute atmosphère (`UNMAGNETISED_ESCAPE`, une calibration sans source, liée à "
-"l’issue \\#344). La normalisation 6,5 km/s, la pente 6 et `s` sont des "
-"calibrations sur les corps du Système solaire ([étude 21](https://github.com/"
-"cyboooooorg/map-generator/wiki/21-escape-outgassing-audit)) : la ligne passe "
-"près de Mars, comme dans l’article, Titan garde un bar, et `s` est assez "
-"petit pour que Vénus, qui n’a pas de dynamo, garde son air. Chaque gaz est "
-"gardé dans la même part. `escape_velocity_km_s` donne `sqrt(2 G M / R)`. La "
-"réécriture porte les deux dans `science::escape::{escape_velocity, "
-"shoreline_kept}`, la fluence en J/m² divisée par `EARTH_XUV_FLUENCE`, avec "
-"`SHORELINE_VELOCITY`, `SHORELINE_STEEPNESS` et `UNMAGNETISED_ESCAPE` ; "
-"l’exposant 4 (`SHORELINE_EXPONENT`) est celui de l’article. La `v_esc` de la "
-"réécriture lit toute la masse (`Body::whole_mass` : la masse globale plus "
-"une eau au-delà des lois, que la masse globale omet), comme l’ancien "
-"générateur lisait la masse de l’essai, et la perte de vapeur de "
-"l’emballement lit la même masse ; toutes deux les lisent par `Body::exposed` "
-"(un `Exposed` : le rayon et toute la masse), le rayon global avant le climat "
-"et celui de l’enveloppe de vapeur une fois que la boucle d’ébullition en a "
-"un (PR 2d)."
+"l’issue \\#344), et pour une lune de géante, avec ou sans dynamo (#658). La "
+"normalisation 6,5 km/s, la pente 6 et `s` sont des calibrations sur les "
+"corps du Système solaire ([étude 21](https://github.com/cyboooooorg/map-"
+"generator/wiki/21-escape-outgassing-audit)) : la ligne passe près de Mars, "
+"comme dans l’article, Titan garde un bar, et `s` est assez petit pour que "
+"Vénus, qui n’a pas de dynamo, garde son air. Chaque gaz est gardé dans la "
+"même part. `escape_velocity_km_s` donne `sqrt(2 G M / R)`. La réécriture "
+"porte les deux dans `science::escape::{escape_velocity, shoreline_kept}`, la "
+"fluence en J/m² divisée par `EARTH_XUV_FLUENCE`, avec `SHORELINE_VELOCITY`, "
+"`SHORELINE_STEEPNESS` et `UNMAGNETISED_ESCAPE` ; l’exposant 4 "
+"(`SHORELINE_EXPONENT`) est celui de l’article. La `v_esc` de la réécriture "
+"lit toute la masse (`Body::whole_mass` : la masse globale plus une eau au-"
+"delà des lois, que la masse globale omet), comme l’ancien générateur lisait "
+"la masse de l’essai, et la perte de vapeur de l’emballement lit la même "
+"masse ; toutes deux les lisent par `Body::exposed` (un `Exposed` : le rayon "
+"et toute la masse), le rayon global avant le climat et celui de l’enveloppe "
+"de vapeur une fois que la boucle d’ébullition en a un (PR 2d)."
 
 #: planet-atmospheres.md
 msgid ""
@@ -40746,9 +41295,9 @@ msgid ""
 "too, with little effect: with the CO₂ they outgassed before removed, they "
 "moved by at most 0.2 K and 0.003 of Bond albedo. Titan's N₂ comes from the "
 "ammonia its interior decomposes (_Titan's nitrogen_ below), though ammonia "
-"dissolves in an ocean as well. Callisto stayed too bright until #1565 (_Ice "
-"under an old fallout_ below). The table is #1328's; Ganymede and Callisto "
-"have moved since."
+"dissolves in an ocean as well. Callisto is too bright again since #658 took "
+"its air (_Ice under an old fallout_ below). The table is #1328's; Ganymede "
+"and Callisto have moved since."
 msgstr ""
 "**Écarts connus.** Triton perd sa glace de CO₂, alors que sa surface en "
 "montre (Cruikshank et al. 1993, Science 261, 742 ; Quirico et al. 1999, "
@@ -40760,9 +41309,10 @@ msgstr ""
 "peu d’effet : une fois retiré le CO₂ qu’elles dégazaient, elles ont bougé "
 "d’au plus 0,2 K et 0,003 d’albédo de Bond. L’azote de Titan vient de "
 "l’ammoniac que son intérieur décompose (_L’azote de Titan_ ci-dessous), bien "
-"que l’ammoniac se dissolve aussi dans un océan. Callisto est restée trop "
-"claire jusqu’à #1565 (_La glace sous d’anciennes retombées_ ci-dessous). Le "
-"tableau est celui de #1328 ; Ganymède et Callisto ont bougé depuis."
+"que l’ammoniac se dissolve aussi dans un océan. Callisto est de nouveau trop "
+"claire depuis que #658 lui a pris son air (_La glace sous d’anciennes "
+"retombées_ ci-dessous). Le tableau est celui de #1328 ; Ganymède et Callisto "
+"ont bougé depuis."
 
 #: planet-atmospheres.md
 msgid ""
@@ -41955,13 +42505,13 @@ msgstr ""
 
 #: planet-atmospheres.md
 msgid ""
-"**Moons** (`planet::derive_moon_model`). _Legacy only: the rewrite has "
-"neither of the two rules below yet._ A round moon goes through the same "
-"chain under its star's light at its planet's orbit (the same XUV fluence and "
-"shoreline), with two rules of its own:"
+"**Moons** (`planet::derive_moon_model`). _Legacy, but for the second of the "
+"two rules below, which the rewrite ports (#658)._ A round moon goes through "
+"the same chain under its star's light at its planet's orbit (the same XUV "
+"fluence and shoreline), with two rules of its own:"
 msgstr ""
-"**Lunes** (`planet::derive_moon_model`). _Ancien code seulement : la "
-"réécriture n’a encore aucune des deux règles ci-dessous._ Une lune ronde "
+"**Lunes** (`planet::derive_moon_model`). _Ancien code, sauf la seconde des "
+"deux règles ci-dessous, que la réécriture porte (#658)._ Une lune ronde "
 "passe par la même chaîne sous la lumière de son étoile, à l’orbite de sa "
 "planète (même fluence XUV et même littoral), avec deux règles propres :"
 
@@ -42018,7 +42568,8 @@ msgid ""
 "**Calibration**, no source, for taking every giant's magnetosphere as "
 "enclosing its moons: it leaves Io airless (the core model gives it a dynamo, "
 "which the real Io lacks, and with it Io kept about 0.01 bar of N₂). The "
-"Moon, whose host is the Earth, keeps the planet rule."
+"Moon, whose host is the Earth, keeps the planet rule. The rewrite ports the "
+"rule (#658, below)."
 msgstr ""
 "_Dans la magnétosphère d’une géante, pas de bouclier._ Une lune de géante "
 "(un hôte de 10 M⊕ ou plus) subit l’échappement non protégé quelle que soit "
@@ -42028,7 +42579,144 @@ msgstr ""
 "tenir la magnétosphère de chaque géante pour englobante de ses lunes : elle "
 "laisse Io sans atmosphère (le modèle de noyau lui donne une dynamo, que le "
 "vrai Io n’a pas, et avec elle Io gardait environ 0,01 bar de N₂). La Lune, "
-"dont l’hôte est la Terre, garde la règle des planètes."
+"dont l’hôte est la Terre, garde la règle des planètes. La réécriture porte "
+"la règle (#658, ci-dessous)."
+
+#: planet-atmospheres.md
+msgid ""
+"**The rewrite's giant moons, without their shield** (#658; "
+"`system::planet::air`, step 2). A moon whose planet weighs "
+"`UNSHIELDING_HOST` or more meets the shoreline as a body without a dynamo, "
+"with the same factor `UNMAGNETISED_ESCAPE` of 2. Its core keeps its dynamo "
+"and its field: only the air ignores them. The share kept cites the planet's "
+"mass. **Calibration of `UNSHIELDING_HOST`** (10 M⊕, the user's choice of "
+"2026-12-30): the mass where the mini-Neptunes end. No source gives a mass, "
+"nor takes every giant's magnetosphere as enclosing its moons. In the "
+"measurement below, no moon changes round a planet under 89 M⊕, so 30 M⊕ "
+"would give the same result there; but only two moons with a dynamo orbit a "
+"planet of 10 to 89 M⊕, and both keep all their air under either rule."
+msgstr ""
+"**Les lunes de géantes de la réécriture, sans leur bouclier** (#658 ; "
+"`system::planet::air`, étape 2). Une lune dont la planète pèse "
+"`UNSHIELDING_HOST` ou plus rencontre le littoral comme un corps sans dynamo, "
+"avec le même facteur `UNMAGNETISED_ESCAPE` de 2. Son noyau garde sa dynamo "
+"et son champ : seul l’air les ignore. La part gardée cite la masse de la "
+"planète. **Calibration de `UNSHIELDING_HOST`** (10 M⊕, le choix de "
+"l’utilisateur du 2026-12-30) : la masse où finissent les mini-Neptunes. "
+"Aucune source ne donne de masse, ni ne tient la magnétosphère de chaque "
+"géante pour englobante de ses lunes. Dans la mesure ci-dessous, aucune lune "
+"ne change autour d’une planète de moins de 89 M⊕ : 30 M⊕ y donnerait donc le "
+"même résultat ; mais seules deux lunes à dynamo tournent autour d’une "
+"planète de 10 à 89 M⊕, et toutes deux gardent tout leur air avec l’une ou "
+"l’autre règle."
+
+#: planet-atmospheres.md
+msgid ""
+"Measured with system engine 125, without and with this rule, on free seeds 1 "
+"to 32 and seven asked moons over seeds 1 to 8 (88 systems, 377 distinct "
+"moons, those shared by several requests counted once): 67 moons move by more "
+"than 1 K, 43 colder and 24 warmer. The colder ones lose their air's "
+"greenhouse or their dark ice; the warmer ones all reflect less light, such "
+"as the Io of seed 4 (97 to 118 K, its albedo from 0.75 to 0.33). Two "
+"hydrocarbon seas go, and one water sea: a moon of a 1027 M⊕ planet (free "
+"seed 2) goes from 2.8 to 0.32 bar and from 280 to 236 K, and freezes. Of the "
+"91 moons of the free seeds' planets of 10 M⊕ or more, 9 move by more than 1 "
+"K, and those with more than 0.01 bar go from 51 to 45."
+msgstr ""
+"Mesuré avec le moteur system 125, sans puis avec cette règle, sur les "
+"graines libres 1 à 32 et sept lunes demandées sur les graines 1 à 8 (88 "
+"systèmes, 377 lunes distinctes, celles que plusieurs demandes partagent "
+"étant comptées une fois) : 67 lunes bougent de plus de 1 K, 43 vers le froid "
+"et 24 vers le chaud. Les premières perdent l’effet de serre de leur air ou "
+"leur glace sombre ; les secondes réfléchissent toutes moins de lumière, "
+"comme l’Io de la graine 4 (97 à 118 K, son albédo passant de 0,75 à 0,33). "
+"Deux mers d’hydrocarbures disparaissent, et une mer d’eau : une lune d’une "
+"planète de 1027 M⊕ (graine libre 2) passe de 2,8 à 0,32 bar et de 280 à 236 "
+"K, et gèle. Des 91 lunes des planètes de 10 M⊕ ou plus des graines libres, 9 "
+"bougent de plus de 1 K, et celles de plus de 0,01 bar passent de 51 à 45."
+
+#: planet-atmospheres.md
+msgid "Asked moon, seeds 1 to 8"
+msgstr "Lune demandée, graines 1 à 8"
+
+#: planet-atmospheres.md
+msgid "Air before, bar"
+msgstr "Air avant, bar"
+
+#: planet-atmospheres.md
+msgid "Air after, bar"
+msgstr "Air après, bar"
+
+#: planet-atmospheres.md
+msgid "0.047 to 1.37"
+msgstr "0,047 à 1,37"
+
+#: planet-atmospheres.md
+msgid "0.0007 to 0.030"
+msgstr "0,0007 à 0,030"
+
+#: planet-atmospheres.md
+msgid "0.19 to 6.7"
+msgstr "0,19 à 6,7"
+
+#: planet-atmospheres.md
+msgid "0.004 to 0.21"
+msgstr "0,004 à 0,21"
+
+#: planet-atmospheres.md plate-tectonics.md images/how-many-moons-zones.svg
+#: images/mountains-and-gravity-heights.svg
+msgid "Io"
+msgstr "Io"
+
+#: planet-atmospheres.md
+msgid "up to 0.049"
+msgstr "jusqu’à 0,049"
+
+#: planet-atmospheres.md
+msgid "up to 0.0013"
+msgstr "jusqu’à 0,0013"
+
+#: planet-atmospheres.md
+msgid "Europa, Titan, Triton, Enceladus"
+msgstr "Europe, Titan, Triton, Encelade"
+
+#: planet-atmospheres.md
+msgid ""
+"These last four have no dynamo in the model, so they had no shield to lose. "
+"Known departures:"
+msgstr ""
+"Ces quatre dernières n’ont pas de dynamo dans le modèle : elles n’avaient "
+"donc pas de bouclier à perdre. Écarts connus :"
+
+#: planet-atmospheres.md
+msgid ""
+"The real Ganymede and Callisto have only exospheres. What is left waits for "
+"the non-thermal loss, still missing (#658)."
+msgstr ""
+"Les vraies Ganymède et Callisto n’ont que des exosphères. Ce qui reste "
+"attend la perte non thermique, encore absente (#658)."
+
+#: planet-atmospheres.md
+msgid ""
+"Seven Callistos of eight and two Ganymedes of eight fall under the 0.01 bar "
+"of the old fallout's rule (_Ice under an old fallout_ below): their ice is "
+"bright again, 0.60 where the real Callisto's is about 0.2, until #560 gives "
+"the ice of an airless moon its age."
+msgstr ""
+"Sept Callisto sur huit et deux Ganymède sur huit passent sous le 0,01 bar de "
+"la règle des anciennes retombées (_La glace sous d’anciennes retombées_ ci-"
+"dessous) : leur glace redevient claire, 0,60 là où celle de la vraie "
+"Callisto est d’environ 0,2, jusqu’à ce que #560 donne son âge à la glace "
+"d’une lune sans air."
+
+#: planet-atmospheres.md
+msgid ""
+"The rule is all or nothing at the planet's mass, and does not see how far "
+"the moon is: one outside the magnetosphere loses its shield too."
+msgstr ""
+"La règle est tout ou rien à la masse de la planète, et ne voit pas à quelle "
+"distance se trouve la lune : une lune hors de la magnétosphère perd aussi "
+"son bouclier."
 
 #: planet-atmospheres.md
 msgid ""
@@ -42063,11 +42751,6 @@ msgid ""
 msgstr ""
 "exosphères de 1e-12 (O₂) et 7,5e-12 bar (CO₂) ; albédo de Bond d’environ 0,4 "
 "et 0,2"
-
-#: planet-atmospheres.md plate-tectonics.md images/how-many-moons-zones.svg
-#: images/mountains-and-gravity-heights.svg
-msgid "Io"
-msgstr "Io"
 
 #: planet-atmospheres.md
 msgid ""
@@ -45393,7 +46076,7 @@ msgid ""
 "0.61 to 0.63, to 0.22 to 0.28, near the 0.2 of the real one; the eighth, "
 "whose thicker air (1.37 bar) scatters more light, from 0.71 to 0.49. Seven "
 "Ganymedes of eight warm by 14 to 17 K. The shells of both thin ([Planet "
-"interiors](planet-interiors.md)). Limitations:"
+"interiors](planet-interiors.md))."
 msgstr ""
 "Les 13 mers d’azote se trouvaient sur des lunes à 71 à 98 K qui avaient "
 "perdu leur méthane sous une glace propre et claire ; plus sombres, elles se "
@@ -45406,7 +46089,25 @@ msgstr ""
 "0,28, près du 0,2 de la vraie ; la huitième, dont l’air plus épais (1,37 "
 "bar) diffuse plus de lumière, de 0,71 à 0,49. Sept Ganymède sur huit se "
 "réchauffent de 14 à 17 K. Les coquilles des deux s’amincissent ([Intérieurs "
-"planétaires](planet-interiors.md)). Limites :"
+"planétaires](planet-interiors.md))."
+
+#: planet-atmospheres.md
+msgid ""
+"Since system engine 128 (#658) these moons lose most of their air, and the "
+"rule no longer holds for seven of the eight Callistos and two of the eight "
+"Ganymedes: they are back at 96 to 99 K under an ice of 0.60. The eighth "
+"Callisto keeps 0.030 bar, at 111 K and an albedo of 0.23. The six other "
+"Ganymedes stay dark, at 110 to 118 K."
+msgstr ""
+"Depuis le moteur system 128 (#658), ces lunes perdent la plus grande part de "
+"leur air, et la règle ne vaut plus pour sept des huit Callisto ni pour deux "
+"des huit Ganymède : elles sont revenues à 96 à 99 K sous une glace de 0,60. "
+"La huitième Callisto garde 0,030 bar, à 111 K et un albédo de 0,23. Les six "
+"autres Ganymède restent sombres, à 110 à 118 K."
+
+#: planet-atmospheres.md radiative-transfer.md
+msgid "Limitations:"
+msgstr "Limites :"
 
 #: planet-atmospheres.md
 msgid ""
@@ -45440,11 +46141,11 @@ msgstr ""
 
 #: planet-atmospheres.md
 msgid ""
-"The real Callisto has almost no air. The model gives it 0.05 to 1.37 bar of "
-"nitrogen (#658), which is what puts it under this rule."
+"The real Callisto is dark with almost no air, so this rule is not what "
+"darkens it: the ice of airless moons waits for #560."
 msgstr ""
-"La vraie Callisto n’a presque pas d’air. Le modèle lui donne 0,05 à 1,37 bar "
-"d’azote (#658), et c’est ce qui la place sous cette règle."
+"La vraie Callisto est sombre presque sans air : ce n’est donc pas cette "
+"règle qui l’assombrit, et la glace des lunes sans air attend #560."
 
 #: planet-atmospheres.md
 msgid "\\#1584 holds the related limits."
@@ -78082,18 +78783,18 @@ msgstr ""
 msgid ""
 "`ganymede-like` has the two units, the grooved terrain and its dark terrain "
 "on the ice lid's age; `europa-like` has one. In the free-seed census of the "
-"drawn moons (tier 3, `moons_census::asked_moon_terrain`, seeds 1 to 32; it "
-"skips a `ganymede-like` whose air keeps a liquid cycle, seed 8, #1361), 4 of "
-"37 drawn icy moons carry an episode (11 %, system engine 113; the legacy's "
-"58 of 449, 13 %)."
+"drawn moons (tier 3, `moons_census::asked_moon_terrain`, seeds 1 to 32), 8 "
+"of 41 drawn icy moons carry an episode (20 %, system engine 128; the "
+"legacy's 58 of 449, 13 %). Until engine 128 the `ganymede-like` of seed 8 "
+"kept enough air for a liquid cycle (#1361)."
 msgstr ""
 "`ganymede-like` a les deux unités, le terrain sillonné et son terrain sombre "
 "à l’âge du couvercle de glace ; `europa-like` en a une. Dans le recensement "
 "des graines libres des lunes tirées (niveau 3, "
-"`moons_census::asked_moon_terrain`, graines 1 à 32 ; il écarte un `ganymede-"
-"like` dont l’air garde un cycle liquide, graine 8, #1361), 4 des 37 lunes "
-"glacées tirées portent un épisode (11 %, moteur système 113 ; 58 sur 449, 13 "
-"%, pour l’héritage)."
+"`moons_census::asked_moon_terrain`, graines 1 à 32), 8 des 41 lunes glacées "
+"tirées portent un épisode (20 %, moteur système 128 ; 58 sur 449, 13 %, pour "
+"l’héritage). Jusqu’au moteur 128, le `ganymede-like` de la graine 8 gardait "
+"assez d’air pour un cycle liquide (#1361)."
 
 #: impact-craters.md
 msgid ""
@@ -87293,10 +87994,6 @@ msgstr ""
 "stabilisent en 3 à 5 passes, les 52 bar de CO₂ de \\#850 compris, à 445,73 "
 "K. Le Titan de référence se stabilise à 90,46 K, 90,44 K avant, à 91,74 K "
 "depuis #1505, et à 94,66 K depuis #1550."
-
-#: radiative-transfer.md
-msgid "Limitations:"
-msgstr "Limites :"
 
 #: radiative-transfer.md
 msgid ""
@@ -109882,6 +110579,26 @@ msgid ""
 msgstr ""
 "Excentricités : fiche NASA de la Lune (0,0549) ; éléments moyens JPL des "
 "satellites planétaires (Io 0,004)."
+
+#~ msgid "Titan, Triton"
+#~ msgstr "Titan, Triton"
+
+#~ msgid ""
+#~ "The real Callisto has almost no air. The model gives it 0.05 to 1.37 bar "
+#~ "of nitrogen (#658), which is what puts it under this rule."
+#~ msgstr ""
+#~ "La vraie Callisto n’a presque pas d’air. Le modèle lui donne 0,05 à 1,37 "
+#~ "bar d’azote (#658), et c’est ce qui la place sous cette règle."
+
+#~ msgid ""
+#~ "These laws are in `science::giant_clouds` (study 119 of the Wiki, issue "
+#~ "#298). They give the cloud a giant or a mini-Neptune shows and the colour "
+#~ "of each belt and zone. No map uses them yet."
+#~ msgstr ""
+#~ "Ces lois sont dans `science::giant_clouds` (étude 119 du wiki, ticket "
+#~ "#298). Elles donnent le nuage que montre une géante ou une mini-Neptune, "
+#~ "et la couleur de chaque ceinture et de chaque zone. Aucune carte ne les "
+#~ "utilise encore."
 
 #~ msgid "$1.006 \\times 10^{-3}$"
 #~ msgstr "$1.006 \\times 10^{-3}$"

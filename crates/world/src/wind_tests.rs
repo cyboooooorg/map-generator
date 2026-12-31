@@ -18,7 +18,7 @@ fn a_gas_giant_lays_its_jet_and_its_bands() {
     let mut trace = Trace::new();
     let state = giant_fixture(&mut trace, PlanetClass::GasGiant, None);
     let grid = Grid::new(16);
-    let [(zonal, wind), (band, bands)] = fields(&winds(&state).unwrap().unwrap(), &grid);
+    let [(zonal, wind), (band, bands)] = fields(&winds(&state, ColdWinds::Gas).unwrap(), &grid);
     assert_eq!((zonal.0.as_str(), band.0.as_str()), (ZONAL, BAND));
     // Source: the mean peak of Jupiter's equatorial jet, 126 m/s (Tollefson
     // et al. 2017); its Equatorial Zone between the jets at 7°, its North and
@@ -38,7 +38,8 @@ fn an_ice_giant_blows_as_its_profile_says() {
     let mut trace = Trace::new();
     let mut equator = |profile| {
         let state = giant_fixture(&mut trace, PlanetClass::IceGiant, Some(profile));
-        let winds = winds(&state).unwrap().unwrap();
+        let kind = cold_winds(&state).unwrap().unwrap();
+        let winds = winds(&state, kind).unwrap();
         winds.at(Degree(0.0)).0
     };
     let (uranus, neptune) = (equator(WindProfile::Uranus), equator(WindProfile::Neptune));
@@ -74,7 +75,7 @@ fn a_giant_without_what_its_winds_need_is_refused() {
 #[test]
 fn a_body_with_ground_has_no_winds_here() {
     let mut trace = Trace::new();
-    assert_eq!(winds(&earth_relief_fixture(&mut trace)), Ok(None));
+    assert_eq!(cold_winds(&earth_relief_fixture(&mut trace)), Ok(None));
 }
 
 #[test]

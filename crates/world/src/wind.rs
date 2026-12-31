@@ -25,8 +25,8 @@ pub enum WindError {
     /// An ice giant, a hot Neptune or a mini-Neptune whose state does not
     /// say whose winds it blows (`PlanetState::wind_profile`).
     NoProfile,
-    /// A radius, gravity, day or year that is not above zero, or a
-    /// temperature below 0 K.
+    /// A radius, gravity, day, year or mass that is not above zero, or a
+    /// temperature or a heat below it.
     OutOfDomain,
 }
 
@@ -52,53 +52,70 @@ pub fn band_code(band: Option<Band>) -> u8 {
     }
 }
 
-/// The winds of `state`; `None` when its class is one of a body with ground.
+/// The planet whose winds and colours `state` has when cold; `None` when its
+/// class is one of a body with ground.
 ///
 /// # Errors
 ///
-/// [`WindError`] when the state does not give what its winds need.
-pub fn winds(state: &PlanetState) -> Result<Option<GiantWinds>, WindError> {
-    let cold = match state.class.value() {
-        PlanetClass::GasGiant | PlanetClass::HotJupiter => ColdWinds::Gas,
+/// [`WindError::NoProfile`] for a planet like Uranus or Neptune that does
+/// not say which.
+pub fn cold_winds(state: &PlanetState) -> Result<Option<ColdWinds>, WindError> {
+    Ok(match state.class.value() {
+        PlanetClass::GasGiant | PlanetClass::HotJupiter => Some(ColdWinds::Gas),
         PlanetClass::IceGiant | PlanetClass::HotNeptune | PlanetClass::MiniNeptune => {
             match state.wind_profile.as_ref().map(|p| *p.value()) {
-                Some(WindProfile::Uranus) => ColdWinds::Uranus,
-                Some(WindProfile::Neptune) => ColdWinds::Neptune,
+                Some(WindProfile::Uranus) => Some(ColdWinds::Uranus),
+                Some(WindProfile::Neptune) => Some(ColdWinds::Neptune),
                 _ => return Err(WindError::NoProfile),
             }
         }
-        _ => return Ok(None),
-    };
+        _ => None,
+    })
+}
+
+/// The temperature of `state` under all its stars if it reflected nothing.
+pub(crate) fn equilibrium(state: &PlanetState) -> Kelvin {
     let stars: Vec<Kelvin> = state
         .sources
         .iter()
         .map(|s| *s.equilibrium.value())
         .collect();
+    zero_albedo(combined_equilibrium(stars[0], &stars[1..]))
+}
+
+/// The winds of `state`, of the `cold` kind of [`cold_winds`].
+///
+/// # Errors
+///
+/// [`WindError::OutOfDomain`] when the state does not give what they need.
+pub fn winds(state: &PlanetState, cold: ColdWinds) -> Result<GiantWinds, WindError> {
     let giant = Giant {
         cold,
         radius: Metre::from(*state.bulk.radius.value()),
         gravity: *state.bulk.surface_gravity.value(),
         rotation: Second::from(*state.spin.rotation_period.value()),
         year: Second::from(*state.year.value()),
-        equilibrium: zero_albedo(combined_equilibrium(stars[0], &stars[1..])),
+        equilibrium: equilibrium(state),
     };
-    GiantWinds::new(&giant)
-        .map(Some)
-        .ok_or(WindError::OutOfDomain)
+    GiantWinds::new(&giant).ok_or(WindError::OutOfDomain)
+}
+
+/// The latitude of the cell `k` of `grid`.
+pub(crate) fn latitude(grid: &Grid, k: usize) -> Degree {
+    Degree(grid.point(k)[2].clamp(-1.0, 1.0).asin().to_degrees())
 }
 
 /// The two fields of `winds` on `grid`.
 pub fn fields(winds: &GiantWinds, grid: &Grid) -> [(FieldId, Field); 2] {
-    let latitude = |k: usize| Degree(grid.point(k)[2].clamp(-1.0, 1.0).asin().to_degrees());
     let cells = 0..grid.cell_count();
     let zonal = cells
         .clone()
         .into_par_iter()
-        .map(|k| winds.at(latitude(k)).0 as f32)
+        .map(|k| winds.at(latitude(grid, k)).0 as f32)
         .collect();
     let band = cells
         .into_par_iter()
-        .map(|k| band_code(winds.band(latitude(k))))
+        .map(|k| band_code(winds.band(latitude(grid, k))))
         .collect();
     [
         (
