@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-31T00:56:33+01:00\n"
+"POT-Creation-Date: 2026-12-31T02:55:41+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -61293,14 +61293,15 @@ msgid ""
 "dry on the way down. A cell rains more the higher it stands above the lowest "
 "ground within 40 km, and less the higher the crest it lies behind since the "
 "sea, which recharges the air. Far from the sea there is less rain, by a fall "
-"that reaches 1/e over about 600 km, from a weak source."
+"that reaches 1/e over 1500 km, fitted on the rain measured on Earth's land."
 msgstr ""
 "**Relief et côte.** Le vent forcé de monter sur une chaîne y fait pleuvoir "
 "en montant et arrive sec en redescendant. Une cellule reçoit d’autant plus "
 "de pluie qu’elle domine le terrain le plus bas à moins de 40 km, et d’autant "
 "moins que la crête derrière laquelle elle se trouve, depuis la mer, est "
 "haute, la mer rechargeant l’air. Loin de la mer, il pleut moins, selon une "
-"décroissance qui atteint 1/e sur environ 600 km, d’après une source faible."
+"baisse qui atteint 1/e sur 1500 km, ajustée sur la pluie mesurée sur les "
+"terres de la Terre."
 
 #: precipitation.md
 msgid "How much water rises"
@@ -62489,6 +62490,112 @@ msgstr ""
 "décroissance de la pluie."
 
 #: precipitation.md
+msgid ""
+"Measured over all of Earth's land, the fall is much slower ([Wiki study 116]"
+"(https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share), "
+"§ 6, #1582). On CRU CL 2.0's rain (New et al. 2002), averaged on 60 km cells "
+"north of 60° S, the land between 1000 and 1500 km from the sea gets 0.67 of "
+"the rain of its own latitude's coast; a fall over 600 km gives 0.16 of it on "
+"Earth's relief. The fit is $P = c(\\text{latitude})\\,e^{-d/L}$, with a free "
+"factor per band of latitude and $L$ among 200, 300, 400, 600, 800, 1000, "
+"1500, 2000 and 3000 km. \"Explained\" is the share of the rain's variance "
+"inside each band of latitude; a negative one is worse than no fall at all:"
+msgstr ""
+"Mesurée sur toutes les terres de la Terre, la baisse est bien plus lente "
+"([étude 116 du Wiki](https://github.com/cyboooooorg/map-generator/wiki/116-"
+"closed-basins-share), § 6, #1582). Sur la pluie de CRU CL 2.0 (New et al. "
+"2002), moyennée sur des cellules de 60 km au nord de 60° S, les terres "
+"situées entre 1000 et 1500 km de la mer reçoivent 0,67 de la pluie de la "
+"côte à leur propre latitude ; une baisse sur 600 km en donne 0,16 sur le "
+"relief de la Terre. L’ajustement est $P = c(\\text{latitude})\\,e^{-d/L}$, "
+"avec un facteur libre par bande de latitude et $L$ parmi 200, 300, 400, 600, "
+"800, 1000, 1500, 2000 et 3000 km. « Expliqué » est la part de la variance de "
+"la pluie dans chaque bande de latitude ; une valeur négative est pire que "
+"l’absence de toute baisse :"
+
+#: precipitation.md
+msgid "Latitudes"
+msgstr "Latitudes"
+
+#: precipitation.md
+msgid "$L$ = 600 km"
+msgstr "$L$ = 600 km"
+
+#: precipitation.md
+msgid "Best $L$"
+msgstr "Meilleur $L$"
+
+#: precipitation.md
+msgid "Explained by the best"
+msgstr "Expliqué par le meilleur"
+
+#: precipitation.md
+msgid "All"
+msgstr "Toutes"
+
+#: precipitation.md
+msgid "−0.44"
+msgstr "−0,44"
+
+#: precipitation.md
+msgid "3000 km"
+msgstr "3000 km"
+
+#: precipitation.md
+msgid "0.045"
+msgstr "0,045"
+
+#: precipitation.md
+msgid "0–15°"
+msgstr "0–15°"
+
+#: precipitation.md
+msgid "−1.05"
+msgstr "−1,05"
+
+#: precipitation.md
+msgid "no fall"
+msgstr "aucune baisse"
+
+#: precipitation.md
+msgid "15–35°"
+msgstr "15–35°"
+
+#: precipitation.md
+msgid "−0.01"
+msgstr "−0,01"
+
+#: precipitation.md
+msgid "1500 km"
+msgstr "1500 km"
+
+#: precipitation.md
+msgid "0.057"
+msgstr "0,057"
+
+#: precipitation.md
+msgid "35–70°"
+msgstr "35–70°"
+
+#: precipitation.md
+msgid "0.273"
+msgstr "0,273"
+
+#: precipitation.md
+msgid ""
+"The distance to the sea explains little: monsoons, sinking air and the side "
+"the wind comes from place Earth's deserts, and no law of distance gives "
+"them. What slows the fall is the water the land itself evaporates, which "
+"rains again: 40 % of the land's rain comes from the land (van der Ent et al. "
+"2010)."
+msgstr ""
+"La distance à la mer explique peu de chose : les moussons, l’air descendant "
+"et le côté d’où vient le vent placent les déserts de la Terre, et aucune loi "
+"de la distance ne les donne. Ce qui ralentit la baisse est l’eau que les "
+"terres évaporent elles-mêmes, et qui retombe en pluie : 40 % de la pluie des "
+"terres vient des terres (van der Ent et al. 2010)."
+
+#: precipitation.md
 msgid "How a shadow fades downwind"
 msgstr ""
 "Comment une ombre s’estompe sous le vent {#how-a-shadow-fades-downwind}"
@@ -63067,13 +63174,13 @@ msgstr ""
 
 #: precipitation.md
 msgid ""
-"_Inland decay._ A weight $\\exp(-d / 600\\ \\text{km})$, with $d$ the "
+"_Inland decay._ A weight $\\exp(-d / 1500\\ \\text{km})$, with $d$ the "
 "distance to the nearest sea cell (`stats::distance_to`, the one study 43 "
 "uses), the sea at weight 1. It is multiplied by the loss of rain on and "
 "beside a sea colder than its latitude, which fades around the Hadley cell's "
 "edge ([ocean currents](ocean-currents.md#the-rain-and-the-air-of-the-coast))."
 msgstr ""
-"_Décroissance continentale._ Un poids $\\exp(-d / 600\\ \\text{km})$, avec "
+"_Décroissance continentale._ Un poids $\\exp(-d / 1500\\ \\text{km})$, avec "
 "$d$ la distance à la cellule de mer la plus proche (`stats::distance_to`, "
 "celle qu’utilise l’étude 43), la mer ayant le poids 1. Il est multiplié par "
 "la perte de pluie sur une mer plus froide que sa latitude et à côté d’elle, "
@@ -63452,12 +63559,12 @@ msgid ""
 "With the windward rise from the local base and the shadow reset at the sea "
 "(\"How a shadow fades downwind\") the census gives, for the first Earth-like "
 "planet (MGS 20230 b, the only reference with a water cycle), at system "
-"engine 117 and world engine 36:"
+"engine 125 and world engine 54:"
 msgstr ""
 "Avec la hausse au vent depuis la base locale et l’ombre réinitialisée à la "
 "mer (« Comment une ombre s’estompe sous le vent »), le recensement donne, "
 "pour la première planète de type terrestre (MGS 20230 b, la seule référence "
-"avec un cycle de l’eau), au moteur de système 117 et au moteur du monde 36 :"
+"avec un cycle de l’eau), au moteur de système 125 et au moteur du monde 54 :"
 
 #: precipitation.md
 msgid "Ratio"
@@ -63472,8 +63579,8 @@ msgid "Equal latitude, global"
 msgstr "À latitude égale, global"
 
 #: precipitation.md
-msgid "0.589"
-msgstr "0,589"
+msgid "0.797"
+msgstr "0,797"
 
 #: precipitation.md
 msgid "Earth 0.783"
@@ -63483,9 +63590,9 @@ msgstr "Terre 0,783"
 msgid "Equal latitude, 40° S–40° N"
 msgstr "À latitude égale, 40° S–40° N"
 
-#: precipitation.md
-msgid "0.584"
-msgstr "0,584"
+#: precipitation.md nitrogen-phases.md
+msgid "0.809"
+msgstr "0,809"
 
 #: precipitation.md
 msgid "Earth 0.916"
@@ -63496,8 +63603,8 @@ msgid "Raw, global"
 msgstr "Brut, global"
 
 #: precipitation.md
-msgid "0.665"
-msgstr "0,665"
+msgid "0.879"
+msgstr "0,879"
 
 #: precipitation.md
 msgid "Adler 0.779"
@@ -63508,8 +63615,8 @@ msgid "Raw, 40° S–40° N"
 msgstr "Brut, 40° S–40° N"
 
 #: precipitation.md
-msgid "0.626"
-msgstr "0,626"
+msgid "0.852"
+msgstr "0,852"
 
 #: precipitation.md
 msgid "Adler 0.937"
@@ -63517,29 +63624,32 @@ msgstr "Adler 0,937"
 
 #: precipitation.md
 msgid ""
-"The land is drier against its sea than the Earth's. It was so before the "
-"planet had Earth's day (#1533): 0.616, 0.616, 0.765 and 0.663."
+"At equal latitude the land gets about Earth's share of its sea's rain, a "
+"little less in the tropics. With the inland decay of 600 km it was too dry: "
+"0.589, 0.584, 0.665 and 0.626 at world engine 36. This ratio was not used to "
+"fit the 1500 km."
 msgstr ""
-"Les terres sont plus sèches par rapport à leur mer que celles de la Terre. "
-"Elles l’étaient déjà avant que la planète ait le jour de la Terre (#1533) : "
-"0,616, 0,616, 0,765 et 0,663."
+"À latitude égale, les terres reçoivent à peu près la même part de la pluie "
+"de leur mer que sur Terre, un peu moins sous les tropiques. Avec la "
+"décroissance continentale de 600 km, elles étaient trop sèches : 0,589, "
+"0,584, 0,665 et 0,626 au moteur du monde 36. Ce rapport n’a pas servi à "
+"ajuster les 1500 km."
 
 #: precipitation.md
 msgid ""
 "Both asserted ratios are under 1; the raw ones are too. For scale, a strip "
-"of land with one coast keeps a mean decay weight of 0.68 at 500 km, 0.29 at "
-"2000 km and 0.12 at 5000 km, and a 315 km strip would match Adler's global "
-"0.78. Earth's continents are wider, so the decay alone would make the land "
-"drier than observed; the relief wets the windward slopes again and dries the "
-"lee further. Nothing was tuned to pass."
+"of land with one coast keeps a mean decay weight of 0.85 at 500 km, 0.55 at "
+"2000 km and 0.29 at 5000 km, and a 780 km strip would match Adler's global "
+"0.78. Wider continents get less from the decay alone; the relief wets the "
+"windward slopes again and dries the lee further. Nothing was tuned to pass."
 msgstr ""
 "Les deux rapports vérifiés sont inférieurs à 1 ; les rapports bruts aussi. À "
 "titre de repère, une bande de terre avec une seule côte garde un poids moyen "
-"de décroissance de 0,68 à 500 km, 0,29 à 2000 km et 0,12 à 5000 km, et une "
-"bande de 315 km égalerait le 0,78 global d’Adler. Les continents de la Terre "
-"sont plus larges, donc la décroissance seule rendrait les terres plus sèches "
-"que ce qui est observé ; le relief humidifie de nouveau les pentes au vent "
-"et assèche davantage le côté sous le vent. Rien n’a été ajusté pour réussir."
+"de décroissance de 0,85 à 500 km, 0,55 à 2000 km et 0,29 à 5000 km, et une "
+"bande de 780 km égalerait le 0,78 global d’Adler. Les continents plus larges "
+"reçoivent moins par la seule décroissance ; le relief humidifie de nouveau "
+"les pentes au vent et assèche davantage le côté sous le vent. Rien n’a été "
+"ajusté pour réussir."
 
 #: precipitation.md climate-classes.md surface-layers.md
 msgid "The Earth check"
@@ -64553,24 +64663,49 @@ msgstr ""
 
 #: precipitation.md
 msgid ""
-"**The 600 km decay and window.** The decay length is Makarieva & Gorshkov's "
-"mean, from a weak source; the study reuses it as the radius of the upwind "
-"search, a use no source makes. One number, two calibrations. The window now "
-"bounds the shadow's run over land only, since the sea stops it. Hergarten & "
-"Robl's transport length $L_l$, 119 to 1191 km at 50 m s⁻¹ (p. 2068), "
-"brackets it. _Searched and not found:_ a better source (Hergarten & Robl "
-"choose 500 km, \"a formal fit would not be very useful\"; van der Ent & "
-"Savenije measure recycling, not a decay)."
+"**The inland decay, 1500 km** (#1582). Fitted on CRU CL 2.0's rain (\"How "
+"rain fades inland\"): the best of the lengths tried in both belts from 15 to "
+"70° of latitude. Over all latitudes the rain alone gives 3000 km, by a small "
+"margin (no fall fits best under 15°); the share of the land that drains to "
+"closed basins decided between the two. With Earth's relief under the "
+"engine's climate it is 22.2 % at 60 km and 24.3 % at 15 km with 1500 km, and "
+"10.8 and 13.0 % with 3000 km, against 22.4 and 25.1 % with the measured rain "
+"(Wiki study 116, § 7). It was 600 km before, the mean of Makarieva & "
+"Gorshkov's transects, which gave 36.5 and 41.2 %. _Searched and not found:_ "
+"a published fall of the rain with the distance to the sea over the world's "
+"land (Hergarten & Robl choose 500 km, \"a formal fit would not be very "
+"useful\"; van der Ent & Savenije measure recycling, not a decay)."
 msgstr ""
-"**La décroissance et la fenêtre de 600 km.** La longueur de décroissance est "
-"la moyenne de Makarieva & Gorshkov, issue d’une source faible ; l’étude la "
-"réutilise comme rayon de la recherche en amont, un usage qu’aucune source ne "
-"fait. Un seul nombre, deux calibrations. La fenêtre borne désormais la "
-"portée de l’ombre sur la seule terre, puisque la mer l’arrête. La longueur "
-"de transport de Hergarten & Robl $L_l$, 119 à 1191 km à 50 m s⁻¹ (p. 2068), "
-"l’encadre. _Cherché et non trouvé :_ une meilleure source (Hergarten & Robl "
-"choisissent 500 km, « un ajustement formel ne serait pas très utile » ; van "
-"der Ent & Savenije mesurent le recyclage, non une décroissance)."
+"**La décroissance continentale, 1500 km** (#1582). Ajustée sur la pluie de "
+"CRU CL 2.0 (« Comment la pluie s’estompe dans les terres ») : la meilleure des longueurs essayées dans les deux "
+"bandes de 15 à 70° de latitude. Sur toutes les latitudes, la pluie seule "
+"donne 3000 km, de peu (sous 15°, l’absence de baisse convient le mieux) ; la "
+"part des terres drainée vers des bassins fermés a tranché entre les deux. "
+"Avec le relief de la Terre sous le climat du moteur, elle est de 22,2 % à 60 "
+"km et de 24,3 % à 15 km avec 1500 km, et de 10,8 et 13,0 % avec 3000 km, "
+"contre 22,4 et 25,1 % avec la pluie mesurée (étude 116 du Wiki, § 7). "
+"C’était auparavant 600 km, la moyenne des transects de Makarieva & Gorshkov, "
+"qui donnait 36,5 et 41,2 %. _Cherché sans être trouvé :_ une baisse publiée "
+"de la pluie avec la distance à la mer sur les terres du globe (Hergarten & "
+"Robl choisissent 500 km, « un ajustement formel ne serait pas très utile » ; "
+"van der Ent & Savenije mesurent le recyclage, pas une décroissance)."
+
+#: precipitation.md
+msgid ""
+"**The 600 km window of the upwind search.** The decay's old length, which "
+"study 44 reused as the radius of the search for the crest, a use no source "
+"makes. It was kept when the decay was refitted: the window is about the "
+"crest the air crossed, not about how the rain fades. It bounds the shadow's "
+"run over land only, since the sea stops it. Hergarten & Robl's transport "
+"length $L_l$, 119 to 1191 km at 50 m s⁻¹ (p. 2068), brackets it."
+msgstr ""
+"**La fenêtre de 600 km de la recherche au vent.** L’ancienne longueur de la "
+"décroissance, que l’étude 44 a reprise comme rayon de la recherche de la "
+"crête, un usage qu’aucune source ne fait. Elle a été gardée quand la "
+"décroissance a été réajustée : la fenêtre concerne la crête que l’air a "
+"franchie, pas la façon dont la pluie s’estompe. Elle ne borne l’ombre que "
+"sur les terres, puisque la mer l’arrête. La longueur de transport $L_l$ de "
+"Hergarten & Robl, de 119 à 1191 km à 50 m s⁻¹ (p. 2068), l’encadre."
 
 #: precipitation.md
 msgid ""
@@ -64863,12 +64998,21 @@ msgstr ""
 
 #: precipitation.md
 msgid ""
-"**The inland decay is one weak fit.** Five or six transects, an advocacy "
-"source, the same in every direction (no wind), no forest effect."
+"**The inland decay is a fit, not a process.** One length for every latitude "
+"and planet, fitted on Earth's land with its forests, the same in every "
+"direction (no wind). The land's own evaporation, which slows the fall on "
+"Earth, is not followed (#824), so a world whose land is bare or frozen gets "
+"Earth's fall too. On Earth's relief the land still gets 0.61 of the sea's "
+"rain (60 km cells), against 0.78 measured (Adler et al. 2018)."
 msgstr ""
-"**La décroissance vers l’intérieur est un ajustement faible.** Cinq ou six "
-"transects, une source militante, la même dans toutes les directions (pas de "
-"vent), aucun effet de la forêt."
+"**La décroissance continentale est un ajustement, pas un processus.** Une "
+"seule longueur pour toutes les latitudes et toutes les planètes, ajustée sur "
+"les terres de la Terre avec leurs forêts, la même dans toutes les directions "
+"(sans vent). L’évaporation propre aux terres, qui ralentit la baisse sur "
+"Terre, n’est pas suivie (#824), donc un monde aux terres nues ou gelées "
+"reçoit lui aussi la baisse de la Terre. Sur le relief de la Terre, les "
+"terres ne reçoivent encore que 0,61 de la pluie de la mer (cellules de 60 "
+"km), contre 0,78 mesuré (Adler et al. 2018)."
 
 #: precipitation.md
 msgid ""
@@ -65578,13 +65722,14 @@ msgid ""
 "Makarieva, A. M. & Gorshkov, V. G. 2007, \"Biotic pump of atmospheric "
 "moisture as driver of the hydrological cycle on land\", _Hydrology and Earth "
 "System Sciences_ 11, 1013–1033, [doi:10.5194/hess-11-1013-2007](https://"
-"doi.org/10.5194/hess-11-1013-2007). The inland decay length; a weak source."
+"doi.org/10.5194/hess-11-1013-2007). The inland decay length before #1582; a "
+"weak source."
 msgstr ""
 "Makarieva, A. M. & Gorshkov, V. G. 2007, \"Biotic pump of atmospheric "
 "moisture as driver of the hydrological cycle on land\", _Hydrology and Earth "
 "System Sciences_ 11, 1013–1033, [doi:10.5194/hess-11-1013-2007](https://"
-"doi.org/10.5194/hess-11-1013-2007). La longueur de décroissance vers "
-"l’intérieur ; une source faible."
+"doi.org/10.5194/hess-11-1013-2007). La longueur de la décroissance "
+"continentale avant #1582 ; une source faible."
 
 #: precipitation.md
 msgid ""
@@ -66165,6 +66310,30 @@ msgstr ""
 
 #: precipitation.md
 msgid ""
+"New, M., Lister, D., Hulme, M. & Makin, I. 2002, \"A high-resolution data "
+"set of surface climate over global land areas\" (CRU CL 2.0), _Climate "
+"Research_ 21, 1–25. The data, fitted in Wiki study 116."
+msgstr ""
+"New, M., Lister, D., Hulme, M. & Makin, I. 2002, \"A high-resolution data "
+"set of surface climate over global land areas\" (CRU CL 2.0), _Climate "
+"Research_ 21, 1–25. Les données, ajustées dans l’étude 116 du Wiki."
+
+#: precipitation.md
+msgid ""
+"van der Ent, R. J., Savenije, H. H. G., Schaefli, B. & Steele-Dunne, S. C. "
+"2010, \"Origin and fate of atmospheric moisture over continents\", _Water "
+"Resources Research_ 46, W09525, [doi:10.1029/2010WR009127](https://doi.org/"
+"10.1029/2010WR009127). Abstract and § 33 read: the land's share of its own "
+"rain."
+msgstr ""
+"van der Ent, R. J., Savenije, H. H. G., Schaefli, B. & Steele-Dunne, S. C. "
+"2010, \"Origin and fate of atmospheric moisture over continents\", _Water "
+"Resources Research_ 46, W09525, [doi:10.1029/2010WR009127](https://doi.org/"
+"10.1029/2010WR009127). Résumé et § 33 lus : la part des terres dans leur "
+"propre pluie."
+
+#: precipitation.md
+msgid ""
 "The values marked \"derived\" were computed for study 44 from these sources "
 "(`precip_check.py`, not committed). The values of [Calibrations]"
 "(#calibrations) are calibrations. Study 44's sources list says how far each "
@@ -66188,6 +66357,16 @@ msgstr ""
 "[44-precipitation (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/"
 "44-precipitation) : l’étude, avec la dérivation de chaque chiffre et ce qui "
 "n’a pas été trouvé."
+
+#: precipitation.md
+msgid ""
+"[116-closed-basins-share (Wiki)](https://github.com/cyboooooorg/map-"
+"generator/wiki/116-closed-basins-share): the inland decay against the "
+"measured rain, and what it does to the closed basins."
+msgstr ""
+"[116-closed-basins-share (Wiki)](https://github.com/cyboooooorg/map-"
+"generator/wiki/116-closed-basins-share) : la décroissance continentale face "
+"à la pluie mesurée, et ce qu’elle fait aux bassins fermés."
 
 #: precipitation.md
 msgid ""
@@ -67161,28 +67340,30 @@ msgid ""
 "**The rain is calibrated, not derived.** Study 44 replaces the scale: the "
 "global rain is the engine's evaporation, fitted on Earth's 80 W m⁻² ($A_E$ = "
 "122.1 W m⁻²), and its zonal pattern is the moist partition of the engine's "
-"own energy flux; the inland fall of rain is a weight of 600 km (a weak "
-"source). The legacy: the rate is scaled in mm to match the mean of Earth's "
-"land, 821 mm a year, and its zonal means, in GPCP v2.3 (Adler et al. 2018, "
-"Table 1). The scale, the cold damping (power 0.8), the circulation's octaves "
-"(0.4 and 0.6) and the humidity under sinking air (0.5) are calibrations, "
-"with no source. The land mean of the generated worlds is about 5 % above 821 "
-"mm at 1024 pixels, and the ocean's rain is 30 % under GPCP's. The rain index "
-"that the clouds read, a rain over the capacity, is a calibration too."
+"own energy flux; the inland fall of rain is a weight that falls over 1500 "
+"km, fitted on Earth's measured rain. The legacy: the rate is scaled in mm to "
+"match the mean of Earth's land, 821 mm a year, and its zonal means, in GPCP "
+"v2.3 (Adler et al. 2018, Table 1). The scale, the cold damping (power 0.8), "
+"the circulation's octaves (0.4 and 0.6) and the humidity under sinking air "
+"(0.5) are calibrations, with no source. The land mean of the generated "
+"worlds is about 5 % above 821 mm at 1024 pixels, and the ocean's rain is 30 "
+"% under GPCP's. The rain index that the clouds read, a rain over the "
+"capacity, is a calibration too."
 msgstr ""
 "**La pluie est calibrée, pas déduite.** L’étude 44 remplace l’échelle : la "
 "pluie globale est l’évaporation du moteur, ajustée sur les 80 W m⁻² de la "
 "Terre ($A_E$ = 122,1 W m⁻²), et son motif zonal est le partage humide du "
-"flux d’énergie propre au moteur ; la chute de la pluie vers l’intérieur est "
-"un poids de 600 km (source faible). L’ancien : le taux est mis à l’échelle "
-"en mm pour correspondre à la moyenne des terres de la Terre, 821 mm par an, "
-"et à ses moyennes zonales, dans GPCP v2.3 (Adler et al. 2018, tableau 1). "
-"L’échelle, l’amortissement par le froid (puissance 0,8), les octaves de la "
-"circulation (0,4 et 0,6) et l’humidité sous l’air descendant (0,5) sont des "
-"calibrations, sans source. La moyenne des terres des mondes générés est "
-"environ 5 % au-dessus de 821 mm à 1024 pixels, et la pluie des océans est 30 "
-"% sous celle de GPCP. L’indice de pluie que lisent les nuages, une pluie "
-"rapportée à la capacité, est aussi une calibration."
+"flux d’énergie propre au moteur ; la baisse de la pluie vers l’intérieur est "
+"un poids qui décroît sur 1500 km, ajusté sur la pluie mesurée de la Terre. "
+"L’ancien : le taux est mis à l’échelle en mm pour correspondre à la moyenne "
+"des terres de la Terre, 821 mm par an, et à ses moyennes zonales, dans GPCP "
+"v2.3 (Adler et al. 2018, tableau 1). L’échelle, l’amortissement par le froid "
+"(puissance 0,8), les octaves de la circulation (0,4 et 0,6) et l’humidité "
+"sous l’air descendant (0,5) sont des calibrations, sans source. La moyenne "
+"des terres des mondes générés est environ 5 % au-dessus de 821 mm à 1024 "
+"pixels, et la pluie des océans est 30 % sous celle de GPCP. L’indice de "
+"pluie que lisent les nuages, une pluie rapportée à la capacité, est aussi "
+"une calibration."
 
 #: rain-shadows.md
 msgid ""
@@ -71544,6 +71725,18 @@ msgid "Wang et al. 2018"
 msgstr "Wang et al. 2018"
 
 #: surface-layers.md
+msgid "Natural lakes of 10 ha and more, share of land"
+msgstr "Lacs naturels de 10 ha et plus, part des terres"
+
+#: surface-layers.md
+msgid "1.8 % (2.67 million km²)"
+msgstr "1,8 % (2,67 millions de km²)"
+
+#: surface-layers.md
+msgid "Messager et al. 2016 (HydroLAKES)"
+msgstr "Messager et al. 2016 (HydroLAKES)"
+
+#: surface-layers.md
 msgid "Global mean annual available energy $A$"
 msgstr "$A$ annuel moyen global de l’énergie disponible"
 
@@ -72235,6 +72428,14 @@ msgid ""
 msgstr ""
 "McCabe, G. J., Markstrom, S. L. (2007). USGS Open-File Report 2007-1088. "
 "[PDF](https://pubs.usgs.gov/of/2007/1088/pdf/of07-1088_508.pdf)."
+
+#: surface-layers.md
+msgid ""
+"Messager, M. L., et al. (2016). _Nature Communications_ 7, 13603 (abstract): "
+"HydroLAKES, the lakes' share of the land."
+msgstr ""
+"Messager, M. L., et al. (2016). _Nature Communications_ 7, 13603 (résumé) : "
+"HydroLAKES, la part des terres couverte par les lacs."
 
 #: surface-layers.md
 msgid ""
@@ -73402,21 +73603,23 @@ msgid ""
 "The relief is eroded by its rivers before the lakes are found ([how rivers "
 "wear the land down](erosion.md#in-the-app), #635), but over 2.5 million "
 "years only: the pass breaches some pits and fills others with its sediment, "
-"overflowing lakes included (#1415). An `earth-like` keeps lakes on about 3.5 "
-"% of its land at 15 km since the pass breaches the relief's open depressions "
-"(#1420, #1468; 8.7 % before the pass, both at world engine 41; 5.6 % before "
-"the breach, 7.5 % when the overflowing lakes lost their sediment; the "
-"census's medians at world engines 28 and 27). HydroLAKES' 1.8 % of the land "
-"is a yardstick for the oracle's report, not a target."
+"overflowing lakes included (#1415). An `earth-like` keeps lakes on about 5.1 "
+"% of its land at 15 km (13.6 % before the pass; world engine 54). It was 3.5 "
+"% at world engine 41, when too little rain reached the inland (#1582), 5.6 % "
+"before the pass breached the relief's open depressions (#1420, #1468) and "
+"7.5 % when the overflowing lakes lost their sediment (the census's medians "
+"at world engines 28 and 27). HydroLAKES' 1.8 % of the land is a yardstick "
+"for the oracle's report, not a target."
 msgstr ""
 "Le relief est érodé par ses rivières avant que les lacs ne soient trouvés "
 "([comment les rivières usent-elles les terres](erosion.md#in-the-app), "
 "#635), mais sur 2,5 millions d’années seulement : la passe perce certaines "
 "cuvettes et en comble d’autres de ses sédiments, lacs débordants compris "
-"(#1415). Une `earth-like` garde des lacs sur environ 3,5 % de ses terres à "
-"15 km depuis que la passe perce les dépressions ouvertes du relief (#1420, "
-"#1468 ; 8,7 % avant la passe, les deux au moteur du monde 41 ; 5,6 % avant "
-"la percée, 7,5 % quand les lacs débordants ont perdu leurs sédiments ; les "
+"(#1415). Une `earth-like` garde des lacs sur environ 5,1 % de ses terres à "
+"15 km (13,6 % avant la passe ; moteur du monde 54). C’était 3,5 % au moteur "
+"du monde 41, quand trop peu de pluie atteignait l’intérieur (#1582), 5,6 % "
+"avant que la passe ne perce les dépressions ouvertes du relief (#1420, "
+"#1468) et 7,5 % quand les lacs débordants perdaient leurs sédiments (les "
 "médianes du recensement aux moteurs du monde 28 et 27). Les 1,8 % de terres "
 "d’HydroLAKES sont un étalon pour le rapport de l’oracle, pas une cible."
 
@@ -74189,6 +74392,20 @@ msgstr ""
 "profondes de 77 m (60 km)."
 
 #: erosion.md
+msgid ""
+"Most of them overflow. Under the measured rain (CRU CL 2.0), in the engine's "
+"water balance, the depressions that hold their water cover 4.9 % of the "
+"land, 176 m deep on average, at 15 km (4.4 %, 104 m, with the Black Sea and "
+"the Baltic as sea; study [116](https://github.com/cyboooooorg/map-generator/"
+"wiki/116-closed-basins-share), § 10)."
+msgstr ""
+"La plupart débordent. Sous la pluie mesurée (CRU CL 2.0), dans le bilan "
+"d’eau du moteur, les dépressions qui gardent leur eau couvrent 4,9 % des "
+"terres, à 176 m de profondeur en moyenne, à 15 km (4,4 %, 104 m, en comptant "
+"la mer Noire et la Baltique comme mer ; étude [116](https://github.com/"
+"cyboooooorg/map-generator/wiki/116-closed-basins-share), § 10)."
+
+#: erosion.md
 msgid "Hillslopes"
 msgstr "Versants {#hillslopes}"
 
@@ -74259,11 +74476,11 @@ msgid ""
 "regression/tests/erosion_census.rs` refits it and fails beyond 1 %), in "
 "m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid water at Earth's "
 "gravity (the reference world's own factor $\\rho_{\\ell}\\,g$ divided out), "
-"refitted at world engine 48 and system engine 125, where a continental "
-"margin raises its plateau only when its continent advances on the trench "
-"(#1593, [plate tectonics](plate-tectonics.md)): the reference world has less "
-"high ground to erode. The last fit, at world engine 45, gave 10.06, 7.411 "
-"and $5.911 \\times 10^{-4}$:"
+"refitted at world engine 54 and system engine 125, whose rain fades inland "
+"over 1500 km instead of 600 (#1582, [how rain fades inland]"
+"(precipitation.md#how-rain-fades-inland)): more rain on the land needs less "
+"erodibility for the same erosion. The last fit, at world engine 48, gave "
+"11.41, 7.948 and $6.464 \\times 10^{-4}$:"
 msgstr ""
 "L’ajustement, sur le `earth-like` de la requête de référence 7 à son image "
 "clé actuelle (`world::erodibility_fit` ; le test de niveau 3 "
@@ -74271,11 +74488,12 @@ msgstr ""
 "regression/tests/erosion_census.rs` le refait et échoue au-delà de 1 %), en "
 "m$^{1-3m}$ s$^{m}$ par an avec $Q$ en m³ s⁻¹, pour de l’eau liquide à la "
 "gravité terrestre (le facteur $\\rho_{\\ell}\\,g$ propre au monde de "
-"référence retiré), refait au moteur du monde 48 et au moteur système 125, où "
-"une marge continentale ne lève son plateau que si son continent avance sur "
-"la fosse (#1593, [tectonique des plaques](plate-tectonics.md)) : le monde de "
-"référence a moins de hautes terres à éroder. Le dernier ajustement, au "
-"moteur du monde 45, donnait 10,06, 7,411 et $5.911 \\times 10^{-4}$ :"
+"référence retiré), refait au moteur du monde 54 et au moteur système 125, "
+"dont la pluie s’estompe vers l’intérieur sur 1500 km au lieu de 600 (#1582, "
+"[comment la pluie s’estompe dans les terres](precipitation.md#how-rain-fades-"
+"inland)) : plus de pluie sur les terres demande moins d’érodibilité pour la "
+"même érosion. Le dernier ajustement, au moteur du monde 48, donnait 11,41, "
+"7,948 et $6.464 \\times 10^{-4}$ :"
 
 #: erosion.md
 msgid "Cell"
@@ -74286,24 +74504,24 @@ msgid "15 km"
 msgstr "15 km"
 
 #: erosion.md
-msgid "$1.141 \\times 10^{-3}$"
-msgstr "$1.141 \\times 10^{-3}$"
+msgid "$1.012 \\times 10^{-3}$"
+msgstr "$1.012 \\times 10^{-3}$"
 
 #: erosion.md mountains-and-gravity.md
 msgid "60 km"
 msgstr "60 km"
 
 #: erosion.md
-msgid "$7.948 \\times 10^{-4}$"
-msgstr "$7.948 \\times 10^{-4}$"
+msgid "$6.603 \\times 10^{-4}$"
+msgstr "$6.603 \\times 10^{-4}$"
 
 #: erosion.md
 msgid "240 km"
 msgstr "240 km"
 
 #: erosion.md
-msgid "$6.464 \\times 10^{-4}$"
-msgstr "$6.464 \\times 10^{-4}$"
+msgid "$4.723 \\times 10^{-4}$"
+msgstr "$4.723 \\times 10^{-4}$"
 
 #: erosion.md
 msgid ""
@@ -74911,10 +75129,10 @@ msgstr ""
 #: erosion.md
 msgid ""
 "What it does, on the oracle's seeds 1 to 16 at 15 km (`the_erosion_census`, "
-"tier 3, world engine 41), medians, shares of the land:"
+"tier 3, world engine 54), medians, shares of the land:"
 msgstr ""
 "Ce qu’elle fait, sur les graines 1 à 16 de l’oracle à 15 km "
-"(`the_erosion_census`, niveau 3, moteur du monde 41), médianes, parts des "
+"(`the_erosion_census`, niveau 3, moteur du monde 54), médianes, parts des "
 "terres :"
 
 #: erosion.md
@@ -74941,49 +75159,49 @@ msgstr "Fermés"
 msgid "Relief alone"
 msgstr "Relief seul"
 
-#: erosion.md
-msgid "30.8 %"
-msgstr "30,8 %"
-
 #: erosion.md mountains-and-gravity.md
-msgid "21.9 %"
-msgstr "21,9 %"
+msgid "32.1 %"
+msgstr "32,1 %"
 
 #: erosion.md
-msgid "7.5 %"
-msgstr "7,5 %"
+msgid "19.7 %"
+msgstr "19,7 %"
 
 #: erosion.md
-msgid "8.7 %"
-msgstr "8,7 %"
+msgid "7.1 %"
+msgstr "7,1 %"
 
 #: erosion.md
-msgid "45.1 %"
-msgstr "45,1 %"
+msgid "13.6 %"
+msgstr "13,6 %"
+
+#: erosion.md
+msgid "27.9 %"
+msgstr "27,9 %"
 
 #: erosion.md
 msgid "Eroded"
 msgstr "Érodé"
 
-#: erosion.md
-msgid "32.5 %"
-msgstr "32,5 %"
+#: erosion.md mountains-and-gravity.md
+msgid "34.2 %"
+msgstr "34,2 %"
 
 #: erosion.md
-msgid "20.4 %"
-msgstr "20,4 %"
+msgid "18.4 %"
+msgstr "18,4 %"
 
 #: erosion.md
-msgid "6.6 %"
-msgstr "6,6 %"
+msgid "6.2 %"
+msgstr "6,2 %"
 
 #: erosion.md
-msgid "3.5 %"
-msgstr "3,5 %"
+msgid "5.1 %"
+msgstr "5,1 %"
 
 #: erosion.md
-msgid "39.9 %"
-msgstr "39,9 %"
+msgid "22.6 %"
+msgstr "22,6 %"
 
 #: erosion.md
 msgid "56.0 %"
@@ -75002,35 +75220,38 @@ msgid "1.8 %"
 msgstr "1,8 %"
 
 #: erosion.md
-msgid "about 20 %"
-msgstr "environ 20 %"
+msgid "25.1 %"
+msgstr "25,1 %"
 
 #: erosion.md
 msgid ""
 "Earth's hypsometry is ETOPO 2022 with the ice surfaces (computed in study 84 "
 "on a 0.25° grid), its lakes HydroLAKES (Messager et al. 2016) and its closed "
-"basins Wang et al. (2018). The land of an `earth-like` loses 63 m on average "
-"(median; 42 to 87 m: the drop of its mean height above the sea, the sea "
-"level placed back included). The pass runs on 10 of the 16 `super-earth` "
-"seeds, where the land's mean height drops by 20 m in the median, 7 to 53 m: "
-"their rivers end mostly in closed basins, whose floors the pass does not "
-"erode. On all 26 worlds the breach and each step remove rock on the whole; "
-"none adds any (world engine 37). `mars-like`, `venus-like`, `mercury-like` "
-"and `lava-world` have no sea or no liquid water at the surface, and `ocean-"
-"world` no land: the pass does not run on them."
+"basins the engine's water balance on ETOPO's 15 km grid under the measured "
+"rain (study 116, § 3; Wang et al. 2018's map gives 21.8 %). The land of an "
+"`earth-like` loses 60 m on average (median; 45 to 87 m: the drop of its mean "
+"height above the sea, the sea level placed back included). The pass runs on "
+"10 of the 16 `super-earth` seeds, where the land's mean height drops by 33 m "
+"in the median, 11 to 63 m: their rivers end mostly in closed basins, whose "
+"floors the pass does not erode. On all 26 worlds the breach and each step "
+"remove rock on the whole; none adds any (world engine 37). `mars-like`, "
+"`venus-like`, `mercury-like` and `lava-world` have no sea or no liquid water "
+"at the surface, and `ocean-world` no land: the pass does not run on them."
 msgstr ""
 "L’hypsométrie de la Terre est ETOPO 2022 avec les surfaces de glace "
 "(calculée dans l’étude 84 sur une grille de 0,25°), ses lacs HydroLAKES "
-"(Messager et al. 2016) et ses bassins fermés Wang et al. (2018). La terre "
-"d’une `earth-like` perd 63 m en moyenne (médiane ; 42 à 87 m : la baisse de "
-"sa hauteur moyenne au-dessus de la mer, niveau de la mer replacé compris). "
-"La passe s’exécute sur 10 des 16 graines de `super-earth`, où la hauteur "
-"moyenne des terres baisse de 20 m en médiane, de 7 à 53 m : leurs rivières "
-"finissent surtout dans des bassins fermés, dont la passe n’érode pas les "
-"fonds. Sur les 26 mondes, la brèche et chaque pas retirent de la roche au "
-"total ; aucun n’en ajoute (moteur du monde 37). `mars-like`, `venus-like`, "
-"`mercury-like` et `lava-world` n’ont pas de mer ou pas d’eau liquide en "
-"surface, et `ocean-world` pas de terre : la passe ne s’exécute pas sur eux."
+"(Messager et al. 2016) et ses bassins fermés le bilan d’eau du moteur sur la "
+"grille de 15 km d’ETOPO sous la pluie mesurée (étude 116, § 3 ; la carte de "
+"Wang et al. 2018 donne 21,8 %). La terre d’une `earth-like` perd 60 m en "
+"moyenne (médiane ; 45 à 87 m : la baisse de sa hauteur moyenne au-dessus de "
+"la mer, niveau de la mer replacé compris). La passe s’exécute sur 10 des 16 "
+"graines de `super-earth`, où la hauteur moyenne des terres baisse de 33 m en "
+"médiane, de 11 à 63 m : leurs rivières finissent surtout dans des bassins "
+"fermés, dont la passe n’érode pas les fonds. Sur les 26 mondes, la brèche et "
+"chaque pas retirent de la roche au total ; aucun n’en ajoute (moteur du "
+"monde 37). `mars-like`, `venus-like`, `mercury-like` et `lava-world` n’ont "
+"pas de mer ou pas d’eau liquide en surface, et `ocean-world` pas de terre : "
+"la passe ne s’exécute pas sur eux."
 
 #: erosion.md
 msgid ""
@@ -75060,23 +75281,27 @@ msgstr ""
 
 #: erosion.md
 msgid ""
-"**Lakes and closed basins.** Fewer than before, still more than on Earth; "
-"their water balance, not the erosion, decides the rest ([rivers and lakes]"
-"(rivers-and-lakes.md#where-it-departs-from-the-science)). On a world like "
-"Earth the closed depressions now cover about ETOPO's share of the land at "
-"about its depth ([depth of the closed hollows](mountains-and-"
-"gravity.md#depth-of-the-closed-hollows), #1433). On the `super-earth` seeds "
-"that erode, whose sea leaves ocean floor dry, they stay hundreds of metres "
-"deep."
+"**Lakes and closed basins.** The lakes cover nearly three times Earth's "
+"share of the land; their water balance, not the erosion, decides the rest "
+"([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)). "
+"Closed basins drain about Earth's share since the rain reaches further "
+"inland (#1582). On a world like Earth the depressions that hold their water "
+"cover 6.0 % of the land, 133 m deep on average, against 4.9 % and 176 m on "
+"Earth ([depth of the closed hollows](mountains-and-gravity.md#depth-of-the-"
+"closed-hollows), #1433). On the `super-earth` seeds that erode, whose sea "
+"leaves ocean floor dry, they stay hundreds of metres deep."
 msgstr ""
-"**Lacs et bassins fermés.** Moins nombreux qu’avant, encore plus que sur "
-"Terre ; leur bilan d’eau, pas l’érosion, décide du reste ([rivières et lacs]"
-"(rivers-and-lakes.md#where-it-departs-from-the-science)). Sur un monde comme "
-"la Terre, les dépressions fermées couvrent maintenant à peu près la part des "
-"terres d’ETOPO, à peu près à sa profondeur ([profondeur des creux fermés]"
-"(mountains-and-gravity.md#depth-of-the-closed-hollows), #1433). Sur les "
-"graines de `super-earth` qui s’érodent, dont la mer laisse du fond océanique "
-"à sec, elles gardent des centaines de mètres de profondeur."
+"**Lacs et bassins fermés.** Les lacs couvrent près de trois fois la part des "
+"terres qu’ils couvrent sur Terre ; leur bilan d’eau, pas l’érosion, décide "
+"du reste ([rivières et lacs](rivers-and-lakes.md#where-it-departs-from-the-"
+"science)). Les bassins fermés drainent à peu près la même part que sur Terre "
+"depuis que la pluie va plus loin vers l’intérieur (#1582). Sur un monde "
+"comme la Terre, les dépressions qui gardent leur eau couvrent 6,0 % des "
+"terres, à 133 m de profondeur en moyenne, contre 4,9 % et 176 m sur Terre "
+"([profondeur des creux fermés](mountains-and-gravity.md#depth-of-the-closed-"
+"hollows), #1433). Sur les graines de `super-earth` qui s’érodent, dont la "
+"mer laisse du fond océanique à sec, elles gardent des centaines de mètres de "
+"profondeur."
 
 #: erosion.md
 msgid ""
@@ -75306,6 +75531,16 @@ msgstr ""
 "Étude [106](https://github.com/cyboooooorg/map-generator/wiki/106-depth-of-"
 "the-closed-basins) (la profondeur des creux fermés et le creusement le plus "
 "profond avec elle)."
+
+#: erosion.md
+msgid ""
+"Study [116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-"
+"basins-share) of the Wiki, \"Why the closed basins drain twice Earth's "
+"share\": Earth's depressions that hold their water (#1582)."
+msgstr ""
+"Étude [116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-"
+"basins-share) du Wiki, « Why the closed basins drain twice Earth’s share » : "
+"les dépressions de la Terre qui gardent leur eau (#1582)."
 
 #: erosion.md
 msgid ""
@@ -83659,14 +83894,6 @@ msgid "36.9 %"
 msgstr "36,9 %"
 
 #: mountains-and-gravity.md
-msgid "32.1 %"
-msgstr "32,1 %"
-
-#: mountains-and-gravity.md
-msgid "34.2 %"
-msgstr "34,2 %"
-
-#: mountains-and-gravity.md
 msgid "34.4 %"
 msgstr "34,4 %"
 
@@ -83725,6 +83952,10 @@ msgstr "6,4 %"
 #: mountains-and-gravity.md
 msgid "100 (out of bounds, probe)"
 msgstr "100 (hors bornes, sonde)"
+
+#: mountains-and-gravity.md
+msgid "21.9 %"
+msgstr "21,9 %"
 
 #: mountains-and-gravity.md
 msgid "15.8 %"
@@ -83831,6 +84062,39 @@ msgstr "non mesuré"
 #: mountains-and-gravity.md
 msgid "12.6 %, 112 m"
 msgstr "12,6 %, 112 m"
+
+#: mountains-and-gravity.md
+msgid "`earth-like`, world engine 54"
+msgstr "`earth-like`, moteur du monde 54"
+
+#: mountains-and-gravity.md
+msgid "8.2 %, 106 m"
+msgstr "8,2 %, 106 m"
+
+#: mountains-and-gravity.md
+msgid ""
+"**All the hollows, or those that hold their water.** The table counts every "
+"hollow. The erosion pass breaches the worlds' hollows that overflow, while "
+"ETOPO keeps its own: open lakes, and valleys closed by gorges narrower than "
+"a cell. The two therefore agree partly by chance, and since world engine 54 "
+"the erosion census compares only the hollows that hold their water: 6.0 % of "
+"the land at 133 m on average on the `earth-like` worlds (medians), against "
+"4.9 % at 176 m on Earth, at 15 km ([orders of magnitude](erosion.md#how-"
+"depressions-end); study [116](https://github.com/cyboooooorg/map-generator/"
+"wiki/116-closed-basins-share), § 10; the user's decision, 2026-12-30, "
+"#1582). The factor is unchanged."
+msgstr ""
+"**Tous les creux, ou ceux qui gardent leur eau.** Le tableau compte tous les "
+"creux. La passe d’érosion perce les creux des mondes qui débordent, alors "
+"qu’ETOPO garde les siens : des lacs ouverts, et des vallées fermées par des "
+"gorges plus étroites qu’une cellule. L’accord entre les deux tient donc en "
+"partie au hasard, et depuis le moteur du monde 54 le recensement de "
+"l’érosion ne compare que les creux qui gardent leur eau : 6,0 % des terres à "
+"133 m en moyenne sur les mondes `earth-like` (médianes), contre 4,9 % à 176 "
+"m sur Terre, à 15 km ([ordres de grandeur](erosion.md#how-depressions-end) ; "
+"étude [116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-"
+"basins-share), § 10 ; décision de l’utilisateur, 2026-12-30, #1582). Le "
+"facteur est inchangé."
 
 #: mountains-and-gravity.md
 msgid ""
@@ -84444,7 +84708,9 @@ msgid ""
 "and the depth of the closed basins\" (#1468, \\#1433): the hollows left "
 "after the erosion, by the crust under them. Study [106](https://github.com/"
 "cyboooooorg/map-generator/wiki/106-depth-of-the-closed-basins), \"The depth "
-"of the closed basins\" (#1433): the rules compared."
+"of the closed basins\" (#1433): the rules compared. Study [116](https://"
+"github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share), § 10 "
+"(#1582): the hollows that hold their water."
 msgstr ""
 "Étude [92](https://github.com/cyboooooorg/map-generator/wiki/92-breaching-"
 "the-reliefs-open-depressions) du Wiki, « Percer les dépressions ouvertes du "
@@ -84454,7 +84720,9 @@ msgstr ""
 "breach, and the depth of the closed basins » (#1468, \\#1433) : les creux "
 "qui restent après l’érosion, selon la croûte sous eux. Étude [106](https://"
 "github.com/cyboooooorg/map-generator/wiki/106-depth-of-the-closed-basins), "
-"« The depth of the closed basins » (#1433) : les règles comparées."
+"« The depth of the closed basins » (#1433) : les règles comparées. Étude "
+"[116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-"
+"share), § 10 (#1582) : les creux qui gardent leur eau."
 
 #: mountains-and-gravity.md
 msgid ""
@@ -105571,10 +105839,6 @@ msgid "−6.01"
 msgstr "−6,01"
 
 #: nitrogen-phases.md
-msgid "0.809"
-msgstr "0,809"
-
-#: nitrogen-phases.md
 msgid "0.850"
 msgstr "0,850"
 
@@ -110385,6 +110649,91 @@ msgstr ""
 "Excentricités : fiche NASA de la Lune (0,0549) ; éléments moyens JPL des "
 "satellites planétaires (Io 0,004)."
 
+#~ msgid "0.589"
+#~ msgstr "0,589"
+
+#~ msgid "0.584"
+#~ msgstr "0,584"
+
+#~ msgid "0.665"
+#~ msgstr "0,665"
+
+#~ msgid "0.626"
+#~ msgstr "0,626"
+
+#~ msgid ""
+#~ "The land is drier against its sea than the Earth's. It was so before the "
+#~ "planet had Earth's day (#1533): 0.616, 0.616, 0.765 and 0.663."
+#~ msgstr ""
+#~ "Les terres sont plus sèches par rapport à leur mer que celles de la "
+#~ "Terre. Elles l’étaient déjà avant que la planète ait le jour de la Terre "
+#~ "(#1533) : 0,616, 0,616, 0,765 et 0,663."
+
+#~ msgid ""
+#~ "**The 600 km decay and window.** The decay length is Makarieva & "
+#~ "Gorshkov's mean, from a weak source; the study reuses it as the radius of "
+#~ "the upwind search, a use no source makes. One number, two calibrations. "
+#~ "The window now bounds the shadow's run over land only, since the sea "
+#~ "stops it. Hergarten & Robl's transport length $L_l$, 119 to 1191 km at 50 "
+#~ "m s⁻¹ (p. 2068), brackets it. _Searched and not found:_ a better source "
+#~ "(Hergarten & Robl choose 500 km, \"a formal fit would not be very "
+#~ "useful\"; van der Ent & Savenije measure recycling, not a decay)."
+#~ msgstr ""
+#~ "**La décroissance et la fenêtre de 600 km.** La longueur de décroissance "
+#~ "est la moyenne de Makarieva & Gorshkov, issue d’une source faible ; "
+#~ "l’étude la réutilise comme rayon de la recherche en amont, un usage "
+#~ "qu’aucune source ne fait. Un seul nombre, deux calibrations. La fenêtre "
+#~ "borne désormais la portée de l’ombre sur la seule terre, puisque la mer "
+#~ "l’arrête. La longueur de transport de Hergarten & Robl $L_l$, 119 à 1191 "
+#~ "km à 50 m s⁻¹ (p. 2068), l’encadre. _Cherché et non trouvé :_ une "
+#~ "meilleure source (Hergarten & Robl choisissent 500 km, « un ajustement "
+#~ "formel ne serait pas très utile » ; van der Ent & Savenije mesurent le "
+#~ "recyclage, non une décroissance)."
+
+#~ msgid ""
+#~ "**The inland decay is one weak fit.** Five or six transects, an advocacy "
+#~ "source, the same in every direction (no wind), no forest effect."
+#~ msgstr ""
+#~ "**La décroissance vers l’intérieur est un ajustement faible.** Cinq ou "
+#~ "six transects, une source militante, la même dans toutes les directions "
+#~ "(pas de vent), aucun effet de la forêt."
+
+#~ msgid "$1.141 \\times 10^{-3}$"
+#~ msgstr "$1.141 \\times 10^{-3}$"
+
+#~ msgid "$7.948 \\times 10^{-4}$"
+#~ msgstr "$7.948 \\times 10^{-4}$"
+
+#~ msgid "$6.464 \\times 10^{-4}$"
+#~ msgstr "$6.464 \\times 10^{-4}$"
+
+#~ msgid "30.8 %"
+#~ msgstr "30,8 %"
+
+#~ msgid "7.5 %"
+#~ msgstr "7,5 %"
+
+#~ msgid "8.7 %"
+#~ msgstr "8,7 %"
+
+#~ msgid "32.5 %"
+#~ msgstr "32,5 %"
+
+#~ msgid "20.4 %"
+#~ msgstr "20,4 %"
+
+#~ msgid "6.6 %"
+#~ msgstr "6,6 %"
+
+#~ msgid "3.5 %"
+#~ msgstr "3,5 %"
+
+#~ msgid "39.9 %"
+#~ msgstr "39,9 %"
+
+#~ msgid "about 20 %"
+#~ msgstr "environ 20 %"
+
 #~ msgid ""
 #~ "These laws are in `science::giant_clouds` (study 119 of the Wiki, issue "
 #~ "#298). They give the cloud a giant or a mini-Neptune shows and the colour "
@@ -110537,9 +110886,6 @@ msgstr ""
 #~ "de la Terre : les rivières seules, sur une durée sourcée, ne font pas les "
 #~ "basses terres de la Terre (#1340)."
 
-#~ msgid "$9.033 \\times 10^{-4}$"
-#~ msgstr "$9.033 \\times 10^{-4}$"
-
 #~ msgid "8.6 %"
 #~ msgstr "8,6 %"
 
@@ -110560,9 +110906,6 @@ msgstr ""
 
 #~ msgid "41.3 %"
 #~ msgstr "41,3 %"
-
-#~ msgid "27.9 %"
-#~ msgstr "27,9 %"
 
 #~ msgid "20.2 %"
 #~ msgstr "20,2 %"
@@ -111069,9 +111412,6 @@ msgstr ""
 #~ "profil à 0,48 µm est 116 km au-dessus du limbe de Li et al.) et le "
 #~ "changement est laissé à sa propre étude."
 
-#~ msgid "7.1 %"
-#~ msgstr "7,1 %"
-
 #~ msgid "42.2 %"
 #~ msgstr "42,2 %"
 
@@ -111318,12 +111658,6 @@ msgstr ""
 
 #~ msgid "1, 3 (Titan)"
 #~ msgstr "1, 3 (Titan)"
-
-#~ msgid "6.2 %"
-#~ msgstr "6,2 %"
-
-#~ msgid "41.4 %"
-#~ msgstr "41,4 %"
 
 #~ msgid "3 (Titan), 1"
 #~ msgstr "3 (Titan), 1"
@@ -112909,9 +113243,6 @@ msgstr ""
 
 #~ msgid "27.7 %"
 #~ msgstr "27,7 %"
-
-#~ msgid "22.6 %"
-#~ msgstr "22,6 %"
 
 #~ msgid "15 km, eroded"
 #~ msgstr "15 km, érodé"
