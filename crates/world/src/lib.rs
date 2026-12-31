@@ -122,19 +122,22 @@ use timeline::WorldEngine;
 /// the young lava (#1604, #1360, study 115); 48 raises the plateau of a
 /// continental margin only where its continent advances on the trench
 /// fast enough, at every date, and reads the boundaries of a dated world
-/// on a smoothed plate map (#1593, study 114); 46 was never released; 50
-/// lays the winds and the bands of a giant or a mini-Neptune, which had no
-/// world (#1605, study 117): the other worlds are unchanged; 49 is #1582's; 53
-/// adds a giant's clouds and colours (#298, study 119), again without a
-/// change to the other worlds; 55 takes for good, at a date other than
-/// the present, the ocean floor that went under another plate on the way
-/// (#1586, study 118): the present's worlds are unchanged; 51 and 52 were
-/// never released and 54 is #1582's; 57 lays the ocean floor of a date
+/// on a smoothed plate map (#1593, study 114); 50 lays the winds and the
+/// bands of a giant or a mini-Neptune, which had no world (#1605, study
+/// 117): the other worlds are unchanged; 53 adds a giant's clouds and
+/// colours (#298, study 119), again without a change to the other worlds;
+/// 55 takes for good, at a date other than the present, the ocean floor
+/// that went under another plate on the way (#1586, study 118): the
+/// present's worlds are unchanged; 57 lays the ocean floor of a date
 /// other than the present by its age, new floor by the time since its
 /// ridge made it (#1586, study 118): the present's worlds are unchanged;
 /// 58 lays the storms of a giant over its clouds (#1606, study 121): the
-/// other worlds are unchanged; 56 was never released.
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(58);
+/// other worlds are unchanged; 59 fades the rain inland over 1500 km
+/// instead of 600, fitted on Earth's measured rain, leaves the hollows of
+/// the land a fifth of their depth, opens the closed basins their sediment
+/// fills, and refits the erodibility table on them (#1582, study 116); 46,
+/// 49, 51, 52, 54 and 56 were never released.
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(59);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

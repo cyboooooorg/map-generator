@@ -246,8 +246,8 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
    when a sill drowns (`stats::connected_fill`, #773).
 9. **Closed hollows.** On a plate world whose water sea can cover its
    whole thin crust, 59 % of the sphere, every hollow of the land keeps a
-   quarter of its depth under its spill level, with its outline ([depth of the closed hollows](#depth-of-the-closed-hollows),
-   a calibration, #1433). The hollows are apart from the sea, which
+   fifth of its depth under its spill level, with its outline ([depth of the closed hollows](#depth-of-the-closed-hollows),
+   a calibration, #1433, #1582). The hollows are apart from the sea, which
    keeps its cells and its level.
 10. **Range.** Heights are stored in metres over ±25 km (Olympus Mons, the
    tallest known relief, stands almost 22 km; Plescia 2004), a step
@@ -604,7 +604,7 @@ target first.
   60 % of their volume lay on ocean floor enclosed by the continents, the
   rest about 250 m deep on the noise (study
   [104](https://github.com/cyboooooorg/map-generator/wiki/104-rock-of-the-breach-and-closed-basins),
-  § 5). On these worlds the drawn hollows now keep a quarter of their
+  § 5). On these worlds the drawn hollows now keep a fifth of their
   depth, before the erosion ([below](#depth-of-the-closed-hollows), #1433).
 - **Mars.** The southern highlands are one hemispheric province; the
   area quantile of a noise places the thick crust in several (#844). Its
@@ -613,7 +613,7 @@ target first.
 
 Asserted and met, in tier 2 on the reference planets: the connected
 sea's share, equal to the ocean share (#773), over 70 % of the sea floor deeper than 1 km
-(83 %) and Earth's H within 0.08 of 0.479 (0.444) on reference 7's
+(83 %) and Earth's H within 0.08 of 0.479 (0.445) on reference 7's
 `earth-like`; over 80 % within 1 km of the mean, the band scaled to the
 planet's gravity by the relief scale, on the dry, solid, episodic
 reference 5 b (99 % within 1.2 km); every reference relief within the
@@ -645,9 +645,10 @@ without it is 24-29 % at 350 km).
 #### Depth of the closed hollows
 
 On a plate world whose ocean share, of water, is 59 % of the sphere or
-more, each hollow of the drawn land keeps 0.25 of its depth under its spill level,
+more, each hollow of the drawn land keeps 0.2 of its depth under its spill level,
 before the erosion (`relief::hollows`, #1433). The factor is a calibration on ETOPO 2022's
-depressions, measured on the same grids by the same fill (study
+depressions, measured on the same grids by the same fill. It was first
+0.25, fitted on all of them (study
 [106](https://github.com/cyboooooorg/map-generator/wiki/106-depth-of-the-closed-basins)),
 the user's choice (2026-12-29). Medians of the oracle's seeds 1 to 16
 after the erosion (a probe of world engine 37, before the erodibility was
@@ -659,6 +660,28 @@ refitted), share of the land and area-weighted mean depth:
 | `earth-like`, full depth | 10.3 %, 512 m | 14.1 %, 531 m |
 | `earth-like`, a quarter | 9.0 %, 112 m | 12.5 %, 116 m |
 | `earth-like`, world engine 41 | not measured | 12.6 %, 112 m |
+| `earth-like`, a fifth, world engine 59 | not measured | 5.6 %, 114 m |
+
+**All the hollows, or those that hold their water.** The table counts
+every hollow. The erosion pass breaches the worlds' hollows that
+overflow, while ETOPO keeps its own: open lakes, and valleys closed by
+gorges narrower than a cell. The two therefore agree partly by chance,
+and since world engine 59 the erosion census compares only the hollows
+that hold their water: 4.8 % of the land at 117 m on average on the
+`earth-like` worlds (medians), against 4.4 % at 104 m on Earth, at
+15 km ([orders of magnitude](erosion.md#how-depressions-end); study
+[116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share),
+§§ 10 and 11; the user's decision, 2026-12-30, #1582).
+
+**From a quarter to a fifth.** At 15 km the grid closes the Bosphorus and
+the Danish straits, so ETOPO's Black Sea and Baltic counted as closed
+hollows. They are seas, and count as sea since 2026-12-31 (the user's
+decision): Earth's hollows that hold their water went from 176 m deep on
+average to 104 m. A quarter left the worlds' 133 m deep, on 6.0 % of the
+land; a fifth leaves them 102 m deep, but still on 5.8 %. The excess was
+in basins the erosion had filled with sediment and still counted as
+closed; they now open ([in the app](erosion.md#in-the-app)), which gives
+the 4.8 % and 117 m above. The factor was not fitted at 60 km again.
 
 **Why a factor.** On Earth sediment fills the closed basins: the Tarim
 holds 1.36 million km³ of solid rock (Métivier & Gaudemer 1997). Laid
@@ -667,8 +690,9 @@ at 60 km (5.0 % of the land): every hollow got the same years, while
 Earth's are of all ages. The ocean floor enclosed by the continents,
 made thick crust, left the hollows about twice too deep. Lowering the
 continents' noise would leave its measured spectrum, which the factor
-keeps: H is 0.444 on reference 7's `earth-like`, against 0.434 at full
-depth.
+keeps: H is 0.444 to 0.456 on reference 7's `earth-like` under the rules
+tried, a quarter and a fifth among them, against 0.434 at full depth
+(study 106, § 4).
 
 **Searched and not found:** a law for the depth of a closed basin with
 its age, its climate or the planet's gravity; the sediment volume of
@@ -680,8 +704,8 @@ basins are oceans without water, not the closed basins of a continent,
 and the factor would raise them into a plateau. The land of the
 `super-earth` of seed 11, with a sea on 3 % of it, rose by 580 m on
 average. The user kept those worlds out (2026-12-29): the hollows of the
-`super-earth` seeds that erode stay 789 m deep at 15 km (median, world
-engine 41). Worlds without plates, whose crusts are Mars's, dry worlds
+`super-earth` seeds that erode stay 856 m deep at 15 km (median, world
+engine 59). Worlds without plates, whose crusts are Mars's, dry worlds
 and seas of other liquids are left out too.
 
 **Limits.** The bound is sharp: two worlds with 58 % and 60 % of sea are
@@ -891,7 +915,10 @@ these worlds lose their depth with the other hollows.
     "The rock of the breach, and the depth of the closed basins" (#1468,
     #1433): the hollows left after the erosion, by the crust under them. Study
     [106](https://github.com/cyboooooorg/map-generator/wiki/106-depth-of-the-closed-basins),
-    "The depth of the closed basins" (#1433): the rules compared.
+    "The depth of the closed basins" (#1433): the rules compared. Study
+    [116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share),
+    §§ 10 and 11 (#1582): the hollows that hold their water, and the
+    fifth of their depth.
 32. Campbell, I. H. & Taylor, S. R. 1983, "No water, no granites - no
     oceans, no continents", *Geophysical Research Letters* 10,
     1061–1064,
