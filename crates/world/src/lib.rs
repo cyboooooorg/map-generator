@@ -139,8 +139,10 @@ use timeline::WorldEngine;
 /// 49, 51, 52, 54 and 56 were never released; 60 reads the mountains'
 /// noise, at a date other than the present, where the crust lies at the
 /// present, so that a range keeps its crests while its plate carries it
-/// (#1586, study 118): the present's worlds are unchanged.
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(60);
+/// (#1586, study 118): the present's worlds are unchanged; 61 waters the
+/// east of the subtropical continents and dries their west, by the wave
+/// the heated land sends westward (#1645, study 123).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(61);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

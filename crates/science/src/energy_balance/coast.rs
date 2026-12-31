@@ -32,14 +32,20 @@ pub const EDGE_FADE: Radian = Radian(5.0 * PI / 180.0);
 /// temperatures of CRU CL 2.0 from 8° to 30° (study 113, § 5).
 pub const AIR_LENGTH: Metre = Metre(50e3);
 
+/// The share of a rule of the subtropics that holds at the absolute
+/// latitude `latitude`: 1 inside the Hadley cell, falling linearly to 0
+/// between [`EDGE_FADE`] before its edge and as much past it.
+pub fn inside_hadley(latitude: Radian, hadley_edge: Radian) -> f64 {
+    ((hadley_edge.0 + EDGE_FADE.0 - latitude.0) / (2.0 * EDGE_FADE.0)).clamp(0.0, 1.0)
+}
+
 /// The factor of the rain beside a sea `cold` kelvins colder than its
 /// latitude (0 or more, faded over [`RAIN_LENGTH`] from the coast), at the
 /// absolute latitude `latitude`: `exp(−s · cold)` with `s` the
-/// [`RAIN_LOSS`] inside the Hadley cell, falling linearly to 0 between
-/// [`EDGE_FADE`] before its edge and as much past it.
+/// [`RAIN_LOSS`] inside the Hadley cell, fading round its edge
+/// ([`inside_hadley`]).
 pub fn cold_sea_rain(cold: f64, latitude: Radian, hadley_edge: Radian) -> f64 {
-    let inside = (hadley_edge.0 + EDGE_FADE.0 - latitude.0) / (2.0 * EDGE_FADE.0);
-    (-RAIN_LOSS * cold * inside.clamp(0.0, 1.0)).exp()
+    (-RAIN_LOSS * cold * inside_hadley(latitude, hadley_edge)).exp()
 }
 
 #[cfg(test)]

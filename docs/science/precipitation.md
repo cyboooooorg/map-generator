@@ -40,7 +40,9 @@ arrives dry on the way down. A cell rains more the higher it stands above
 the lowest ground within 40 km, and less the higher the crest it lies
 behind since the sea, which recharges the air. Far from
 the sea there is less rain, by a fall that reaches 1/e over 1500 km,
-fitted on the rain measured on Earth's land.
+fitted on the rain measured on Earth's land. In the subtropics the east
+of a continent is wet and its west is dry, because the heated land makes
+the air rise in the east and sink in the west.
 
 ## The science
 
@@ -544,6 +546,50 @@ figures were not reached) or over land downstream of a range; a
 climatology of the steadiness of the wind's direction by belt, which
 would set how far a shadow spreads across latitude (issue #883).
 
+### The dry west of the continents
+
+The great deserts lie in the west of the subtropical continents. From 15
+to 35° of latitude, on land more than 1000 km wide, the measured rain
+falls from 844 mm a year on the eastern fifth to 343 mm on the western
+one (CRU CL 2.0; [Wiki study 123](https://github.com/cyboooooorg/map-generator/wiki/123-dry-west-of-the-continents)).
+
+- **The heated land splits the air in two.** On a planet that turns, the
+  air heated over a continent rises over its east and sinks over its west
+  (Wu et al. 2009). Rodwell & Hoskins (1996) explain so the sinking air
+  over the eastern Sahara, by the heating of the Asian monsoon.
+- **The signal is a wave that goes west.** Heating away from the equator
+  sends a long planetary wave westward, damped on its way (Gill 1980).
+- **The spin picks the side.** In a climate model of an Earth that turns
+  backwards, the Sahara and Arabia turn green, and southern Brazil and
+  Argentina become the largest deserts (Mikolajewicz et al. 2018).
+
+No source gives the rain from this. The law is built here from Gill's
+wave. Along a parallel, with $Q$ = 1 on land and 0 at sea, $T$ the warmth
+the wave brings and $x$ eastward:
+
+$$
+-\Lambda \frac{\partial T}{\partial x} = Q - T, \qquad
+\Lambda = \frac{c^2 \beta}{f^2}\,\tau, \qquad
+w = Q - T
+$$
+
+with $c$ = 60 m s⁻¹ the speed of the wave without rotation (Gill 1980),
+$\tau$ = 3.5 days the time that damps it, $\beta = 2\Omega\cos\varphi/R$ and
+$f = 2\Omega\sin\varphi$. $w$ is the rising of the air, and the land's rain is
+multiplied by $e^{s w}$, $s$ = 3.
+
+**In words.** Going west from the east coast, the warmth builds up and the
+air rises less and less. A wide continent is drier in its west than a
+narrow one, and a heated land dries the next one to its west, as Asia does
+the Sahara.
+
+**Orders of magnitude.** On Earth the wave reaches $\Lambda$ = 5900 km at
+25°: 3000 km from the east coast of a land alone on its parallel, $w$ has
+gone from about 1 to 0.6 and the factor from 20 to 6, before the scaling
+that gives the parallel's land its own rain back. A planet that turns four
+times slower has a reach four times longer; when it is longer than the
+parallel, the warmth is the same all round and no side is dry.
+
 ### Land against sea
 
 Over 1979–2013, the global mean is 2.69 mm a day, 2.25 over land and
@@ -765,7 +811,12 @@ Mars-like at 461 Pa with ice (study 50 § 3.7, #1018).
    43 uses), the sea at weight 1. It is multiplied by the loss of rain on
    and beside a sea colder than its latitude, which fades around the
    Hadley cell's edge
-   ([ocean currents](ocean-currents.md#the-rain-and-the-air-of-the-coast)).
+   ([ocean currents](ocean-currents.md#the-rain-and-the-air-of-the-coast)),
+   and on land by the wave's $e^{s w}$, which fades round the edge in the
+   same way ([The dry west of the continents](#the-dry-west-of-the-continents),
+   `science::energy_balance::land_wave`). The wave's factor is divided by
+   its mean over each parallel's land, so it moves rain along the parallel
+   and takes none from the sea.
 4. *Relief.* A weight on every cell, with no windward or lee test:
 
    $$W = (1 + g\, h_w)\,\exp\!\left(-\frac{h_r}{k\,H_m(T_c)}\right)$$
@@ -1301,6 +1352,23 @@ numbers of the page are sourced, derived or definitions.
   rain with the distance to the sea over the world's land (Hergarten &
   Robl choose 500 km, "a formal fit would not be very useful"; van der
   Ent & Savenije measure recycling, not a decay).
+- **The wave's damping, 3.5 days, and its gain, $s$ = 3** (#1645). Fitted
+  on CRU CL 2.0's yearly rain from 15 to 35° of latitude, on 60 km cells,
+  with a free factor per band of 5°: the wave takes the share of the rain's
+  variance explained inside the bands from 0.06 to 0.30. Left free, the
+  reach at 25° comes out at 6000 to 9000 km and $s$ at 2.5 to 3.5; 3.5 days
+  is the shortest damping that fits, inside the published range (about 2
+  days in Gill 1980, "from O(1) to O(10) days" in the study of Gill's model
+  on the sphere, 2023). Sent eastward instead, the wave explains −0.22 from
+  8 to 40°, against 0.10. With one continent left out of the fit, the
+  prediction on it is better for the two Americas, the same for Africa with
+  Arabia, and worse for Australia and Eurasia. *Searched and not found:* a
+  published law or value of $s$, a measured damping time.
+- **The wave stops round the Hadley edge**, by the fade of the cold seas'
+  rule: from 35 to 60° the fit is no better with it. Nor is it under 15°,
+  but there the reach is about as long as the parallel and the wave hardly
+  tells one side from the other. That the rule follows the edge on other
+  planets is an assumption.
 - **The 600 km window of the upwind search.** The decay's old length,
   which study 44 reused as the radius of the search for the crest, a use
   no source makes. It was kept when the decay was refitted: the window is
@@ -1393,6 +1461,14 @@ and $k \le 0.337$.
   bare or frozen gets Earth's fall too. On Earth's relief the land still
   gets 0.61 of the sea's rain (60 km cells), against 0.78 measured (Adler
   et al. 2018).
+- **The deserts are too small.** On Earth's relief (60 km cells, median of
+  16 seeds' climates) 19.5 % of the land is arid and 5.2 % desert, against
+  30.8 and 18.7 % with the measured climate; it was 11.9 and 2.8 % before
+  the wave. Arabia stays wet (4 % arid), inland Australia is a third arid.
+  The land from 15 to 35° gets too much rain as a whole, which the wave,
+  moving rain along a parallel, cannot mend.
+- **The heating is the same over all land, all year.** High plateaux add
+  their own (Wu et al. 2009), and the effect is a summer one.
 - **No law for the global rain off Earth.** The Penman share carries the
   pressure by definition only, and nothing checks it off Earth. $A$ keeps
   Earth's ratio of available energy to sunlight; the downward longwave
@@ -1901,6 +1977,26 @@ Read levels are in the study's own list (study 44, Sources).
     continents", *Water Resources Research* 46, W09525,
     [doi:10.1029/2010WR009127](https://doi.org/10.1029/2010WR009127).
     Abstract and § 33 read: the land's share of its own rain.
+79. Gill, A. E. 1980, "Some simple solutions for heat-induced tropical
+    circulation", *Quarterly Journal of the Royal Meteorological Society*
+    106, 447–462. §§ 1–4 read: the wave, its 60 m s⁻¹ (p. 449).
+80. Wu, G. X., Liu, Y., Zhu, X., Li, W., Ren, R., Duan, A. & Liang, X.
+    2009, "Multi-scale forcing and the formation of subtropical desert and
+    monsoon", *Annales Geophysicae* 27, 3631–3644. Abstract and §§ 3–5
+    read: the rising east and the sinking west of a heated continent.
+81. Mikolajewicz, U. et al. 2018, "The climate of a retrograde rotating
+    Earth", *Earth System Dynamics* 9, 1191–1215,
+    [doi:10.5194/esd-9-1191-2018](https://doi.org/10.5194/esd-9-1191-2018).
+    Abstract, climate zones and conclusion read.
+82. "The Matsuno–Gill model on the sphere" 2023, *Journal of Fluid
+    Mechanics* 964, A32,
+    [doi:10.1017/jfm.2023.369](https://doi.org/10.1017/jfm.2023.369).
+    § 1 read: the range of the atmosphere's damping time.
+83. Rodwell, M. J. & Hoskins, B. J. 1996, "Monsoons and the dynamics of
+    deserts", *Quarterly Journal of the Royal Meteorological Society* 122,
+    1385–1404,
+    [doi:10.1002/qj.49712253408](https://doi.org/10.1002/qj.49712253408).
+    Search extracts read.
 
 The values marked "derived" were computed for study 44 from these
 sources (`precip_check.py`, not committed). The values of
@@ -1916,6 +2012,8 @@ not reached (among them Held & Hou 1980, Smith 1979 and Smith & Barstad
 - [116-closed-basins-share (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share):
   the inland decay against the measured rain, and what it does to the
   closed basins.
+- [123-dry-west-of-the-continents (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/123-dry-west-of-the-continents):
+  the wave of the heated land, its fit and what it does to the deserts.
 - [51-evaporation-limit-low-pressure (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/51-evaporation-limit-low-pressure):
   the limit at low pressure, its three research passes, the ICOADS
   computation and the refit.

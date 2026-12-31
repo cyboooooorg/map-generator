@@ -58,6 +58,8 @@ fn climate(ice_edge: IceEdge) -> climate::Forcing {
         },
         pressure: Bar(1.0),
         gravity: MetrePerSecondSquared(9.81),
+        // No turn, no wet and dry side of the land (`land_wave`).
+        rotation: science::units::Day(f64::INFINITY),
         other_sea: false,
     }
 }

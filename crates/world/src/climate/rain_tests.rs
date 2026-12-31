@@ -53,6 +53,8 @@ fn forcing(sea: impl Fn(usize) -> f64, rain: impl Fn(usize, usize) -> f64) -> Fo
         },
         pressure: Bar(1.0),
         gravity: MetrePerSecondSquared(9.81),
+        // No turn, no wet and dry side of the land (`land_wave`).
+        rotation: science::units::Day(f64::INFINITY),
         other_sea: false,
     }
 }
@@ -909,4 +911,32 @@ fn a_cold_sea_dries_itself_and_the_land_beside_it() {
         }
     }
     assert!(coasts > 0 && past > 0);
+}
+
+#[test]
+fn a_turning_planet_dries_the_west_of_its_continent() {
+    let grid = Grid::new(64);
+    let still = forcing(|_| 288.0, |_, _| 1e-5);
+    let mut turning = still.clone();
+    turning.rotation = science::units::Day(1.0);
+    let (sea, n) = (continent(&grid), grid.cell_count());
+    let distance = sea_distance(&grid, RADIUS, &sea);
+    let rain = |f: &Forcing| {
+        let flat = vec![0.0; n];
+        precipitation(f, &grid, RADIUS, &flat, &sea, &distance, &flat).unwrap()
+    };
+    let (even, sided) = (rain(&still), rain(&turning));
+    assert_bands_kept(&turning, &sided, &grid);
+    // The two coasts, a radian either side of longitude 0, near 20 degrees.
+    let change = |coast: f64| {
+        let k = (0..n)
+            .filter(|&k| sea[k] == 0 && (grid.point(k)[2] - 0.35).abs() < 0.02)
+            .min_by(|&a, &b| {
+                let off = |k: usize| (longitude(&grid, k) - coast).abs();
+                off(a).total_cmp(&off(b))
+            })
+            .unwrap();
+        sided.at(0, k) / even.at(0, k)
+    };
+    assert!(change(-1.0) < 0.8 && change(1.0) > 1.2);
 }

@@ -150,11 +150,11 @@ cell within reach, and walks the neighbours only near a face's edge.
 
 `climate::precipitation` spreads the engine's band rain over the cells at each
 step: the band rain read linearly in `x = sin(lat)`, times the inland decay of
-the distance to the sea, the loss on and beside a cold sea
-(`science::energy_balance::coast`) and the relief weight (the `local_rise` and
-the upwind `shadow`, over a surface whose sea cells stand at 0, the lee's reach
-read from a table of the moist adiabat's saturation scale height by band, step
-and crest height). The weights are then scaled so each band's area-weighted mean
+the distance to the sea, the loss on and beside a cold sea, on land the side of
+the continent (`coast` and `land_wave` of `science::energy_balance`) and the
+relief weight (the `local_rise` and the upwind `shadow`, the sea at 0, the reach
+from a table of the moist adiabat's saturation scale height by band, step and
+crest height). The weights are then scaled so each band's area-weighted mean
 is the engine's value, by a scale linear in `x` between the band centres over
 each run of consecutive bands with rain (constant beyond its outermost centres),
 so the rain does not step at the edges inside a run. It returns `None` without a

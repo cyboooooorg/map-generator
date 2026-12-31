@@ -1,0 +1,57 @@
+//! What the warmth of the land does to the rain of its two sides: the air
+//! rises over the east of a continent and sinks over its west.
+//!
+//! The heated land sends a damped long planetary wave westward (Gill
+//! 1980). Study 123 of the Wiki and "The dry west of the continents" in
+//! `docs/science/precipitation.md`.
+
+use std::f64::consts::TAU;
+
+use crate::constants::DAY;
+use crate::energy_balance::coast::inside_hadley;
+use crate::units::{Metre, Radian, Second};
+
+/// Source: Gill 1980, p. 449: the speed, m/s, without rotation, of the
+/// long wave that heating strongest at 5 km sends through the troposphere
+/// is "about 60m s⁻¹".
+pub const WAVE_SPEED: f64 = 60.0;
+
+/// Calibration: the time that damps the wave, 3.5 days, inside the
+/// published range: about 2 days in Gill 1980, "from O(1) to O(10) days"
+/// for the atmosphere (*J. Fluid Mech.* 964, A32, 2023, § 1). Chosen with
+/// [`RAIN_GAIN`], the shortest the measured rain supports: it gives a
+/// reach of 5900 km at 25° on Earth, where the free fit finds 6000 to
+/// 9000 km (`docs/science/precipitation.md`, "Calibrations"; study 123,
+/// § 4).
+pub const WAVE_DAMPING: Second = Second(3.5 * DAY.0);
+
+/// Calibration: `ln` of the rain's factor for a full rising of the air, 3,
+/// fitted by least squares on the yearly rain of CRU CL 2.0 from 15° to
+/// 35° of latitude: 0.30 of the variance inside bands of 5° explained,
+/// 0.06 without the wave; 2.5 to 3.5 fit about as well
+/// (`docs/science/precipitation.md`, "Calibrations"; study 123, § 4).
+pub const RAIN_GAIN: f64 = 3.0;
+
+/// The distance over which the wave's warmth fades westward along the
+/// parallel at `latitude`: `c² β τ / f²`, with `c` the [`WAVE_SPEED`], `τ`
+/// the [`WAVE_DAMPING`], `β = 2Ω cos φ / R` and `f = 2Ω sin φ`, on a
+/// planet of radius `radius` whose sidereal rotation takes `rotation`.
+/// Infinite on the equator and without rotation.
+pub fn wave_reach(latitude: Radian, rotation: Second, radius: Metre) -> Metre {
+    let (sin, cos) = latitude.0.sin_cos();
+    let spin = 2.0 * TAU / rotation.0;
+    Metre(WAVE_SPEED * WAVE_SPEED * WAVE_DAMPING.0 * cos / (spin * radius.0 * sin * sin))
+}
+
+/// The factor of the land's rain where the air rises by `rise` (the
+/// land's heating, 1, less the warmth the wave brings from the east, 0 to
+/// 1), at the absolute latitude `latitude`: `exp(s · rise)` with `s` the
+/// [`RAIN_GAIN`] inside the Hadley cell, falling to 0 round its edge as
+/// the loss beside a cold sea does ([`inside_hadley`]).
+pub fn rising_rain(rise: f64, latitude: Radian, hadley_edge: Radian) -> f64 {
+    (RAIN_GAIN * rise * inside_hadley(latitude, hadley_edge)).exp()
+}
+
+#[cfg(test)]
+#[path = "land_wave_tests.rs"]
+mod tests;
