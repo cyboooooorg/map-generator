@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-31T22:44:06+01:00\n"
+"POT-Creation-Date: 2026-12-31T22:56:48+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -76141,12 +76141,13 @@ msgid ""
 "regression/tests/erosion_census.rs` refits it and fails beyond 1 %), in "
 "m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid water at Earth's "
 "gravity (the reference world's own factor $\\rho_{\\ell}\\,g$ divided out), "
-"refitted at world engine 59 and system engine 130, whose rain fades inland "
-"over 1500 km instead of 600 (#1582, [how rain fades inland]"
-"(precipitation.md#how-rain-fades-inland)): more rain on the land needs less "
-"erodibility for the same erosion, and the shallower hollows of that engine "
-"change it by under 1 %. The last fit, at world engine 48, gave 11.41, 7.948 "
-"and $6.464 \\times 10^{-4}$:"
+"refitted at world engine 61 and system engine 132, whose continents are dry "
+"in the west (#1645, [the dry west](precipitation.md#the-dry-west-of-the-"
+"continents)): a little less rain on the land needs a little more erodibility "
+"for the same erosion. At world engine 59 it was 10.19, 6.621 and $4.733 "
+"\\times 10^{-4}$, and before the rain faded inland over 1500 km (world "
+"engine 48, [how rain fades inland](precipitation.md#how-rain-fades-inland)) "
+"11.41, 7.948 and $6.464 \\times 10^{-4}$:"
 msgstr ""
 "L’ajustement, sur le `earth-like` de la requête de référence 7 à son image "
 "clé actuelle (`world::erodibility_fit` ; le test de niveau 3 "
@@ -76154,13 +76155,14 @@ msgstr ""
 "regression/tests/erosion_census.rs` le refait et échoue au-delà de 1 %), en "
 "m$^{1-3m}$ s$^{m}$ par an avec $Q$ en m³ s⁻¹, pour de l’eau liquide à la "
 "gravité terrestre (le facteur $\\rho_{\\ell}\\,g$ propre au monde de "
-"référence retiré), refait au moteur du monde 59 et au moteur système 130, "
-"dont la pluie s’estompe vers l’intérieur sur 1500 km au lieu de 600 (#1582, "
-"[comment la pluie s’estompe dans les terres](precipitation.md#how-rain-fades-"
-"inland)) : plus de pluie sur les terres demande moins d’érodibilité pour la "
-"même érosion, et les creux moins profonds de ce moteur la changent de moins "
-"de 1 %. Le dernier ajustement, au moteur du monde 48, donnait 11,41, 7,948 "
-"et $6.464 \\times 10^{-4}$ :"
+"référence retiré), refait au moteur du monde 61 et au moteur système 132, "
+"dont les continents sont secs à l’ouest (#1645, [l’ouest sec]"
+"(precipitation.md#the-dry-west-of-the-continents)) : un peu moins de pluie "
+"sur les terres demande un peu plus d’érodibilité pour la même érosion. Au "
+"moteur du monde 59, elle valait 10,19, 6,621 et $4.733 \\times 10^{-4}$, et "
+"avant que la pluie ne s’estompe dans les terres sur 1500 km (moteur du monde "
+"48, [comment la pluie s’estompe dans les terres](precipitation.md#how-rain-"
+"fades-inland)) 11,41, 7,948 et $6.464 \\times 10^{-4}$ :"
 
 #: erosion.md
 msgid "Cell"
@@ -76171,24 +76173,24 @@ msgid "15 km"
 msgstr "15 km"
 
 #: erosion.md
-msgid "$1.019 \\times 10^{-3}$"
-msgstr "$1.019 \\times 10^{-3}$"
+msgid "$1.027 \\times 10^{-3}$"
+msgstr "$1.027 \\times 10^{-3}$"
 
 #: erosion.md mountains-and-gravity.md
 msgid "60 km"
 msgstr "60 km"
 
 #: erosion.md
-msgid "$6.621 \\times 10^{-4}$"
-msgstr "$6.621 \\times 10^{-4}$"
+msgid "$6.694 \\times 10^{-4}$"
+msgstr "$6.694 \\times 10^{-4}$"
 
 #: erosion.md
 msgid "240 km"
 msgstr "240 km"
 
 #: erosion.md
-msgid "$4.733 \\times 10^{-4}$"
-msgstr "$4.733 \\times 10^{-4}$"
+msgid "$4.799 \\times 10^{-4}$"
+msgstr "$4.799 \\times 10^{-4}$"
 
 #: erosion.md
 msgid ""
@@ -112529,6 +112531,12 @@ msgstr ""
 "Excentricités : fiche NASA de la Lune (0,0549) ; éléments moyens JPL des "
 "satellites planétaires (Io 0,004)."
 
+#~ msgid "$1.019 \\times 10^{-3}$"
+#~ msgstr "$1.019 \\times 10^{-3}$"
+
+#~ msgid "$6.621 \\times 10^{-4}$"
+#~ msgstr "$6.621 \\times 10^{-4}$"
+
 #~ msgid ""
 #~ "The trade winds also dry the west side of a continent. The fit cannot "
 #~ "take their share away: part of it is counted as the sea's."
@@ -112620,9 +112628,6 @@ msgstr ""
 
 #~ msgid "$7.948 \\times 10^{-4}$"
 #~ msgstr "$7.948 \\times 10^{-4}$"
-
-#~ msgid "$6.464 \\times 10^{-4}$"
-#~ msgstr "$6.464 \\times 10^{-4}$"
 
 #~ msgid "30.8 %"
 #~ msgstr "30,8 %"

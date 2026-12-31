@@ -211,18 +211,20 @@ The fit, on reference request 7's `earth-like` at its present keyframe
 `crates/regression/tests/erosion_census.rs` refits it and fails beyond
 1 %), in m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid
 water at Earth's gravity (the reference world's own factor
-$\rho_{\ell}\,g$ divided out), refitted at world engine 59 and system
-engine 130, whose rain fades inland over 1500 km instead of 600 (#1582,
-[how rain fades inland](precipitation.md#how-rain-fades-inland)): more
-rain on the land needs less erodibility for the same erosion, and the
-shallower hollows of that engine change it by under 1 %. The last
-fit, at world engine 48, gave 11.41, 7.948 and $6.464 \times 10^{-4}$:
+$\rho_{\ell}\,g$ divided out), refitted at world engine 61 and system
+engine 132, whose continents are dry in the west (#1645,
+[the dry west](precipitation.md#the-dry-west-of-the-continents)): a
+little less rain on the land needs a little more erodibility for the same
+erosion. At world engine 59 it was 10.19, 6.621 and
+$4.733 \times 10^{-4}$, and before the rain faded inland over 1500 km
+(world engine 48, [how rain fades inland](precipitation.md#how-rain-fades-inland))
+11.41, 7.948 and $6.464 \times 10^{-4}$:
 
 | Cell | $K$ |
 | --- | --- |
-| 15 km | $1.019 \times 10^{-3}$ |
-| 60 km | $6.621 \times 10^{-4}$ |
-| 240 km | $4.733 \times 10^{-4}$ |
+| 15 km | $1.027 \times 10^{-3}$ |
+| 60 km | $6.694 \times 10^{-4}$ |
+| 240 km | $4.799 \times 10^{-4}$ |
 
 Between the sizes $\ln K$ is linear in the logarithm of the cell size;
 outside them the nearest end holds. This form is a calibration too: no
