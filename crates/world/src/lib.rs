@@ -130,7 +130,7 @@ use timeline::WorldEngine;
 /// present's worlds are unchanged; 56 fades the rain inland over 1500 km
 /// instead of 600, fitted on Earth's measured rain, leaves the hollows of
 /// the land a fifth of their depth, opens the closed basins their sediment
-/// fills, and refits the erodibility table on it (#1582, study 116); 46,
+/// fills, and refits the erodibility table on them (#1582, study 116); 46,
 /// 49, 51, 52 and 54 were never released.
 pub const ENGINE_VERSION: WorldEngine = WorldEngine(56);
 

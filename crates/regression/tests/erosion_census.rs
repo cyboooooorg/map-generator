@@ -40,7 +40,7 @@ const TOP: f32 = 4000.0;
 /// grid: ETOPO 2022's depressions (NOAA NCEI 2022) whose lake does not
 /// overflow under CRU CL 2.0's rain (New et al. 2002) in the engine's
 /// water balance, their share of the land and their area-weighted mean
-/// depth, m (Wiki study 116, § 10). The Black Sea and the Baltic, closed
+/// depth, m (Wiki study 116, § 11). The Black Sea and the Baltic, closed
 /// at 15 km for lack of their straits, count as sea (the user's decision,
 /// 2026-12-31, #1582). ETOPO's other depressions, 7.3 % of the land, are
 /// left out: they overflow, and the pass breaches the worlds' ones (the
@@ -155,15 +155,18 @@ fn census(state: &PlanetState, grid: &Grid, relief: &Relief) -> Option<Census> {
         closed_depth: f64::NAN,
     };
     let drainage = Drainage::new(grid, height, sea);
-    if let Some(drainage) = &drainage {
-        let level = drainage.level();
-        let floor = area(&|k| sea[k] == 0 && level[k] > height[k]);
+    // The share of the land and the mean depth, m, of the cells `held`.
+    let hollows = |level: &[f32], held: &dyn Fn(usize) -> bool| {
+        let floor = area(held);
         let volume: f64 = (0..n)
-            .filter(|&k| sea[k] == 0)
+            .filter(|&k| held(k))
             .map(|k| f64::from(level[k] - height[k]) * grid.area(k))
             .sum();
-        c.hollows = floor / land;
-        c.depth = volume / floor;
+        (floor / land, volume / floor)
+    };
+    if let Some(drainage) = &drainage {
+        let level = drainage.level();
+        (c.hollows, c.depth) = hollows(level, &|k| sea[k] == 0 && level[k] > height[k]);
     }
     let (Ok(climate), Ok(forcing)) = (Forcing::read(state), surface::Forcing::read(state)) else {
         return Some(c);
@@ -194,15 +197,9 @@ fn census(state: &PlanetState, grid: &Grid, relief: &Relief) -> Option<Census> {
     c.lakes = area(&|k| sea[k] == 0 && liquid[k] != 0) / land;
     if !layers.closed_catchment.is_empty() {
         c.closed = area(&|k| layers.closed_catchment[k]) / land;
-        let held = area(&|k| layers.closed_hollow[k]);
-        c.closed_hollows = held / land;
         if let Some(drainage) = &drainage {
-            let level = drainage.level();
-            c.closed_depth = (0..n)
-                .filter(|&k| layers.closed_hollow[k])
-                .map(|k| f64::from(level[k] - height[k]) * grid.area(k))
-                .sum::<f64>()
-                / held;
+            (c.closed_hollows, c.closed_depth) =
+                hollows(drainage.level(), &|k| layers.closed_hollow[k]);
         }
     }
     Some(c)
@@ -280,8 +277,8 @@ fn cases() -> Vec<(&'static str, u32, Option<Row>)> {
 /// relief, then the medians. It asserts that the `earth-like` hollows that
 /// hold their water are near Earth's in area and depth (#1433, #1582),
 /// and that every `earth-like` is built and eroded by the pass: that
-/// archetype sets Earth's bulk water and keeps its temperate state (`system::archetype`), so a
-/// sea, land and liquid water at the surface, the pass's conditions
+/// archetype sets Earth's bulk water and keeps its temperate state
+/// (`system::archetype`), so a sea, land and liquid water at the surface, the pass's conditions
 /// (#1362); the rest is a report (#635).
 #[test]
 #[ignore = "heavy: builds the oracle's worlds at 15 km"]

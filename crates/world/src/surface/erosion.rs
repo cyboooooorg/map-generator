@@ -71,8 +71,8 @@ const UNDER_RELAXATION: f64 = 0.5;
 /// by `crates/regression/tests/erosion_census.rs`. Slopes are gentler on
 /// coarser cells, and no correction of `K` for 15 to 60 km cells was
 /// found (study 84 § 4; the user's decision, 2026-12-14, #635). Refitted
-/// with the rain's slower fall inland (world engine 56, #1582). See
-/// `docs/science/erosion.md#calibrations`.
+/// with the rain's slower fall inland and the shallower hollows (world
+/// engine 56, #1582). See `docs/science/erosion.md#calibrations`.
 const ERODIBILITY: [(f64, f64); 3] = [(15e3, 1.019e-3), (60e3, 6.621e-4), (240e3, 4.733e-4)];
 
 /// The erodibility of a grid of cells of `cell` m ([`ERODIBILITY`]):
@@ -285,7 +285,7 @@ pub(crate) fn fit(
 /// study 90, #1415): an overflowing floor passes the rest on with its
 /// water, as FastScape's lakes do; a floor that holds a lake has no
 /// outlet, and the rest is lost (`docs/science/erosion.md`, "Where it
-/// departs").
+/// departs"), and it opens after the step that fills it ([`full`]).
 pub(crate) fn erode(
     grid: &Grid,
     radius: f64,
@@ -336,11 +336,25 @@ pub(crate) fn erode(
         // lake evaporated (García-Castellanos 2006; Wiki study 116, § 11).
         if filled.contains(&true) {
             open(&around, &mut h, sea, |drainage, _| {
-                drainage.floors().iter().map(|f| filled[f[0]]).collect()
+                let full = |floor: &Vec<usize>| full(floor, &routing.drainage, &filled);
+                drainage.floors().iter().map(full).collect()
             })?;
         }
     }
     Some(h.iter().map(|&x| x as f32).collect())
+}
+
+/// Whether the depression `floor` of the relief a step leaves is one its
+/// sediment filled: it holds cells of a depression of `before`, the
+/// step's drainage, and all of these are `filled` ([`fill_lakes`]). Its
+/// pit alone does not tell: a shore cell the step cut below the lake's
+/// level is lower than the filled floor.
+fn full(floor: &[usize], before: &Drainage, filled: &[bool]) -> bool {
+    let mut parts = floor
+        .iter()
+        .filter_map(|&k| before.depression(k))
+        .peekable();
+    parts.peek().is_some() && parts.all(|d| filled[d])
 }
 
 /// Cuts the outlets of the depressions of `h` that `ending` marks, one flag
@@ -369,8 +383,8 @@ fn open(
 /// previous step converged on (0 at the first), and leaves this step's
 /// in it: a start for the fixed point, not a change of it. Under-relaxed,
 /// the first step takes 4 to 6 sweeps and the others 2 or 3 on the
-/// oracle's worlds (#635, #1380). Returns the heights and the cells of the
-/// floors the step's sediment filled ([`fill_lakes`]).
+/// oracle's worlds (#635, #1380). Returns the heights and which
+/// depressions the step's sediment filled ([`fill_lakes`]).
 fn step(
     routing: &Routing,
     area: &[f64],
@@ -470,7 +484,7 @@ fn step(
 /// Raises the depressions' floors by the sediment `held` each keeps (m³
 /// per year, over `dt` years): each cell in proportion to its depth under
 /// the filled level, up to the floor's free volume `room` (m³), the
-/// filled level (FastScape). Returns the cells of the floors it filled.
+/// filled level (FastScape). Returns whether each depression is full.
 fn fill_lakes(
     drainage: &Drainage,
     held: &[f64],
@@ -479,7 +493,6 @@ fn fill_lakes(
     height: &mut [f64],
 ) -> Vec<bool> {
     let level = drainage.level();
-    let mut filled = vec![false; height.len()];
     for (d, floor) in drainage.floors().iter().enumerate() {
         if held[d] <= 0.0 || room[d] <= 0.0 {
             continue;
@@ -489,10 +502,14 @@ fn fill_lakes(
         for &k in floor {
             let deeper = share * depth(k, height);
             height[k] += deeper;
-            filled[k] = share >= 1.0;
         }
     }
-    filled
+    // `step`'s own bound of what an overflowing floor keeps: the share
+    // above can round under 1.
+    held.iter()
+        .zip(room)
+        .map(|(&held, room)| held > 0.0 && held >= room / dt)
+        .collect()
 }
 
 #[cfg(test)]

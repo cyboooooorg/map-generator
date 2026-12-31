@@ -169,8 +169,8 @@ and the Baltic as sea (4.9 %, 176 m, with them closed; study
 
 A closed basin does not stay closed for ever. The sediment its rivers
 bring stays in it and raises its floor until the lake overflows, and the
-outlet wears down: García-Castellanos (2006) finds that closed basins
-end by "sediment overfill and/or outlet erosion". A basin with no room
+outlet wears down: the two ends of a tectonic lake in García-Castellanos
+(2006), quoted above. A basin with no room
 left for its sediment fills and spills (Carroll & Bohacs 1999's
 overfilled basins).
 
@@ -214,7 +214,8 @@ water at Earth's gravity (the reference world's own factor
 $\rho_{\ell}\,g$ divided out), refitted at world engine 56 and system
 engine 130, whose rain fades inland over 1500 km instead of 600 (#1582,
 [how rain fades inland](precipitation.md#how-rain-fades-inland)): more
-rain on the land needs less erodibility for the same erosion. The last
+rain on the land needs less erodibility for the same erosion, and the
+shallower hollows of that engine change it by under 1 %. The last
 fit, at world engine 48, gave 11.41, 7.948 and $6.464 \times 10^{-4}$:
 
 | Cell | $K$ |
@@ -329,7 +330,8 @@ lakes filled by their sediment since engine 28 (#1415), its
 overflowing depressions breached before its steps since engine 29
 (#1420), its overflowing lakes' net evaporation taken off their water
 since engine 33 (#1408), its breach cutting outlets only since engine 37
-(#1468). It runs on a
+(#1468), its closed basins opened once their sediment fills them since
+engine 56 (#1582). It runs on a
 world with a zonal climate, a sea, land and a water cycle, where water
 can be liquid at the surface (`can_be_liquid`) and the surface liquid
 (`surface::Forcing::liquid`) is water: the erosion by other liquids
@@ -400,7 +402,8 @@ relief and the surface (drainage, lakes, layers) on it
   steps' sediment fills. The water a cut outlet lets through may make
   another depression overflow, so the breach repeats until nothing
   changes ([calibration](#calibrations)); a depression that holds its
-  lake keeps its rim (García-Castellanos 2006). Without erodibility
+  lake keeps its rim (García-Castellanos 2006) until its sediment fills
+  it. Without erodibility
   nothing is cut.
 
 What it does, on the oracle's seeds 1 to 16 at 15 km
@@ -441,10 +444,11 @@ pass does not run on them.
   after Egholm et al. 2009, isostasy), see [W2 hypsometry
   departures](mountains-and-gravity.md#w2-hypsometry-departures).
 - **Lakes and closed basins.** The lakes cover nearly twice
-  Earth's share of the land (#1631); their water balance, not the erosion,
-  decides the rest ([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)).
+  Earth's share of the land (#1631); their water balance decides which
+  of those the erosion leaves hold water ([rivers and lakes](rivers-and-lakes.md#where-it-departs-from-the-science)).
   Closed basins drain 19.0 % of the land, against 23.7 % on Earth by
-  the same measure, since the rain reaches further inland (#1582). On a
+  the same measure, since the rain reaches further inland and the
+  basins full of sediment open (#1582). On a
   world like Earth the depressions that hold their water cover 4.9 % of
   the land, 117 m deep on average, against 4.4 % and 104 m on Earth
   ([depth of the closed

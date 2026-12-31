@@ -451,7 +451,7 @@ const EARTH_JANUARY_SNOW_MKM2: f64 = 46.6;
 const EARTH_VEGETATED: (f64, f64) = (0.786, 0.736);
 /// Source: the land that drains to closed basins on ETOPO 2022's relief
 /// at 15 km under the measured rain, by the map's own measure, the Black
-/// Sea and the Baltic as sea (Wiki study 116, § 3); published, a fifth,
+/// Sea and the Baltic as sea (Wiki study 116, § 11); published, a fifth,
 /// 32.67 million km^2 (Wang et al. 2018, Nature Geoscience 11, 926);
 /// `docs/science/surface-layers.md`, "The Earth check".
 const EARTH_ENDORHEIC_SHARE: f64 = 0.237;

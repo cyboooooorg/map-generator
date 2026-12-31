@@ -917,7 +917,8 @@ these worlds lose their depth with the other hollows.
     [106](https://github.com/cyboooooorg/map-generator/wiki/106-depth-of-the-closed-basins),
     "The depth of the closed basins" (#1433): the rules compared. Study
     [116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share),
-    § 10 (#1582): the hollows that hold their water.
+    §§ 10 and 11 (#1582): the hollows that hold their water, and the
+    fifth of their depth.
 32. Campbell, I. H. & Taylor, S. R. 1983, "No water, no granites - no
     oceans, no continents", *Geophysical Research Letters* 10,
     1061–1064,

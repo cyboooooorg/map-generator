@@ -47,12 +47,12 @@ fn links(around: &Around, height: &[f32], sea: &[u8]) -> Vec<u32> {
 /// `from`, up to the first cell off the floor lower than the pit, and the
 /// level it is cut to: the pit's height, or that of the cell the path ends
 /// on when higher, its base level ([`base`]): the sea's surface, or the
-/// floor of a depression that holds its lake.
-/// The path runs through the depressions that overflow: they end too.
+/// floor of a depression that stays.
+/// The path runs through the other depressions that `ending` marks.
 fn outlet(
     from: &[u32],
     drainage: &Drainage,
-    overflowing: &[bool],
+    ending: &[bool],
     sea: &[u8],
     height: &[f64],
     d: usize,
@@ -63,7 +63,7 @@ fn outlet(
     while from[k] != u32::MAX {
         k = from[k] as usize;
         let floor = drainage.depression(k);
-        if sea[k] != 0 || floor.is_some_and(|e| !overflowing[e]) {
+        if sea[k] != 0 || floor.is_some_and(|e| !ending[e]) {
             return (path, height[pit].max(base(height, sea, k)));
         }
         path.push(k);
@@ -74,33 +74,33 @@ fn outlet(
     (path, height[pit])
 }
 
-/// Cuts the outlet of each depression of `drainage` that `overflowing`
-/// marks (an open lake, whose water runs on): the cells along its outlet
-/// path above the level [`outlet`] gives are lowered to it, a flat the
+/// Cuts the outlet of each depression of `drainage` that `ending` marks
+/// (an open lake, whose water runs on, or a basin full of sediment): the
+/// cells along its outlet path above the level [`outlet`] gives are lowered to it, a flat the
 /// drainage then resolves. No cell is raised: a floor under its base level
-/// stays a depression, for the sediment to fill (#1468). A depression that
-/// holds its lake keeps its rim: evaporation closes it (García-Castellanos
+/// stays a depression, for the sediment to fill (#1468). The other
+/// depressions keep their rim: evaporation closes them (García-Castellanos
 /// 2006). `single` is `height` in single precision, as `drainage` read
 /// it. Returns whether a height changed.
 ///
 /// # Panics
 ///
-/// Panics when `overflowing` does not hold one flag per floor, or
+/// Panics when `ending` does not hold one flag per floor, or
 /// `height`, `single` or `sea` one value per cell.
 pub(super) fn breach(
     around: &Around,
     drainage: &Drainage,
-    overflowing: &[bool],
+    ending: &[bool],
     single: &[f32],
     height: &mut [f64],
     sea: &[u8],
 ) -> bool {
     let floors = drainage.floors();
-    assert_eq!(overflowing.len(), floors.len(), "one flag per floor");
+    assert_eq!(ending.len(), floors.len(), "one flag per floor");
     let from = links(around, single, sea);
     let mut changed = false;
-    for (d, floor) in floors.iter().enumerate().filter(|(d, _)| overflowing[*d]) {
-        let (path, level) = outlet(&from, drainage, overflowing, sea, height, d, floor[0]);
+    for (d, floor) in floors.iter().enumerate().filter(|(d, _)| ending[*d]) {
+        let (path, level) = outlet(&from, drainage, ending, sea, height, d, floor[0]);
         for k in path {
             if height[k] > level {
                 height[k] = level;

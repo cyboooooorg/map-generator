@@ -22,9 +22,8 @@ use crate::units::{Bar, Kelvin, Metre, MetrePerSecondSquared};
 /// 70° of latitude, the latitude's own mean taken out. Over all latitudes
 /// the best is 3000 km by a small margin: Earth's share of closed land on
 /// Earth's relief, which only 1500 km gives, decided between the two (Wiki
-/// study 116, § 6 and 7;
-/// `docs/science/precipitation.md`, "How rain fades inland" and
-/// "Calibrations").
+/// study 116, §§ 6 and 7; `docs/science/precipitation.md`, "How rain fades
+/// inland" and "Calibrations").
 pub const DECAY_LENGTH: Metre = Metre(1500e3);
 
 /// Calibration: the windward gain of the precipitation per metre of rise,

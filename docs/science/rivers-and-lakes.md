@@ -396,10 +396,13 @@ cell to the sea, each through at least two neighbours.
 - The relief is eroded by its rivers before the lakes are found
   ([how rivers wear the land down](erosion.md#in-the-app), #635), but
   over 2.5 million years only: the pass breaches some pits and fills
-  others with its sediment, overflowing lakes included (#1415). An
+  others with its sediment, overflowing lakes included (#1415), and opens
+  the closed basins it has filled (#1582). An
   `earth-like` keeps lakes on about 3.4 % of its land at 15 km (13.7 %
   before the pass; world engine 56). It was 3.5 % at world engine 41,
-  when too little rain reached the inland (#1582), 5.6 % before the pass
+  when too little rain reached the inland; the rain that now reaches it
+  would make it 5.0 % if the filled basins stayed closed (#1582). It was
+  5.6 % before the pass
   breached the relief's open depressions (#1420, #1468) and 7.5 % when
   the overflowing lakes lost their sediment (the census's medians at world
   engines 28 and 27).

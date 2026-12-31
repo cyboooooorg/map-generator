@@ -177,16 +177,44 @@ fn a_lake_fills_in_proportion_to_its_depth_up_to_its_volume() {
 
     let mut half = start.clone();
     let filled = fill_lakes(&drainage, &[volume / 2.0], &[volume], 1.0, &mut half);
-    assert!(filled.iter().all(|f| !f), "room is left");
+    assert_eq!(filled, [false], "room is left");
     for &k in &floor {
         assert!((half[k] - (start[k] + depth(k) / 2.0)).abs() < 1e-9);
     }
     let mut full = start.clone();
     let filled = fill_lakes(&drainage, &[volume * 2.0], &[volume], 1.0, &mut full);
-    assert!((0..filled.len()).all(|k| filled[k] == floor.contains(&k)));
+    assert_eq!(filled, [true]);
     for &k in &floor {
         assert!((full[k] - f64::from(level[k])).abs() < 1e-9);
     }
+    // An overflowing floor keeps its volume over the step, to the bit: it
+    // is full whatever the division rounds to.
+    let dt = RESPONSE_YEARS / STEPS as f64;
+    for i in 1..1000 {
+        let room = volume * f64::from(i);
+        let filled = fill_lakes(&drainage, &[room / dt], &[room], dt, &mut start.clone());
+        assert_eq!(filled, [true], "room {room}");
+    }
+}
+
+#[test]
+fn a_depression_is_full_when_no_part_of_it_has_room() {
+    // Two bowls in the land of the setup: cells of each, and a shore cell
+    // the step cut, off both floors, first as the lowest of its depression.
+    let (grid, theta) = setup();
+    let (mut height, sea) = (relief(&theta), sea(&theta));
+    let shore = grid.cell(2, 8, 8);
+    let pit = grid.cell(4, 8, 8);
+    height[shore] = 5000.0;
+    height[pit] = -5000.0;
+    let before = Drainage::new(&grid, &height, &sea).unwrap();
+    assert!(before.depression(shore).is_none());
+    let (a, b) = (before.floors()[0][0], before.floors()[1][0]);
+    assert!(full(&[a], &before, &[true, false]));
+    assert!(full(&[shore, a], &before, &[true, false]));
+    assert!(!full(&[a, b], &before, &[true, false]));
+    assert!(!full(&[b, a], &before, &[true, false]));
+    assert!(!full(&[shore], &before, &[true, true]));
 }
 
 #[test]
@@ -365,7 +393,8 @@ fn a_closed_basin_opens_once_its_sediment_fills_it() {
     let all = 1.0 - 1e-9;
     assert!(closed(&deep) > all && closed(&shallow) > all);
     assert!(after(&deep) > all, "room is left: still closed");
-    // The engine's own bound of a closed catchment: half the water.
+    // The engine's own bound of a closed catchment (`MOST` in
+    // `fields.rs`): half the water.
     assert!(after(&shallow) < 0.5, "full: open to the sea");
 }
 
