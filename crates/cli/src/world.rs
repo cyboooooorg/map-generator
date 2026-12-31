@@ -12,7 +12,6 @@ use adapters::{BiomeStyle, MAX_WIDTH, WorldRequest};
 use science::units::{Gyr, Metre};
 use timeline::Code;
 use world::FieldId;
-use world::relief::HEIGHT;
 
 use crate::args::{GlobalArgs, RootSeed, SystemArgs, parse_biome_style};
 use crate::error::CliError;
@@ -73,15 +72,23 @@ pub struct WorldCommand {
     /// season needs a water cycle and the vegetation also a modern
     /// biosphere. `hydrology.discharge` (the mean river discharge through
     /// each land cell, m3 s-1, 0 on the sea) needs a water cycle, a sea
-    /// and liquid water at the surface.
-    #[arg(long, value_name = "CODE", default_value = HEIGHT, value_parser = parse_field)]
-    pub field: FieldId,
+    /// and liquid water at the surface. A giant or a mini-Neptune has no
+    /// ground and holds other fields only: `wind.zonal` (the wind along the
+    /// parallels, m s-1, eastward above 0), `wind.band` (0 none, 1 belt,
+    /// 2 zone, drawn in the planet's true colours), `cloud.top` (0 clear
+    /// air, 1 methane, 2 ammonia, 3 water, 4 haze, 5 deep silicates, 6
+    /// silicates), `cloud.reflectance.red`, `cloud.reflectance.green` and
+    /// `cloud.reflectance.blue` (0 to 1, linear, under a white light); the
+    /// summary's `labels` name the codes of the band and the cloud. [default: relief.height, or wind.zonal without ground]
+    #[arg(long, value_name = "CODE", value_parser = parse_field)]
+    pub field: Option<FieldId>,
     /// The PNG width in pixels, even, from 2 to 16384; the height is half.
     #[arg(long, value_name = "PIXELS", default_value_t = 2048, allow_negative_numbers = true, value_parser = parse_width)]
     pub width: u32,
     /// How `surface.biome` is drawn: `realistic`, the ground's flat
     /// colours as seen from orbit (no shading), or `schematic`, colours
-    /// that tell every two biomes apart. Other fields ignore it.
+    /// that tell every two biomes apart; `wind.band` likewise, the giant's
+    /// own colours or contrasted ones. Other fields ignore it.
     #[arg(long, value_name = "STYLE", default_value = "realistic", value_parser = parse_biome_style)]
     pub biome_style: BiomeStyle,
     /// The directory the world file and the PNG are written to, as
@@ -180,7 +187,7 @@ pub fn command(
             system::planet_at(&generated.drawn, &generated.trace, body, date)
         },
     )?;
-    let summary = done.summary(&command.field);
+    let summary = done.summary();
     Ok(serde_json::to_string_pretty(&summary)?)
 }
 

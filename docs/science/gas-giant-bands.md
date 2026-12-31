@@ -225,10 +225,12 @@ class.
 ## In the app
 
 *Legacy only: this part describes the legacy app (`legacy-final`) and
-its viewer (`web/`, paused during the engine phase). The rewrite
-generates no giant-atmosphere world yet: that world kind is track T3
-(#605). Its laws are written: see [The winds and bands of the
-rewrite](#the-winds-and-bands-of-the-rewrite). Two inputs already differ: the internal heat, which the rewrite
+its viewer (`web/`, paused during the engine phase). A giant's world in
+the rewrite holds its winds and its bands: see [The winds and bands of the
+rewrite](#the-winds-and-bands-of-the-rewrite), and its clouds and its
+colours: see [The clouds and colours of the
+rewrite](#the-clouds-and-colours-of-the-rewrite). Its storms are still to
+come (track T3, #605). Two inputs already differ: the internal heat, which the rewrite
 reads from evolution tables (`science::giants`) instead of the power law
 of step 1, and the spin of step 2, which it draws as a fraction of the
 break-up rate (`system::spin`), then braked by the star's tides to a
@@ -395,8 +397,14 @@ edges were stored gets evenly spaced bands.
 ### The winds and bands of the rewrite
 
 These laws are in `science::giant_winds` (study 117 of the Wiki, issues
-#1605, #294 and #295). No world reads them yet. They replace steps 2 to 4
-above, most of whose numbers had no source.
+#1605, #294 and #295). They replace steps 2 to 4 above, most of whose
+numbers had no source.
+
+`map-generator world` lays them on the map of a giant or a mini-Neptune,
+which has no ground, as two fields: `wind.zonal`, the wind in m/s (eastward
+above zero, seen from the turning interior), and `wind.band` (0 none, 1
+belt, 2 zone). Both follow the latitude alone. The temperature $T$ below is
+that of a body that reflects nothing, under all its stars.
 
 **A cold gas giant.** Its winds blow down to where hydrogen begins to
 conduct, near $10^5$ bar: about 3,000 km on Jupiter and three times more on
@@ -467,7 +475,11 @@ $$
 \text{hot share} = \frac{1}{1 + \tau / \text{solar day}}
 $$
 
-**Orders of magnitude.** The hot share is 0.001 for Jupiter, 0.08 for a
+Here $p = 0.25$ bar and $c_p = 1.3 \times 10^4$ J/kg/K, the values of
+Showman et al. (2015), and the solar day is
+$1 / |1/P_\text{spin} - 1/P_\text{year}|$.
+
+**Orders of magnitude.** The hot share is 0.001 for Jupiter, 0.07 for a
 Jupiter at 500 K that turns in 10 hours, and 1 for a planet that keeps one
 face to its star. Its solar day grows without a jump as it slows, so the
 wind has no step at the locking limit.
@@ -500,6 +512,125 @@ an ice giant are three broad ones, not the fine pale ones seen. A giant of
 K) were never measured, and their simulations have mid-latitude jets that
 this mix does not give. Above about 1,400 K the magnetic field should brake
 the winds; no law of it was found.
+
+### The clouds and colours of the rewrite
+
+These laws are in `science::giant_clouds` (study 119 of the Wiki, issue #298).
+They give the cloud a giant or a mini-Neptune shows and the colour of each
+belt and zone. `map-generator world` lays them beside the winds: `cloud.top`,
+the cloud (0 a clear air, 1 methane, 2 ammonia, 3 water, 4 haze, 5 deep
+silicates, 6 high ones), and `cloud.reflectance.red`, `.green` and `.blue`,
+the share of a white light sent back, in linear sRGB. The map of `wind.band`
+is drawn in these colours; with `--biome-style schematic`, in brown and cream.
+
+**The temperature.** A giant radiates its starlight, less the 30 % it
+reflects, and its own heat $F$:
+
+$$
+T_\text{eff}^4 = 0.7\,T_0^4 + \frac{F}{\sigma}
+$$
+
+$T_0$ is the temperature of a body that reflects nothing. Below the coldest
+level of the air, near 0.1 bar on six thick atmospheres of the Solar System
+(Robinson & Catling 2014), the air warms with the pressure $P$, in bar:
+
+$$
+T(P) = \max\left(1.31\,T_\text{eff}\,P^{0.306},\ 0.90\,T_\text{eff}\right)
+$$
+
+**In words.** Every giant has the same air as the four we know, colder or
+warmer. The two factors are the means of the four, whose own values run from
+1.21 to 1.42 and from 0.88 to 0.93 (Guillot & Gautier 2014; NASA fact sheets).
+
+**The gases.** The lighter the giant, the more methane it holds, against the
+Sun's share (Welbanks et al. 2019, fitted on our four giants):
+
+$$
+\log_{10} E = 0.38 - 1.11 \log_{10}\frac{M}{M_J}
+$$
+
+This gives 2.4 times the Sun's share to Jupiter, 9 to Saturn, 74 to Uranus and
+61 to Neptune.
+
+**The clouds.** A gas makes a cloud where the air holds more of it than its
+vapour pressure allows. The base is the deepest such level, and the cloud that
+shows is that of the coldest gas that has one. The vapour pressures are those
+the climates use for methane, ammonia and water.
+
+| | Law | Published |
+| --- | --- | --- |
+| Jupiter, ammonia | 0.81 bar | 0.72 to 0.84 bar |
+| Saturn, ammonia | 2.8 bar | ammonia |
+| Uranus, methane | 1.3 bar | about 1.5 bar |
+| Neptune, methane | 1.2 bar | about 1.5 bar |
+
+The published bases are those of Atreya & Wong (2005) and Irwin et al. (2022).
+Nothing is fitted on them. With the mass, methane clouds end at 69 to 85 K,
+ammonia's at 163 to 188 K and water's at 277 to 325 K, from Jupiter to Uranus.
+Sudarsky et al. (2000) put ammonia below about 150 K, water near 250 K and a
+clear air above about 350 K.
+
+Past the last of these ices, the temperature $T$ of a body that reflects
+nothing, its own heat included, decides. Silicates make the clouds above 950
+K, and their signs are the strongest above 1,600 K (Gao et al. 2020). In
+between they lie deep, under a dark air. The spectra of Neptune-size planets
+are the flattest from 500 to 700 K, a sign of haze or of high clouds (Brande
+et al. 2024): a mini-Neptune or an ice giant is hazy there.
+
+**The colours.** Each look has one colour, that of its light under a white
+star. 255 is a white sheet.
+
+| Look | Red, green, blue | From |
+| --- | --- | --- |
+| Jupiter, zones | 197, 201, 191 | measured |
+| Jupiter, belts | 178, 168, 148 | measured |
+| Saturn, zones | 198, 186, 157 | measured, contrast chosen |
+| Saturn, belts | 192, 180, 151 | measured, contrast chosen |
+| Uranus | 162, 196, 202 | measured |
+| Neptune | 141, 183, 202 | measured |
+| Water clouds | 225, 226, 225 | a model |
+| Clear and warm | 54, 119, 184 | a model |
+| Hot, to 1,600 K | 35, 69, 128 | a cooler model, chosen |
+| Hotter | 103, 103, 103 | brightness measured, grey assumed |
+| Hazy mini-Neptune | 144, 128, 97 | a guess: Titan's |
+
+The measured colours come from the spectra of the discs (Karkoschka 1994) and,
+for Jupiter's bands, from Hubble's maps (OPAL). The models are a grid of
+giants around a Sun-like star (Batalha et al. 2018): 2 to 5 au from it for the
+water clouds, 0.5 au for the clear air. The hot look is that last giant with
+ten times the Sun's metals, near 400 K only. It is chosen because HD 189733b
+was seen "deep blue" (Evans et al. 2013), with measures too uncertain to give
+a colour. Above 1,600 K the brightness is the median of 26 measured albedos
+(Jones et al. 2026).
+
+One look fades into the next over the last tenth of its range of temperatures.
+A gas giant goes from Jupiter's colours to Saturn's as its ammonia sinks from
+0.81 to 2.8 bar. A colder one keeps Saturn's, even under a methane cloud. An
+ice giant or a mini-Neptune keeps the colour of Uranus or of Neptune, with
+whose winds it goes, until its ammonia clouds end: the methane that makes it
+blue is there with or without a cloud.
+
+**Calibrations.** No law was found for: the factors 1.31 and 0.90 and the
+exponent 0.306, taken from Galileo's 166 K at 1 bar and 428 K at 22 bar (both
+in Guillot & Gautier 2014); the 30 % reflected, close to the 0.29 to 0.34 of
+the four giants; ammonia and water as enriched as methane, and a gas held at
+half of the air; the contrast of Saturn's bands; the passage from Jupiter's
+colours to Saturn's, and Saturn's kept below; the colour of an ice giant,
+which goes with its winds; the fading; the bounds of 950 and 1,600 K, which
+Gao et al. (2020) give for the clouds, not for the colours; the dark blue of
+the hot look; the grey of silicates; the colour of the haze.
+
+**Limits.** What tints Jupiter's belts is not known well enough to predict it
+on another giant. The law of the gases rests on four planets, from Uranus to
+Jupiter. Elsewhere it is an extrapolation: it gives a giant of 10 Jupiter
+masses less than the Sun's share, and a planet of 5 Earth masses 240 times it.
+The water measured on exoplanets does not follow it (Welbanks et al. 2019),
+and no law was found for mini-Neptunes. The deeper clouds, hidden, are left
+out: ammonium hydrosulphide, hydrogen sulphide, and water near 40 bar on the
+ice giants. Hot giants vary far more than the law: Kepler-7b reflects 0.25 of
+the light and TrES-2b 0.01 (Jones et al. 2026). Above about 2,300 K, by this
+project's estimate, a giant's own glow outshines what it reflects; it is not
+counted here.
 
 ### Where it departs from the science
 
@@ -729,6 +860,43 @@ the winds; no law of it was found.
     2019, [doi:10.3847/1538-4357/aaf798](https://doi.org/10.3847/1538-4357/aaf798),
     preprint [arXiv:1805.10286](https://arxiv.org/abs/1805.10286).
 
+29. Guillot, T. & Gautier, D. 2014, "Giant planets", preprint
+    [arXiv:1405.3752](https://arxiv.org/abs/1405.3752), Tables 2 and 3. The
+    temperatures, the heat and the gases of the four giants. This source and
+    the next ones were read in part (study 119).
+30. Robinson, T. D. & Catling, D. C. 2014, *Nature Geoscience* 7, 12,
+    preprint [arXiv:1312.6859](https://arxiv.org/abs/1312.6859) (abstract).
+    The coldest level near 0.1 bar.
+31. Welbanks, L. et al. 2019, *The Astrophysical Journal Letters* 887, L20,
+    preprint [arXiv:1912.04904](https://arxiv.org/abs/1912.04904). Methane
+    against the mass.
+32. Irwin, P. G. J. et al. 2022, *Journal of Geophysical Research: Planets*,
+    preprint [arXiv:2201.04516](https://arxiv.org/abs/2201.04516). The
+    clouds of Uranus and Neptune.
+33. Gao, P. et al. 2020, *Nature Astronomy* 4, 951, preprint
+    [arXiv:2005.11939](https://arxiv.org/abs/2005.11939). Silicates and
+    haze.
+34. Brande, J. et al. 2024, preprint
+    [arXiv:2310.07714](https://arxiv.org/abs/2310.07714). The haze of
+    Neptune-size planets.
+35. Karkoschka, E. 1994, *Icarus* 111, 174, [tables of the PDS Atmospheres
+    node](https://atmos.nmsu.edu/planetary_datasets/infraredjupiter.txt).
+    The spectra of the four giants and of Titan.
+36. OPAL, the Hubble maps of the giants,
+    [doi:10.17909/T9G593](https://doi.org/10.17909/T9G593), and the CIE 1931
+    observer,
+    [doi:10.25039/CIE.DS.xvudnb9b](https://doi.org/10.25039/CIE.DS.xvudnb9b).
+37. Batalha, N. E. et al. 2018, *The Astrophysical Journal Letters* 856, L34,
+    preprint [arXiv:1807.08453](https://arxiv.org/abs/1807.08453), grid
+    [doi:10.5281/zenodo.2003949](https://doi.org/10.5281/zenodo.2003949).
+    The colours of giants with water clouds and of clear ones.
+38. Evans, T. M. et al. 2013, *The Astrophysical Journal Letters* 772, L16,
+    preprint [arXiv:1307.3239](https://arxiv.org/abs/1307.3239). The colour
+    of HD 189733b.
+39. Jones, K. D., Morris, B. M. & Heng, K. 2026, preprint
+    [arXiv:2603.02409](https://arxiv.org/abs/2603.02409), Table 1. The
+    albedos of hot Jupiters; the median is computed here.
+
 ## See also
 
 - [12-gas-giants (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/12-gas-giants): the study
@@ -736,6 +904,9 @@ the winds; no law of it was found.
 - [117-giant-winds-and-bands
   (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/117-giant-winds-and-bands):
   the study behind the rewrite's winds and bands.
+- [119-giant-clouds-and-colours
+  (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/119-giant-clouds-and-colours):
+  the study behind the rewrite's clouds and colours.
 - [Why are giant planets far from their star, and what is a hot
   Jupiter?](giant-planet-placement.md)
 - [How far can rings reach?](ring-extent.md) and [Why are ring moons so

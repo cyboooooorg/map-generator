@@ -174,8 +174,8 @@ fn an_ice_giants_wind_goes_as_its_rotation() {
     }
 }
 
-/// Source: 122 h of radiative time against 10 h of solar day, a hot share of
-/// 0.08 (study 117 § 6), by hand from Showman et al. 2015's equation.
+/// Source: 128 h of radiative time against 10 h of solar day, a hot share of
+/// 0.072 (study 117 § 6), by hand from Showman et al. 2015's equation.
 #[test]
 fn a_warm_jupiter_keeps_most_of_its_cold_wind() {
     let warm = Giant {
@@ -184,7 +184,7 @@ fn a_warm_jupiter_keeps_most_of_its_cold_wind() {
         ..jupiter()
     };
     let share = winds(&warm).hot_share();
-    assert!((share - 0.08).abs() < 0.01, "{share}");
+    assert!((share - 0.072).abs() < 0.002, "{share}");
 }
 
 /// The hot jet is held at the speed of sound: `(γ R T)^½` with R = 3 700

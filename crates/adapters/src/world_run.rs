@@ -16,8 +16,10 @@ use catalogue::{
 };
 use science::units::{Gyr, Metre};
 use system::{ENGINE_VERSION, Inputs, SystemError};
-use timeline::{BodyState, Designation, Keyframe, SystemNumber, Timeline};
-use world::{BuildError, FieldId, Grid};
+use timeline::{BodyState, Code, Designation, Keyframe, SystemNumber, Timeline};
+use world::relief::HEIGHT;
+use world::wind::ZONAL;
+use world::{BuildError, FieldId, Grid, World};
 
 use crate::{
     BiomeStyle, CodecError, ExportError, Exported, FsStore, Ramp, StoreError, decode, encode,
@@ -74,11 +76,12 @@ pub struct WorldRequest {
     pub body: String,
     /// The cell size, [`world::DEFAULT_CELL`] by default.
     pub cell: Metre,
-    /// The field to project, `relief.height` by default.
-    pub field: FieldId,
+    /// The field to project; by default `relief.height`, or `wind.zonal`
+    /// for a planet without ground.
+    pub field: Option<FieldId>,
     /// The PNG width in pixels: even, 2 to [`MAX_WIDTH`], 2048 by default.
     pub width: u32,
-    /// How `surface.biome` is drawn.
+    /// How `surface.biome` and `wind.band` are drawn.
     pub biome_style: BiomeStyle,
     /// The directory the world file and the PNG are written to.
     pub out: PathBuf,
@@ -105,6 +108,8 @@ pub struct WorldRun {
     pub eviction_error: Option<String>,
     /// The files written.
     pub exported: Exported,
+    /// The field the PNG shows.
+    pub field: FieldId,
     /// The ramp the PNG was coloured with.
     pub ramp: Ramp,
     /// Codes of non-fatal outcomes: `world.climate.no-zonal-profile` when
@@ -378,13 +383,17 @@ where
             (decode(&encode(&built.0, &built.1))?, false)
         }
     };
-    let ramp = ramp_for(&world, &request.field, request.biome_style);
+    let field = request
+        .field
+        .clone()
+        .unwrap_or_else(|| default_field(&world));
+    let ramp = ramp_for(&world, &field, request.biome_style);
     let exported = export(
         &request.out,
         &world,
         &notes,
         id,
-        &request.field,
+        &field,
         request.width,
         &ramp,
     )?;
@@ -404,9 +413,20 @@ where
         evicted,
         eviction_error,
         exported,
+        field,
         ramp,
         notes,
     })
+}
+
+/// The field shown when none is asked: the relief, or the wind of a planet
+/// without ground.
+fn default_field(world: &World) -> FieldId {
+    let height = FieldId(Code::of(HEIGHT));
+    match world.field(&height) {
+        Some(_) => height,
+        None => FieldId(Code::of(ZONAL)),
+    }
 }
 
 #[cfg(test)]
@@ -419,11 +439,13 @@ mod tests {
     use system::{BodyRequest, INPUTS_SCHEMA, Request};
     use tempfile::TempDir;
     use timeline::fixtures::{earth_like_fixture, leaf};
-    use timeline::{
-        Code, ContractError, Keyframe, Seed, StarPhase, StarState, SystemNumber, Trace,
-    };
-    use world::relief::{self, HEIGHT, SEA};
+    use timeline::{ContractError, PlanetClass, Seed, StarPhase, StarState, SystemNumber, Trace};
+    use world::cloud::{BLUE, GREEN, RED, TOP};
+    use world::fixtures::giant_fixture;
+    use world::relief::{self, SEA};
     use world::surface::{self, LIQUID};
+    use world::wind::BAND;
+    use world::{Field, Storage, Values};
 
     use super::*;
 
@@ -532,7 +554,7 @@ mod tests {
         WorldRequest {
             body: body.to_owned(),
             cell: Metre(2_000_000.0),
-            field: FieldId(Code::of(HEIGHT)),
+            field: None,
             width: WIDTH,
             biome_style: BiomeStyle::default(),
             out: out.join("out"),
@@ -936,6 +958,62 @@ mod tests {
             "{error}"
         );
         assert_eq!(count(&request.out), 0);
+    }
+
+    #[test]
+    fn a_world_without_relief_shows_its_wind() {
+        let body = designation(1);
+        let mut world = World::new(
+            Grid::new(1),
+            body,
+            Gyr(1.0),
+            ENGINE_VERSION,
+            world::ENGINE_VERSION,
+        );
+        assert_eq!(default_field(&world).0.as_str(), ZONAL);
+        let height = Field {
+            values: Values::F32(vec![0.0; 6]),
+            categorical: false,
+            storage: Storage::Exact,
+        };
+        world.insert(FieldId(Code::of(HEIGHT)), height).unwrap();
+        assert_eq!(default_field(&world).0.as_str(), HEIGHT);
+    }
+
+    #[test]
+    #[ignore = "heavy: generates a world"]
+    fn a_giant_exports_its_winds_by_default() {
+        let dir = TempDir::new().unwrap();
+        let store = FsStore::new(dir.path().join("store"), u64::MAX);
+        let request = request(dir.path(), "c");
+        let giant = |_: &Inputs| -> Result<Vec<Timeline>, ContractError> {
+            let mut trace = Trace::new();
+            let state = giant_fixture(&mut trace, PlanetClass::GasGiant, None);
+            let age = *state.age.value();
+            let keyframe = Keyframe::new(age, BodyState::Planet(state), &trace)?;
+            let (body, seed) = (designation(1), Seed::new(1));
+            Ok(vec![Timeline::new(
+                body,
+                seed,
+                ENGINE_VERSION,
+                age,
+                vec![keyframe],
+            )?])
+        };
+        let first = run(&store, &inputs(), &request, giant).unwrap();
+        assert!(
+            first
+                .exported
+                .png
+                .to_string_lossy()
+                .ends_with("wind.zonal.png")
+        );
+        assert_eq!(first.notes, Vec::<String>::new());
+        let again = run(&store, &inputs(), &request, giant).unwrap();
+        assert!(again.world_cached);
+        let (world, _) = decode(&std::fs::read(&again.exported.world).unwrap()).unwrap();
+        let codes: Vec<&str> = world.fields().map(|(id, _)| id.0.as_str()).collect();
+        assert_eq!(codes, [BLUE, GREEN, RED, TOP, BAND, ZONAL]);
     }
 
     #[cfg(unix)]

@@ -2,10 +2,12 @@
 //! Venus with their published radius and gravity, on the structure of
 //! the timeline's Earth-like fixture. Behind the `fixtures` feature.
 
+use science::constants::{EARTH_MASSES_PER_JUPITER_MASS, JUPITER_SIDEREAL_DAY};
 use science::constants::{EARTH_MEAN_RADIUS, MARS_SURFACE_GRAVITY, STANDARD_GRAVITY};
-use science::units::{EarthRadius, Fraction, Metre, MetrePerSecondSquared};
+use science::giants::JUPITER_RADIUS;
+use science::units::{Day, EarthMass, EarthRadius, Fraction, Metre, MetrePerSecondSquared};
 use timeline::fixtures::{earth_like_fixture, leaf};
-use timeline::{PlanetState, TectonicRegime, Trace};
+use timeline::{PlanetClass, PlanetState, TectonicRegime, Trace, WindProfile};
 
 /// Source: Mars's volumetric mean radius, 3389.5 km (NASA Mars Fact
 /// Sheet, <https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html>).
@@ -81,4 +83,31 @@ pub fn venus_relief_fixture(trace: &mut Trace) -> PlanetState {
         VENUS_GRAVITY.0,
         None,
     )
+}
+
+/// Source: Jupiter's gravity `G M / R²` at its equatorial radius, 24.79
+/// m/s² (NASA Jupiter Fact Sheet).
+const JUPITER_GRAVITY: MetrePerSecondSquared = MetrePerSecondSquared(24.79);
+
+/// Jupiter's mass, radius, gravity, day and year, without ground, as a planet of
+/// `class` with the `profile` of an ice giant's winds. It keeps the Earth's
+/// sunlight, too weak to change its winds by 2 m/s.
+pub fn giant_fixture(
+    trace: &mut Trace,
+    class: PlanetClass,
+    profile: Option<WindProfile>,
+) -> PlanetState {
+    let mut state = earth_like_fixture(trace, science::constants::SOLAR_AGE.0);
+    state.surface = None;
+    state.class = leaf(trace, "giant.class", class);
+    state.wind_profile = profile.map(|p| leaf(trace, "giant.wind", p));
+    let mass = EarthMass(EARTH_MASSES_PER_JUPITER_MASS);
+    state.bulk.mass = leaf(trace, "giant.mass", mass);
+    state.bulk.radius = leaf(trace, "giant.radius", EarthRadius::from(JUPITER_RADIUS));
+    state.bulk.surface_gravity = leaf(trace, "giant.gravity", JUPITER_GRAVITY);
+    state.spin.rotation_period = leaf(trace, "giant.day", Day::from(JUPITER_SIDEREAL_DAY));
+    // Source: Jupiter's sidereal year, 4332.589 days (NASA Jupiter Fact Sheet).
+    state.year = leaf(trace, "giant.year", Day(4332.589));
+    state.orbit.period = state.year;
+    state
 }

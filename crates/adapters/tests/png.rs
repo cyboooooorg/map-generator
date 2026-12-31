@@ -340,6 +340,50 @@ fn the_material_ramp_has_a_stop_per_code() {
 }
 
 #[test]
+fn a_giants_ramps_tell_its_winds_and_its_bands_apart() {
+    let bands = Ramp::band().stops().to_vec();
+    assert!(bands.iter().enumerate().all(|(k, s)| s.0 == k as f32));
+    assert_eq!(bands.len(), 3);
+    // Its own colours, for the codes it has, once it has clouds: a
+    // reflectance of 0.2140 is the middle grey of sRGB, 127.5 (IEC 61966-2-1).
+    let mut giant = world();
+    let cells = giant.grid().cell_count();
+    let band = FieldId(Code::of(world::wind::BAND));
+    let codes = Field {
+        values: Values::U8(vec![2; cells]),
+        categorical: true,
+        storage: Storage::Exact,
+    };
+    giant.insert(band.clone(), codes).unwrap();
+    let ramp = |w: &World, style| ramp_for(w, &band, style).stops().to_vec();
+    assert_eq!(ramp(&giant, BiomeStyle::Realistic), bands);
+    for (code, value) in [
+        (world::cloud::RED, 1.0),
+        (world::cloud::GREEN, 0.2140),
+        (world::cloud::BLUE, 0.0),
+    ] {
+        let id = FieldId(Code::of(code));
+        giant.insert(id, continuous(vec![value; cells])).unwrap();
+    }
+    let own = ramp(&giant, BiomeStyle::Realistic);
+    assert_eq!(own.len(), 1);
+    assert_eq!((own[0].0, own[0].1[0], own[0].1[2]), (2.0, 255, 0));
+    assert!((127..=128).contains(&own[0].1[1]));
+    assert_eq!(ramp(&giant, BiomeStyle::Schematic), bands);
+    let clouds = Ramp::cloud().stops().to_vec();
+    assert!(clouds.iter().enumerate().all(|(k, s)| s.0 == k as f32));
+    assert_eq!(clouds.len(), 7);
+    // Calm air stays white when the winds of one direction are stronger.
+    let mut w = world();
+    let mut wind = vec![0.0; w.grid().cell_count()];
+    (wind[0], wind[1]) = (-400.0, 100.0);
+    let zonal = FieldId(Code::of(world::wind::ZONAL));
+    w.insert(zonal.clone(), continuous(wind)).unwrap();
+    let ramp = ramp_for(&w, &zonal, BiomeStyle::default());
+    assert_eq!(ramp.stops(), Ramp::zonal_wind(400.0).stops());
+}
+
+#[test]
 fn the_liquid_ramp_has_a_stop_per_code() {
     let stops = Ramp::liquid().stops().to_vec();
     assert_eq!(stops.len(), 5);

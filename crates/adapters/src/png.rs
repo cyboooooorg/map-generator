@@ -8,11 +8,13 @@ use world::climate::{
     PRECIPITATION_WINTER_DRIEST, PRECIPITATION_WINTER_WETTEST, SEA_ICE, SUMMER, WARM_SEASON,
     WARMEST,
 };
+use world::cloud::{BLUE, GREEN, RED, TOP};
 use world::relief::{HEIGHT, SEA};
 use world::surface::{
     BIOME, BIOMES, LIQUID, LIQUIDS, MATERIAL, SNOW_SEASON, VEGETATION, biome_code, liquid_code,
     material_code,
 };
+use world::wind::{BAND, ZONAL};
 use world::{FieldId, Raster, World};
 
 /// The value of a land pixel on the sea ice's ramp: the field is 0 on
@@ -36,13 +38,13 @@ pub struct Ramp {
     stops: Vec<(f32, [u8; 3])>,
 }
 
-/// How `surface.biome` is drawn.
+/// How `surface.biome` and the bands of a giant (`wind.band`) are drawn.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub enum BiomeStyle {
-    /// The ground's own colours, as seen from orbit.
+    /// The ground's or the clouds' own colours, as seen from orbit.
     #[default]
     Realistic,
-    /// Colours chosen to tell every two biomes apart.
+    /// Colours chosen to tell every two biomes, or bands, apart.
     Schematic,
 }
 
@@ -279,6 +281,59 @@ impl Ramp {
         Ramp::new(stops)
     }
 
+    /// The wind along the parallels over `-top` to `top` m/s: blue against
+    /// the spin, white at rest, red with it. A display choice.
+    pub fn zonal_wind(top: f32) -> Ramp {
+        Ramp::new(vec![
+            (-top, [33, 102, 172]),
+            (0.0, [247, 247, 247]),
+            (top, [178, 24, 43]),
+        ])
+    }
+
+    /// The bands of a giant, one colour per code of `wind.band`: grey where
+    /// there is none, brown belts, cream zones, for contrast. A display
+    /// choice; [`Ramp::true_band`] has the planet's colours.
+    pub fn band() -> Ramp {
+        Ramp::new(vec![
+            (0.0, [150, 150, 150]),
+            (1.0, [150, 100, 65]),
+            (2.0, [240, 228, 200]),
+        ])
+    }
+
+    /// The bands of the giant of `world` in its own colours under a white
+    /// star, one per code of `wind.band` it has: 255 is a white sheet
+    /// (`cloud.reflectance.*`, in sRGB). `None` without those fields.
+    pub fn true_band(world: &World) -> Option<Ramp> {
+        let field = |code| world.field(&FieldId(Code::of(code)));
+        let band = field(BAND)?;
+        let rgb = [field(RED)?, field(GREEN)?, field(BLUE)?];
+        let mut stops: Vec<(f32, [u8; 3])> = Vec::new();
+        for code in [0.0, 1.0, 2.0] {
+            let cell = (0..band.values.len()).find(|&k| band.values.get_f32(k) == code);
+            if let Some(k) = cell {
+                stops.push((code, rgb.map(|c| srgb(c.values.get_f32(k)))));
+            }
+        }
+        (!stops.is_empty()).then(|| Ramp::new(stops))
+    }
+
+    /// The cloud on top of a giant, one colour per code of `cloud.top`: a
+    /// display choice, for contrast.
+    pub fn cloud() -> Ramp {
+        let colours = [
+            [60, 90, 160],
+            [110, 200, 220],
+            [240, 225, 190],
+            [255, 255, 255],
+            [200, 140, 60],
+            [70, 60, 80],
+            [150, 145, 140],
+        ];
+        Ramp::new((0..7u8).map(f32::from).zip(colours).collect())
+    }
+
     /// The liquid of the sea, one colour per code of `surface.liquid`:
     /// the land colour of [`Ramp::sea_ice`] at 0, then water,
     /// hydrocarbons, nitrogen and lava in the order of `LIQUIDS`. A
@@ -432,6 +487,9 @@ impl Ramp {
 ///   [`Ramp::liquid`]; `surface.vegetation`: [`Ramp::vegetation`];
 ///   `surface.biome`: [`Ramp::biome`] in the `biome` style;
 ///   `surface.snow-season`: [`Ramp::snow_season`] up to its largest value;
+/// - `wind.zonal`: [`Ramp::zonal_wind`] up to its strongest wind; `wind.band`:
+///   [`Ramp::true_band`], or [`Ramp::band`] in the schematic style;
+/// - `cloud.top`: [`Ramp::cloud`]; `cloud.reflectance.*`: grey from 0 to 1;
 /// - another field: grey over the min and max of its finite values (0
 ///   to 1 when it has none); an absent field gets [`Ramp::relief`], and
 ///   the export refuses it.
@@ -470,6 +528,18 @@ pub fn ramp_for(world: &World, field: &FieldId, biome: BiomeStyle) -> Ramp {
         LIQUID => return Ramp::liquid(),
         VEGETATION => return Ramp::vegetation(),
         BIOME => return Ramp::biome(biome),
+        BAND => {
+            return match biome {
+                BiomeStyle::Realistic => Ramp::true_band(world).unwrap_or_else(Ramp::band),
+                BiomeStyle::Schematic => Ramp::band(),
+            };
+        }
+        ZONAL => {
+            let (low, high) = world.field(field).map_or((-1.0, 1.0), finite_range);
+            return Ramp::zonal_wind(low.abs().max(high.abs()).max(1.0));
+        }
+        TOP => return Ramp::cloud(),
+        RED | GREEN | BLUE => return Ramp::grey(0.0, 1.0),
         SNOW_SEASON => {
             let max = world.field(field).map_or(1.0, |f| finite_range(f).1);
             return Ramp::snow_season(max);
@@ -492,6 +562,16 @@ pub fn ramp_for(world: &World, field: &FieldId, biome: BiomeStyle) -> Ramp {
         return Ramp::grey(0.0, 1.0);
     }
     Ramp::grey(min, max)
+}
+
+/// A reflectance, 0 to 1, as a level of sRGB (IEC 61966-2-1).
+fn srgb(reflectance: f32) -> u8 {
+    let level = if reflectance <= 0.003_130_8 {
+        12.92 * reflectance
+    } else {
+        1.055 * reflectance.powf(1.0 / 2.4) - 0.055
+    };
+    (level * 255.0).round().clamp(0.0, 255.0) as u8
 }
 
 /// The lowest and highest finite values of `field`; (∞, −∞) when it has
