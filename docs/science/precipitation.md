@@ -575,8 +575,10 @@ $$
 
 with $c$ = 60 m s⁻¹ the speed of the wave without rotation (Gill 1980),
 $\tau$ = 3.5 days the time that damps it, $\beta = 2\Omega\cos\varphi/R$ and
-$f = 2\Omega\sin\varphi$. $w$ is the rising of the air, and the land's rain is
-multiplied by $e^{s w}$, $s$ = 3.
+$f = 2\Omega\sin\varphi$. $T$ is averaged over 5° of latitude on each side, since
+the wave is wide. $w$ is the rising of the air, and the continent's rain is
+multiplied by $e^{s w}$, $s$ = 3. Islands, under 3 million km², neither heat
+the air nor take the factor.
 
 **In words.** Going west from the east coast, the warmth builds up and the
 air rises less and less. A wide continent is drier in its west than a
@@ -587,7 +589,7 @@ the Sahara.
 25°: 3000 km from the east coast of a land alone on its parallel, $w$ has
 gone from about 1 to 0.6 and the factor from 20 to 6, before the scaling
 that gives the parallel's land its own rain back. A planet that turns four
-times slower has a reach four times longer; when it is longer than the
+times slower has a reach four times longer; when it is much longer than the
 parallel, the warmth is the same all round and no side is dry.
 
 ### Land against sea
@@ -812,11 +814,12 @@ Mars-like at 461 Pa with ice (study 50 § 3.7, #1018).
    and beside a sea colder than its latitude, which fades around the
    Hadley cell's edge
    ([ocean currents](ocean-currents.md#the-rain-and-the-air-of-the-coast)),
-   and on land by the wave's $e^{s w}$, which fades round the edge in the
-   same way ([The dry west of the continents](#the-dry-west-of-the-continents),
+   and on the continents by the wave's $e^{s w}$, which fades in the same
+   way round the edge and round half of it ([The dry west of the continents](#the-dry-west-of-the-continents),
    `science::energy_balance::land_wave`). The wave's factor is divided by
-   its mean over each parallel's land, so it moves rain along the parallel
-   and takes none from the sea.
+   its mean over the continents within 5° of each parallel, before the fades
+   and the relief: but for those two, it moves rain along the parallel and
+   takes none from the sea.
 4. *Relief.* A weight on every cell, with no windward or lee test:
 
    $$W = (1 + g\, h_w)\,\exp\!\left(-\frac{h_r}{k\,H_m(T_c)}\right)$$
@@ -1346,29 +1349,34 @@ numbers of the page are sourced, derived or definitions.
   Earth's relief under the engine's climate it is 22.2 % at 60 km and
   24.3 % at 15 km with 1500 km, and 10.8 and 13.0 % with 3000 km, against
   22.4 and 25.1 % with the measured rain, all with the Black Sea closed
-  (Wiki study 116, § 7). It was
-  600 km before, the mean of Makarieva & Gorshkov's transects, which gave
-  36.5 and 41.2 %. *Searched and not found:* a published fall of the
-  rain with the distance to the sea over the world's land (Hergarten &
-  Robl choose 500 km, "a formal fit would not be very useful"; van der
-  Ent & Savenije measure recycling, not a decay).
+  (Wiki study 116, § 7). With the dry west of the continents, and the Black
+  Sea open, it is 24.2 and 26.1 %, against 21.5 and 23.7 % (study 123,
+  § 8). It was 600 km before, the mean of Makarieva & Gorshkov's transects,
+  which gave 36.5 and 41.2 %. *Searched and not found:* a published fall of the
+  rain with the distance to the sea over the world's land (Hergarten & Robl
+  choose 500 km, "a formal fit would not be very useful"; van der Ent &
+  Savenije measure recycling, not a decay).
 - **The wave's damping, 3.5 days, and its gain, $s$ = 3** (#1645). Fitted
   on CRU CL 2.0's yearly rain from 15 to 35° of latitude, on 60 km cells,
-  with a free factor per band of 5°: the wave takes the share of the rain's
-  variance explained inside the bands from 0.06 to 0.30. Left free, the
-  reach at 25° comes out at 6000 to 9000 km and $s$ at 2.5 to 3.5; 3.5 days
-  is the shortest damping that fits, inside the published range (about 2
-  days in Gill 1980, "from O(1) to O(10) days" in the study of Gill's model
-  on the sphere, 2023). Sent eastward instead, the wave explains −0.22 from
-  8 to 40°, against 0.10. With one continent left out of the fit, the
-  prediction on it is better for the two Americas, the same for Africa with
-  Arabia, and worse for Australia and Eurasia. *Searched and not found:* a
+  with a free factor per band of 5°: the rule, with its fades, takes the
+  share of the rain's variance explained inside the bands from 0.06 to 0.29.
+  With $s$ = 3, 3 to 4 days fit best (0.28 to 0.29; 0.25 for 2 days, 0.24
+  for 7), inside the published range ("approximately two days" in Gill 1980,
+  "from O(1) to O(10) days" for the atmosphere, both in Shamir et al. 2023);
+  $s$ = 3.5 fits as well. Sent eastward instead, the wave explains −0.25.
+  With $s$ fitted on the other continents, the prediction is better on South
+  America, Australia and Eurasia, the same on Africa with Arabia, and worse
+  on North America. *Searched and not found:* a
   published law or value of $s$, a measured damping time.
-- **The wave stops round the Hadley edge**, by the fade of the cold seas'
-  rule: from 35 to 60° the fit is no better with it. Nor is it under 15°,
-  but there the reach is about as long as the parallel and the wave hardly
-  tells one side from the other. That the rule follows the edge on other
-  planets is an assumption.
+- **The wave stops round the Hadley edge and round half of it**, 30 and 15°
+  on Earth, by the fade of the cold seas' rule. From 35 to 60° the fit is no
+  better with it. Under 15° it is worse: −0.32 of the variance explained
+  without the stop and −0.25 with it, against −0.22 without the wave. That
+  both limits follow the edge on other planets is an assumption.
+- **The wave's width, 5° of latitude on each side** (#1645). Gill's scale is
+  "about 10° of latitude" (1980, p. 449); the measured rain hardly tells
+  half-widths of 0 to 10° apart (0.26 to 0.28). Without it, a straight coast
+  that runs east to west draws a line in the rain of the next continent.
 - **The 600 km window of the upwind search.** The decay's old length,
   which study 44 reused as the radius of the search for the crest, a use
   no source makes. It was kept when the decay was refitted: the window is
@@ -1462,11 +1470,15 @@ and $k \le 0.337$.
   gets 0.61 of the sea's rain (60 km cells), against 0.78 measured (Adler
   et al. 2018).
 - **The deserts are too small.** On Earth's relief (60 km cells, median of
-  16 seeds' climates) 19.5 % of the land is arid and 5.2 % desert, against
+  16 seeds' climates) 18.2 % of the land is arid and 4.8 % desert, against
   30.8 and 18.7 % with the measured climate; it was 11.9 and 2.8 % before
-  the wave. Arabia stays wet (4 % arid), inland Australia is a third arid.
-  The land from 15 to 35° gets too much rain as a whole, which the wave,
-  moving rain along a parallel, cannot mend.
+  the wave. On one of the seeds, 3 % of Arabia and 35 % of inland Australia
+  are arid, where all is. The land from 15 to 35° gets too much rain as a
+  whole (776 mm a year, against 610), which the wave, moving rain along a
+  parallel, cannot mend.
+- **The wave is Earth's on every planet.** Its speed holds for the layers of
+  Earth's air and its damping is fitted on Earth: only the spin and the size
+  of the planet change its reach. No law was sought for another air.
 - **The heating is the same over all land, all year.** High plateaux add
   their own (Wu et al. 2009), and the effect is a summer one.
 - **No law for the global rain off Earth.** The Penman share carries the
@@ -1543,7 +1555,8 @@ and $k \le 0.337$.
   The boiled and runaway planets have no sea anyway.
 - **Land evaporates as the sea does.** No supply limit: the land's lower
   rain comes from the inland decay, the cold seas beside it and the
-  relief only, checked (not fitted) against Adler et al. A Budyko supply
+  relief only (the wave moves it from one side of a continent to the other),
+  checked (not fitted) against Adler et al. A Budyko supply
   limit was set aside because its shape parameter has no source; it is
   left to a later issue (#824).
 - **A polar night evaporates nothing on Earth,** though the sea's stored
@@ -1979,7 +1992,7 @@ Read levels are in the study's own list (study 44, Sources).
     Abstract and § 33 read: the land's share of its own rain.
 79. Gill, A. E. 1980, "Some simple solutions for heat-induced tropical
     circulation", *Quarterly Journal of the Royal Meteorological Society*
-    106, 447–462. §§ 1–4 read: the wave, its 60 m s⁻¹ (p. 449).
+    106, 447–462. §§ 1–4 read: the wave, its 60 m s⁻¹ and its width (p. 449).
 80. Wu, G. X., Liu, Y., Zhu, X., Li, W., Ren, R., Duan, A. & Liang, X.
     2009, "Multi-scale forcing and the formation of subtropical desert and
     monsoon", *Annales Geophysicae* 27, 3631–3644. Abstract and §§ 3–5
@@ -1988,8 +2001,8 @@ Read levels are in the study's own list (study 44, Sources).
     Earth", *Earth System Dynamics* 9, 1191–1215,
     [doi:10.5194/esd-9-1191-2018](https://doi.org/10.5194/esd-9-1191-2018).
     Abstract, climate zones and conclusion read.
-82. "The Matsuno–Gill model on the sphere" 2023, *Journal of Fluid
-    Mechanics* 964, A32,
+82. Shamir, O., Garfinkel, C. I., Gerber, E. P. & Paldor, N. 2023, "The
+    Matsuno–Gill model on the sphere", *Journal of Fluid Mechanics* 964, A32,
     [doi:10.1017/jfm.2023.369](https://doi.org/10.1017/jfm.2023.369).
     § 1 read: the range of the atmosphere's damping time.
 83. Rodwell, M. J. & Hoskins, B. J. 1996, "Monsoons and the dynamics of

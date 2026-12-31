@@ -927,7 +927,8 @@ fn a_turning_planet_dries_the_west_of_its_continent() {
     };
     let (even, sided) = (rain(&still), rain(&turning));
     assert_bands_kept(&turning, &sided, &grid);
-    // The two coasts, a radian either side of longitude 0, near 20 degrees.
+    // The two coasts, a radian either side of longitude 0, at 20.5
+    // degrees (sin 0.35): clearly drier and clearly wetter than without the turn.
     let change = |coast: f64| {
         let k = (0..n)
             .filter(|&k| sea[k] == 0 && (grid.point(k)[2] - 0.35).abs() < 0.02)

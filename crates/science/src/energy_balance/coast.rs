@@ -15,6 +15,10 @@ use crate::units::{Metre, Radian};
 /// Atlas 2023, from 8° to 45°, but the North Indian: 0.61 of the variance
 /// explained, 0.57 on an ocean left out of the fit
 /// (`docs/science/ocean-currents.md`, "Calibrations"; study 113, § 4).
+/// Fitted with the dry side of the continents
+/// ([`land_wave`](crate::energy_balance::land_wave)) on the measured sea it
+/// falls to 0.2–0.4; 0.70 is kept because the map's sea is less cold than
+/// the measured one: it puts the coasts' rain right (study 123, § 8).
 pub const RAIN_LOSS: f64 = 0.70;
 
 /// Calibration: the length over which the cold of the sea fades inland

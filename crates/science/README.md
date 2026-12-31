@@ -264,7 +264,7 @@ the absorbed sunlight available to evaporate, calibrated on Earth's 80 W m⁻²
 (0.578); `atmosphere_share` and `ocean_transport` give the ocean's part of the
 Hadley transport, whose divergence `A` loses (bounded at 0); `evaporation_limit`
 caps `E`. `orography`: [rain](../../docs/science/precipitation.md) weights.
-`gyre`, `coast`: an [ocean](../../docs/science/ocean-currents.md)'s sides, coasts.
+`gyre`, `coast`, `land_wave`: [the sides](../../docs/science/ocean-currents.md).
 
 `science::energy_balance::spatial`: the map's laws. `lapse_share`
 (gamma(p_s): 0 at or below 0.01 bar, 0.30 at 0.5 bar, 0.50 at or above

@@ -16,6 +16,7 @@ use science::units::{Metre, Pascal, Radian};
 use science::water::boiling_temperature;
 use timeline::{SEASON_STEPS, ZONAL_BANDS};
 
+use super::currents::continents;
 use super::land_wave::land_wave;
 use super::{Forcing, band_of, band_segment, band_value, local_rise, upwind};
 use crate::grid::Grid;
@@ -141,8 +142,8 @@ impl ReachTable {
 /// (`band_value` of the engine's `E + net`, at least 0), weighted by
 /// the inland decay of its distance to the sea, by the loss of rain on
 /// and beside a sea colder than its latitude (`currents`, the anomaly of
-/// [`currents`](super::currents); `cold_sea_rain`), on land by its side of
-/// the continent ([`land_wave`]) and by the relief weight
+/// [`currents`](super::currents); `cold_sea_rain`), on a continent by
+/// the side ([`land_wave`]) and by the relief weight
 /// of its relief: the rise above its local base (`local_rise` within
 /// `BASE_RADIUS`), the shadow and the crest of its upwind window
 /// (`upwind`, the shadow over the land since the sea only: the sea
@@ -196,8 +197,9 @@ pub(crate) fn precipitation(
                 * cold_sea_rain(f64::from(cold[k]), latitude, water.hadley_edge())
         })
         .collect();
+    let continent = continents(grid, radius, sea);
     let edge = water.hadley_edge();
-    let wave = land_wave(grid, radius, forcing.rotation, &wet, &decay, edge);
+    let wave = land_wave(grid, radius, forcing.rotation, &continent, &decay, edge);
     for (d, w) in decay.iter_mut().zip(&wave) {
         *d *= w;
     }
