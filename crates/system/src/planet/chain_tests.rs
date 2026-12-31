@@ -1682,8 +1682,8 @@ fn an_asked_ganymede_has_an_ocean_under_80_to_250_km() {
 /// Kronrod 2006, COSPAR2006-A-00761, abstract: heated by its rock's
 /// radioactivity alone, under 135 to 150 km of ice). Calibration: a shell
 /// over 100 km (the user's choice, 2026-12-30, #1565), under the published
-/// one: the dark ice of an old fallout warms the surface to 116 K and thins
-/// the shell to 107 to 118 km (seeds 1 to 8, `docs/science/planet-interiors.md`).
+/// one: seeds 1 to 8 give 115 to 140 km (`docs/science/planet-interiors.md`),
+/// and a darker ice would thin them (107 to 118 km at engine 125, #560).
 /// Legacy's bounds, a shell over 120 km and an ocean under 120 km, had no
 /// source (#1354).
 #[test]

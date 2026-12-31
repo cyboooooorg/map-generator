@@ -29,12 +29,13 @@ use science::photochemistry::{
 };
 use science::radiation::gases::{AR_MOLAR_MASS, PartialPressures, Weights};
 use science::units::{
-    AstronomicalUnit, Bar, Dex, EarthFlux, Fraction, Gyr, Kilogram, Metre, Pascal, SolarMass,
+    AstronomicalUnit, Bar, Dex, EarthFlux, EarthMass, Fraction, Gyr, Kilogram, Metre, Pascal,
+    SolarMass,
 };
 use science::volatiles::{ICE_CH4, ICE_CO2, ROCK_CO2};
 use timeline::{
-    Atmosphere, Code, Gas, NodeId, Provenance, Seed, StellarSources, TargetOutcome, TectonicRegime,
-    Trace, Traced, Water,
+    Atmosphere, BodyPath, Code, Gas, NodeId, Provenance, Seed, StellarSources, TargetOutcome,
+    TectonicRegime, Trace, Traced, Water,
 };
 
 /// Definition: the surface pressure below which a world is airless, no
@@ -632,6 +633,40 @@ fn a_hot_water_world_holds_its_air_with_its_whole_mass() {
             p.core.dynamo.node(),
         ]
     );
+}
+
+/// The share of its air a moon of Mars's mass at 1 au keeps round a planet
+/// of `host`, with a dynamo or not, and the node of that share cites the
+/// planet's mass.
+fn moon_kept(host: EarthMass, dynamo: bool) -> f64 {
+    let mut p = planet(&MARS);
+    let mass = p.trace.leaf(
+        Code::of("test.host-mass"),
+        SolarMass::from(Kilogram::from(host)),
+        Provenance::Input,
+    );
+    p.trial.host_mass = mass.unwrap();
+    p.trial.orbit.host = BodyPath::Planet { rank: 0 };
+    let flag = p
+        .trace
+        .leaf(Code::of("test.dynamo"), dynamo, Provenance::Input);
+    p.core.dynamo = flag.unwrap();
+    let a = p.air().0;
+    let code = codes::AIR_SHORELINE_KEPT;
+    let kept = ancestor(&p.trace, a.partial[&Gas::N2].node(), code);
+    assert!(derived_from(&p.trace, kept).contains(&p.trial.host_mass.node()));
+    number(&p.trace, kept)
+}
+
+/// #658: a moon's own dynamo shields its air round a small planet, not
+/// round a giant; a moon without a dynamo keeps the same air round both.
+#[test]
+fn a_giants_moon_is_not_shielded_by_its_dynamo() {
+    let (small, giant) = (EarthMass(9.9), EarthMass(10.1));
+    let bare = moon_kept(small, false);
+    assert!(moon_kept(small, true) > 2.0 * bare, "{bare}");
+    assert_eq!(moon_kept(giant, true), bare);
+    assert_eq!(moon_kept(giant, false), bare);
 }
 
 #[test]
