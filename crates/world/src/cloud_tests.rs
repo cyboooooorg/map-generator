@@ -111,3 +111,21 @@ fn a_storm_of_known_colour_covers_its_band() {
     assert_ne!(red(&calm, 0), spot);
     assert_eq!(red(&storms, 1), red(&calm, 1));
 }
+
+#[test]
+fn a_giants_fields_are_the_same_on_any_number_of_threads() {
+    let mut trace = Trace::new();
+    let state = giant_fixture(&mut trace, PlanetClass::GasGiant, None);
+    let kind = cold_winds(&state).unwrap().unwrap();
+    let grid = Grid::new(32);
+    let on = |threads: usize| {
+        let pool = rayon::ThreadPoolBuilder::new().num_threads(threads);
+        pool.build().unwrap().install(|| {
+            let winds = winds(&state, kind).unwrap();
+            (crate::wind::fields(&winds, &grid), laid(&state, &grid))
+        })
+    };
+    let one = on(1);
+    assert_eq!(one, on(2));
+    assert_eq!(one, on(7));
+}
