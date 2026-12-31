@@ -47,7 +47,9 @@ const EARTH_CLOSED_HOLLOWS: (f64, f64) = (0.049, 176.0);
 
 /// Calibration: how far the eroded `earth-like` worlds' medians may stray
 /// from [`EARTH_CLOSED_HOLLOWS`], as a share of them: twice the 13 % the
-/// calibrated depth leaves (Wiki study 106, § 4).
+/// calibrated depth left on all of ETOPO's hollows (Wiki study 106, § 4),
+/// kept for the hollows that hold their water (the user's decision,
+/// 2026-12-30, #1582).
 const HOLLOWS_TOLERANCE: f64 = 0.26;
 
 /// The `earth-like` planet of the reference requests (request 7), at its
@@ -274,9 +276,9 @@ fn cases() -> Vec<(&'static str, u32, Option<Row>)> {
 /// Prints, per archetype and seed of the oracle, the hypsometry, the
 /// lakes and the closed basins of the relief alone and of the eroded
 /// relief, then the medians. It asserts that the `earth-like` hollows that
-/// hold their water are near Earth's in area and depth (#1433, #1582), and that every `earth-like`
-/// is built and eroded by the pass: that archetype sets Earth's
-/// bulk water and keeps its temperate state (`system::archetype`), so a
+/// hold their water are near Earth's in area and depth (#1433, #1582),
+/// and that every `earth-like` is built and eroded by the pass: that
+/// archetype sets Earth's bulk water and keeps its temperate state (`system::archetype`), so a
 /// sea, land and liquid water at the surface, the pass's conditions
 /// (#1362); the rest is a report (#635).
 #[test]
