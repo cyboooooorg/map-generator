@@ -42,32 +42,32 @@ fn single(height: &[f64]) -> Vec<f32> {
 fn an_overflowing_bowl_is_drained_by_its_outlet_alone() {
     let (grid, start, sea) = bowl();
     let around = Around::new(&grid);
-    let drainage = Drainage::with(&around, &single(&start), &sea).unwrap();
-    assert_eq!(drainage.floors().len(), 1, "one bowl");
+    let depressions = Depressions::of(&around, &single(&start), &sea);
+    assert_eq!(depressions.floors().len(), 1, "one bowl");
     let mut height = start.clone();
     assert!(breach(
         &around,
-        &drainage,
+        &depressions,
         &[true],
         &single(&start),
         &mut height,
         &sea
     ));
 
-    let after = Drainage::with(&around, &single(&height), &sea).unwrap();
+    let after = Depressions::of(&around, &single(&height), &sea);
     assert!(after.floors().is_empty(), "the bowl is gone");
     // The bowl's pit stands above the sea: every cell changed is cut to it.
-    let pit = start[drainage.floors()[0][0]];
+    let pit = start[depressions.floors()[0][0]];
     // Only the cells of the outlet path change.
     let from = links(&around, &single(&start), &sea);
     let (path, _) = outlet(
         &from,
-        &drainage,
+        &depressions,
         &[true],
         &sea,
         &start,
         0,
-        drainage.floors()[0][0],
+        depressions.floors()[0][0],
     );
     for (k, (&now, &was)) in height.iter().zip(&start).enumerate() {
         let cut = path.contains(&k) && was > pit;
@@ -79,11 +79,11 @@ fn an_overflowing_bowl_is_drained_by_its_outlet_alone() {
 fn a_bowl_that_holds_its_lake_keeps_its_floor() {
     let (grid, start, sea) = bowl();
     let around = Around::new(&grid);
-    let drainage = Drainage::with(&around, &single(&start), &sea).unwrap();
+    let depressions = Depressions::of(&around, &single(&start), &sea);
     let mut height = start.clone();
     assert!(!breach(
         &around,
-        &drainage,
+        &depressions,
         &[false],
         &single(&start),
         &mut height,
@@ -108,15 +108,15 @@ fn a_breach_stops_at_a_closed_depression_downstream() {
     }
     sea[grid.cell(0, 0, 8)] = 1;
     let around = Around::new(&grid);
-    let drainage = Drainage::with(&around, &single(&start), &sea).unwrap();
-    let pit = drainage.depression(grid.cell(0, 9, 8)).unwrap();
-    let basin = drainage.depression(grid.cell(0, 5, 8)).unwrap();
-    let mut overflowing = vec![false; drainage.floors().len()];
+    let depressions = Depressions::of(&around, &single(&start), &sea);
+    let pit = depressions.at(grid.cell(0, 9, 8)).unwrap();
+    let basin = depressions.at(grid.cell(0, 5, 8)).unwrap();
+    let mut overflowing = vec![false; depressions.floors().len()];
     overflowing[pit] = true;
     let mut height = start.clone();
     assert!(breach(
         &around,
-        &drainage,
+        &depressions,
         &overflowing,
         &single(&start),
         &mut height,
@@ -136,7 +136,7 @@ fn a_breach_stops_at_a_closed_depression_downstream() {
         assert_eq!(height[grid.cell(0, i, 8)], 0.0, "cell {i} of the pit");
     }
     // The pit now drains into the basin, one depression with it.
-    let after = Drainage::with(&around, &single(&height), &sea).unwrap();
+    let after = Depressions::of(&around, &single(&height), &sea);
     assert_eq!(after.floors().len(), 1, "only the closed basin is left");
 }
 
@@ -154,12 +154,12 @@ fn a_breach_runs_through_an_open_depression_downstream() {
     }
     sea[grid.cell(0, 0, 8)] = 1;
     let around = Around::new(&grid);
-    let drainage = Drainage::with(&around, &single(&start), &sea).unwrap();
-    assert_eq!(drainage.floors().len(), 2, "two pits");
+    let depressions = Depressions::of(&around, &single(&start), &sea);
+    assert_eq!(depressions.floors().len(), 2, "two pits");
     let mut height = start.clone();
     assert!(breach(
         &around,
-        &drainage,
+        &depressions,
         &[true, true],
         &single(&start),
         &mut height,
@@ -187,12 +187,12 @@ fn a_breach_never_cuts_under_the_sea_s_surface() {
     }
     sea[grid.cell(0, 0, 8)] = 1;
     let around = Around::new(&grid);
-    let drainage = Drainage::with(&around, &single(&start), &sea).unwrap();
-    assert_eq!(drainage.floors().len(), 1, "one pit");
+    let depressions = Depressions::of(&around, &single(&start), &sea);
+    assert_eq!(depressions.floors().len(), 1, "one pit");
     let mut height = start.clone();
     assert!(breach(
         &around,
-        &drainage,
+        &depressions,
         &[true],
         &single(&start),
         &mut height,
@@ -201,6 +201,6 @@ fn a_breach_never_cuts_under_the_sea_s_surface() {
     for (i, h) in (0..).zip([-1000.0, 0.0, -500.0, -500.0, -500.0]) {
         assert_eq!(height[grid.cell(0, i, 8)], h, "cell {i} of the corridor");
     }
-    let after = Drainage::with(&around, &single(&height), &sea).unwrap();
+    let after = Depressions::of(&around, &single(&height), &sea);
     assert_eq!(after.floors().len(), 1, "the pit stays a depression");
 }

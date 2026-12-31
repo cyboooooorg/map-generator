@@ -9,8 +9,7 @@
 use std::cmp::Reverse;
 use std::collections::BinaryHeap;
 
-use super::Drainage;
-use super::drainage::{Around, total_order};
+use super::drainage::{Around, Depressions, total_order};
 use super::erosion::base;
 
 /// Each cell's back-link: the neighbour the priority-flood from the sea
@@ -51,7 +50,7 @@ fn links(around: &Around, height: &[f32], sea: &[u8]) -> Vec<u32> {
 /// The path runs through the other depressions that `ending` marks.
 fn outlet(
     from: &[u32],
-    drainage: &Drainage,
+    depressions: &Depressions,
     ending: &[bool],
     sea: &[u8],
     height: &[f64],
@@ -62,7 +61,7 @@ fn outlet(
     let mut k = pit;
     while from[k] != u32::MAX {
         k = from[k] as usize;
-        let floor = drainage.depression(k);
+        let floor = depressions.at(k);
         if sea[k] != 0 || floor.is_some_and(|e| !ending[e]) {
             return (path, height[pit].max(base(height, sea, k)));
         }
@@ -74,13 +73,13 @@ fn outlet(
     (path, height[pit])
 }
 
-/// Cuts the outlet of each depression of `drainage` that `ending` marks
-/// (an open lake, whose water runs on, or a basin full of sediment): the
-/// cells along its outlet path above the level [`outlet`] gives are lowered to it, a flat the
-/// drainage then resolves. No cell is raised: a floor under its base level
+/// Cuts the outlet of each of `depressions` that `ending` marks (an open
+/// lake, whose water runs on, or a basin full of sediment): the cells along
+/// its outlet path above the level [`outlet`] gives are lowered to it, a
+/// flat the drainage then resolves. No cell is raised: a floor under its base level
 /// stays a depression, for the sediment to fill (#1468). The other
 /// depressions keep their rim: evaporation closes them (García-Castellanos
-/// 2006). `single` is `height` in single precision, as `drainage` read
+/// 2006). `single` is `height` in single precision, as `depressions` read
 /// it. Returns whether a height changed.
 ///
 /// # Panics
@@ -89,18 +88,21 @@ fn outlet(
 /// `height`, `single` or `sea` one value per cell.
 pub(super) fn breach(
     around: &Around,
-    drainage: &Drainage,
+    depressions: &Depressions,
     ending: &[bool],
     single: &[f32],
     height: &mut [f64],
     sea: &[u8],
 ) -> bool {
-    let floors = drainage.floors();
+    let floors = depressions.floors();
     assert_eq!(ending.len(), floors.len(), "one flag per floor");
+    if !ending.contains(&true) {
+        return false;
+    }
     let from = links(around, single, sea);
     let mut changed = false;
     for (d, floor) in floors.iter().enumerate().filter(|(d, _)| ending[*d]) {
-        let (path, level) = outlet(&from, drainage, ending, sea, height, d, floor[0]);
+        let (path, level) = outlet(&from, depressions, ending, sea, height, d, floor[0]);
         for k in path {
             if height[k] > level {
                 height[k] = level;

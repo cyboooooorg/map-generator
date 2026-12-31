@@ -10,7 +10,7 @@ use science::surface::{
 };
 
 use super::breach::breach;
-use super::drainage::Around;
+use super::drainage::{Around, Depressions};
 use super::{Drainage, discharge_scale, lakes};
 use crate::grid::Grid;
 
@@ -309,15 +309,17 @@ pub(crate) fn erode(
     // overflow, and the water it sets running may make another overflow
     // (Wiki studies 92 and 104). No outlet wears down without erodibility.
     if erodibility > 0.0 {
-        open(&around, &mut h, sea, |drainage, single| {
+        open(&around, &mut h, sea, |single| {
+            let drainage = Drainage::with(&around, single, sea)?;
             let (held, _) = lakes(
                 grid,
-                drainage,
+                &drainage,
                 single,
                 &water.precipitation_mm,
                 &water.pet_mm,
             );
-            held.iter().map(Option::is_none).collect()
+            let ending = held.iter().map(Option::is_none).collect();
+            Some((drainage.into_depressions(), ending))
         })?;
     }
     for _ in 0..STEPS {
@@ -335,9 +337,11 @@ pub(crate) fn erode(
         // A basin its sediment has filled overflows and opens, whatever its
         // lake evaporated (García-Castellanos 2006; Wiki study 116, § 11).
         if filled.contains(&true) {
-            open(&around, &mut h, sea, |drainage, _| {
+            open(&around, &mut h, sea, |single| {
+                let depressions = Depressions::of(&around, single, sea);
                 let full = |floor: &Vec<usize>| full(floor, &routing.drainage, &filled);
-                drainage.floors().iter().map(full).collect()
+                let ending = depressions.floors().iter().map(full).collect();
+                Some((depressions, ending))
             })?;
         }
     }
@@ -357,21 +361,20 @@ fn full(floor: &[usize], before: &Drainage, filled: &[bool]) -> bool {
     parts.peek().is_some() && parts.all(|d| filled[d])
 }
 
-/// Cuts the outlets of the depressions of `h` that `ending` marks, one flag
-/// per floor of the drainage it is given with the heights in single
-/// precision, until a pass changes nothing, at most [`BREACH_PASSES`]
-/// times. `None` without a drainage.
+/// Cuts the outlets of the depressions of `h` that `ending` finds in the
+/// heights in single precision and marks, one flag per floor, until a pass
+/// changes nothing, at most [`BREACH_PASSES`] times. `None` when `ending`
+/// gives none.
 fn open(
     around: &Around,
     h: &mut [f64],
     sea: &[u8],
-    ending: impl Fn(&Drainage, &[f32]) -> Vec<bool>,
+    ending: impl Fn(&[f32]) -> Option<(Depressions, Vec<bool>)>,
 ) -> Option<()> {
     for _ in 0..BREACH_PASSES {
         let single: Vec<f32> = h.iter().map(|&x| x as f32).collect();
-        let drainage = Drainage::with(around, &single, sea)?;
-        let ending = ending(&drainage, &single);
-        if !breach(around, &drainage, &ending, &single, h, sea) {
+        let (depressions, ending) = ending(&single)?;
+        if !breach(around, &depressions, &ending, &single, h, sea) {
             break;
         }
     }
