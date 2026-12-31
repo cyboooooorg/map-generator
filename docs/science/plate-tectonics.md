@@ -402,6 +402,11 @@ both dates (`world::relief::plates::drift`, a port of the legacy's
    hidden there loses its floor for good (#1586). Continental crust is
    never lost. Where no plate lies, the plates have parted or the floor
    is gone, and the cell is new oceanic crust of the nearest plate.
+   New crust has an age: it rides its plate from the ridge that made
+   it, half way between two plates' crust. Carried back with its plate,
+   it was made at the latest step at which another plate's crust lay as
+   near as its own plate's does at the date, or lay on it (`new_floor_age`;
+   the search strides 4 steps of 1 Myr, then looks at each).
    The boundaries are then read on a smoothed map: each cell takes the
    plate that holds most of the area within 375 km
    (`BOUNDARY_SMOOTHING`), counted on the speed grid. The crust is not
@@ -411,6 +416,13 @@ both dates (`world::relief::plates::drift`, a port of the legacy's
    plains. Everything else is laid again at the date: the continental
    platform and its slope, the relief of the boundaries as they lie and
    move then, the mountains, the volcanoes, the erosion and the climate.
+5. **The ocean floor's depth.** At a date the floor stands by its age
+   (Parsons & Sclater's relation, as at a ridge of the present), not by
+   its distance to a ridge of the date: new crust by the age of step 3,
+   the floor the plates carried by its age at the present plus the time
+   since. That present age is the one its height stands for at the
+   present, so a date close to the present stands as the present; from
+   70 Myr away all carried floor is at the old floor's level.
 
 Measured on an Earth fixture (eight seeds, 120 km cells): continental
 crust covers 41 % of the sphere at the present, a median of 37 % at
@@ -422,18 +434,25 @@ after one stage, 16 to 18 % at 150 Myr, 6 to 7 % at 300 Myr and 2 %
 beyond, along the coasts, where the world's grid and the speed grid
 disagree on the crust. The drift costs 1.2 s at 300 Myr and 5.1 s at
 4 Gyr, the smoothing of a date's boundaries and the floor's consumption
-included. Past 300 Myr (`DRIFT_REACH_MYR`, half a supercontinent
+included, before the new floor's age, which takes a median of 1.6 s at
+75 Myr, 2.5 s at 150 Myr and 4.0 s at 300 Myr on 15 km cells. New
+floor has a mean age of 30 Myr at 75 Myr, 50 Myr at 150 Myr and 66 Myr
+at 300 Myr (medians of the seeds, 15 km cells), where Earth's floor
+has 64.2 Myr (Seton et al. 2020). Past 300 Myr (`DRIFT_REACH_MYR`, half a supercontinent
 cycle) the world carries the note `world.relief.drift-past-reach`.
 
-A world at a date stands higher than the present's, by less than
-before the plateau's rule, the smoothing and the floor's consumption
-(#1593, #1586; same fixture and seeds, 15 km cells, before erosion;
-[study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 11): 18.0 to 19.2 % of
-the present's land lies above 2 km (the quartiles across seeds),
-against medians of about 23 % at the dates measured, and of 25 to 28 %
-before the floor was consumed; with the plateau's
-rule alone a date 75 Myr ahead stood at 48 to 49 % (two seeds). See the
-departures below.
+A world at a date no longer stands higher than the present's in the
+median (#1593, #1586; same fixture and seeds, 15 km cells, before
+erosion; [study 118](https://github.com/cyboooooorg/map-generator/wiki/118-what-the-drift-must-remember),
+section 10): 18.1 to 20.9 % of the present's land lies above 2 km (the
+quartiles across seeds), against medians of 18.4 to 19.3 % at the dates
+measured. They were about 23 % before the floor stood by its age, 25
+to 28 % before it was consumed, and 48 to 49 % at 75 Myr with the
+plateau's rule alone (two seeds;
+[study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born),
+section 11). Young floor stands higher, 230 to 420 m in the mean over
+the sea floor, and the sea with it. The seeds spread wider than at the
+present. See the departures below.
 
 #### The rewrite: the regime
 
@@ -609,19 +628,22 @@ section 9):
   against 42 000 to 47 000 km without it and 42 000 km at the present.
   The Andean margins go from 57 000 to 66 000 km down to 24 000 to
   30 000 km, where the present has 7 000 km and Earth about 15 000 km.
-- **A date still stands higher than the present.** On 15 km cells
-  (same fixture, eight seeds, before erosion) 18.0 to 19.2 % of the
-  present's land lies above 2 km, against medians of about 23 % at
-  75 Myr ahead, 150 Myr back and 300 Myr ahead (25 to 28 % before the
-  ocean floor was consumed, #1586), and the seeds spread wider, from 11
-  to 31 %; above 4 km, 6.2 to 6.8 % against medians of 5.3 to 8.1 %.
-  The erosion did not close the gap at world engine 48, before the
-  floor was consumed: on 60 km cells it left 17.6 to 21.1 % at the
-  present against medians of 25 to 26 %; not measured again. Without any boundary relief a date
+- **A date's high ground spreads wider than the present's.** On 15 km
+  cells (same fixture, eight seeds, before erosion) 18.1 to 20.9 % of
+  the present's land lies above 2 km (the quartiles across seeds),
+  against 16.0 to 23.7 % at 75 Myr ahead, 13.5 to 21.1 % at 150 Myr
+  back and 13.7 to 27.7 % at 300 Myr ahead; the medians, 18.4 to
+  19.3 %, are within a point of the present's (about 23 % before the floor stood by its
+  age, 25 to 28 % before it was consumed, #1586). Above 4 km, 6.3 to
+  7.0 % against medians of 4.4 to 6.3 %. The medians meet because
+  young floor lifts the sea, not because the land is lower: without
+  any boundary relief a date
   already stands higher: the continents that hide one another leave
   the sea less crust to cover, and it keeps its share of the sphere, so
   more of the continents stands above it (study 114, section 11; #1581,
-  which lets continents join instead of hiding).
+  which lets continents join instead of hiding). After erosion a date
+  is not measured again (at world engine 48, on 60 km cells, it left
+  17.6 to 21.1 % at the present against medians of 25 to 26 %).
 - **Continental crust does not grow.** A planet has the present's
   continental crust at every date. On Earth "at least 60–80% of the
   present volume of the continental crust had been generated by 3 Ga"
@@ -641,19 +663,25 @@ section 9):
   its boundary (#1586; [study 118](https://github.com/cyboooooorg/map-generator/wiki/118-what-the-drift-must-remember), sections 5 and 6).
 - **New crust is the old floor's noise.** The floor the plates uncover
   takes the continents' noise of its own place, folded under the crust
-  line: as rough as the old floor, with a ridge where the plates part
-  at the date. The legacy laid it smoother, at its old floor's depth,
-  with the swell of the ridge it formed at; a floor that deepens with
-  its age needs the age of the crust, which the drift does not keep.
+  line: as rough as the old floor. It stands by its age, but only to
+  70 Myr, the range of Parsons & Sclater's first relation: older floor
+  stays at one level, where Earth's goes on sinking. The floor the
+  plates carried is aged by the time from the present in the past as
+  in the future, where it was younger or not yet made; and where two
+  ridges of the present add up past a crest's own height, a date close
+  to the present stands lower there than the present.
+  A ridge that opens after the present puts young floor against old:
+  neighbours across such a seam stand up to the crest's height apart,
+  2.9 km, and nothing smooths the step.
   The present's floor is consumed where it goes under another plate,
   slower than Earth's, whose mean age is 64.2 Myr (Seton et al. 2020):
   between a quarter and a third of it is left at 150 Myr and a tenth at
   300 Myr. New floor is
-  not consumed in turn, since no plate carries it, and its oldest parts
-  outlive Earth's oldest floor; the stages' speeds are still read on
-  maps that keep the floor
+  not consumed in turn (#1626), since it rides its plate for its age alone, and
+  its oldest parts outlive Earth's oldest floor; the stages' speeds are
+  still read on maps that keep the floor
   ([study 118](https://github.com/cyboooooorg/map-generator/wiki/118-what-the-drift-must-remember),
-  sections 3 and 8).
+  sections 3, 8 and 10).
 - **The present's crust is read at the date's radius.** The noise's
   octaves follow the planet's radius, the date's. A planet that keeps
   its plates keeps its radius within 300 Myr of the present (study 109,
@@ -727,6 +755,8 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
   1.5 cm/yr rounds to strength level 0 and gets none. Slow ridges such as
   Gakkel (about 1 cm/yr) do have relief (a rift valley and flanks), so
   this departs from the science; more levels would lower the threshold.
+  This is the present's: at another date the floor stands by its age,
+  whatever the speed of the ridge that made it.
 - **The count does not depend on size,** as below.
 
 #### The legacy generator
@@ -968,6 +998,9 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
 50. [Study 114 (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born):
     continents that collide, split and are born; where the high ground
     of a dated world comes from, and what was searched.
+51. [Study 118 (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/118-what-the-drift-must-remember):
+    what the drift must remember: the ocean floor consumed and its age,
+    their measures and what was searched.
 
 ## See also
 
@@ -978,6 +1011,8 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
 - [Study 114 (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born):
   continents that collide, split and are born, and where the high
   ground of a dated world comes from.
+- [Study 118 (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/118-what-the-drift-must-remember):
+  what the drift must remember: the ocean floor consumed and its age.
 - [08-geology (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/08-geology): the study behind
   the app's regimes, plates and drift, sections 1, 2, 4 and 8.
 - [How do impact craters form and fade?](impact-craters.md): how the regime
