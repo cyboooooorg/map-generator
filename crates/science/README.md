@@ -136,7 +136,7 @@ gravity); see [Life](../../docs/science/planet-atmospheres.md#life).
 `science::giants`: `giant` (uninflated radius, luminosity with helium rain) and
 `core_bounds` read Fortney et al. 2007, cores past theirs scaled by Baraffe et
 al. 2008; `ice_rock_core_radius` is Eq. 7; `heavy_mass_fit` is Thorngren 2016.
-`science::giant_winds`, `science::giant_clouds`: wind, band, cloud and colour;
+`science::giant_winds`, `giant_clouds`, `giant_storms`: wind, cloud, storm;
 see [the rewrite's giants](../../docs/science/gas-giant-bands.md#the-winds-and-bands-of-the-rewrite).
 `science::envelope`: `envelope_thickness` is Lopez & Fortney 2014 (1 to 20 M⊕,
 then × (M/20)^-0.21 to 30; 1e-4 to 0.2 of H/He, 20 mbar) minus their core,

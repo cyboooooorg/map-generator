@@ -832,6 +832,44 @@ contract_enum! {
 }
 
 contract_enum! {
+    /// The gas giant whose storms a gas giant has (#1606). No law says which
+    /// giant has a great spot or a hexagon (Wiki study 121).
+    StormProfile {
+        Jupiter => "jupiter",
+        Saturn => "saturn",
+    }
+}
+
+contract_enum! {
+    /// One half of a body, by the pole it holds.
+    Hemisphere {
+        North => "north",
+        South => "south",
+    }
+}
+
+/// What the storms of a gas giant follow from, the same at every date. A
+/// planet whose star's jet makes most of its wind shows none of them, which
+/// its reader decides from its winds (`science::giant_winds`): the class does
+/// not say it.
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+pub struct Storms {
+    pub profile: Traced<StormProfile>,
+    /// The side of the great spot (Jupiter's: south) or of the hexagon and
+    /// the Great White Spots (Saturn's: north).
+    pub hemisphere: Traced<Hemisphere>,
+    /// The age of the star when a great spot was born, or when a Great White
+    /// Spot broke out: their cycles count from it, both ways.
+    pub epoch: Traced<Gyr>,
+}
+
+traced_fields!(Storms {
+    profile,
+    hemisphere,
+    epoch
+});
+
+contract_enum! {
     /// Whether the archetype's backward search, or its air solved
     /// backwards, reached one of its targets; the target is the node's
     /// code, the reasons its sources.
@@ -866,6 +904,9 @@ pub struct PlanetState {
     /// giant; `None` for a gas giant, whose winds follow from its depth, and
     /// for a body with a surface.
     pub wind_profile: Option<Traced<WindProfile>>,
+    /// The storms of a gas giant or a hot Jupiter; `None` for every other
+    /// planet.
+    pub storms: Option<Storms>,
     /// None for a giant.
     pub surface: Option<Surface>,
     /// One outcome per archetype target, empty without an archetype, so
@@ -890,6 +931,7 @@ traced_fields!(PlanetState {
     envelope_fraction,
     remnant_core,
     wind_profile,
+    storms,
     surface,
     targets
 });

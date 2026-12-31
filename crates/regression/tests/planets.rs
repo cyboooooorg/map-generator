@@ -150,6 +150,7 @@ fn the_reference_planets() {
     a_planet_at_a_date();
     a_body_at_a_date();
     ice_giants_and_mini_neptunes_have_a_wind_profile();
+    gas_giants_have_storms();
     the_star_has_a_keyframe_per_marked_date(references());
     // Last: any change of output moves it, so the contracts above fail
     // first when one breaks.
@@ -1178,6 +1179,37 @@ fn ice_giants_and_mini_neptunes_have_a_wind_profile() {
         }
     }
     assert!(count > 0, "the references have ice giants or mini-Neptunes");
+}
+
+/// A gas giant publishes what its storms follow from (#1606); no other body
+/// does.
+fn gas_giants_have_storms() {
+    let mut count = 0;
+    for r in references() {
+        for (state, _) in r.planets().chain(r.moons()) {
+            let giant = matches!(
+                state.class.value(),
+                PlanetClass::GasGiant | PlanetClass::HotJupiter
+            );
+            assert_eq!(state.storms.is_some(), giant, "{:?}", state.class);
+            count += usize::from(giant);
+        }
+    }
+    assert!(count > 0, "the references have gas giants");
+    // At another date they follow from the same start of their cycle.
+    let r = &references()[0];
+    let (body, now) = (r.drawn.placements.iter().zip(r.planets()))
+        .find_map(|(p, (state, _))| Some((p.designation, state.storms.clone()?)))
+        .expect("reference 1 has a gas giant");
+    let date = Gyr(r.drawn.age.value().0 / 2.0);
+    let keyframe = planet_at(&r.drawn, &r.trace, body, date).expect("a dated gas giant");
+    let BodyState::Planet(state) = keyframe.state() else {
+        panic!("{body} is not a planet");
+    };
+    let then = state.storms.as_ref().expect("a gas giant's storms");
+    assert_eq!(then.profile.value(), now.profile.value());
+    assert_eq!(then.hemisphere.value(), now.hemisphere.value());
+    assert_eq!(then.epoch.value(), now.epoch.value());
 }
 
 /// Every giant's chain keeps the bounds the Solar System's moons gave
