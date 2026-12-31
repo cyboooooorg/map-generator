@@ -445,4 +445,8 @@ use timeline::EngineVersion;
 /// loses its air on the shoreline as an unmagnetised body: the asked
 /// Callistos keep 0.03 bar at most (1.37 before), the Ganymedes 0.21 (6.7
 /// before). No planet, asked Titan or asked Triton moves.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(128);
+/// 129: #297 (Wiki study 120): a gas giant gains the heat of its helium
+/// rain, and an ice giant, a hot Neptune or a mini-Neptune the cooling of
+/// its envelope, 0.30 times it for one that takes after Uranus. Only these
+/// planets' secular heat moves.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(129);

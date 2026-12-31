@@ -10,7 +10,7 @@
 //! the tables each.
 
 use super::codes;
-use super::draws::Drawn;
+use super::draws::{self, Drawn};
 use super::interior::{Interior, InteriorError, ShellRecord, Water, rocky_core};
 use crate::Trial;
 use science::constants::GRAVITATIONAL_CONSTANT;
@@ -21,7 +21,7 @@ use science::units::{
     EarthFlux, EarthMass, EarthRadius, Kilogram, KilogramPerCubicMetre, Metre,
     MetrePerSecondSquared, Watt,
 };
-use timeline::{Bulk, Code, Material, MatterState, NodeId, Provenance, Trace, Traced};
+use timeline::{Bulk, Code, Material, MatterState, NodeId, Provenance, Trace, Traced, WindProfile};
 
 /// Calibration: the least mass of a giant whose metallic hydrogen layer is
 /// placed, 50 M_E. The index-one polytrope stands for Jupiter-like giants
@@ -165,6 +165,9 @@ pub(crate) struct EnvelopeRecord {
     /// The bolometric flux the envelope's thickness was read under
     /// (`planet.bolometric-flux`), which the boil-off ceiling reads too.
     pub flux: Traced<EarthFlux>,
+    /// Whether it takes after Uranus or Neptune, in its winds, its colours
+    /// and its heat.
+    pub profile: Traced<WindProfile>,
 }
 
 /// A giant.
@@ -176,7 +179,8 @@ pub(crate) struct GiantRecord {
     /// The ice-rock core, then the metallic and molecular hydrogen, or one
     /// envelope layer.
     pub layers: Vec<ShellRecord>,
-    /// The tables' internal luminosity, the giant's secular heat.
+    /// The tables' internal luminosity with its helium rain, the giant's
+    /// secular heat.
     pub luminosity: Traced<Watt>,
 }
 
@@ -319,6 +323,8 @@ fn mini_neptune(trial: &Trial, drawn: &Drawn, trace: &mut Trace) -> Result<Body,
     let bulk = bulk_of(bulk_mass, radius, trace)?;
     let outer = outer_at(radius, trace)?;
     let layer = envelope_layer(outer, envelope_mass, drawn, MatterState::Gas, None, trace)?;
+    let (profile, provenance) = draws::wind_profile(trial);
+    let profile = trace.leaf(Code::of(codes::WIND_PROFILE), profile, provenance)?;
     Ok(Body::MiniNeptune {
         core,
         envelope: EnvelopeRecord {
@@ -327,6 +333,7 @@ fn mini_neptune(trial: &Trial, drawn: &Drawn, trace: &mut Trace) -> Result<Body,
             layer,
             mass_without: core_mass,
             flux,
+            profile,
         },
         bulk,
     })
@@ -402,8 +409,12 @@ fn gas_giant(
             )?
             .node()
     };
-    let from = [mass_read, heavy.node(), age_read, flux.node()];
+    let mut from = vec![mass_read, heavy.node(), age_read, flux.node()];
     let radius = trace.record(Code::of(codes::RADIUS), table.radius, &from)?;
+    // The helium rain reads the age asked, whatever the tables' age.
+    if age_read != trial.age.node() {
+        from.push(trial.age.node());
+    }
     let luminosity = trace.record(Code::of(codes::GIANT_LUMINOSITY), table.luminosity, &from)?;
     let core_radius = trace.record(
         Code::of(codes::GIANT_CORE_RADIUS),

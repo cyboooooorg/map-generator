@@ -947,10 +947,12 @@ hydrostatic relation): that estimate gives a base pressure, not a
 radius, so the model places no boundary there.
 
 **The internal heat of a giant** is its table's internal luminosity $L$,
-interpolated like the radius, as the secular heat; the radiogenic heat is
-zero, since $L$ is the total the model carries (a `Definition:`); the tide
-is the usual one (see "The heat inside"), over the radius of the whole
-planet. One computation gives the radius and the heat. A drawn Jupiter
+interpolated like the radius, plus the heat of its helium rain (see [The
+heat of the rewrite](gas-giant-bands.md#the-heat-of-the-rewrite)), as the
+secular heat; the radiogenic heat is zero, since $L$ is the total the model
+carries (a `Definition:`); the tide is the usual one (see "The heat
+inside"), over the radius of the whole planet. One computation gives the
+radius and the heat. A drawn Jupiter
 loses $4.43 \times 10^{17}$ W. A giant whose radius leaves no thickness
 over its core (a table radius at or below the core's) is a typed error,
 not a clipped radius.
@@ -1235,10 +1237,12 @@ super-Earth keeps more than its share.
 
 **Giants and mini-Neptunes.** A giant's secular heat is the internal
 luminosity of the table that gives its radius (see "Giants and the
-metallic hydrogen boundary"); its radiogenic heat is zero, since that
-luminosity is the total the model carries. A mini-Neptune keeps the heat
-of its core's rock. Both have a tide over the radius of the whole planet,
-with the response of an enveloped body.
+metallic hydrogen boundary"), helium rain included; its radiogenic heat is
+zero, since that luminosity is the total the model carries. A mini-Neptune
+has the radiogenic heat of its core's rock, and as its secular heat the rest
+of what its core and its envelope lose as they cool (see [The heat of the
+rewrite](gas-giant-bands.md#the-heat-of-the-rewrite)). Both have a tide over
+the radius of the whole planet, with the response of an enveloped body.
 
 **Tidal.** A host raises tides in a planet on an eccentric orbit, and
 friction turns them into heat (Peale, Cassen & Reynolds 1979):
