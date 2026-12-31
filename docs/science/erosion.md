@@ -204,7 +204,7 @@ The fit, on reference request 7's `earth-like` at its present keyframe
 `crates/regression/tests/erosion_census.rs` refits it and fails beyond
 1 %), in m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid
 water at Earth's gravity (the reference world's own factor
-$\rho_{\ell}\,g$ divided out), refitted at world engine 54 and system
+$\rho_{\ell}\,g$ divided out), refitted at world engine 56 and system
 engine 125, whose rain fades inland over 1500 km instead of 600 (#1582,
 [how rain fades inland](precipitation.md#how-rain-fades-inland)): more
 rain on the land needs less erodibility for the same erosion. The last
@@ -391,7 +391,7 @@ relief and the surface (drainage, lakes, layers) on it
   nothing is cut.
 
 What it does, on the oracle's seeds 1 to 16 at 15 km
-(`the_erosion_census`, tier 3, world engine 54), medians, shares of the
+(`the_erosion_census`, tier 3, world engine 56), medians, shares of the
 land:
 
 | `earth-like` | Under 500 m | Above 2 km | Above 4 km | Lakes | Closed |

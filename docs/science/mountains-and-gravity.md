@@ -659,13 +659,13 @@ refitted), share of the land and area-weighted mean depth:
 | `earth-like`, full depth | 10.3 %, 512 m | 14.1 %, 531 m |
 | `earth-like`, a quarter | 9.0 %, 112 m | 12.5 %, 116 m |
 | `earth-like`, world engine 41 | not measured | 12.6 %, 112 m |
-| `earth-like`, world engine 54 | not measured | 8.2 %, 106 m |
+| `earth-like`, world engine 56 | not measured | 8.2 %, 106 m |
 
 **All the hollows, or those that hold their water.** The table counts
 every hollow. The erosion pass breaches the worlds' hollows that
 overflow, while ETOPO keeps its own: open lakes, and valleys closed by
 gorges narrower than a cell. The two therefore agree partly by chance,
-and since world engine 54 the erosion census compares only the hollows
+and since world engine 56 the erosion census compares only the hollows
 that hold their water: 6.0 % of the land at 133 m on average on the
 `earth-like` worlds (medians), against 4.9 % at 176 m on Earth, at
 15 km ([orders of magnitude](erosion.md#how-depressions-end); study

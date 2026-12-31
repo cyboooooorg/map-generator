@@ -1234,7 +1234,7 @@ kept = 1 / (1 + (s I / I_line)^6)
 
 with `s = 2` for a body without a dynamo, whose upper air the stellar wind
 strips (`UNMAGNETISED_ESCAPE`, a calibration with no source, tied to issue
-#344). The normalisation 6.5 km/s, the steepness 6 and `s` are calibrations on
+#344), and for a giant's moon, dynamo or not (#658). The normalisation 6.5 km/s, the steepness 6 and `s` are calibrations on
 the Solar System bodies ([study
 21](https://github.com/cyboooooorg/map-generator/wiki/21-escape-outgassing-audit)):
 the line passes close to Mars, as in the paper, Titan keeps a bar, and `s` is
@@ -1853,8 +1853,8 @@ since #1462, store their CO₂ too, with little effect: with the CO₂ they
 outgassed before removed, they moved by at most 0.2 K and 0.003 of Bond
 albedo. Titan's N₂ comes from the ammonia its interior
 decomposes (*Titan's nitrogen* below), though ammonia dissolves in an
-ocean as well. Callisto stayed too bright until #1565 (*Ice under an old
-fallout* below). The table is #1328's; Ganymede and Callisto have moved
+ocean as well. Callisto is too bright again since #658 took its air (*Ice
+under an old fallout* below). The table is #1328's; Ganymede and Callisto have moved
 since.
 
 **Air of a melted icy moon** (#1554). A moon whose ice melts under a
@@ -2390,8 +2390,8 @@ which the core model gives a weak deep dynamo, 0.047 bar, where both are
 airless. Before methane photolysis they also kept 0.15 and 0.47 bar of
 CH₄. As moons (below), they come out airless.
 
-**Moons** (`planet::derive_moon_model`). *Legacy only: the rewrite has
-neither of the two rules below yet.* A round moon goes through the
+**Moons** (`planet::derive_moon_model`). *Legacy, but for the second of
+the two rules below, which the rewrite ports (#658).* A round moon goes through the
 same chain under its star's light at its planet's orbit (the same XUV
 fluence and shoreline), with two rules of its own:
 
@@ -2423,7 +2423,48 @@ fluence and shoreline), with two rules of its own:
   magnetosphere as enclosing its moons: it leaves Io airless (the core
   model gives it a dynamo, which the real Io lacks, and with it Io kept
   about 0.01 bar of N₂). The Moon, whose host is the Earth, keeps the
-  planet rule.
+  planet rule. The rewrite ports the rule (#658, below).
+
+**The rewrite's giant moons, without their shield** (#658;
+`system::planet::air`, step 2). A moon whose planet weighs `UNSHIELDING_HOST`
+or more meets the shoreline as a body without a dynamo, with the same factor
+`UNMAGNETISED_ESCAPE` of 2. Its core keeps its dynamo and its field: only the
+air ignores them. The share kept cites the planet's mass. **Calibration of
+`UNSHIELDING_HOST`** (10 M⊕, the user's choice of 2026-12-30): the mass where
+the mini-Neptunes end. No source gives a mass, nor takes every giant's
+magnetosphere as enclosing its moons. In the measurement below, no moon changes
+round a planet under 89 M⊕, so 30 M⊕ would give the same result there; but
+only two moons with a dynamo orbit a planet of 10 to 89 M⊕, and both keep all
+their air under either rule.
+
+Measured with system engine 125, without and with this rule, on free seeds 1 to 32 and seven
+asked moons over seeds 1 to 8 (88 systems, 377 distinct moons, those shared by
+several requests counted once): 67 moons move by more than 1 K, 43 colder and
+24 warmer. The colder ones lose their air's greenhouse or their dark ice; the
+warmer ones all reflect less light, such as the Io of seed 4 (97 to 118 K, its
+albedo from 0.75 to 0.33). Two hydrocarbon seas go, and one water sea: a moon
+of a 1027 M⊕ planet (free seed 2) goes from 2.8 to 0.32 bar and from 280 to
+236 K, and freezes. Of the 91 moons of the free seeds' planets of 10 M⊕ or more, 9 move by more
+than 1 K, and those with more than 0.01 bar go from 51 to 45.
+
+| Asked moon, seeds 1 to 8 | Air before, bar | Air after, bar |
+| --- | --- | --- |
+| Callisto | 0.047 to 1.37 | 0.0007 to 0.030 |
+| Ganymede | 0.19 to 6.7 | 0.004 to 0.21 |
+| Io | up to 0.049 | up to 0.0013 |
+| Europa, Titan, Triton, Enceladus | unchanged | unchanged |
+
+These last four have no dynamo in the model, so they had no shield to lose.
+Known departures:
+
+- The real Ganymede and Callisto have only exospheres. What is left waits for
+  the non-thermal loss, still missing (#658).
+- Seven Callistos of eight and two Ganymedes of eight fall under the 0.01 bar
+  of the old fallout's rule (*Ice under an old fallout* below): their ice is
+  bright again, 0.60 where the real Callisto's is about 0.2, until #560 gives
+  the ice of an airless moon its age.
+- The rule is all or nothing at the planet's mass, and does not see how far the
+  moon is: one outside the magnetosphere loses its shield too.
 
 Through `derive_moon_model` (G2V, 4.57 Gyr, seed 1, the moons' real
 masses, ice shares and orbits):
@@ -3731,6 +3772,13 @@ K, to 114 to 118 K. Seven of them go from an albedo of 0.61 to 0.63, to 0.22
 to 0.28, near the 0.2 of the real one; the eighth, whose thicker air (1.37
 bar) scatters more light, from 0.71 to 0.49. Seven Ganymedes of eight warm by 14 to 17
 K. The shells of both thin ([Planet interiors](planet-interiors.md)).
+
+Since system engine 128 (#658) these moons lose most of their air, and the rule
+no longer holds for seven of the eight Callistos and two of the eight
+Ganymedes: they are back at 96 to 99 K under an ice of 0.60. The eighth
+Callisto keeps 0.030 bar, at 111 K and an albedo of 0.23. The six other
+Ganymedes stay dark, at 110 to 118 K.
+
 Limitations:
 
 - Nothing buries the fallout: no snow, no fresh frost of water, no ice brought
@@ -3741,8 +3789,8 @@ Limitations:
   the age at which the methane went.
 - The 8 frozen moons that warm could stay in either state: their nitrogen
   frost, once laid, hides the dark ice, and the climate finds the warm state.
-- The real Callisto has almost no air. The model gives it 0.05 to 1.37 bar of
-  nitrogen (#658), which is what puts it under this rule.
+- The real Callisto is dark with almost no air, so this rule is not what
+  darkens it: the ice of airless moons waits for #560.
 
 #1584 holds the related limits.
 

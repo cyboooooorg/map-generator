@@ -125,10 +125,13 @@ use timeline::WorldEngine;
 /// bands of a giant or a mini-Neptune, which had no world (#1605, study
 /// 117): the other worlds are unchanged; 53 adds a giant's clouds and
 /// colours (#298, study 119), again without a change to the other worlds;
-/// 54 fades the rain inland over 1500 km instead of 600, fitted on Earth's
-/// measured rain, and refits the erodibility table on it (#1582, study
-/// 116); 46, 49, 51 and 52 were never released.
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(54);
+/// 55 takes for good, at a date other than the present, the ocean floor
+/// that went under another plate on the way (#1586, study 118): the
+/// present's worlds are unchanged; 56 fades the rain inland over 1500 km
+/// instead of 600, fitted on Earth's measured rain, and refits the
+/// erodibility table on it (#1582, study 116); 46, 49, 51, 52 and 54 were
+/// never released.
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(56);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it
