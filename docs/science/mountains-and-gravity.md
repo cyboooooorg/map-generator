@@ -571,8 +571,10 @@ More choices and departures of the rewrite:
   2.5 km and Pluto by 1.0 to 1.1 km (Schenk et al. 2018, maps of 44 and 45 %
   of them). A cold old moon like Charon comes out too smooth. On cells finer
   than 15 km, the craters under 60 km are drawn on top of the noise that
-  stands for them. A rock body smaller than the Moon, which has finer cells by
-  default (#1654), keeps the 60 km cap too.
+  stands for them. On coarser cells, the craters from 60 km to the smallest
+  one drawn, four cells wide, are in neither, so a coarse map of a rock body
+  comes out too smooth. A rock body smaller than the Moon, which has finer cells
+  by default (#1654), keeps the 60 km cap too.
 
 #### W2 hypsometry departures
 
