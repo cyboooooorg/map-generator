@@ -776,10 +776,11 @@ more are flooded flat at a date of that window and darkened.
   Ganymede's curve with gravity: against the 47 craters of Pluto and the 23
   of Charon that Bray et al. (2025) measure are 20 and 27 % shallower than
   it in the median. Nothing was compared under Rhea's gravity, 0.26 m/s²: on
-  Enceladus the law is an extrapolation. The `enceladus-like` moons span
-  6.7 km from lowest to highest point (median of seeds 1–8 at 15 km, 4.1 km
-  before #507), where Park et al. (2024) measure 7.0 km on Enceladus, at
-  0.5 km. Europa's craters
+  Enceladus the law is an extrapolation. There the relief is
+  the noise's, and depends on the cells: the `enceladus-like` moon of seed 1
+  spans 6.8 km from lowest to highest point on 15 km cells and 1.8 km on
+  2 km cells, where Park et al. (2024) measure 7.0 km on Enceladus, at
+  0.5 km (#1653). Europa's craters
   turn shallow from 8 km, for its thin warm shell; the law waits for 30 km
   (#1608). Titan's are 250 to 800 m shallower than Ganymede's (Schurmeier et
   al. 2024), which the law ignores (#1646). Every icy crater is dug at

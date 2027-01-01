@@ -670,8 +670,8 @@ pub(super) fn outside_young(craters: Vec<Crater>, young: Option<&YoungTerrain>) 
 /// The span of the relief an impact-shaped body keeps before its
 /// craters, km, when the smallest crater drawn is `min_km` wide: the
 /// relief of the deepest crater not drawn ([`deepest_km`]), which runs from
-/// the rim's crest to the floor (the rim was added to it until #507). The noise stands for the craters too small
-/// for the grid; neither plates nor volcanism build ranges there, and
+/// the rim's crest to the floor (the rim was added to it until #507). The
+/// noise stands for the craters too small for the grid; neither plates nor volcanism build ranges there, and
 /// the drawn craters carry the rest (#984). Legacy capped it at 9 km at
 /// a Moon analogue's gravity, calibrated on a Moon span of 13 km with no
 /// traceable source.
