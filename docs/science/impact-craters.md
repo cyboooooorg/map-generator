@@ -730,7 +730,7 @@ more are flooded flat at a date of that window and darkened.
   Mercury only: a Moon analogue (a `mercury-like` state at the Moon's
   gravity, radius and flux, its unit the age at which the lunar
   chronology gives the Moon Head et al.'s 5,185 craters of 20 km or
-  more, 3.99 Ga) spans 13.9 km (median of seeds 1–32), 9 % under the
+  more, 3.99 Ga) spans 14.0 km (median of seeds 1–32), 8 % under the
   Moon on the same 15 km cells outside South Pole–Aitken, 15.27 km
   ([Wiki study 70](https://github.com/cyboooooorg/map-generator/wiki/70-the-moons-span-at-the-census-grid),
   from LOLA's grid). The Moon's lowest point lies in South Pole–Aitken,
@@ -743,7 +743,7 @@ more are flooded flat at a date of that window and darkened.
   ([Wiki study 66](https://github.com/cyboooooorg/map-generator/wiki/66-the-moon-analogue-span);
   seeds 1–8 gave 18.2 km, then 16.8 km once one world's seed changed
   with its planet's place, #1117; 20.8 km while its basins were scaled
-  with that transition). `mercury-like` spans 13.0 km (seeds 1–32,
+  with that transition). `mercury-like` spans 13.3 km (seeds 1–32,
   Mercury's core, #695, 3.62 to 3.82 m/s²; 13.5 km before #1147, 12.7 km
   on seeds 1–8) since
   its basins are the Moon's at their own diameter times Baker et al.'s
@@ -754,7 +754,7 @@ more are flooded flat at a date of that window and darkened.
   15 km cells (9.85 km on MLA's own grid; tier-3 oracle
   `craters_census.rs`,
   [Wiki study 71](https://github.com/cyboooooorg/map-generator/wiki/71-mercurys-span-at-the-census-grid)).
-  At Mercury's gravity that is 38 % above Mercury's span (32 % against
+  At Mercury's gravity that is 41 % above Mercury's span (35 % against
   the fine-grid 9.85 km; 37 % before #1147, 29 % on seeds 1–8), more
   than the gap between
   Williams & Zuber's lunar basin depths and Baker et al.'s own lunar
@@ -763,7 +763,7 @@ more are flooded flat at a date of that window and darkened.
   (Barnouin et al. 2012), a departure.
   `mars-like`, which has air and keeps its whole noise, loses through its
   shallower basins: 17.4 to 14.5 km (medians of seeds 1–8,
-  world-coherence-checker),
+  world-coherence-checker, before ice had its own curve),
   further from Mars's 30 km, which its volcanoes and Tharsis would carry
   (#422). None of these laws serves an icy crust, whose depths are
   measured on Ganymede.
@@ -776,7 +776,10 @@ more are flooded flat at a date of that window and darkened.
   Ganymede's curve with gravity: against the 47 craters of Pluto and the 23
   of Charon that Bray et al. (2025) measure are 20 and 27 % shallower than
   it in the median. Nothing was compared under Rhea's gravity, 0.26 m/s²: on
-  Enceladus the law is an extrapolation, and digs deep. Europa's craters
+  Enceladus the law is an extrapolation. The `enceladus-like` moons span
+  6.7 km from lowest to highest point (median of seeds 1–8 at 15 km, 4.1 km
+  before #507), where Park et al. (2024) measure 7.0 km on Enceladus, at
+  0.5 km. Europa's craters
   turn shallow from 8 km, for its thin warm shell; the law waits for 30 km
   (#1608). Titan's are 250 to 800 m shallower than Ganymede's (Schurmeier et
   al. 2024), which the law ignores (#1646). Every icy crater is dug at
@@ -1416,6 +1419,10 @@ more are flooded flat at a date of that window and darkened.
 64. Bland, M. T. & Bray, V. J. 2023, "Large shallow craters on Callisto and
     Ganymede as an inevitable result of viscous relaxation",
     [LPSC 54, abstract 2104](https://www.hou.usra.edu/meetings/lpsc2023/pdf/2104.pdf).
+65. Park, R. S. et al. 2024, "The global shape, gravity field, and libration
+    of Enceladus", *J. Geophys. Res. Planets* 129, e2023JE008054,
+    [doi:10.1029/2023JE008054](https://doi.org/10.1029/2023JE008054),
+    heights from −3.6 to 3.4 km about the best-fit ellipsoid.
 
 ## See also
 
