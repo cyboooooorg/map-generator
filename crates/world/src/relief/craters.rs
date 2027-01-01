@@ -13,9 +13,9 @@ use crate::grid::Grid;
 use crate::surface::ice_crust;
 use science::constants::METRES_PER_KILOMETRE;
 use science::craters::{
-    AIRLESS, Crust, ICE_COMPLEX_DEPTH, age_at, air_screen, air_survival, complexity,
-    crater_density, crust, depth_km, rim_km, ring_share, saturated_octave, size_share,
-    transition_km, with_basins,
+    AIRLESS, Crust, age_at, air_screen, air_survival, complexity, crater_density, crust,
+    deepest_km, depth_km, rim_km, ring_share, saturated_octave, size_share, transition_km,
+    with_basins,
 };
 use science::habitable::OCEAN_MASS;
 use science::numeric::smoothstep;
@@ -109,8 +109,6 @@ pub struct Impacts {
     pub transition_km: Kilometre,
     /// What the crust is made of, as its craters feel it.
     pub crust: Crust,
-    /// Complex depth against rock's (less on ice).
-    pub complex_depth: f64,
     /// Surface gravity, which sets the relief basins keep against the
     /// Moon's ([`with_basins`]).
     pub gravity: MetrePerSecondSquared,
@@ -141,11 +139,6 @@ impl Impacts {
             surface.regime.value(),
             TectonicRegime::Stagnant | TectonicRegime::Episodic
         ) && pressure.0 < AIRLESS.0;
-        let complex_depth = if crust == Crust::Ice {
-            ICE_COMPLEX_DEPTH
-        } else {
-            1.0
-        };
         Some(Impacts {
             radius_km: Kilometre::from(Metre::from(*state.bulk.radius.value())).0,
             units: units
@@ -156,7 +149,6 @@ impl Impacts {
             crater_scale: surface.impacts.crater_scale.value().0,
             transition_km: transition_km(crust, gravity),
             crust,
-            complex_depth,
             gravity,
             air_km: air_screen(pressure, gravity),
             impact_shaped: shaped,
@@ -522,14 +514,11 @@ impl Profile {
         let d = Kilometre(crater.diameter_km);
         let t = impacts.transition_km;
         let complex = complexity(d, t);
-        // Basins follow Williams & Zuber's depths through `with_basins`;
-        // fresh complex craters keep Pike's.
+        // Rock's basins follow Williams & Zuber's depths through
+        // `with_basins`, its complex craters Pike's; ice has its own curve.
         let (g, crust, shaped) = (impacts.gravity, impacts.crust, impacts.impact_shaped);
-        let depth = with_basins(d, t, g, crust, shaped, |t| {
-            depth_km(d, t, impacts.complex_depth)
-        })
-        .0;
-        let full_rim = with_basins(d, t, g, crust, shaped, |t| rim_km(d, t)).0;
+        let depth = with_basins(d, t, g, crust, shaped, |t| depth_km(d, t, crust)).0;
+        let full_rim = with_basins(d, t, g, crust, shaped, |t| rim_km(d, t, crust)).0;
         // A rim a cell or two wide is sampled, not drawn: it grows from
         // nothing at the smallest crater drawn to its height at three
         // times that. The floor stays where it was.
@@ -680,16 +669,14 @@ pub(super) fn outside_young(craters: Vec<Crater>, young: Option<&YoungTerrain>) 
 
 /// The span of the relief an impact-shaped body keeps before its
 /// craters, km, when the smallest crater drawn is `min_km` wide: the
-/// relief of the largest crater not drawn, Pike's depth and rim at
-/// `min_km` (less on ice). The noise stands for the craters too small
-/// for the grid; neither plates nor volcanism build ranges there, and
+/// relief of the deepest crater not drawn ([`deepest_km`]), which runs from
+/// the rim's crest to the floor (the rim was added to it until #507). The
+/// noise stands for the craters too small for the grid; neither plates nor volcanism build ranges there, and
 /// the drawn craters carry the rest (#984). Legacy capped it at 9 km at
 /// a Moon analogue's gravity, calibrated on a Moon span of 13 km with no
 /// traceable source.
 pub fn noise_cap_km(impacts: &Impacts, min_km: f64) -> f64 {
-    let t = impacts.transition_km;
-    let min = Kilometre(min_km);
-    depth_km(min, t, impacts.complex_depth).0 + rim_km(min, t).0
+    deepest_km(Kilometre(min_km), impacts.transition_km, impacts.crust).0
 }
 
 /// Shrinks `height` (m) so that its span is at most `cap_km`: neither
