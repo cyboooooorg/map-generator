@@ -645,12 +645,9 @@ fn min_crater_km(grid: &Grid, impacts: &Impacts) -> f64 {
 /// [`noise_cap_km`], before anything is cut into it that must keep its
 /// depth (the geysers' stripes; legacy flattened first too). Nothing on
 /// other bodies.
-pub(super) fn cap_noise(grid: &Grid, state: &PlanetState, height: &mut [f32]) {
+pub(super) fn cap_noise(state: &PlanetState, height: &mut [f32]) {
     if let Some(impacts) = Impacts::read(state).filter(|i| i.impact_shaped) {
-        cap_relief(
-            height,
-            noise_cap_km(&impacts, min_crater_km(grid, &impacts)),
-        );
+        cap_relief(height, noise_cap_km(&impacts));
     }
 }
 
@@ -667,16 +664,34 @@ pub(super) fn outside_young(craters: Vec<Crater>, young: Option<&YoungTerrain>) 
     }
 }
 
+/// Calibration: the widest crater the noise stands for, km, on any grid:
+/// the smallest one drawn on the Moon's 15 km cells, where the noise was
+/// checked (#984, `docs/science/mountains-and-gravity.md`). Read off the
+/// grid until #1653, it flattened a small moon on finer cells.
+const NOISE_CRATER: Kilometre = Kilometre(60.0);
+
+/// Calibration: the widest span of the noise on an ice crust, km: the
+/// 0.42 km Enceladus's heights scatter by (RMS on 15 km cells, from Schenk
+/// & McKinnon 2024's elevation map) times 8.3, the model's ratio of the
+/// span to the RMS (study 125, `docs/science/mountains-and-gravity.md`).
+/// One body: Charon's scatter by 2.5 km.
+const ICE_NOISE_SPAN: Kilometre = Kilometre(3.5);
+
 /// The span of the relief an impact-shaped body keeps before its
-/// craters, km, when the smallest crater drawn is `min_km` wide: the
-/// relief of the deepest crater not drawn ([`deepest_km`]), which runs from
-/// the rim's crest to the floor (the rim was added to it until #507). The
-/// noise stands for the craters too small for the grid; neither plates nor volcanism build ranges there, and
-/// the drawn craters carry the rest (#984). Legacy capped it at 9 km at
-/// a Moon analogue's gravity, calibrated on a Moon span of 13 km with no
-/// traceable source.
-pub fn noise_cap_km(impacts: &Impacts, min_km: f64) -> f64 {
-    deepest_km(Kilometre(min_km), impacts.transition_km, impacts.crust).0
+/// craters, km, whatever the grid: the relief of the deepest crater up to
+/// [`NOISE_CRATER`] wide ([`deepest_km`]), which runs from the rim's crest
+/// to the floor (the rim was added to it until #507), and at most
+/// [`ICE_NOISE_SPAN`] on ice. Neither plates nor volcanism build ranges
+/// there, and the drawn craters carry the rest (#984). Legacy capped it at
+/// 9 km at a Moon analogue's gravity, calibrated on a Moon span of 13 km
+/// with no traceable source.
+pub fn noise_cap_km(impacts: &Impacts) -> f64 {
+    let cap = deepest_km(NOISE_CRATER, impacts.transition_km, impacts.crust).0;
+    if impacts.crust == Crust::Ice {
+        cap.min(ICE_NOISE_SPAN.0)
+    } else {
+        cap
+    }
 }
 
 /// Shrinks `height` (m) so that its span is at most `cap_km`: neither

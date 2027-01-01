@@ -537,17 +537,18 @@ More choices and departures of the rewrite:
   five-octave noise, 0.187 of a unit-variance fBm), not in metres of the
   rewrite's noise.
 - **`PLATE_WEIGHT` is not fitted yet** (see the plates page).
-- **Impact-shaped bodies** (airless, under a stagnant or episodic lid;
-  not a heat pipe) keep, before their craters, at most the relief of the
-  deepest crater the grid does not draw, rim crest to floor: 3.6 km on the
-  Moon at 60 km and 1.2 km on Ganymede (`world::relief::craters::noise_cap_km`, #984; the rim's height
-  was added to it until #507). Their noise and
-  highland ranges stand for those small craters; neither plates nor
-  volcanism build ranges there. Legacy capped them at 9 km, calibrated
-  on a Moon span of 13 km with no traceable source. The cap is a
-  derivation, not a fit, and it moves the span little: with no noise at
-  all, the drawn craters alone give within about 1 km of it (measured
-  with a cap of 9 km against none).
+- **Impact-shaped bodies** (airless, under a stagnant or episodic lid; not a
+  heat pipe) keep, before their craters, at most the relief of the deepest
+  crater up to 60 km wide, the smallest the 15 km grid draws, rim crest to
+  floor: 3.6 km on the Moon and 1.2 km on Ganymede
+  (`world::relief::craters::noise_cap_km`, #984; the rim's height was added to
+  it until #507). On an ice crust it is at most 3.5 km (`ICE_NOISE_SPAN`, a
+  calibration, below). Their noise and highland ranges stand for those small
+  craters; neither plates nor volcanism build ranges there. Legacy capped them
+  at 9 km, calibrated on a Moon span of 13 km with no traceable source. The
+  depth is a derivation, the 60 km a choice. On the Moon and Mercury the cap
+  moves the span little: with no noise at all, the drawn craters alone give
+  within about 1 km of it (measured with a cap of 9 km against none).
   With Williams & Zuber's basin depths and Baker et al.'s share,
   `mercury-like` spans 13.3 km (median of seeds 1–32 at 15 km, with
   Mercury's core, #695), between Mercury's 9.45 km and the whole Moon's
@@ -556,6 +557,24 @@ More choices and departures of the rewrite:
   14.0 km, 8 % under the Moon on the same 15 km cells outside South
   Pole–Aitken, which it cannot draw (tier-3 oracle `craters_census.rs`,
   #1051, #1117, #1147; Wiki studies 66 and 70).
+- **The noise of an ice crust is calibrated on one moon.** Averaged on cells
+  of 2.2 to 15 km, the heights of Enceladus scatter by 0.42 to 0.44 km (root
+  mean square; computed on Schenk & McKinnon's 2024 map, [Wiki study
+  125](https://github.com/cyboooooorg/map-generator/wiki/125-background-relief-of-small-icy-bodies)),
+  hardly more on the finer cells. So the noise's cap no longer follows the
+  grid (#1653), and on ice it is at most 3.5 km: 0.42 km times 8.3, the
+  model's ratio of the span to the scatter. It gives an `enceladus-like` moon
+  0.34 to 0.42 km on 2 km cells and 0.38 to 0.46 km on 15 km ones (eight
+  seeds); one of them had 0.17 km on 2 km cells and 0.82 km on 15 km ones. It
+  holds on ice under about 0.38 m/s², whose 60 km crater would be deeper. A
+  law with gravity, age or heat was searched and not found: Charon scatters by
+  2.5 km and Pluto by 1.0 to 1.1 km (Schenk et al. 2018, maps of 44 and 45 %
+  of them). A cold old moon like Charon comes out too smooth. On cells finer
+  than 15 km, the craters under 60 km are drawn on top of the noise that
+  stands for them. On coarser cells, the craters from 60 km to the smallest
+  one drawn, four cells wide, are in neither, so a coarse map of a rock body
+  comes out too smooth. A rock body smaller than the Moon, which has finer cells
+  by default (#1654), keeps the 60 km cap too.
 
 #### W2 hypsometry departures
 
@@ -945,6 +964,18 @@ these worlds lose their depth with the other hollows.
     International* 128, 1–17,
     [doi:10.1111/j.1365-246X.1997.tb04068.x](https://doi.org/10.1111/j.1365-246X.1997.tb04068.x)
     (its abstract): the solid volume of the Tarim's Cenozoic sediment.
+37. Schenk, P. M. & McKinnon, W. B. 2024, "New global topography of
+    Enceladus: Hypsometry, basins, spherical harmonics, shell thickness, and
+    true polar wander revisited", *Icarus* 408, 115827,
+    [doi:10.1016/j.icarus.2023.115827](https://doi.org/10.1016/j.icarus.2023.115827)
+    (not read); its elevation map,
+    [Enceladus Cassini Global DEM 200m](https://astrogeology.usgs.gov/search/map/enceladus-cassini-global-dem-200m-schenk),
+    USGS Astropedia.
+38. Schenk, P. M. et al. 2018, the elevation maps of
+    [Charon](https://astrogeology.usgs.gov/search/map/charon_new_horizons_lorri_mvic_global_dem_300m)
+    and
+    [Pluto](https://astrogeology.usgs.gov/search/map/pluto_new_horizons_lorri_mvic_global_dem_300m),
+    300 m, USGS Astropedia.
 
 ## See also
 
