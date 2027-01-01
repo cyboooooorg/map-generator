@@ -464,13 +464,15 @@ departs from legacy:
   plates, without a runaway and with over 0.001 Earth oceans of water; dry
   rock otherwise. The strengths are calibrations: ice's is legacy's, rock's
   was refitted by #1147 (Wiki study 68).
-- **Sizes.** Only the craters of 4 cells or more: 60 km on the 15 km grid.
-  The rest (and the air, which screens nothing that wide under a column
-  less than 235 times Earth's) wait for detail at a finer grid.
+- **Sizes.** Only the craters of 4 cells or more: 60 km on 15 km cells. A body
+  smaller than the Moon has finer cells by default (#1654): 9 km on Enceladus.
+  The rest (and the air, which screens nothing that wide under a column less
+  than 235 times Earth's) wait for detail at a finer grid.
 - **Saturation** at $0.15\,D^{-2}$, Hartmann's highlands at 60 km, a tenth of
   Gault's saturation: about 30 % more craters on saturated surfaces than
-  legacy's 0.115. The craters kept are the youngest; no erased one is drawn
-  (`ERASED_DRAWN` served the epochs, #960).
+  legacy's 0.115. Under 60 km his law falls lower, to 0.106 at 9 km, which the
+  grid does not follow yet (#1655). The craters kept are the youngest; no
+  erased one is drawn (`ERASED_DRAWN` served the epochs, #960).
 - **Rims** on rock follow Pike's two fits, joined where they meet, 1.52 transitions
   (22.8 km on the Moon): Pike's own rims on the Moon, where legacy's were 20
   to 25 % low.

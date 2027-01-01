@@ -271,7 +271,7 @@ age for the planet of ~750 Ma (Schaber et al., 1992; McKinnon et al.,
 anchor for the age below which a lava surface is bare rock.
 
 **Orders of magnitude.** A few metres of rubble over billions of years
-on the Moon; the map's cells are about 15 km wide, so any surface that
+on the Moon; the map's cells are 2 to 15 km wide or more, so any surface that
 has had time to be hit is regolith, and only a young lava surface shows
 bare rock.
 

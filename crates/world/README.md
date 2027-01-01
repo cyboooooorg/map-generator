@@ -9,9 +9,9 @@ never reads the kind of the central object.
 
 - `Grid`: the equi-angular cube sphere, cell `k = (face * n + y) * n + x`,
   eight neighbours across edges and corners, and the area of each cell.
-  `Grid::for_radius(radius, DEFAULT_CELL)` sizes a face from the body's
-  radius (15 km cells, capped at `MAX_CELLS`, 8 M cells); the tier-2 grid
-  is coarser. Areas sum to `4 pi`: weight every statistic by them.
+  `Grid::for_radius(radius, default_cell(radius))` sizes a face: 15 km
+  cells, finer under the Moon's radius (the Moon's count, 2 km at least),
+  8 M at most (`MAX_CELLS`). Areas sum to `4 pi`: weight statistics by them.
 - `World`: a grid, the body's designation, its state's date, the system
   engine version, the world engine version (`ENGINE_VERSION`, see
   below) and named fields. `World::insert` refuses a field of the wrong

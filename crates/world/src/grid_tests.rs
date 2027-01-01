@@ -56,6 +56,18 @@ fn the_cap_holds_the_cell_count_under_eight_million() {
 }
 
 #[test]
+fn a_body_smaller_than_the_moon_gets_as_many_cells_as_the_moon() {
+    // Mean radii: the Moon 1737.4 km, Enceladus 252.1 km (NASA fact
+    // sheets), Mars 3389.5 km.
+    let n = |km: f64| Grid::for_radius(Metre(km * 1e3), default_cell(Metre(km * 1e3))).n();
+    assert_eq!(n(1737.4), 182);
+    assert_eq!(n(252.1), 182);
+    assert_eq!(default_cell(Metre(3_389_500.0)), DEFAULT_CELL);
+    // A captured moon of 13 km: 2 km cells, not 0.11 km.
+    assert_eq!(n(13.0), 10);
+}
+
+#[test]
 fn a_tiny_body_keeps_one_cell_per_side() {
     assert_eq!(Grid::for_radius(Metre(1_000.0), DEFAULT_CELL).n(), 1);
 }

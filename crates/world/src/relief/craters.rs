@@ -25,7 +25,7 @@ use timeline::{PlanetState, Seed, TectonicRegime};
 
 /// Calibration: the smallest crater drawn, in cells across: smaller
 /// ones are sampled, not drawn (a rim a cell or two wide is a ring of
-/// dots). Legacy's four pixels; 60 km on the 15 km grid.
+/// dots). Legacy's four pixels; 60 km on 15 km cells.
 pub const MIN_CELLS: f64 = 4.0;
 
 /// Calibration: how far ejecta reach, in crater radii: the continuous

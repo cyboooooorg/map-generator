@@ -344,7 +344,7 @@ mod tests {
         let command = world_command(&["--body", "b", "--out", "o"]).unwrap();
         assert_eq!(command.body, "b");
         assert_eq!(command.out, PathBuf::from("o"));
-        assert_eq!(command.cell_km, 15.0);
+        assert_eq!(command.cell_km, None);
         assert_eq!(command.field, None);
         assert_eq!(command.width, 2048);
         assert_eq!(command.date, None);
