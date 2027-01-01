@@ -982,7 +982,7 @@ more are flooded flat at a date of that window and darkened.
   `STAGNANT_AGE_SHARE`, as the legacy's map did), `F` its internal heat
   flux, radiogenic,
   tidal and secular (`science::surface_age::ICE_LID_HALF_FLUX`). The law
-  is a calibration that puts Callisto (2 to 5 mW/m² in the model) and
+  is a calibration that puts Callisto (5 to 6 mW/m² in the model) and
   Ganymede's dark terrain near 4 Ga and Europa (about 29 mW/m² of tides
   and rock, 35 of tides alone when it was fitted, before system engine 113)
   at 64 Ma before the share drawn, within its 40 to 90 Ma (Zahnle et al.

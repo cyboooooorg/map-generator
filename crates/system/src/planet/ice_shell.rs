@@ -31,8 +31,8 @@ use timeline::{
 
 /// Calibration: the central pressure under which a body keeps an
 /// unconsolidated, porous core, 300 MPa. It separates Enceladus (centre
-/// 35 to 108 MPa) from Europa, Ganymede, Titan and Callisto (6 to
-/// 13 GPa); no published pore-closure pressure was found (Choblet et al.
+/// 33 to 38 MPa) from Callisto and Titan (3.7 to 4.8 GPa), Europa and
+/// Ganymede; no published pore-closure pressure was found (Choblet et al.
 /// 2017; Roberts 2015; Kisvárdai et al. 2023, arXiv:2308.06006, uses
 /// 40 MPa and 16 % porosity at Enceladus's centre).
 pub(super) const UNCONSOLIDATED_CORE_PA: Pascal = Pascal(300e6);

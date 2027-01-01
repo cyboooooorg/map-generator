@@ -103,6 +103,29 @@ pub const EARTH_CORE_MASS_FRACTION: f64 = 0.325;
 /// value legacy-final pinned (#1008).
 pub const MARS_CORE_MASS_FRACTION: f64 = 0.21;
 
+/// Source: Callisto's core density, about 2500 kg/m3, iron-free rock with
+/// organics (Cascioli et al. 2026, Geophys. Res. Lett. 53, e2025GL120812,
+/// doi:10.1029/2025GL120812, their solution with the basins' mascons, of
+/// C/MR² 0.345 ± 0.005; second-hand, read in a search extract; Wiki study
+/// 126).
+pub const CALLISTO_CORE_DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(2500.0);
+
+/// Calibration: Callisto's water share, 0.296, the one that gives its mean
+/// radius, 2410.3 km (Nimmo et al. 2026, Space Sci. Rev. 222, 50, Table 1),
+/// over a core of [`CALLISTO_CORE_DENSITY`] (study 126, section 4). No
+/// published share goes with that core.
+pub const CALLISTO_WATER_FRACTION: f64 = 0.296;
+
+/// Source: Enceladus's core density, 2300 kg/m3, the middle of 2270 to 2330
+/// (Park et al. 2024, JGR Planets 129, e2023JE008054,
+/// doi:10.1029/2023JE008054, abstract).
+pub const ENCELADUS_CORE_DENSITY: KilogramPerCubicMetre = KilogramPerCubicMetre(2300.0);
+
+/// Calibration: Enceladus's water share, 0.285, the one that gives its mean
+/// radius, 252.1 km (NASA Saturnian satellite fact sheet), over a core of
+/// [`ENCELADUS_CORE_DENSITY`] (study 126, section 4).
+pub const ENCELADUS_WATER_FRACTION: f64 = 0.285;
+
 /// Source: Titan's mass, 1.3452e23 kg = 0.0225 Earth masses (NASA
 /// Saturnian satellite fact sheet; JPL Solar System Dynamics).
 pub const TITAN_MASS: EarthMass = EarthMass(0.0225);

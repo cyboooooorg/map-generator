@@ -1621,7 +1621,7 @@ pub(crate) fn of_rocky(
                 (host_mass, state.bulk.radius),
                 planet.trial.ice_line,
             ),
-            (None, None, None, None),
+            (None, None, None, None, false),
             trace,
         )?;
         moons.push(placement);
@@ -1724,13 +1724,14 @@ impl Nodes {
     }
 }
 
-/// A moon's archetype, `laplace`, `resonance` and `chondritic` marks, as
+/// A moon's archetype, `laplace`, `resonance`, `chondritic` and `locked` marks, as
 /// [`Trial`] holds them.
 type MoonMarks = (
     Option<ArchetypeId>,
     Option<Traced<bool>>,
     Option<Traced<Watt>>,
     Option<Traced<bool>>,
+    bool,
 );
 
 /// What [`placed_moon`] places: the moon's mass and orbit, its planet's mass
@@ -1757,7 +1758,7 @@ fn placed_moon(
     number: u32,
     planet: &Placement,
     (mass, orbit, (host_mass, host_radius), ice_line): MoonBody,
-    (archetype, laplace, resonance, chondritic): MoonMarks,
+    (archetype, laplace, resonance, chondritic, locked): MoonMarks,
     trace: &mut Trace,
 ) -> Result<(Placement, Traced<KilogramPerCubicMetre>), SystemError> {
     let designation = Designation::moon(system, rank, number)?;
@@ -1778,6 +1779,7 @@ fn placed_moon(
         laplace,
         chondritic,
         resonance,
+        locked,
     };
     let Classified { outcome, chain } = chained_in(&trial, trace)?;
     let spin = placed_spin(
@@ -2315,6 +2317,7 @@ fn of_giant_with(
                 laplace,
                 resonance,
                 Some(trace.leaf(Code::of(codes::CHONDRITIC), true, Provenance::Imposed)?),
+                links[slot] || links.get(slot + 1) == Some(&true),
             ),
             trace,
         )?;
@@ -2380,6 +2383,7 @@ fn of_giant_with(
                 None,
                 None,
                 Some(trace.leaf(Code::of(codes::CHONDRITIC), true, Provenance::Imposed)?),
+                false,
             ),
             trace,
         )?;
