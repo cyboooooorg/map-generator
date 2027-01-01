@@ -1721,6 +1721,42 @@ fn the_asked_moons_of_jupiter_are_airless() {
     }
 }
 
+/// #977: a moon is struck on its planet's orbit, focused by its planet's
+/// mass at its own distance: the asked Io's impacts are the law's there.
+#[test]
+fn an_asked_moons_impacts_are_focused_by_its_planet() {
+    use science::escape::escape_velocity;
+    use science::units::Kilogram;
+
+    let mut trace = Trace::new();
+    let (placement, chained) = asked_moon_chain(&IO_LIKE, &mut trace);
+    let state = state_of(&placement, chained, &mut trace).unwrap();
+    let ((au, host), (km, _)) = (IO_LIKE.host, IO_LIKE.orbit);
+    let law = science::impacts::rates(
+        *state.sources.primary().mass.value(),
+        AstronomicalUnit(au),
+        *state.bulk.surface_gravity.value(),
+        Metre::from(*state.bulk.radius.value()),
+        escape_velocity(Kilogram::from(SolarMass(host)), Metre(km * 1e3)),
+    );
+    let impacts = state.surface.unwrap().impacts;
+    let (flux, scale) = (impacts.flux.value().0, impacts.crater_scale.value().0);
+    // Definition: the axis goes through au and back.
+    assert!((flux / law.flux.0 - 1.0).abs() < 1e-9, "{flux}");
+    assert!((scale / law.crater_scale.0 - 1.0).abs() < 1e-9, "{scale}");
+    // Definition: 4.2 by the law, 0.5 without its planet's focusing.
+    assert!((3.5..5.0).contains(&flux), "{flux}");
+    let trial = &placement.trial;
+    for node in [impacts.flux.node(), impacts.crater_scale.node()] {
+        let Origin::Derived { from } = &trace.node(node).unwrap().origin else {
+            panic!("the impacts are not derived");
+        };
+        for cause in [trial.host_mass.node(), trial.orbit.semi_major_axis.node()] {
+            assert!(from.contains(&cause), "{from:?}");
+        }
+    }
+}
+
 /// #560: the ice of an airless crust takes the albedo of its terrain's
 /// age: an old Callisto is dark, a young Europa bright, a Ganymede of two
 /// terrains between them. The terrain reads the draw that albedo read,

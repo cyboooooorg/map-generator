@@ -587,7 +587,7 @@ pub(super) fn state_of(
             climate: climate.global.clone(),
             liquid: liquid(climate, &ground.water, &bulk, trace)?,
             terrain: terrain(bare, climate, trace)?,
-            impacts: impacts(&trial.sources, trial.star_orbit(), &bulk, trace)?,
+            impacts: impacts(trial, &bulk, trace)?,
             life: living.life.expect("a climate has a life node"),
             zonal,
             ice_shell,
