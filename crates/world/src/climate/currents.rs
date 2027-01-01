@@ -28,18 +28,18 @@ const OCEAN_WIDTH: Metre = Metre(2e6);
 /// half degree from the south pole (row 0) to the north pole. The law is
 /// smooth: the cells read the table linearly, which costs far less than
 /// the law on each cell.
-const ROWS: usize = 361;
+pub(super) const ROWS: usize = 361;
 
 /// Definition: the columns of the table, one every half degree from
 /// longitude 0.
-const COLUMNS: usize = 720;
+pub(super) const COLUMNS: usize = 720;
 
 /// Definition: the angle between two rows or columns of the table, half a
 /// degree.
-const STEP: f64 = PI / (ROWS - 1) as f64;
+pub(super) const STEP: f64 = PI / (ROWS - 1) as f64;
 
 /// The latitude of the table's row `row`, rad.
-fn latitude_of(row: usize) -> f64 {
+pub(super) fn latitude_of(row: usize) -> f64 {
     row as f64 * STEP - FRAC_PI_2
 }
 
@@ -65,7 +65,7 @@ struct Row {
 
 /// The land cells of `grid` in a connected land of at least
 /// [`CONTINENT_AREA`].
-fn continents(grid: &Grid, radius: Metre, sea: &[u8]) -> Vec<bool> {
+pub(super) fn continents(grid: &Grid, radius: Metre, sea: &[u8]) -> Vec<bool> {
     let least = CONTINENT_AREA / (radius.0 * radius.0);
     let mut continent = vec![false; sea.len()];
     for land in connected_sets(grid, |k| sea[k] != 1) {
@@ -263,24 +263,37 @@ pub(crate) fn currents(forcing: &Forcing, grid: &Grid, radius: Metre, sea: &[u8]
             if sea[k] != 1 {
                 return 0.0;
             }
-            let p = grid.point(k);
-            let y = (p[2].clamp(-1.0, 1.0).asin() + FRAC_PI_2) / STEP;
-            let x = p[1].atan2(p[0]).rem_euclid(TAU) / STEP;
-            let (r, c) = ((y as usize).min(ROWS - 2), x as usize);
-            let (v, u) = (y - r as f64, x - c as f64);
-            let (west, east) = (c % COLUMNS, (c + 1) % COLUMNS);
-            let value = mean(
-                [
-                    (table[r][west], (1.0 - u) * (1.0 - v)),
-                    (table[r][east], u * (1.0 - v)),
-                    (table[r + 1][west], (1.0 - u) * v),
-                    (table[r + 1][east], u * v),
-                ]
-                .into_iter(),
-            );
+            let value = read_table(&table, grid.point(k));
             if value.is_nan() { 0.0 } else { value as f32 }
         })
         .collect()
+}
+
+/// The row of the table at or south of the unit vector `p`, short of the
+/// last, and how far `p` is towards the next one, 0 to 1.
+pub(super) fn table_row(p: [f64; 3]) -> (usize, f64) {
+    let y = (p[2].clamp(-1.0, 1.0).asin() + FRAC_PI_2) / STEP;
+    let r = (y as usize).min(ROWS - 2);
+    (r, y - r as f64)
+}
+
+/// The table's value at the unit vector `p`, linear between its rows and
+/// columns, without the NaN values.
+pub(super) fn read_table(table: &[Vec<f64>], p: [f64; 3]) -> f64 {
+    let (r, v) = table_row(p);
+    let x = p[1].atan2(p[0]).rem_euclid(TAU) / STEP;
+    let c = x as usize;
+    let u = x - c as f64;
+    let (west, east) = (c % COLUMNS, (c + 1) % COLUMNS);
+    mean(
+        [
+            (table[r][west], (1.0 - u) * (1.0 - v)),
+            (table[r][east], u * (1.0 - v)),
+            (table[r + 1][west], (1.0 - u) * v),
+            (table[r + 1][east], u * v),
+        ]
+        .into_iter(),
+    )
 }
 
 /// The mean of `(value, weight)` pairs without the NaN values; NaN when
