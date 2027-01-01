@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2026-12-31T22:56:48+01:00\n"
+"POT-Creation-Date: 2027-01-01T01:12:33+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -65023,12 +65023,12 @@ msgid ""
 "With the windward rise from the local base and the shadow reset at the sea "
 "(\"How a shadow fades downwind\") the census gives, for the first Earth-like "
 "planet (MGS 20230 b, the only reference with a water cycle), at system "
-"engine 130 and world engine 59:"
+"engine 132 and world engine 61:"
 msgstr ""
 "Avec la hausse au vent depuis la base locale et l’ombre réinitialisée à la "
 "mer (« Comment une ombre s’estompe sous le vent »), le recensement donne, "
 "pour la première planète de type terrestre (MGS 20230 b, la seule référence "
-"avec un cycle de l’eau), au moteur de système 130 et au moteur du monde 59 :"
+"avec un cycle de l’eau), au moteur de système 132 et au moteur du monde 61 :"
 
 #: precipitation.md
 msgid "Ratio"
@@ -65043,8 +65043,8 @@ msgid "Equal latitude, global"
 msgstr "À latitude égale, global"
 
 #: precipitation.md
-msgid "0.797"
-msgstr "0,797"
+msgid "0.795"
+msgstr "0,795"
 
 #: precipitation.md
 msgid "Earth 0.783"
@@ -65054,9 +65054,9 @@ msgstr "Terre 0,783"
 msgid "Equal latitude, 40° S–40° N"
 msgstr "À latitude égale, 40° S–40° N"
 
-#: precipitation.md nitrogen-phases.md
-msgid "0.809"
-msgstr "0,809"
+#: precipitation.md
+msgid "0.807"
+msgstr "0,807"
 
 #: precipitation.md
 msgid "Earth 0.916"
@@ -65067,8 +65067,8 @@ msgid "Raw, global"
 msgstr "Brut, global"
 
 #: precipitation.md
-msgid "0.879"
-msgstr "0,879"
+msgid "0.878"
+msgstr "0,878"
 
 #: precipitation.md
 msgid "Adler 0.779"
@@ -65078,9 +65078,9 @@ msgstr "Adler 0,779"
 msgid "Raw, 40° S–40° N"
 msgstr "Brut, 40° S–40° N"
 
-#: precipitation.md
-msgid "0.851"
-msgstr "0,851"
+#: precipitation.md nitrogen-phases.md
+msgid "0.850"
+msgstr "0,850"
 
 #: precipitation.md
 msgid "Adler 0.937"
@@ -107721,8 +107721,8 @@ msgid "−6.01"
 msgstr "−6,01"
 
 #: nitrogen-phases.md
-msgid "0.850"
-msgstr "0,850"
+msgid "0.809"
+msgstr "0,809"
 
 #: nitrogen-phases.md
 msgid "0.5840"
@@ -112530,6 +112530,15 @@ msgid ""
 msgstr ""
 "Excentricités : fiche NASA de la Lune (0,0549) ; éléments moyens JPL des "
 "satellites planétaires (Io 0,004)."
+
+#~ msgid "0.797"
+#~ msgstr "0,797"
+
+#~ msgid "0.879"
+#~ msgstr "0,879"
+
+#~ msgid "0.851"
+#~ msgstr "0,851"
 
 #~ msgid "$1.019 \\times 10^{-3}$"
 #~ msgstr "$1.019 \\times 10^{-3}$"

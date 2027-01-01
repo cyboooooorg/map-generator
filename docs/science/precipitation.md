@@ -988,14 +988,14 @@ tropics, where the census does not ask for it.
 With the windward rise from the local base and the shadow reset at the
 sea ("How a shadow fades downwind") the census gives, for the first
 Earth-like planet (MGS 20230 b, the only reference with a water cycle),
-at system engine 130 and world engine 59:
+at system engine 132 and world engine 61:
 
 | Ratio | Planet | Reference |
 | --- | --- | --- |
-| Equal latitude, global | 0.797 | Earth 0.783 |
-| Equal latitude, 40° S–40° N | 0.809 | Earth 0.916 |
-| Raw, global | 0.879 | Adler 0.779 |
-| Raw, 40° S–40° N | 0.851 | Adler 0.937 |
+| Equal latitude, global | 0.795 | Earth 0.783 |
+| Equal latitude, 40° S–40° N | 0.807 | Earth 0.916 |
+| Raw, global | 0.878 | Adler 0.779 |
+| Raw, 40° S–40° N | 0.850 | Adler 0.937 |
 
 At equal latitude the land gets about Earth's share of its sea's rain, a
 little less between 40° S and 40° N. With the inland decay of 600 km it was too
