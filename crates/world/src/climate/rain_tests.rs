@@ -941,3 +941,27 @@ fn a_turning_planet_dries_the_west_of_its_continent() {
     };
     assert!(change(-1.0) < 0.8 && change(1.0) > 1.2);
 }
+
+#[test]
+fn an_island_has_no_dry_side() {
+    // A land of 10 by 10 degrees in the subtropics, 1.1 million km², under the
+    // 3 million of a continent: the turn of the planet changes nothing.
+    let grid = Grid::new(64);
+    let still = forcing(|_| 288.0, |_, _| 1e-5);
+    let mut turning = still.clone();
+    turning.rotation = science::units::Day(1.0);
+    let sea: Vec<u8> = (0..grid.cell_count())
+        .map(|k| {
+            let latitude = grid.point(k)[2].asin().to_degrees();
+            let island =
+                (17.0..27.0).contains(&latitude) && longitude(&grid, k).to_degrees().abs() < 5.0;
+            u8::from(!island)
+        })
+        .collect();
+    assert!(sea.contains(&0), "an island");
+    let distance = sea_distance(&grid, RADIUS, &sea);
+    let flat = vec![0.0; sea.len()];
+    let rain = |f: &Forcing| precipitation(f, &grid, RADIUS, &flat, &sea, &distance, &flat);
+    let (even, sided) = (rain(&still).unwrap(), rain(&turning).unwrap());
+    assert!((0..sea.len()).all(|k| even.at(0, k) == sided.at(0, k)));
+}

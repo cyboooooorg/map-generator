@@ -78,8 +78,7 @@ fn warmth_table(grid: &Grid, radius: Metre, rotation: Day, continent: &[bool]) -
 /// continents within [`HALF_WIDTH`] of each parallel have a mean weight of
 /// 1, each cell counted by its area and the `rain` weight it has before
 /// (the relief's comes after), before the rule fades out of the subtropics
-/// ([`subtropics`]): it moves rain over the continents,
-/// along the parallels.
+/// ([`subtropics`]): it moves rain over the continents, along the parallels.
 /// West is the side the planet turns away from, whatever its tilt: the
 /// map's north is the pole seen from which it turns eastward, the pole of
 /// the winds' easterlies.

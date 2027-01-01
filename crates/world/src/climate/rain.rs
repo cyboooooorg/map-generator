@@ -190,15 +190,15 @@ pub(crate) fn precipitation(
         currents.iter().map(|&anomaly| (-anomaly).max(0.0)),
         RAIN_LENGTH,
     );
+    let edge = water.hadley_edge();
     let mut decay: Vec<f64> = (0..cells)
         .map(|k| {
             let latitude = Radian(xs[k].abs().min(1.0).asin());
             inland_decay(Metre(f64::from(distance[k])))
-                * cold_sea_rain(f64::from(cold[k]), latitude, water.hadley_edge())
+                * cold_sea_rain(f64::from(cold[k]), latitude, edge)
         })
         .collect();
     let continent = continents(grid, radius, sea);
-    let edge = water.hadley_edge();
     let wave = land_wave(grid, radius, forcing.rotation, &continent, &decay, edge);
     for (d, w) in decay.iter_mut().zip(&wave) {
         *d *= w;
@@ -206,14 +206,7 @@ pub(crate) fn precipitation(
     let surface: Vec<f32> = (0..cells)
         .map(|k| if wet[k] { 0.0 } else { height[k] })
         .collect();
-    let wind = upwind(
-        grid,
-        radius,
-        &surface,
-        &wet,
-        water.hadley_edge(),
-        UPWIND_WINDOW,
-    );
+    let wind = upwind(grid, radius, &surface, &wet, edge, UPWIND_WINDOW);
     let rise = local_rise(grid, radius, &surface, BASE_RADIUS);
     let top = wind.crest.iter().fold(0.0_f32, |a, &c| a.max(c));
     let table = ReachTable::new(forcing, f64::from(top));
