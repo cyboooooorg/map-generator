@@ -73,6 +73,7 @@ impl World {
             &self.impacts,
             self.seed.derive("relief.craters"),
             self.min_km(),
+            None,
         )
     }
 }

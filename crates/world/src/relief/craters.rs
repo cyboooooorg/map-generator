@@ -9,6 +9,7 @@
 //! (#960), a locked planet's leading hemisphere (#961).
 
 use super::geysers::YoungTerrain;
+use super::terrain::Lanes;
 use crate::grid::Grid;
 use crate::surface::ice_crust;
 use science::constants::METRES_PER_KILOMETRE;
@@ -294,11 +295,12 @@ fn cells(fill: &OctaveFill, radius_km: f64) -> u32 {
 /// to 265 km; Vesta lies above it, unexplained. No limit was found for
 /// bodies held by gravity (Wiki study 67, option C, #1146).
 ///
-/// Terrain units have no place on the map yet: each spreads its craters
-/// over the whole sphere at its share of the density.
-// shortcut: units are mixed over the sphere, place them once the system
-// maps them (one unit per planet until then).
-pub fn field(impacts: &Impacts, seed: Seed, min_km: f64) -> Vec<Crater> {
+/// With `lanes`, each unit keeps the craters centred on its own ground, at
+/// its full density. Without, it spreads them over the whole sphere at its
+/// share of the density.
+// shortcut: only a tidal episode's unit is placed, the other bodies' units
+// are mixed over the sphere until #552 places them.
+pub fn field(impacts: &Impacts, seed: Seed, min_km: f64, lanes: Option<&Lanes>) -> Vec<Crater> {
     let mut craters = Vec::new();
     // Definition: a 1 m floor on the smallest crater, which keeps `log2` finite.
     let first = min_km.max(1e-3).log2().floor() as i32;
@@ -307,6 +309,8 @@ pub fn field(impacts: &Impacts, seed: Seed, min_km: f64) -> Vec<Crater> {
         if unit.0.0 <= 0.0 || unit.1 <= 0.0 {
             continue;
         }
+        let unit = if lanes.is_some() { (unit.0, 1.0) } else { unit };
+        let on_unit = |c: &Crater| lanes.is_none_or(|l| l.covers(c.centre) == (u == l.unit));
         for octave in first..=largest {
             let fill = OctaveFill::new(impacts, unit, octave);
             if fill.kept <= 0.0 {
@@ -326,7 +330,7 @@ pub fn field(impacts: &Impacts, seed: Seed, min_km: f64) -> Vec<Crater> {
                         let rng = Rng::cell(seed, keys);
                         craters.extend(
                             cell_craters(impacts, unit, octave, &fill, cells, face, i, j, rng)
-                                .filter(|c| c.diameter_km >= min_km),
+                                .filter(|c| c.diameter_km >= min_km && on_unit(c)),
                         );
                     }
                 }
@@ -620,12 +624,13 @@ pub(super) fn craters(
     height: &mut [f32],
     ocean_share: Option<Fraction>,
     young: Option<&YoungTerrain>,
+    lanes: Option<&Lanes>,
 ) -> usize {
     let Some(impacts) = Impacts::read(state) else {
         return 0;
     };
     let min_km = min_crater_km(grid, &impacts);
-    let field = outside_young(field(&impacts, seed, min_km), young);
+    let field = outside_young(field(&impacts, seed, min_km, lanes), young);
     if field.is_empty() {
         return 0;
     }

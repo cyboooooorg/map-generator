@@ -81,6 +81,7 @@ the body seed (no shared stream):
 5. `geysers` and `stripes` (`relief.geysers`): where the ice shell has a
    `vent_cap`, troughs between ridges are cut round one pole (500 m by 2 km,
    Porco et al. 2006), and no crater is centred in the young cap round them.
+   `terrain` lays a tidal episode's unit as lanes 250 m lower (#1607).
 6. `craters` (`relief.craters`): the impact craters of each terrain unit, from
    its age and the surface's flux and crater size against the Moon's
    (`science::craters`: the lunar chronology, Hartmann's sizes capped at

@@ -142,8 +142,10 @@ use timeline::WorldEngine;
 /// (#1586, study 118): the present's worlds are unchanged; 62 digs icy
 /// craters as deep as Ganymede's, with a rim of 30 % of their depth, and
 /// caps the noise of an airless body at the depth of the deepest crater not
-/// drawn, no longer its depth and rim (#507, study 124).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(62);
+/// drawn, no longer its depth and rim (#507, study 124); 65 lays the
+/// bright terrain of a tidal episode as lanes, with its own craters, 250 m
+/// under the dark terrain (#1607, study 122).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(65);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it
@@ -152,6 +154,7 @@ pub const ENGINE_VERSION: WorldEngine = WorldEngine(62);
 pub const FIELDS: &[&str] = &[
     relief::HEIGHT,
     relief::SEA,
+    relief::TERRAIN,
     climate::MEAN,
     climate::WARMEST,
     climate::COLDEST,

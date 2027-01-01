@@ -130,7 +130,7 @@ pub fn layer_label(layer: &Layer) -> String {
 }
 
 /// The legend's class names: the 30 of `climate.koppen`, the materials
-/// of `surface.material`, the liquids of `surface.liquid`, the bands of
+/// of `surface.material`, the renewals of `surface.terrain`, the liquids of `surface.liquid`, the bands of
 /// `wind.band`, the clouds of `cloud.top`, the storms of `storm.kind` and
 /// the English names of the biomes of `surface.biome`, none for another
 /// field.
@@ -146,6 +146,10 @@ pub fn field_labels(field: &FieldId) -> Vec<(f32, &'static str)> {
                     .iter()
                     .map(|m| (f32::from(surface::material_code(*m)), m.name())),
             )
+            .collect(),
+        world::relief::TERRAIN => world::relief::TERRAINS
+            .iter()
+            .map(|&r| (f32::from(world::relief::terrain_code(r)), r.code()))
             .collect(),
         LIQUID => std::iter::once((0.0, "land"))
             .chain(

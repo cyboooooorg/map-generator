@@ -14,7 +14,7 @@ use timeline::{Code, Designation, EngineVersion, LiquidKind, PlanetState, Seed};
 
 use crate::climate::{self, ClimateError, Forcing};
 use crate::cloud;
-use crate::relief::{self, HEIGHT, Relief, ReliefError, SEA};
+use crate::relief::{self, HEIGHT, Relief, ReliefError, SEA, TERRAIN};
 use crate::storm;
 use crate::surface::{self, LIQUID, SurfaceError};
 use crate::wind::{self, WindError};
@@ -173,6 +173,9 @@ pub fn build(
     let mut world = World::new(grid, body, *state.age.value(), engine, ENGINE_VERSION);
     world.insert(FieldId(Code::of(HEIGHT)), relief.height)?;
     world.insert(FieldId(Code::of(SEA)), relief.sea)?;
+    if let Some(terrain) = relief.terrain {
+        world.insert(FieldId(Code::of(TERRAIN)), terrain)?;
+    }
     for (id, field) in climate {
         world.insert(id, field)?;
     }

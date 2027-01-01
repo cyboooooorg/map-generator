@@ -56,7 +56,7 @@ fn profile(diameter_km: f64, transition: Kilometre, gravity: MetrePerSecondSquar
 fn counts_follow_the_chronology() {
     // The Moon: about 6 000 craters of 20 km or more on a 4 Ga surface
     // (5 185 counted by Head et al. 2010), below saturation.
-    let found = field(&moon(4.0), Seed::new(7), 20.0);
+    let found = field(&moon(4.0), Seed::new(7), 20.0, None);
     let area = 4.0 * PI * MOON_RADIUS_KM * MOON_RADIUS_KM;
     let expected = crater_density(Gyr(4.0)) * size_share(Kilometre(20.0)) * area;
     let n = found.len() as f64;
@@ -67,14 +67,14 @@ fn counts_follow_the_chronology() {
     );
     assert!(found.iter().all(|c| c.diameter_km >= 20.0));
     assert!(found.windows(2).all(|w| w[0].age.0 >= w[1].age.0));
-    assert!(field(&moon(0.0), Seed::new(7), 20.0).is_empty());
+    assert!(field(&moon(0.0), Seed::new(7), 20.0, None).is_empty());
 }
 
 #[test]
 fn craters_depend_on_the_seed() {
-    let a = field(&moon(3.0), Seed::new(7), 30.0);
-    assert_eq!(a, field(&moon(3.0), Seed::new(7), 30.0));
-    assert_ne!(a, field(&moon(3.0), Seed::new(8), 30.0));
+    let a = field(&moon(3.0), Seed::new(7), 30.0, None);
+    assert_eq!(a, field(&moon(3.0), Seed::new(7), 30.0, None));
+    assert_ne!(a, field(&moon(3.0), Seed::new(8), 30.0, None));
 }
 
 #[test]
@@ -88,7 +88,7 @@ fn saturation_keeps_the_youngest_craters() {
     let fill = OctaveFill::new(&small, small.units[0], -2);
     assert!(fill.kept < 0.5 * fill.formed, "{fill:?}");
     let cutoff = age_at(fill.kept / fill.formed * 1.0001, Gyr(4.0));
-    let quarter: Vec<Crater> = field(&small, Seed::new(1), 0.25)
+    let quarter: Vec<Crater> = field(&small, Seed::new(1), 0.25, None)
         .into_iter()
         .filter(|c| c.diameter_km < 0.5)
         .collect();
@@ -116,7 +116,7 @@ fn dense_air_filters_small_impactors() {
             air_km: Kilometre(air_km),
             ..moon(0.5)
         };
-        field(&impacts, Seed::new(3), 1.0)
+        field(&impacts, Seed::new(3), 1.0, None)
             .iter()
             .filter(|c| c.diameter_km < 4.0)
             .count()
@@ -386,11 +386,32 @@ fn no_crater_centred_in_the_young_cap() {
         pole: unit_at(-90.0, 0.0),
         cap_rad: 35.0_f64.to_radians(),
     };
-    let all = field(&moon(4.0), Seed::new(7), 20.0);
+    let all = field(&moon(4.0), Seed::new(7), 20.0, None);
     let inside = all.iter().filter(|c| young.covers(c.centre)).count();
     assert!(inside > 0, "the cap holds no crater to remove");
-    let kept = outside_young(field(&moon(4.0), Seed::new(7), 20.0), Some(&young));
+    let kept = outside_young(field(&moon(4.0), Seed::new(7), 20.0, None), Some(&young));
     assert!(kept.iter().all(|c| !young.covers(c.centre)));
     assert_eq!(kept.len(), all.len() - inside);
     assert_eq!(outside_young(all.clone(), None).len(), all.len());
+}
+
+/// Each unit keeps its craters on its own ground, at its full density: with
+/// two units of one age, the body has the craters of a single one.
+#[test]
+fn placed_units_keep_their_craters_on_their_ground() {
+    let lanes = Lanes::with(0.65, Seed::new(5));
+    let body = |bright: f64, dark: f64| Impacts {
+        units: vec![(Gyr(bright), 0.65), (Gyr(dark), 0.35)],
+        ..moon(1.0)
+    };
+    let drawn = |b, d| field(&body(b, d), Seed::new(7), 20.0, Some(&lanes));
+    assert!(drawn(3.5, 0.0).iter().all(|c| lanes.covers(c.centre)));
+    assert!(drawn(0.0, 3.5).iter().all(|c| !lanes.covers(c.centre)));
+    let whole = field(&moon(3.5), Seed::new(7), 20.0, None).len() as f64;
+    let placed = drawn(3.5, 3.5).len() as f64;
+    // Two Poisson draws: within four standard deviations.
+    assert!(
+        (placed - whole).abs() < 4.0 * (2.0 * whole).sqrt(),
+        "{placed} {whole}"
+    );
 }
