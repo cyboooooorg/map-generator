@@ -15,6 +15,7 @@ pub mod diffusion;
 pub(crate) mod earth_tests;
 pub mod gyre;
 pub mod insolation;
+pub mod land_wave;
 pub mod moisture;
 pub mod orography;
 pub mod seasonal;

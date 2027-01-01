@@ -53,6 +53,8 @@ fn forcing(sea: impl Fn(usize) -> f64, rain: impl Fn(usize, usize) -> f64) -> Fo
         },
         pressure: Bar(1.0),
         gravity: MetrePerSecondSquared(9.81),
+        // No turn, no wet and dry side of the land (`land_wave`).
+        rotation: science::units::Day(f64::INFINITY),
         other_sea: false,
     }
 }
@@ -909,4 +911,57 @@ fn a_cold_sea_dries_itself_and_the_land_beside_it() {
         }
     }
     assert!(coasts > 0 && past > 0);
+}
+
+#[test]
+fn a_turning_planet_dries_the_west_of_its_continent() {
+    let grid = Grid::new(64);
+    let still = forcing(|_| 288.0, |_, _| 1e-5);
+    let mut turning = still.clone();
+    turning.rotation = science::units::Day(1.0);
+    let (sea, n) = (continent(&grid), grid.cell_count());
+    let distance = sea_distance(&grid, RADIUS, &sea);
+    let rain = |f: &Forcing| {
+        let flat = vec![0.0; n];
+        precipitation(f, &grid, RADIUS, &flat, &sea, &distance, &flat).unwrap()
+    };
+    let (even, sided) = (rain(&still), rain(&turning));
+    assert_bands_kept(&turning, &sided, &grid);
+    // The two coasts, a radian either side of longitude 0, at 20.5
+    // degrees (sin 0.35): clearly drier and clearly wetter than without the turn.
+    let change = |coast: f64| {
+        let k = (0..n)
+            .filter(|&k| sea[k] == 0 && (grid.point(k)[2] - 0.35).abs() < 0.02)
+            .min_by(|&a, &b| {
+                let off = |k: usize| (longitude(&grid, k) - coast).abs();
+                off(a).total_cmp(&off(b))
+            })
+            .unwrap();
+        sided.at(0, k) / even.at(0, k)
+    };
+    assert!(change(-1.0) < 0.8 && change(1.0) > 1.2);
+}
+
+#[test]
+fn an_island_has_no_dry_side() {
+    // A land of 10 by 10 degrees in the subtropics, 1.1 million km², under the
+    // 3 million of a continent: the turn of the planet changes nothing.
+    let grid = Grid::new(64);
+    let still = forcing(|_| 288.0, |_, _| 1e-5);
+    let mut turning = still.clone();
+    turning.rotation = science::units::Day(1.0);
+    let sea: Vec<u8> = (0..grid.cell_count())
+        .map(|k| {
+            let latitude = grid.point(k)[2].asin().to_degrees();
+            let island =
+                (17.0..27.0).contains(&latitude) && longitude(&grid, k).to_degrees().abs() < 5.0;
+            u8::from(!island)
+        })
+        .collect();
+    assert!(sea.contains(&0), "an island");
+    let distance = sea_distance(&grid, RADIUS, &sea);
+    let flat = vec![0.0; sea.len()];
+    let rain = |f: &Forcing| precipitation(f, &grid, RADIUS, &flat, &sea, &distance, &flat);
+    let (even, sided) = (rain(&still).unwrap(), rain(&turning).unwrap());
+    assert!((0..sea.len()).all(|k| even.at(0, k) == sided.at(0, k)));
 }

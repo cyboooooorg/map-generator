@@ -15,6 +15,10 @@ use crate::units::{Metre, Radian};
 /// Atlas 2023, from 8° to 45°, but the North Indian: 0.61 of the variance
 /// explained, 0.57 on an ocean left out of the fit
 /// (`docs/science/ocean-currents.md`, "Calibrations"; study 113, § 4).
+/// Fitted with the dry side of the continents
+/// ([`land_wave`](crate::energy_balance::land_wave)) on the measured sea it
+/// falls to 0.2–0.4; 0.70 is kept because the map's sea is less cold than
+/// the measured one: it puts the coasts' rain right (study 123, § 8).
 pub const RAIN_LOSS: f64 = 0.70;
 
 /// Calibration: the length over which the cold of the sea fades inland
@@ -32,14 +36,20 @@ pub const EDGE_FADE: Radian = Radian(5.0 * PI / 180.0);
 /// temperatures of CRU CL 2.0 from 8° to 30° (study 113, § 5).
 pub const AIR_LENGTH: Metre = Metre(50e3);
 
+/// The share of a rule of the subtropics that holds at the absolute
+/// latitude `latitude`: 1 inside the Hadley cell, falling linearly to 0
+/// between [`EDGE_FADE`] before its edge and as much past it.
+pub fn inside_hadley(latitude: Radian, hadley_edge: Radian) -> f64 {
+    ((hadley_edge.0 + EDGE_FADE.0 - latitude.0) / (2.0 * EDGE_FADE.0)).clamp(0.0, 1.0)
+}
+
 /// The factor of the rain beside a sea `cold` kelvins colder than its
 /// latitude (0 or more, faded over [`RAIN_LENGTH`] from the coast), at the
 /// absolute latitude `latitude`: `exp(−s · cold)` with `s` the
-/// [`RAIN_LOSS`] inside the Hadley cell, falling linearly to 0 between
-/// [`EDGE_FADE`] before its edge and as much past it.
+/// [`RAIN_LOSS`] inside the Hadley cell, fading round its edge
+/// ([`inside_hadley`]).
 pub fn cold_sea_rain(cold: f64, latitude: Radian, hadley_edge: Radian) -> f64 {
-    let inside = (hadley_edge.0 + EDGE_FADE.0 - latitude.0) / (2.0 * EDGE_FADE.0);
-    (-RAIN_LOSS * cold * inside.clamp(0.0, 1.0)).exp()
+    (-RAIN_LOSS * cold * inside_hadley(latitude, hadley_edge)).exp()
 }
 
 #[cfg(test)]
