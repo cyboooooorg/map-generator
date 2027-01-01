@@ -56,8 +56,9 @@
 use std::collections::BTreeMap;
 
 use science::constants::{
-    DAY, EARTH_CO2_WEIGHT, EARTH_CORE_MASS_FRACTION, EARTH_N2_WEIGHT, G2V_MASS,
-    JUPITER_SIDEREAL_DAY, K0V_MASS, K2V_MASS, MARS_CORE_MASS_FRACTION, MARS_SIDEREAL_DAY,
+    CALLISTO_CORE_DENSITY, CALLISTO_WATER_FRACTION, DAY, EARTH_CO2_WEIGHT,
+    EARTH_CORE_MASS_FRACTION, EARTH_N2_WEIGHT, ENCELADUS_CORE_DENSITY, ENCELADUS_WATER_FRACTION,
+    G2V_MASS, JUPITER_SIDEREAL_DAY, K0V_MASS, K2V_MASS, MARS_CORE_MASS_FRACTION, MARS_SIDEREAL_DAY,
     MARS_SURFACE_PRESSURE, MERCURY_CORE_MASS_FRACTION, NEPTUNE_SIDEREAL_DAY, SATURN_SIDEREAL_DAY,
     SOLAR_AGE, TITAN_CORE_DENSITY, TITAN_MASS, TITAN_METHANE_SEEN, TITAN_SURFACE_PRESSURE,
     TITAN_WATER_FRACTION, URANUS_SIDEREAL_DAY, VENUS_CORE_MASS_FRACTION, VENUS_SIDEREAL_DAY,
@@ -159,7 +160,7 @@ pub struct ArchetypeComposition {
     /// Water mass fraction of the planet without its envelope, held in
     /// its mantle: a planet that sets it formed dry, inside the ice line,
     /// and did not migrate (its migration flag is an input `false`). A
-    /// moon's pinned ice share is instead its legacy ice fraction (#1095),
+    /// moon's pinned ice share is instead, whatever its source (#1095, #1407),
     /// a layer of its own whatever its host's ice line: inside it, a share
     /// above 0 makes the flag an input `true` (#1462). A range: a
     /// zero-width one is the value, an input; a wider one is drawn within
@@ -1033,13 +1034,18 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 18] = [
         },
     ),
     (
-        // Ice: water and ices about half its mass, from its 1.83 g/cm3 and
-        // moment of inertia 0.355 (Schubert et al. 2004, as io-like). Legacy-
-        // final archetypes/callisto-like.toml.
+        // Ice: an iron-free hydrated core of `CALLISTO_CORE_DENSITY` under
+        // water and ice, its share `CALLISTO_WATER_FRACTION` (Wiki study 126,
+        // #1407): the core lands on the moment of inertia 0.345 ± 0.005
+        // (Cascioli et al. 2026), which legacy-final
+        // archetypes/callisto-like.toml's 0.45 to 0.55 of ice over an iron
+        // core missed without its partial differentiation.
         "callisto-like",
         ArchetypeComposition {
             radiogenic_abundance: Some(0.0),
-            water_fraction: Some((0.45, 0.55)),
+            core_mass_fraction: Some(0.0),
+            water_fraction: Some((CALLISTO_WATER_FRACTION, CALLISTO_WATER_FRACTION)),
+            rock_density: Some(CALLISTO_CORE_DENSITY.0),
             ..FREE
         },
     ),
@@ -1102,14 +1108,17 @@ static COMPOSITIONS: [(&str, ArchetypeComposition); 18] = [
         },
     ),
     (
-        // Ice: water and ices about 35 % of its mass: its 1.61 g/cm3 is a rock
-        // core of about 2.4 g/cm3 under water and ice of 0.95 to 1.0 (Iess et
-        // al. 2014, doi:10.1126/science.1250551), 32 to 36 % by mass balance.
-        // Legacy-final archetypes/enceladus-like.toml.
+        // Ice: an iron-free hydrated core of `ENCELADUS_CORE_DENSITY` under
+        // water and ice, its share `ENCELADUS_WATER_FRACTION` (Wiki study
+        // 126, #1407): the core lands on the moment of inertia 0.335 (Iess et
+        // al. 2014, doi:10.1126/science.1250551). Legacy-final
+        // archetypes/enceladus-like.toml had 0.32 to 0.37 of ice.
         "enceladus-like",
         ArchetypeComposition {
             radiogenic_abundance: Some(0.0),
-            water_fraction: Some((0.32, 0.37)),
+            core_mass_fraction: Some(0.0),
+            water_fraction: Some((ENCELADUS_WATER_FRACTION, ENCELADUS_WATER_FRACTION)),
+            rock_density: Some(ENCELADUS_CORE_DENSITY.0),
             ..FREE
         },
     ),
@@ -1511,14 +1520,22 @@ mod tests {
         ("io-like", "jupiter-like", (0.0, 0.0)),
         ("europa-like", "jupiter-like", (0.06, 0.10)),
         ("ganymede-like", "jupiter-like", (0.40, 0.50)),
-        ("callisto-like", "jupiter-like", (0.45, 0.55)),
+        (
+            "callisto-like",
+            "jupiter-like",
+            (CALLISTO_WATER_FRACTION, CALLISTO_WATER_FRACTION),
+        ),
         (
             "titan-like",
             "saturn-like",
             (TITAN_WATER_FRACTION, TITAN_WATER_FRACTION),
         ),
         ("triton-like", "neptune-like", (0.25, 0.35)),
-        ("enceladus-like", "saturn-like", (0.32, 0.37)),
+        (
+            "enceladus-like",
+            "saturn-like",
+            (ENCELADUS_WATER_FRACTION, ENCELADUS_WATER_FRACTION),
+        ),
     ];
 
     #[test]
@@ -1549,7 +1566,12 @@ mod tests {
             let c = composition(&id(name)).expect(name);
             assert_eq!(c.radiogenic_abundance, Some(0.0), "{name}");
             assert_eq!(c.water_fraction, Some(water), "{name}");
-            let hydrated = (name == "titan-like").then_some(TITAN_CORE_DENSITY.0);
+            let hydrated = match name {
+                "titan-like" => Some(TITAN_CORE_DENSITY.0),
+                "callisto-like" => Some(CALLISTO_CORE_DENSITY.0),
+                "enceladus-like" => Some(ENCELADUS_CORE_DENSITY.0),
+                _ => None,
+            };
             assert_eq!(c.rock_density, hydrated, "{name}");
             // The `rock_density` doc: a hydrated core holds no iron.
             if c.rock_density.is_some() {

@@ -22,8 +22,8 @@ const CLEAN_ICE_ALBEDO: f64 = 0.85;
 const DUST_PER_ROCK_TO_ICE: f64 = 0.006;
 
 /// Calibration: the rock share of a body from which a dark lag ends up
-/// covering the whole of an old ice, 0.5, Callisto's (its archetype's
-/// water, 45 to 55 %): with less rock it covers less, in proportion. The
+/// covering the whole of an old ice, 0.5, legacy's, from a Callisto of 45
+/// to 55 % of water (29.6 % since #1407, covered whole all the same): with less rock it covers less, in proportion. The
 /// whole cover is the user's choice (2026-12-31, #560), set on Callisto's
 /// Bond albedo, 0.11, the regolith's own (Squyres & Veverka 1982,
 /// *Icarus* 52, 117, doi:10.1016/0019-1035(82)90172-5, abstract).
