@@ -602,8 +602,10 @@ section 9):
   of slowing, closing by a few hundred to some 1 500 km, joining it and
   raising a range that lasts; a seventh of the continents is hidden so, and comes
   back when the plates part. No continent splits. Sutures and rifts are
-  studied ([study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 10) and wait for their design
-  (#1581).
+  studied ([study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 10) and not built: tried alone, a suture
+  rule joins every plate that carries land into one block within 6 to
+  178 Myr, because the present's continents already touch along their
+  long collisions (study 114, section 12; #1581, #1600).
 - **Which margin raises a plateau is a calibration.** A continental
   margin raises the Altiplano's plateau when its continent advances on
   the trench at 6.5 cm/yr or more, in the frame the rotations are drawn
@@ -643,7 +645,8 @@ section 9):
   already stands higher: the continents that hide one another leave
   the sea less crust to cover, and it keeps its share of the sphere, so
   more of the continents stands above it (study 114, section 11; #1581,
-  which lets continents join instead of hiding). After erosion a date
+  which would let continents join instead of hiding, and waits on
+  #1600). After erosion a date
   is not measured again (at world engine 48, on 60 km cells, it left
   17.6 to 21.1 % at the present against medians of 25 to 26 %).
 - **Continental crust does not grow.** A planet has the present's
@@ -665,7 +668,13 @@ section 9):
   of the date raises it, and is gone as soon as that boundary is. The
   crests are scaled by the highest one among the date's ranges, so their
   heights can shift a little between dates (#1586;
-  [study 118](https://github.com/cyboooooorg/map-generator/wiki/118-what-the-drift-must-remember), sections 5 and 6).
+  [study 118](https://github.com/cyboooooorg/map-generator/wiki/118-what-the-drift-must-remember), sections 5 and 6). A range has no age either: the
+  collisions' fronts cross the crust, so three quarters of the crust in
+  a range entered one less than 20 Myr before, where the Altiplano took
+  at least 40 Myr to rise (Barnes & Ehlers 2009). A memory of past
+  ranges that decays over 25 Myr (Pinet & Souriau 1988) was measured and
+  not built: it adds 3 to 6 points of land above 2 km to a date (study
+  118, section 11; #1600).
 - **New crust is the old floor's noise.** The floor the plates uncover
   takes the continents' noise of its own place, folded under the crust
   line: as rough as the old floor. It stands by its age, but only to
@@ -782,14 +791,15 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
   their ice, not Europa-like ice shells.
 - **Plates are only partly driven.** Slab pull sets the speed of the present
   plates from their sinking edge, but the poles are drawn at random, the
-  other 50 Ma stages of a drift read theirs on the present's boundaries
+  other 75 Ma stages of a drift read theirs on the present's boundaries
   carried rigidly, not on their own, and the plate count does
   not depend on the planet's size (no source scales it). The 30 % of the
   boundary that gives full speed is a calibration.
 - **Continents come before plates.** The continents are noise; the plates
   are laid over them. A boundary can run through the middle of a continent,
   and the crust on each side is read from the height of the noise, not from
-  a history of what formed where.
+  a history of what formed where. Collisions are longer than
+  Earth's for it: 42 000 km against 23 000 km (Bird 2003; #1600).
 - **The sea floor has an age only near ridges.** Young floor follows
   Parsons & Sclater's age–depth relation up to the generator's old floor
   (4 km, reached 18 Ma after forming). Older floor keeps the noise's depth,
@@ -1006,6 +1016,11 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
 51. [Study 118 (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/118-what-the-drift-must-remember):
     what the drift must remember: the ocean floor consumed and its age,
     their measures and what was searched.
+52. Pinet, P. & Souriau, M. 1988, "Continental erosion and large-scale
+    relief", *Tectonics* 7, 563–582,
+    [doi:10.1029/TC007i003p00563](https://doi.org/10.1029/TC007i003p00563):
+    the mean height of a basin over an old orogen decays with a time
+    constant of 25 Myr, scattered from 15 to 300 Myr.
 
 ## See also
 
