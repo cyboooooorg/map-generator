@@ -8,6 +8,7 @@
 //! the edge of a face is a point on the plane of that face extended, which
 //! falls in a cell of the next face.
 
+use science::constants::MOON_MEAN_RADIUS;
 use science::units::Metre;
 
 /// Definition: each face of the cube, its normal and the two axes of its
@@ -28,6 +29,14 @@ fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
 /// Definition: the default cell size of the simulation grid on solid
 /// worlds (architecture rewrite design, Simulation grid).
 pub const DEFAULT_CELL: Metre = Metre(15_000.0);
+
+/// The default cell size on a body of radius `radius`: [`DEFAULT_CELL`],
+/// finer on a body smaller than the Moon, which gets as many cells as the
+/// Moon, about 199,000 (#1654): the crater and relief laws are checked on
+/// the Moon's 15 km cells.
+pub fn default_cell(radius: Metre) -> Metre {
+    Metre(DEFAULT_CELL.0 * (radius.0 / MOON_MEAN_RADIUS.0).min(1.0))
+}
 
 /// Definition: the cap on the cell count (architecture rewrite design,
 /// Simulation grid).

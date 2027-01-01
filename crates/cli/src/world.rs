@@ -36,15 +36,15 @@ pub struct WorldCommand {
     /// present (#1527).
     #[arg(long, value_name = "GYR", allow_negative_numbers = true)]
     pub date: Option<f64>,
-    /// The grid's cell size in km, above 0.
+    /// The grid's cell size in km, above 0. A body smaller than the Moon
+    /// gets finer cells by default, as many as the Moon. [default: 15]
     #[arg(
         long,
         value_name = "KM",
         allow_negative_numbers = true,
-        default_value_t = world::DEFAULT_CELL.0 / METRES_PER_KILOMETRE,
         value_parser = parse_cell_km
     )]
-    pub cell_km: f64,
+    pub cell_km: Option<f64>,
     /// The field to project: `relief.height`, `relief.sea` (the sea mask),
     /// `climate.temperature.mean`, `climate.temperature.warmest`,
     /// `climate.temperature.coldest` (K), `climate.sea-ice` (0 or 1),
@@ -160,7 +160,7 @@ pub fn command(
 ) -> Result<String, CliError> {
     let request = WorldRequest {
         body: command.body.clone(),
-        cell: Metre(command.cell_km * METRES_PER_KILOMETRE),
+        cell: command.cell_km.map(|km| Metre(km * METRES_PER_KILOMETRE)),
         field: command.field.clone(),
         width: command.width,
         biome_style: command.biome_style,

@@ -74,8 +74,8 @@ pub struct WorldRequest {
     /// `b II`… for their moons, `A` for the star. The system number comes
     /// from the drawn system.
     pub body: String,
-    /// The cell size, [`world::DEFAULT_CELL`] by default.
-    pub cell: Metre,
+    /// The cell size; [`world::default_cell`] of the body when `None`.
+    pub cell: Option<Metre>,
     /// The field to project; by default `relief.height`, or `wind.zonal`
     /// for a planet without ground.
     pub field: Option<FieldId>,
@@ -360,7 +360,9 @@ where
     let BodyState::Planet(state) = asked.as_ref().unwrap_or(present).state() else {
         return Err(WorldRefusal::NotAPlanet(body).into());
     };
-    let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), request.cell);
+    let radius = Metre::from(*state.bulk.radius.value());
+    let cell = request.cell.unwrap_or_else(|| world::default_cell(radius));
+    let grid = Grid::for_radius(radius, cell);
     let key = WorldKey {
         system: id,
         body,
@@ -554,7 +556,7 @@ mod tests {
     fn request(out: &Path, body: &str) -> WorldRequest {
         WorldRequest {
             body: body.to_owned(),
-            cell: Metre(2_000_000.0),
+            cell: Some(Metre(2_000_000.0)),
             field: None,
             width: WIDTH,
             biome_style: BiomeStyle::default(),
@@ -829,7 +831,8 @@ mod tests {
         let BodyState::Planet(state) = present.state() else {
             panic!("a planet")
         };
-        let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), request.cell);
+        let radius = Metre::from(*state.bulk.radius.value());
+        let grid = Grid::for_radius(radius, request.cell.unwrap());
         let key = WorldKey {
             system: SystemId::of(&inputs()),
             body: all[0].body,

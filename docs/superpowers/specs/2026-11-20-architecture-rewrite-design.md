@@ -346,8 +346,9 @@ rotators, #322-#325).
   pole anywhere, neighbours found across face edges and the eight
   three-face corners.
 - **Fixed cell size of 15 km** on solid-surface and ice-shell worlds,
-  whatever their radius. An Earth has about 2.7 M cells; Mars about
-  0.76 M; a 500 km moon a few thousand. The cell size is a **parameter
+  down to the Moon's radius; a smaller body gets the Moon's count, about
+  199,000 cells, so 2.2 km on Enceladus (the user's, 2027-01-01, #1654).
+  An Earth has about 2.7 M cells; Mars about 0.76 M. The cell size is a **parameter
   of the grid**, whose default is recorded with the engine version;
   tests use a coarser value (Tests). `generation-profiler` measures the
   first slice, and the default may go down to 10 km if the cost allows.

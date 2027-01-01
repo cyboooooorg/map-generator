@@ -20,12 +20,12 @@ use std::path::PathBuf;
 use regression::oracle::sample::{Sample, world_sample};
 use regression::oracle::stats::quartiles;
 use regression::oracle::timing::{Timed, timed};
-use regression::oracle::{ARCHETYPES, CELL, MOON_ARCHETYPES, oracle_seeds};
+use regression::oracle::{ARCHETYPES, MOON_ARCHETYPES, oracle_seeds};
 use science::units::Metre;
 use system::planet::Chain;
 use system::{ArchetypeId, INPUTS_SCHEMA, Inputs, Request, SystemRequest, generate_with};
 use timeline::{BodyState, Code, LiquidKind, Seed, Timeline};
-use world::Grid;
+use world::{Grid, default_cell};
 
 /// The first line of an error's text: the reason of a refusal.
 fn reason(e: impl std::fmt::Display) -> String {
@@ -44,7 +44,8 @@ fn world_of(timeline: &Timeline) -> Result<(Sample, Timed), String> {
     let BodyState::Planet(state) = timeline.keyframes[0].state() else {
         return Err("not a planet".into());
     };
-    let grid = Grid::for_radius(Metre::from(*state.bulk.radius.value()), CELL);
+    let radius = Metre::from(*state.bulk.radius.value());
+    let grid = Grid::for_radius(radius, default_cell(radius));
     let (built, world_time) = timed(|| {
         world::build(
             state,
