@@ -38,8 +38,9 @@ use science::units::{Metre, MetrePerSecond, MetrePerSecondSquared, Radian};
 use timeline::Seed;
 
 /// Calibration: largest weight of a plate centre, 0.35 rad: a plate of
-/// weight `w` reaches `w` farther than an unweighted one (a power
-/// diagram), so plates come in varied sizes. The legacy's
+/// weight `w` starts its growth `w` of path over continental crust
+/// ahead of an unweighted one ([`grown`]), so plates come in varied
+/// sizes. The legacy's, where it was the weight of a power diagram
 /// (`legacy-final:crates/mapgen/src/plates.rs:49`), to fit on Sornette &
 /// Pisarenko's 0.25 exponent ([`science::relief::plates::PLATE_SIZE_EXPONENT`]) and PB2002's areas,
 /// not yet fitted; searched and not found: a
@@ -51,7 +52,7 @@ pub(crate) const PLATE_WEIGHT: Radian = Radian(0.35);
 /// in steps over continental crust, 2. Fitted with
 /// [`PLATE_COAST_COST`] on the two lengths of Earth's boundaries the
 /// engine's own draw missed: 23 003 km of continental convergent
-/// boundary and about 15 000 km of Andean margin
+/// boundary and about 15 400 km of Andean margin
 /// ([`science::relief::plates::CONTINENTAL_CONVERGENT_LENGTH`],
 /// [`science::relief::plates::andean_margin_length`]), on the
 /// generator's own Earths at the present, seeds 1 to 8 (Wiki study 129,
@@ -82,6 +83,9 @@ pub(crate) const BOUNDARY_WINDOW: u32 = 3;
 /// present and the dates 75, 150 and 300 Myr on either side, seeds 1 to
 /// 8 (6.45, 6.51 and 6.43 cm/yr on cells of 240, 120 and 60 km; the
 /// heavy test `the_plateau_threshold_keeps_earths_share_of_the_andean_margins`).
+/// Fitted before the plates grew over the crust and kept since: on
+/// them the share is 0.122 on 120 km cells, within the test's 0.01 of
+/// the target's 0.117 (world engine 67, #1600).
 /// The speeds are those of the frame the plates' rotations are drawn
 /// in, so the value holds for this generator only. Searched and not
 /// found: a published threshold that tells which margins raise a
@@ -383,8 +387,9 @@ pub struct PlateRelief {
 impl PlateMap {
     /// The plates of a body drawn from its pass seed `seed` on `grid`,
     /// `continental` telling the crust of each cell. `crust` tells it on
-    /// [`speed_grid`], where the plates' speeds are read (which plates
-    /// sink along which share of their edge), whatever `grid`. Draws from
+    /// [`speed_grid`], where the plates grow and their speeds are read
+    /// (which plates sink along which share of their edge), whatever
+    /// `grid`. Draws from
     /// `seed`'s children only.
     ///
     /// # Panics

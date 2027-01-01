@@ -306,9 +306,9 @@ id that names it (`terran-past250ma-42`).
 
 #### The rewrite: `world::relief` plates
 
-On a planet whose timeline regime is plates, the rewrite lays the
-legacy plate map (below) onto `world::Grid`, the same cube layout, as
-it is at the present, and drifts it at another date (see the drift
+On a planet whose timeline regime is plates, the rewrite grows its
+plates over the crust and lays the legacy's boundary relief (below)
+onto `world::Grid`, the same cube layout, as it is at the present, and drifts it at another date (see the drift
 below). Its numbers come from the [relief
 study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/studies/2026-11-22-relief/plates.md); the laws live
 in `science::relief`, the pass in `world::relief`.
@@ -613,9 +613,9 @@ section 9):
   back when the plates part. No continent splits. Sutures and rifts are
   studied ([study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 10) and not built: tried alone, a suture
   rule joins every plate that carries land into one block within 6 to
-  178 Myr, and still does on plates grown over the crust: rigid
-  continents cross the boundaries within a stage or two wherever they
-  started (study 114, section 12; study 129, section 6; #1581).
+  178 Myr, and still does before 300 Myr on plates grown over the
+  crust: rigid continents cross the boundaries within a stage or two
+  wherever they started (study 114, section 12; study 129, section 6; #1581).
 - **Which margin raises a plateau is a calibration.** A continental
   margin raises the Altiplano's plateau when its continent advances on
   the trench at 6.5 cm/yr or more, in the frame the rotations are drawn
@@ -629,7 +629,7 @@ section 9):
 - **A date's boundaries are smoothed.** Once the plates have turned,
   their pieces overlap along ragged edges, and the finer the cells the
   longer the boundaries: 315 000, 364 000 and 429 000 km on cells of
-  240, 120 and 60 km at 150 Myr, where the present has 241 000 to
+  240, 120 and 60 km at 150 Myr, where the present had 241 000 to
   255 000 km. Each boundary raised its relief, so the high ground of a
   date grew without end as the cells shrank. The boundaries are
   therefore read on a map where each cell takes the plate holding most
@@ -639,7 +639,8 @@ section 9):
   (medians of eight seeds at 75 Myr ahead, 150 Myr back and 300 Myr
   ahead, at world engine 48, before the ocean floor was consumed, and
   not measured again), the smoothing does not add collisions: 36 000 to 38 000 km,
-  against 42 000 to 47 000 km without it and 42 000 km at the present.
+  against 42 000 to 47 000 km without it and 42 000 km at the present
+  then.
   The Andean margins go from 57 000 to 66 000 km down to 24 000 to
   30 000 km, where the present then had 7 000 km and Earth has about
   15 000 km.
@@ -656,7 +657,7 @@ section 9):
   boundaries grown round them (on 120 km cells a date has 13 000 to
   27 000 km of collision and 6 000 to 21 000 km of Andean margin against
   the present's 24 000 and 15 000 km, and island arcs half again as
-  long; [study 129](https://github.com/cyboooooorg/map-generator/wiki/129-plates-drawn-with-regard-to-the-continents), section 5; #1668). Without
+  long; [study 129](https://github.com/cyboooooorg/map-generator/wiki/129-plates-drawn-with-regard-to-the-continents), section 8; #1668). Without
   any boundary relief a date
   already stands higher: the continents that hide one another leave
   the sea less crust to cover, and it keeps its share of the sphere, so
@@ -692,8 +693,8 @@ section 9):
   heights can shift a little between dates (#1586;
   [study 118](https://github.com/cyboooooorg/map-generator/wiki/118-what-the-drift-must-remember), sections 5 and 6). A range has no age either: the
   collisions' fronts cross the crust, so three quarters of the crust in
-  a range entered one less than 20 Myr before, on plates grown over the
-  crust as before them (study 129, section 6), where the Altiplano took
+  a range entered one less than 20 Myr before (66 to 100 % on plates
+  grown over the crust, study 129, section 6), where the Altiplano took
   at least 40 Myr to rise (Barnes & Ehlers 2009). A memory of past
   ranges that decays over 25 Myr (Pinet & Souriau 1988) was measured and
   not built: it adds 3 to 6 points of land above 2 km to a date (study
@@ -731,14 +732,16 @@ section 9):
 Calibrations, each with what was searched in the [relief
 study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/studies/2026-11-22-relief/README.md#final-calibration-list):
 
-- **Plate sizes.** `PLATE_WEIGHT` (0.35), the spread of the plate centres,
-  is not fitted yet: the legacy's value is kept, and the 0.25 exponent
-  of the area law is its check, still to be measured.
+- **Plate sizes.** `PLATE_WEIGHT` (0.35 rad), the largest head start of
+  a plate's growth, is not fitted yet: the legacy's value is kept, and
+  the 0.25 exponent of the area law is its check, still to be measured
+  on the plates grown over the crust.
 - **Plates grown over the crust.** The two costs of a plate's growth
   (`PLATE_OCEAN_COST`, 2; `PLATE_COAST_COST`, 0.1 rad) are fitted on two
   lengths of Earth's boundaries: 23 003 km of continental convergent
-  boundary (Bird 2003) and about 15 400 km of Andean margin (30 % of the
-  subduction zones, Cao et al. 2017). On the generator's own Earths at
+  boundary (Bird 2003, summed from its data file) and about 15 400 km
+  of Andean margin (30 % of the subduction zones, Cao et al. 2017). On
+  the generator's own Earths at
   the present (seeds 1 to 8, 120 km cells, medians) they give 23 800 km
   and 14 700 km, where plates laid without regard to the crust gave
   42 000 km and 7 000 km; the island arcs, the rifts and the ridges,
@@ -747,7 +750,7 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
   met. Searched and not found: a published rule, or a statistic, of
   where a plate boundary lies relative to a coast; the mechanism
   (strong cratons, stress focused at continental margins) was reached
-  by abstracts only ([study 129](https://github.com/cyboooooorg/map-generator/wiki/129-plates-drawn-with-regard-to-the-continents), sections 2 and 5). Fitted on Earth
+  by abstracts only ([study 129](https://github.com/cyboooooorg/map-generator/wiki/129-plates-drawn-with-regard-to-the-continents), sections 2, 5 and 8). Fitted on Earth
   alone: not checked on another continental share (#1666).
 - **The Andean plateau** starts at the arc and is 375 km wide, the
   middle of the Altiplano's 350–400 km (Allmendinger et al. 1997). Where

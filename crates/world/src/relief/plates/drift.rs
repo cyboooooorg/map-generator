@@ -88,7 +88,8 @@ impl Drift {
     /// `seed`, as they lie on `grid` `offset_myr` from the present
     /// (negative in the past). `continental` tells the crust of each
     /// cell of `grid` at the present, `crust` that of each cell of
-    /// [`super::speed_grid`], where every stage's speeds are read.
+    /// [`super::speed_grid`], where the plates grow and every stage's
+    /// speeds are read.
     ///
     /// # Panics
     ///

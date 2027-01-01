@@ -474,8 +474,9 @@ fn shares(grid: &Grid, plate: &[u16]) -> [f64; 2] {
 #[test]
 fn a_plate_takes_its_continent_before_the_ocean_round_it() {
     // Two centres as far from the coast, one on each side, no weight:
-    // at equal costs they would meet on the coast. Ocean costs more, so
-    // the continent's plate holds its whole continent and spills over.
+    // the case is symmetric but for the costs, so at equal costs they
+    // would meet on the coast. Ocean costs more, so the continent's
+    // plate holds its whole continent and spills over.
     let grid = Grid::new(GRID);
     let crust = hemisphere(&grid);
     let centres = [
@@ -546,9 +547,10 @@ fn the_plates_keep_earths_collisions_and_andean_margins() {
     let (collision, andean) = (median(&mut collisions), median(&mut margins));
     println!("collisions {collisions:?}\nAndean margins {margins:?}");
     println!("medians: {collision} m of collision, {andean} m of Andean margin");
-    // Measured: 4 % over and 3 % under. A step of either cost in the
-    // study's table (2 to 4, 0.1 to 0.3 rad) moves a median by a fifth
-    // or more (Wiki study 129, section 5).
+    // Measured: 3 % over and 4 % under (#1600). A step of either cost
+    // in the study's table (2 to 4, 0.1 to 0.3 rad) moves a median by a
+    // fifth or more (Wiki study 129, section 5): 15 % tells the fitted
+    // pair from its neighbours and leaves room for the 4 %.
     let near = |found: f64, earth: Metre| (found / earth.0 - 1.0).abs() < 0.15;
     assert!(
         near(collision, CONTINENTAL_CONVERGENT_LENGTH),

@@ -131,9 +131,10 @@ pub const CONTINENTAL_ARC_SHARE: f64 = 0.30;
 pub const SUBDUCTION_LENGTH: Metre = Metre(51.31e6);
 
 /// Source: length of Earth's continental convergent boundaries,
-/// 23 003 km of the 260 487 km of plate boundaries of PB2002 (Bird 2003,
-/// table 3, doi:10.1029/2001GC000252; the sum of the steps of that class
-/// in the author's `PB2002_steps.dat`). A low count of collisions: the
+/// 23 003 km: the sum of the steps of that class in `PB2002_steps.dat`,
+/// the data file of Bird (2003, doi:10.1029/2001GC000252), whose 5819
+/// steps sum to 260 483 km (Wiki study 129, section 2; the paper's
+/// table 3 was not read for it). A low count of collisions: the
 /// Alps-Persia-Tibet belt is set apart as an orogen.
 pub const CONTINENTAL_CONVERGENT_LENGTH: Metre = Metre(23.003e6);
 
