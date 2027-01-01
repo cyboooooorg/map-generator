@@ -131,9 +131,10 @@ from 5° before the cell's edge to 5° past it
 (`science::energy_balance::coast`).
 
 **In words.** Up to 5° before the edge of the cell, each degree of cold
-halves the rain, at sea and on the shore; 300 km inland a third of the cold is left. The rain is not lost:
-each band of latitude keeps the rain of the water cycle, so it falls
-elsewhere at the same latitude ([precipitation](precipitation.md)).
+halves the rain, at sea and on the shore; 300 km inland a third of the
+cold is left. The rain is not lost: each band of latitude keeps the rain of
+the water cycle, so it falls elsewhere at the same latitude
+([precipitation](precipitation.md)).
 
 **Orders of magnitude.** On Earth the law makes the sea 2.4 °C too cold at
 20–25° and 2.6 °C at 27.5°: the factors are 0.19 and, in the fade, 0.26.
@@ -199,12 +200,19 @@ rain and the same air.
   ([study 112](https://github.com/cyboooooorg/map-generator/wiki/112-surface-wind-stress)).
 - The seasons of the anomaly are left out: on Earth the swap moves from
   about 38° in January–March to 41° in July–September.
-- The Namib comes out drier than it is: 0.01 for a sea 6.7 °C too cold,
-  against 0.04 measured.
-- The trade winds also dry the west side of a continent. The fit cannot
-  take their share away: part of it is counted as the sea's.
+- With the measured sea, the law alone makes the first 50 km of the Namib
+  too dry: 0.01 for a sea 6.7 °C too cold, against 0.04 measured.
+- The west side of a continent is dry without a cold sea too
+  ([precipitation](precipitation.md#the-dry-west-of-the-continents)). This
+  rule was fitted without that one, so part of the dryness is counted as the
+  sea's: fitted together on the measured sea, $s$ falls to 0.2–0.4. The map
+  keeps 0.70 because its own sea is less cold than the measured one: with
+  both rules, on Earth's relief, the Atacama gets 0.04 of the rain of its
+  latitude, the Namib 0.16 and the Western Sahara 0.13, against 0.04, 0.14
+  and 0.09 measured within 150 km of the sea.
 - The law makes the sea off Western Australia 2.5 °C too cold, where it is
-  measured 0.8 °C too warm: a coast placed like this one comes out too dry.
+  measured 0.8 °C too warm: a coast placed like this one comes out too dry
+  (0.18 of the rain of its latitude, against 0.45).
 - From 35° to 60° the sea's anomaly goes far inland on Earth, carried by the
   westerlies: Europe's mild winters. The map stops it at the coast.
 - The fog itself is not drawn.

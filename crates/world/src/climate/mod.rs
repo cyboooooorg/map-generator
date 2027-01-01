@@ -13,6 +13,7 @@ mod band;
 mod coast;
 mod currents;
 mod fields;
+mod land_wave;
 mod rain;
 mod seasons;
 mod steps;
@@ -24,7 +25,7 @@ use std::fmt;
 
 use science::energy_balance::spatial::surface_lapse_rate;
 use science::radiation::gases::Weights;
-use science::units::{Bar, Metre, MetrePerSecondSquared};
+use science::units::{Bar, Day, Metre, MetrePerSecondSquared};
 use timeline::{
     Atmosphere, IceEdge, LiquidKind, PlanetState, SeasonalProfile, ZONAL_BANDS, ZonalWater,
 };
@@ -124,6 +125,8 @@ pub struct Forcing {
     pub pressure: Bar,
     /// The surface gravity.
     pub gravity: MetrePerSecondSquared,
+    /// The sidereal rotation period.
+    pub rotation: Day,
     /// Whether the liquid is not water (lava has no sea): no sea ice (the
     /// ice edge is water's), and temperatures measured from the relief's
     /// mean ([`steps`]).
@@ -161,6 +164,7 @@ impl Forcing {
             air,
             pressure,
             gravity,
+            rotation: *state.spin.rotation_period.value(),
             other_sea: surface
                 .liquid
                 .as_ref()

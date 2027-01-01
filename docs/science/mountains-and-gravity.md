@@ -564,14 +564,15 @@ More choices and departures of the rewrite:
   hardly more on the finer cells. So the noise's cap no longer follows the
   grid (#1653), and on ice it is at most 3.5 km: 0.42 km times 8.3, the
   model's ratio of the span to the scatter. It gives an `enceladus-like` moon
-  0.37 to 0.42 km on the same cells (one seed); it had 0.17 km on 2 km cells
-  and 0.82 km on 15 km ones. It holds on ice under about 0.38 m/s², whose 60
-  km crater would be deeper. A law with gravity, age or heat was searched and
-  not found: Charon scatters by 2.5 km and Pluto by 1.0 to 1.1 km (Schenk et
-  al. 2018, maps of 44 and 45 % of them). A cold old moon like Charon comes
-  out too smooth. On cells finer than 15 km, the craters under 60 km are drawn
-  on top of the noise that stands for them. A rock body smaller than the Moon,
-  which has finer cells by default (#1654), keeps the 60 km cap too.
+  0.34 to 0.42 km on 2 km cells and 0.38 to 0.46 km on 15 km ones (eight
+  seeds); one of them had 0.17 km on 2 km cells and 0.82 km on 15 km ones. It
+  holds on ice under about 0.38 m/s², whose 60 km crater would be deeper. A
+  law with gravity, age or heat was searched and not found: Charon scatters by
+  2.5 km and Pluto by 1.0 to 1.1 km (Schenk et al. 2018, maps of 44 and 45 %
+  of them). A cold old moon like Charon comes out too smooth. On cells finer
+  than 15 km, the craters under 60 km are drawn on top of the noise that
+  stands for them. A rock body smaller than the Moon, which has finer cells by
+  default (#1654), keeps the 60 km cap too.
 
 #### W2 hypsometry departures
 
