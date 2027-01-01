@@ -68,9 +68,10 @@ the body seed (no shared stream):
 1. `continents` (`relief.continents`): fractal noise of the analogue's
    Hurst exponent, the crust line (area quantile of the thick-crust
    share), Airy's step between the crusts, the continental slope.
-2. Plates (`relief.plates`, plate worlds only): `PlateMap::draw` (speeds on a
-   128-cell grid; `plates::Drift` at a date: floor gone under a plate stays
-   gone, boundaries smoothed over 375 km), `PlateMap::relief` (at a date
+2. Plates (`relief.plates`, plate worlds only): `PlateMap::draw` (grown
+   over the crust, speeds on a 128-cell grid; `plates::Drift` at a date:
+   lost floor stays gone, boundaries smoothed over 375 km),
+   `PlateMap::relief` (at a date
    the ocean floor stands by its age, not by a ridge's distance; an Andean
    plateau only where the continent advances), `raise_orogens` lifts
    continental columns. Without plates, `highlands` takes their place.

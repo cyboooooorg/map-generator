@@ -3,11 +3,14 @@
 //! `legacy-final:crates/mapgen/src/plates.rs` for the present only (no
 //! drift).
 //!
-//! **Plates from subplates.** The sphere is cut into about 300 jagged
-//! subplates: the cells of a jittered 3D lattice around the unit sphere,
-//! looked up at a position displaced by two octaves of noise. Each
-//! subplate joins the nearest of the weighted plate centres (a power
-//! diagram), so plates have varied sizes and jagged borders.
+//! **Plates grown over the crust.** Each plate grows from its centre
+//! over the speed grid by the cheapest path, a step over oceanic crust
+//! costing more than one over continental crust and a step across a
+//! coast more still ([`PLATE_OCEAN_COST`], [`PLATE_COAST_COST`]): a
+//! plate takes a continent whole before the ocean round it, and two
+//! plates tend to meet at a coast or in an ocean, as Earth's do. A
+//! centre's weight is a head start, so plates have varied sizes. A world
+//! cell reads its plate from the speed grid, whatever its own size.
 //!
 //! **Motion.** Each plate turns about an Euler pole of its own; its RMS
 //! surface speed rises with the share of its edge where it sinks (slab
@@ -23,7 +26,6 @@
 
 use crate::grid::Grid;
 use crate::stats::{cell_points, distance_to_from};
-use ::noise::{NoiseFn, Perlin};
 use rayon::prelude::*;
 use science::constants::CENTIMETRE_PER_YEAR;
 use science::relief::plates::{
@@ -45,24 +47,26 @@ use timeline::Seed;
 /// `docs/superpowers/studies/2026-11-22-relief/plates.md#plate-count-and-sizes`).
 pub(crate) const PLATE_WEIGHT: Radian = Radian(0.35);
 
-/// Definition: frequency of the subplate lattice on the unit sphere, 5
-/// cells per unit, about 300 subplates whose jagged outlines the plates
-/// follow: a discretisation of the plate outlines, the legacy's
-/// (`legacy-final:crates/mapgen/src/plates.rs:40`; relief study,
-/// plates.md, plate count and sizes).
-pub(crate) const SUBPLATE_FREQUENCY: f64 = 5.0;
+/// Calibration: cost of a step of a plate's growth over oceanic crust,
+/// in steps over continental crust, 2. Fitted with
+/// [`PLATE_COAST_COST`] on the two lengths of Earth's boundaries the
+/// engine's own draw missed: 23 003 km of continental convergent
+/// boundary and about 15 000 km of Andean margin
+/// ([`science::relief::plates::CONTINENTAL_CONVERGENT_LENGTH`],
+/// [`science::relief::plates::andean_margin_length`]), on the
+/// generator's own Earths at the present, seeds 1 to 8 (Wiki study 129,
+/// section 5; the heavy test
+/// `the_plates_keep_earths_collisions_and_andean_margins`). Searched and
+/// not found: a published rule or statistic of where a plate boundary
+/// lies relative to a coast (study 129, section 2;
+/// `docs/science/plate-tectonics.md`, "Calibration: plates grown over
+/// the crust").
+pub(crate) const PLATE_OCEAN_COST: f64 = 2.0;
 
-/// Definition: displacement of the subplate lookup on the unit sphere,
-/// 0.08, so subplate borders wander: part of the discretisation of the
-/// plate outlines, the legacy's (`legacy-final:crates/mapgen/src/plates.rs:44`;
-/// relief study, plates.md).
-pub(crate) const SUBPLATE_WARP: f64 = 0.08;
-
-/// Definition: frequency of the first octave of the subplate warp on the
-/// unit sphere, 3; the second is twice as fine and half as strong. Part
-/// of the discretisation of the plate outlines, the legacy's
-/// (`legacy-final:crates/mapgen/src/plates.rs:45`; relief study, plates.md).
-pub(crate) const SUBPLATE_WARP_FREQUENCY: f64 = 3.0;
+/// Calibration: cost of a step of a plate's growth across a coast,
+/// 0.1 rad of path over continental crust more. Fitted with
+/// [`PLATE_OCEAN_COST`], which see.
+pub(crate) const PLATE_COAST_COST: Radian = Radian(0.1);
 
 /// Definition: half-width, in grid cells, of the window the direction
 /// across a boundary is taken over: one neighbour gives only one of 8
@@ -121,16 +125,20 @@ pub struct PlateMap {
 /// pull.
 struct Drawn {
     seed: Seed,
-    centres: Vec<[f64; 3]>,
-    weights: Vec<f64>,
     poles: Vec<[f64; 3]>,
     speeds: Vec<f64>,
-    subplates: Subplates,
+    /// The crust of each cell of [`speed_grid`] the plates grew over.
+    crust: Vec<bool>,
+    /// The plate of each cell of [`speed_grid`] at the present.
+    grown: Vec<u16>,
+    /// The cost at which its plate reached each cell of [`speed_grid`].
+    reached: Vec<f64>,
 }
 
 impl Drawn {
-    /// The plates of the pass seed `seed`, from its children only.
-    fn new(seed: Seed) -> Drawn {
+    /// The plates of the pass seed `seed`, from its children only, grown
+    /// over `crust`, which tells the continental cells of [`speed_grid`].
+    fn new(seed: Seed, crust: &[bool]) -> Drawn {
         let draw = |label: &str| unit(seed.derive(label).get());
         let span = f64::from(PLATE_COUNT.1 - PLATE_COUNT.0 + 1);
         let count = (PLATE_COUNT.0 + (draw("count") * span) as u32).min(PLATE_COUNT.1) as usize;
@@ -146,33 +154,100 @@ impl Drawn {
             poles.push(random_direction(at("pole/u"), at("pole/v")));
             speeds.push(slow.0 + (fast.0 - slow.0) * at("speed"));
         }
+        let (grown, reached) = grown(&speed_grid(), crust, &centres, &weights);
         Drawn {
             seed,
-            centres,
-            weights,
             poles,
             speeds,
-            subplates: Subplates::new(seed),
+            crust: crust.to_vec(),
+            grown,
+            reached,
         }
     }
 
-    /// The plate of each cell of `grid` at the present: the plate whose
-    /// weighted centre is nearest to the cell's subplate.
-    fn plates_of(&self, grid: &Grid) -> Vec<u16> {
+    /// The plate of each cell of `grid` at the present, `continental`
+    /// telling its crust: the growth is carried on from the speed grid
+    /// to the cell's own point. Among the speed grid's cell that holds
+    /// the point and its neighbours, those of the cell's crust each offer
+    /// their plate at the cost it reached them plus the path from their
+    /// centre to the point, and the cheapest wins: a boundary does not
+    /// step with the speed grid's cells, and one grown along a coast
+    /// follows the coast of `grid` itself. Where none is of the cell's
+    /// crust, the plate of the cell that holds the point.
+    fn plates_of(&self, grid: &Grid, continental: &[bool]) -> Vec<u16> {
+        let coarse = speed_grid();
         (0..grid.cell_count())
             .map(|k| {
-                let s = self.subplates.at(grid.point(k));
-                let nearest = (0..self.poles.len())
-                    .map(|i| {
-                        let d = dot(s, self.centres[i]).clamp(-1.0, 1.0).acos();
-                        (i, d - self.weights[i])
+                let p = grid.point(k);
+                let held = coarse.index_of(p);
+                let step = if continental[k] {
+                    1.0
+                } else {
+                    PLATE_OCEAN_COST
+                };
+                let from = std::iter::once(held)
+                    .chain(coarse.neighbours(held))
+                    .filter(|&c| self.crust[c] == continental[k])
+                    .map(|c| {
+                        let path = dot(coarse.point(c), p).clamp(-1.0, 1.0).acos();
+                        (c, self.reached[c] + step * path)
                     })
                     .min_by(|a, b| a.1.total_cmp(&b.1))
-                    .map_or(0, |(i, _)| i);
-                u16::try_from(nearest).expect("at most PLATE_COUNT plates")
+                    .map_or(held, |(c, _)| c);
+                self.grown[from]
             })
             .collect()
     }
+}
+
+/// The plate of each cell of `grid`, each plate grown from the cell of
+/// its centre by the cheapest path: a step costs its angle, times
+/// [`PLATE_OCEAN_COST`] over oceanic crust (`crust` false), plus
+/// [`PLATE_COAST_COST`] across a coast; the plate of weight `w` starts
+/// `w` ahead of one of none. A cell goes to the plate that reaches it
+/// first; ties go to the lower cell, then the lower plate. With each
+/// cell's plate, the cost at which it was reached.
+fn grown(
+    grid: &Grid,
+    crust: &[bool],
+    centres: &[[f64; 3]],
+    weights: &[f64],
+) -> (Vec<u16>, Vec<f64>) {
+    use std::cmp::Reverse;
+    let n = grid.cell_count();
+    // Costs are never negative, so their bits sort as they do.
+    let mut heap = std::collections::BinaryHeap::new();
+    let ahead = weights.iter().copied().fold(0.0, f64::max);
+    for (i, centre) in centres.iter().enumerate() {
+        let start = ahead - weights[i];
+        let plate = u16::try_from(i).expect("at most PLATE_COUNT plates");
+        heap.push(Reverse((start.to_bits(), grid.index_of(*centre), plate)));
+    }
+    let mut plate = vec![u16::MAX; n];
+    let mut cheapest = vec![0.0; n];
+    let cost = |c: usize| if crust[c] { 1.0 } else { PLATE_OCEAN_COST };
+    while let Some(Reverse((bits, k, i))) = heap.pop() {
+        if plate[k] != u16::MAX {
+            continue;
+        }
+        plate[k] = i;
+        let reached = f64::from_bits(bits);
+        cheapest[k] = reached;
+        for j in grid.neighbours(k) {
+            if plate[j] != u16::MAX {
+                continue;
+            }
+            let step = dot(grid.point(k), grid.point(j)).clamp(-1.0, 1.0).acos();
+            let coast = if crust[k] == crust[j] {
+                0.0
+            } else {
+                PLATE_COAST_COST.0
+            };
+            let there = reached + step * (cost(k) + cost(j)) / 2.0 + coast;
+            heap.push(Reverse((there.to_bits(), j, i)));
+        }
+    }
+    (plate, cheapest)
 }
 
 /// The rotation of each plate once slab pull has set its speed: on
@@ -320,17 +395,11 @@ impl PlateMap {
         assert_eq!(continental.len(), grid.cell_count(), "one flag per cell");
         let coarse = speed_grid();
         assert_eq!(crust.len(), coarse.cell_count(), "one flag per cell");
-        let drawn = Drawn::new(seed);
+        let drawn = Drawn::new(seed, crust);
         // The speeds are read on the fixed grid, not on the world's.
-        let motion = pulled(
-            &coarse,
-            &drawn.plates_of(&coarse),
-            crust,
-            &drawn.poles,
-            &drawn.speeds,
-        );
+        let motion = pulled(&coarse, &drawn.grown, crust, &drawn.poles, &drawn.speeds);
         PlateMap {
-            plate: drawn.plates_of(grid),
+            plate: drawn.plates_of(grid, continental),
             continental: continental.to_vec(),
             motion,
         }
@@ -639,84 +708,6 @@ fn rms_factors(grid: &Grid, plate: &[u16], poles: &[[f64; 3]]) -> Vec<f64> {
     sums.into_iter()
         .map(|(s, a)| if s > 0.0 { (s / a).sqrt() } else { 1.0 })
         .collect()
-}
-
-/// The jittered lattice the subplates are the cells of, and the noise
-/// that warps its lookup.
-struct Subplates {
-    /// Jittered point of each lattice cell, in lattice units, indexed by
-    /// [`Subplates::index`].
-    points: Vec<[f64; 3]>,
-    /// Lattice cells from `-reach` to `reach` on each axis.
-    reach: i64,
-    warp: [Perlin; 3],
-}
-
-impl Subplates {
-    /// The lattice and warp of the pass seed `seed`: each lattice point
-    /// jittered by `seed.derive("subplates")`'s children, each axis of the
-    /// warp a Perlin noise of its own (the legacy offsets one noise per
-    /// axis instead).
-    fn new(seed: Seed) -> Subplates {
-        let lattice = seed.derive("subplates");
-        // The warped lookup stays within 1 + 2 × SUBPLATE_WARP of the
-        // centre (two octaves of noise in [-1, 1], the second halved),
-        // and the search looks one cell beyond.
-        let reach = (SUBPLATE_FREQUENCY * (1.0 + 2.0 * SUBPLATE_WARP)).ceil() as i64 + 1;
-        let side = 2 * reach + 1;
-        let mut points = Vec::with_capacity((side * side * side) as usize);
-        for i in -reach..=reach {
-            for j in -reach..=reach {
-                for k in -reach..=reach {
-                    let cell = lattice.derive(&format!("{i}/{j}/{k}"));
-                    let jitter = |axis: &str| unit(cell.derive(axis).get());
-                    points.push([
-                        i as f64 + jitter("x"),
-                        j as f64 + jitter("y"),
-                        k as f64 + jitter("z"),
-                    ]);
-                }
-            }
-        }
-        let warp = ["warp/x", "warp/y", "warp/z"].map(|l| Perlin::new(seed.derive(l).get() as u32));
-        Subplates {
-            points,
-            reach,
-            warp,
-        }
-    }
-
-    fn index(&self, c: [i64; 3]) -> usize {
-        let side = 2 * self.reach + 1;
-        let [i, j, k] = c.map(|v| v.clamp(-self.reach, self.reach) + self.reach);
-        ((i * side + j) * side + k) as usize
-    }
-
-    /// The jittered lattice point of the subplate holding the unit vector
-    /// `p`, on the unit sphere: the nearest lattice point to `p` displaced
-    /// by two octaves of noise.
-    fn at(&self, p: [f64; 3]) -> [f64; 3] {
-        let f = SUBPLATE_WARP_FREQUENCY;
-        let offset = |perlin: &Perlin| {
-            perlin.get(p.map(|c| c * f)) + 0.5 * perlin.get(p.map(|c| c * 2.0 * f))
-        };
-        let q = [0, 1, 2].map(|a| p[a] + SUBPLATE_WARP * offset(&self.warp[a]));
-        let s = q.map(|c| c * SUBPLATE_FREQUENCY);
-        let cell = s.map(|c| c.floor() as i64);
-        let mut best = (f64::MAX, [0.0; 3]);
-        for dz in -1..=1 {
-            for dy in -1..=1 {
-                for dx in -1..=1 {
-                    let point = self.points[self.index([cell[0] + dx, cell[1] + dy, cell[2] + dz])];
-                    let d = dot(sub(point, s), sub(point, s));
-                    if d < best.0 {
-                        best = (d, point);
-                    }
-                }
-            }
-        }
-        normalise(best.1)
-    }
 }
 
 /// A uniform draw in `[0, 1)` from the top 53 bits of `h`.

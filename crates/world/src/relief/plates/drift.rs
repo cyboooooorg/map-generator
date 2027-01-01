@@ -104,15 +104,15 @@ impl Drift {
         assert_eq!(continental.len(), grid.cell_count(), "one flag per cell");
         let coarse = super::speed_grid();
         assert_eq!(crust.len(), coarse.cell_count(), "one flag per cell");
-        let drawn = Drawn::new(seed);
+        let drawn = Drawn::new(seed, crust);
         let count = drawn.poles.len();
         // Radians per Myr for one m/s of a plate's `motion`.
         let turn = SECONDS_PER_MYR / radius.0;
         // The plates on the speed grid, for the stages and the smoothing.
-        let there = drawn.plates_of(&coarse);
+        let there = drawn.grown.clone();
         let stages = stages(&drawn, &there, crust, turn, offset_myr);
         let turned = rotations(&stages, turn, offset_myr);
-        let here = drawn.plates_of(grid);
+        let here = drawn.plates_of(grid, continental);
         // Ocean floor that went under another plate on the way is gone:
         // its plate no longer claims the place it would lie at.
         let way = consumed(&coarse, &there, crust, &stages, turn, offset_myr);
