@@ -63,6 +63,8 @@ fn a_body_smaller_than_the_moon_gets_as_many_cells_as_the_moon() {
     assert_eq!(n(1737.4), 182);
     assert_eq!(n(252.1), 182);
     assert_eq!(default_cell(Metre(3_389_500.0)), DEFAULT_CELL);
+    // A captured moon of 13 km: 2 km cells, not 0.11 km.
+    assert_eq!(n(13.0), 10);
 }
 
 #[test]
