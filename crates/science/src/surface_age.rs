@@ -41,7 +41,7 @@ pub const HEAT_PIPE_SURFACE_AGE: [Gyr; 2] = [Gyr(0.0), Gyr(0.001)];
 /// resurfaces (convection, diapirs, cryovolcanism) far more readily than
 /// rock, and its conductive lid thins as `1 / F`. Fitted on the Galilean
 /// moons, no source for the law itself: 10 mW/m² and 4 keep Callisto's
-/// surface (2 to 5 mW/m² of radiogenic heat in the model) about 4 Ga old, saturated
+/// surface (5 to 6 mW/m² of radiogenic heat in the model) about 4 Ga old, saturated
 /// with craters (Zahnle et al. 2003, doi:10.1016/S0019-1035(03)00048-4),
 /// and put Europa's (29 mW/m² in the model, its tide by `ICY_K2_OVER_Q`
 /// and its rock) at 64 Ma, within its 40 to

@@ -11,7 +11,8 @@
 //! pressure, which each law reads from the whole air at the moment it
 //! reads it (issue #749).
 
-/// Core mass fraction of the planet without its water, drawn.
+/// Core mass fraction of the planet without its water, drawn, or an
+/// imposed 0 under a hydrated core (#1407).
 pub(crate) const CORE_MASS_FRACTION: &str = "planet.core-mass-fraction";
 /// Whether the planet formed at or beyond the ice line, from the
 /// semi-major axis and the ice line.
@@ -24,8 +25,8 @@ pub(crate) const MIGRATED: &str = "planet.migrated";
 /// with an envelope fraction `f` holds `w (1 - f) M` of water.
 pub(crate) const WATER_FRACTION: &str = "planet.water-fraction";
 /// Density of an iron-free hydrated rock core that takes the mantle's
-/// place, kg/m3, an input of an asked archetype (`titan-like`); recorded
-/// only when the archetype sets it.
+/// place, kg/m3: an input of an asked archetype (`titan-like`), or imposed
+/// on a giant's drawn icy moon in no resonance (#1407); else not recorded.
 pub(crate) const ROCK_DENSITY: &str = "planet.rock-density";
 /// Radiogenic abundance of the planet in dex of Earth's, drawn.
 pub(crate) const RADIOGENIC_ABUNDANCE: &str = "planet.radiogenic-abundance";

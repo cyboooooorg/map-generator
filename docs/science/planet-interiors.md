@@ -35,16 +35,18 @@ ice. The model reads the system's ice line (see
 2014; Zeng et al. 2019); the icy moons of the Solar System hold less,
 Ganymede about 40 to 50 %. The asked Titan (`titan-like`) holds about 33 %,
 what its iron-free hydrated core of 2026 km at 2591 kg/m³ (Petricca et al.
-2025) leaves of its mass (study 89). Inside it, the water share is
+2025) leaves of its mass (study 89), and the asked Callisto and Enceladus,
+whose cores are hydrated too, 29.6 and 28.5 %. Inside it, the water share is
 between 0.001 % and 1 % of the mass, Earth's bulk (0.27 %, Marty 2012)
 inside that range. One planet in ten inside the line is drawn as if it
 had formed beyond it and migrated in.
 
-**Iron.** The core's share of the iron and rock mass is drawn between 0
-and 0.8, with no dependence on the star's `[Fe/H]`, though Adibekyan et
-al. (2021) find the iron fraction of rocky planets rising with their
-star's. The earlier model's slope of 0.15 per dex and its Mercury-like
-planets with a stripped mantle are not in the new draw.
+**Iron.** The core's share of the iron and rock mass is drawn between 0 and
+0.8 (a moon with a hydrated core has none, see "Hydrated moons"), with no
+dependence on the star's `[Fe/H]`, though Adibekyan et al. (2021) find the
+iron fraction of rocky planets rising with their star's. The earlier model's
+slope of 0.15 per dex and its Mercury-like planets with a stripped mantle are
+not in the new draw.
 
 **Core accretion.** A solid core that grows in the gas disc captures
 hydrogen and helium. Below 0.1 Earth masses a body is taken to keep
@@ -627,6 +629,10 @@ was found for ices III, V and VI beyond Journaux et al.'s parameters.
 | Ganymede, $C/MR^2$ | 0.3115 ± 0.003 (Schubert et al. 2004, via Rodriguez-Mozos & Moya 2022) | 0.3067 | −1.53 % |
 | Titan, radius | 2574.7 km | 2588.5 km | +0.54 % |
 | Titan, $C/MR^2$ | 0.3414 (Iess et al. 2010) | 0.3394 | −0.58 % |
+| Callisto, radius | 2410.3 km (Nimmo et al. 2026) | 2410.4 km | +0.00 % |
+| Callisto, $C/MR^2$ | 0.345 ± 0.005 (Cascioli et al. 2026) | 0.3418 | −0.93 % |
+| Enceladus, radius | 252.1 km (NASA NSSDC) | 252.1 km | +0.01 % |
+| Enceladus, $C/MR^2$ | 0.335 (Iess et al. 2014) | 0.3364 | +0.41 % |
 | 5 $M_\oplus$ rocky, radius | 9860 km (Zeng et al. 2016 fit) | 9840.6 km | −0.20 % |
 | 5 $M_\oplus$, 50 % water, 300 K | 12 175 km (1.911 $R_\oplus$, Zeng et al. 2019) | 12 059.9 km | −0.95 % |
 
@@ -693,9 +699,8 @@ water body missed by 6.7 %.
   request. The thermal states come with the temperatures of a later pull
   request.
 
-The partly differentiated moons below are still the earlier model's (tag
-`legacy-final`); they are rewritten as the tracks port them. The envelope
-and the giants are rewritten, in the two sections that follow.
+The envelope and the giants are rewritten too, in the two sections that
+follow.
 
 #### Mini-Neptunes and their envelopes
 
@@ -1010,57 +1015,37 @@ not a clipped radius.
   $F_\oplus$; planetsynth (Müller & Helled 2021) stops at $Z$ = 0.8 and
   735 $F_\oplus$.
 
-**Partly differentiated moons.** A planet is fully differentiated: iron
-core, rock mantle, water on top. An icy moon may not be. Callisto's
-moment of inertia, 0.355 (Anderson et al. 2001), and Titan's, 0.34
-(Iess et al. 2010), are too high for a rock core under clean ice;
-Ganymede's, 0.311 (Schubert et al. 2004), is that of a fully
-differentiated body. Only a share $s$ of a moon's ice has separated from
-its rock: the iron and rock layers keep the share $s$ of their mass, the
-water layer the share $s$ of its own, and the rest, rock and ice in the
-proportions of the whole, is a mixed rock-and-ice layer between them.
-Each part keeps its volume, so the radius, the density and the gravity
-do not change, and neither does the radiogenic heat, which comes from
-the rock wherever it lies.
+**Hydrated moons.** Callisto's moment of inertia, 0.345 ± 0.005 (Cascioli et
+al. 2026, entry 211) or 0.355 (Anderson et al. 2001), is too high for an iron
+core and dry rock under clean ice, which give 0.319 at most. Two readings
+explain it: rock and ice still mixed to some depth, or ice fully separated from
+a light rock that kept its water. The model takes the second, as for Titan
+([study 126](https://github.com/cyboooooorg/map-generator/wiki/126-differentiation-of-icy-moons)):
+a core without iron, of one density, under the water.
 
-Two heats set $s$, after Barr & Canup. While it grew, a moon kept a
-share $h$ of its accretion energy, $\tfrac{3}{5} G M / R$ per unit mass,
-which melted that much ice (Barr & Canup 2008 find that Callisto and
-Titan stayed partly differentiated only if they grew slowly enough to
-radiate most of it):
+| Moon | Core | Water | $C/MR^2$ | Measured |
+| --- | --- | --- | --- | --- |
+| `titan-like` | 2591 kg/m³ (Petricca et al. 2025) | 32.8 % | 0.339 | 0.3414 |
+| `callisto-like` | 2500 kg/m³ (Cascioli et al. 2026) | 29.6 % | 0.342 | 0.345 ± 0.005 |
+| `enceladus-like` | 2300 kg/m³ (Park et al. 2024, entry 212) | 28.5 % | 0.336 | 0.335 (Iess et al. 2014) |
 
-$$
-s = \min\left(1,\ \frac{h\,\tfrac{3}{5}\,G M / R}{L_\mathrm{ice}}\right)
-$$
+The water shares of Callisto and Enceladus are calibrations: each gives the
+moon's measured radius over its core.
 
-with $L_\mathrm{ice}$ = 333.6 kJ/kg the latent heat of ice (Feistel &
-Wagner 2006) and $h$ = 0.057, a calibration on Callisto and Titan.
-Then the impacts of the late bombardment: a moon that received enough
-impact energy per unit of its mass differentiates completely, since the
-melt lets the rock sink and the rock's gravitational energy melts the
-rest (Barr & Canup 2010, who explain the Ganymede–Callisto dichotomy
-this way). That energy is counted against the Moon's: the impact flux at
-the moon's orbit against the Moon's (the comets its giant focuses, as
-for its craters, Zahnle et al. 2003), times its area over its mass
-against the Moon's, times the share of the bombardment its system has
-had at its age (the lunar chronology of Neukum et al. 2001, read from
-the system's formation). From 2.26 times the Moon's, a calibration
-between Callisto and Ganymede, $s$ = 1. A planet, and a body without
-water, keeps $s$ = 1.
+A drawn moon of a giant that formed with ice takes Titan's core, 2591 kg/m³,
+unless it is locked 2:1 with a neighbour, inner or outer: the tides of the
+resonance are then held to have dried its rock, and it keeps a drawn iron core
+and dry rock, as Ganymede and Europa do. A moon whose
+centre stays under 300 MPa (the threshold of an unconsolidated core, see "The
+ice shell and the ocean beneath") keeps a hydrated core even in a resonance, as
+Enceladus does. Of 255 moons of 60 drawn systems, 49 take one: they grow by 2
+to 19 % in radius (6 % for the middle one), and no other body moves.
 
-**In words.** A large moon kept more of the heat it grew with, so
-more of its ice melted and let its rock sink; a moon deep in its giant's
-well, or a small one, took enough impacts per kilogram to finish the
-job.
+**In words.** Rock that stayed cool and wet is light, so the mass of the moon
+sits less at its centre.
 
-**Orders of magnitude.** The asked moons of seeds 1 to 10: Callisto
-takes 1.8 to 2.05 times the Moon's impact energy per kilogram, Ganymede
-2.5 to 2.9, Europa 3.6 to 4.4, Enceladus over 40, Titan about 1.1.
-Ganymede, Europa and Enceladus differentiate fully; Callisto keeps
-$s \approx 0.3$ and comes out at a moment of inertia of 0.343 to 0.357
-(seeds 1 to 20), Titan $s \approx 0.37$ and 0.346 to 0.353.
-
-**A moon's core and water.** A moon's layers differ from a planet's in
+**A moon's core and water, earlier model.** In the earlier model (tag
+`legacy-final`) a moon's layers differed from a planet's in
 three ways (`differentiation::moon_core`, for a body heated by the tides
 of a host other than its star). Its iron core is the Fe–FeS eutectic, of
 5.15 g/cm³, as the Galileo gravity models take Io's (Anderson et al.
@@ -1204,8 +1189,10 @@ silicate is 2.65 times CI in uranium and thorium (McDonough 2025, read
 in study 94), but a chondrite is measured with its iron and without the
 water CI holds, its potassium is 1.9 to 3.1 times Earth's, and the
 mantle-only count lost up to 80 % of a moon's heat to its drawn core
-fraction (study 94, sections 1 and 4). L/LL on Callisto's rock gives 3.9
-to 4.0 mW/m² against Kuskov & Kronrod's 3.3 to 3.7 (derived); on Titan's
+fraction (study 94, sections 1 and 4). L/LL on the
+rock of Kuskov & Kronrod's Callisto gives 3.9 to 4.0 mW/m² against their 3.3
+to 3.7 (derived), and 5.5 to 5.8 on the asked one's, which holds more rock
+(#1407); on Titan's
 5.8 to 5.9, against about 5.8. Planets and the moons of rocky planets
 keep Earth's silicate. The drawn abundance $a$ scales uranium and
 thorium only, around the rock's own value; an asked moon's 0 dex is the
@@ -1468,9 +1455,7 @@ water on it. Any other body has no shell, nor has one whose surface is
 warmer than the melting point of its ammonia water (a known departure of
 the climate, [planet atmospheres](planet-atmospheres.md#climate-and-surface-liquid)).
 What is not ported yet is named where it comes: the geysers' fallout,
-ring and jets (#609, #610), Enceladus's
-thickness (#536) and the partial differentiation of drawn icy moons and
-Callisto (#1407); Titan's core itself is ported (#534). The figures below
+ring and jets (#609, #610). The figures below
 are the earlier model's, except where the rewrite's are said (see "In the
 rewrite" at the end of this section).
 
@@ -1544,8 +1529,8 @@ the mean over the surface and its polar thickness the shell at the pole.
   and its core the rest. Choblet et al. find the heated water rising in
   plumes chiefly at the poles, thinning the ice above. A body whose
   centre is under 300 MPa keeps such a core (a calibration: an asked
-  Enceladus's centre is at 92 to 108 MPa in the model, Europa's,
-  Ganymede's, Titan's and Callisto's at 6 to 13 GPa). Its plumes carry
+  Enceladus's centre is at 33
+to 38 MPa in the model, Callisto's and Titan's at 3.7 to 4.8 GPa). Its plumes carry
   14 % of the tidal heat into polar caps 16° in radius, about the size
   of Enceladus's tiger-stripe region (four fractures 130 km long and
   35 km apart, Porco et al. 2006), the rest reaching the shell evenly.
@@ -1753,6 +1738,14 @@ Since system engine 132 (#559) the giant's plasma takes the air of these moons
 seeds, six Ganymedes cool and thicken by 3 to 6 km: Ganymede has 80 to 108 km of
 ice over 135 to 154 km of ocean. One Callisto thins by 4 km; Callisto has 103 to
 115 km over 156 to 182 km. Titan, Europa, Enceladus and Triton do not move.
+
+Since system engine 134 (#1407) Callisto and Enceladus have a hydrated core
+("Hydrated moons", above), so more rock and less water. On the same eight seeds
+Callisto, heated by more rock, has 84 to 92 km of ice over 189 to 201 km of
+ocean, where Cascioli et al. 2026 find 10 to 120 km over about 300 km. Enceladus
+has 22 to 29 km of ice, 4.8 to 6.6 km at the poles, over 22 to 29 km of ocean (43
+to 64 before): Park et al. 2024 find 27 to 33 km over 21 to 26 km. Ganymede does
+not move.
 
 **Europa against Juno.** Juno's microwave radiometer finds a conductive shell of
 29 ± 10 km, for pure ice and over the region it saw, and 15 to 35 mW/m² through
@@ -2245,17 +2238,33 @@ four are explained in "From layers to radius".
   potassium was ever measured in a moon's rock: L/LL is a model's choice
   from density and moment of inertia (Kuskov & Kronrod 2006; Kronrod et
   al. 2020, for Titan; study 94 lists the CI cores others take). It is 6
-  to 20 % high on Callisto and 25 % on Enceladus's bound, and it leaves
+  to 20 % high on a Callisto of 48 to 55 % of water. Since its hydrated core
+  (#1407) the asked Callisto loses 5.5 to 5.8 mW/m², 50 to 75 % over Kuskov &
+  Kronrod's 3.3 to 3.7, and the asked Enceladus makes 0.38 to 0.46 GW, 27 to
+  52 % over the bound of 0.3 GW (seeds 1 to 8). The rock also leaves
   an asked Ganymede 76 to 111 km of ice, under the about 150 km of Saur
   et al. 2015 (entry 188). Water bound in hydrated rock (Titan's core,
-  perhaps 10 % and more) is counted as rock, which overstates its heat
+  perhaps 10 % and more, and those of Callisto, Enceladus and the drawn
+  hydrated moons) is counted as rock, which overstates its heat
   by that share; potassium leached into Titan's ocean (30 %, study 94)
   still heats the body, but not from its core.
   The drawn core fraction of 0 to 0.8 is not L/LL's (20 to 22 % iron in
   all, Lodders 2021): it still shapes the structure, no longer the
   radiogenic heat. Planets beyond the ice line keep Earth's silicate
   (#707).
-- **Not modelled.** No partial differentiation, no dynamo in the new
+- **Hydrated moons (#1407).** Nothing measured says which drawn moon kept its
+  water in its rock: the resonance is a choice. Resonant heating can melt much
+  of Ganymede's ice (Showman & Malhotra 1997), but Bland et al. 2008 find that it
+  does not explain its magnetic field (both read in search extracts). The outer
+  moon of a pair counts as the inner one, though the model gives it no heat of
+  the pair. A captured moon, whose tides heat it
+  too, still takes the hydrated core. Cascioli et al. 2026 was read only through
+  search extracts: its core density is "about 2500 kg/m³" there.
+- **Not modelled.** No partial differentiation: the earlier model's law (the
+  kept accretion heat, then the impacts, after Barr & Canup 2008 and 2010) took
+  two calibrations without a source, and the impacts are contested (Wong et al.,
+  arXiv:1811.04870). Whether Callisto is differentiated is still open (Nimmo et
+  al. 2026, entry 213). No dynamo in the new
   interior; the earlier model's versions of these are described above
   and below. The ice shell is ported (see "The ice shell and the ocean
   beneath").
@@ -2466,7 +2475,7 @@ measurement; this is what was searched and not found.
 (#537).
 
 - **300 MPa for an unconsolidated core.** It separates Enceladus (centre
-  35 to 108 MPa) from Europa, Ganymede, Titan and Callisto (6 to 13 GPa).
+  33 to 38 MPa) from Callisto and Titan (3.7 to 4.8 GPa), Europa and Ganymede.
   No published pore-closure pressure was found: Choblet et al. 2017 and
   Roberts 2015 give none, and Kisvárdai et al. 2023 (entry 172) use
   40 MPa and 16 % porosity at Enceladus's centre.
@@ -2578,7 +2587,7 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
   Since engine 90 (#536) the host torques the inner moon only, which
   gives an asked Enceladus 27.6 GW (one seed) and a mean shell of
   22.2 km, 4.8 km at the poles: just above the 18 to 22 km of Čadek et
-  al., within the 18 to 33 km of Park et al. 2024 (as quoted by Miles et al.
+  al., under the 27 to 33 km of Park et al. 2024 (as quoted by Miles et al.
   2025). Since engine 130 (#560) its ice is brighter and colder, and the
   shell of one seed is 24.2 km thick on average, 5.3 km at the poles:
   above the 5 km of Čadek et al., within the 23 ± 4 km and 7 ± 4 km of
@@ -2643,15 +2652,6 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
   lock each chain on its own inner moon: a drawn chain that starts
   farther out takes the innermost moon's lock all the same (11 of the 146
   drawn pairs of the censuses, Wiki study 99).
-- **Differentiation** follows the two arguments of Barr & Canup in
-  their simplest form, not their models: the accretion heat kept is one
-  share for every moon, and the impacts count their number, not their
-  speed, which is higher deep in a giant's well (Barr & Canup find
-  Ganymede receives about 3.5 times Callisto's impact energy; the model
-  gives about 1.3). Titan comes out more differentiated than Callisto
-  through its mass alone. Fully differentiated into uniform layers, a
-  Ganymede with little ice comes out at a moment of inertia as low as
-  0.295.
 - **Tides** use one $k_2/Q$ per kind of body, not one per planet: a cold
   rocky planet takes $6 \times 10^{-3}$, a model baseline (Mars's is
   about $1.7 \times 10^{-3}$, Lainey 2016), and every enveloped planet
@@ -3436,8 +3436,8 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      north pole, a loss bound of 54 GW, and Park et al. 2024's 18 GW low
      end and 27 to 33 km mean shell, as quoted there (#536).
 180. Park, R. S. et al. 2024, *Journal of Geophysical Research: Planets*
-     129, e2023JE008054, as quoted by Miles et al. 2025 (entry 179),
-     not read itself (#536).
+     129, e2023JE008054, as quoted by Miles et al. 2025 (entry 179) for
+     #536; its abstract was read for #1407 (entry 212).
 181. Petricca, F., Vance, S. D., Parisi, M. et al. 2025, "Titan's strong
      tidal dissipation precludes a subsurface ocean", *Nature* 648,
      556–561,
@@ -3574,6 +3574,17 @@ those of the envelope, giants, moons, ice shell and map of the earlier crate.
      [doi:10.1002/2016GL070650](https://doi.org/10.1002/2016GL070650),
      [arXiv:1610.00548](https://arxiv.org/abs/1610.00548) (abstract read): a
      shell of 23 ± 4 km, 7 ± 4 km at the south pole.
+211. Cascioli, G., Petricca, F., Mazarico, E. et al. 2026, "Updated Interior
+     Structure of Callisto From a Reanalysis of Galileo Data", *Geophysical
+     Research Letters* 53, e2025GL120812,
+     [doi:10.1029/2025GL120812](https://doi.org/10.1029/2025GL120812)
+     (not opened; read in search extracts).
+212. Park, R. S. et al. 2024, "The Global Shape, Gravity Field, and Libration of
+     Enceladus", *Journal of Geophysical Research: Planets* 129, e2023JE008054,
+     [doi:10.1029/2023JE008054](https://doi.org/10.1029/2023JE008054)
+     (abstract read).
+213. Nimmo, F. et al. 2026, *Space Science Reviews* 222, 50, Table 1 and
+     section 2 (read): the radii and moments of the Galilean moons.
 
 Entry 148 was read in Plotnykov & Valencia 2020 (entry 89). The values,
 tables and pages read for entries 143 to 147 are in

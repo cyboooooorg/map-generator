@@ -333,6 +333,28 @@ pub(crate) fn rocky_core(
     condensed(mass, drawn, trial, trace, codes::RADIUS_WITHOUT_ENVELOPE)
 }
 
+/// The central pressure of a cold body of `mass`, `water` of it in ice over
+/// a hydrated core of `density`: what [`condensed`] would find, before the
+/// core is chosen.
+pub(super) fn hydrated_central_pressure(
+    mass: EarthMass,
+    water: f64,
+    density: KilogramPerCubicMetre,
+) -> Result<Pascal, InteriorError> {
+    let total = Kilogram::from(mass).0;
+    let layers = [
+        LayerSpec {
+            mass: Kilogram((1.0 - water) * total),
+            material: &hydrated_silicate(density),
+        },
+        LayerSpec {
+            mass: Kilogram(water * total),
+            material: &water_on_melting_curve(),
+        },
+    ];
+    Ok(integrate(&layers, SURFACE_PRESSURE)?.samples[0].pressure)
+}
+
 /// The body of [`rocky`], its radius recorded under `radius_code`.
 fn condensed(
     mass: &Traced<EarthMass>,
@@ -368,7 +390,7 @@ fn condensed(
         &fractions,
     )?;
 
-    // An asked iron-free hydrated core takes the mantle's place; the
+    // An iron-free hydrated core takes the mantle's place; the
     // zero-mass iron core stays a layer, which `integrate` skips.
     let rock = drawn
         .rock_density
