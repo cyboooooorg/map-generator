@@ -670,10 +670,11 @@ pub(super) fn outside_young(craters: Vec<Crater>, young: Option<&YoungTerrain>) 
 /// grid until #1653, it flattened a small moon on finer cells.
 const NOISE_CRATER: Kilometre = Kilometre(60.0);
 
-/// Calibration: the widest span of the noise on an ice crust, km: on an
-/// `enceladus-like` moon it gives about the 0.42 km Enceladus's heights
-/// scatter by (RMS on 15 km cells, from Schenk & McKinnon 2024's elevation
-/// map; Wiki study 125). One body: Charon's scatter by 2.5 km.
+/// Calibration: the widest span of the noise on an ice crust, km: the
+/// 0.42 km Enceladus's heights scatter by (RMS on 15 km cells, from Schenk
+/// & McKinnon 2024's elevation map) times 8.3, the model's ratio of the
+/// span to the RMS (study 125, `docs/science/mountains-and-gravity.md`).
+/// One body: Charon's scatter by 2.5 km.
 const ICE_NOISE_SPAN: Kilometre = Kilometre(3.5);
 
 /// The span of the relief an impact-shaped body keeps before its

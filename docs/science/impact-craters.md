@@ -653,7 +653,7 @@ and of the moon's own gravity.
 Against the times between impacts of bodies over 1 km of Nesvorný et al. (2023, Tables 1
 to 3, with comet disruption), over each moon's area and the Moon's own
 rate (a 1 km body strikes the Earth every 650 kyr, and the Moon 20 times
-less often: sources 67 and 68):
+less often: sources 66 and 67):
 
 | Moon | Flux (rule) | Published | Speed (rule), km/s | Published | Crater size (rule) |
 |---|---|---|---|---|---|
@@ -1438,6 +1438,19 @@ more are flooded flat at a date of that window and darkened.
 64. Bland, M. T. & Bray, V. J. 2023, "Large shallow craters on Callisto and
     Ganymede as an inevitable result of viscous relaxation",
     [LPSC 54, abstract 2104](https://www.hou.usra.edu/meetings/lpsc2023/pdf/2104.pdf).
+65. Brasser, R., Wong, E. W. & Werner, S. C. 2025, "The current cratering
+    rate on the regular satellites of Jupiter, Saturn, and Uranus",
+    [arXiv:2501.17509](https://arxiv.org/abs/2501.17509) (read): the
+    focusing and the mean encounter speed $\sqrt{3}\,v_K$ of Zahnle et al.
+    (2003), and lower impact rates than Nesvorný et al. (2023).
+66. Nesvorný, D. et al. 2024, "NEOMOD 2: An updated model of near-Earth
+    objects from a decade of Catalina Sky Survey observations",
+    [arXiv:2312.09406](https://arxiv.org/abs/2312.09406) (read): a body
+    over 1 km strikes the Earth every 650 kyr.
+67. Nesvorný, D. et al. 2023, "NEOMOD: A new orbital distribution model
+    for near Earth objects",
+    [arXiv:2306.09521](https://arxiv.org/abs/2306.09521) (read): an
+    Earth-to-Moon ratio of 20 in number of impacts.
 
 ## See also
 
