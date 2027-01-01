@@ -1025,15 +1025,14 @@ more are flooded flat at a date of that window and darkened.
     (`system::moons::laplace_members`, for the drawn chains). The asked
     `europa-like` and `ganymede-like` carry the flag as an input (#566):
     their resonant partners are not drawn;
-  - **when**: `TIDAL_EPISODE_AGE_SHARE` = 0.44 of the moon's age, for
-    every moon: a calibration on Ganymede, 2.0 Ga at 4.57 Ga, the age
-    crater counts give its grooved terrain (Zahnle et al. 2003, model A;
-    that source could not be checked again: a 2023 reading of it quotes
-    about 0.8 Ga for Gilgamesh, case A, so the 2.0 Ga could not be
-    confirmed). The rewrite has no capture
-    model to date the episode by, so the share is the same for every
-    moon, and the moons track (T4, #606) may replace it. The legacy
-    dated each drawn moon by its capture, and scattered the age;
+  - **when**: `TIDAL_EPISODE_AGE_SHARE` = 0.44 of the moon's age, for every
+    moon: a calibration on Ganymede, 2.0 Ga at 4.57 Ga, the age crater counts
+    give its grooved terrain (Zahnle et al. 2003, model A, which could not be
+    read; Pappalardo et al. 2004 cite it for a nominal age of about 2 Ga, in a
+    range from 0.4 to over 4 Ga). The rewrite has no capture model to date the
+    episode by, so the share is the same for every moon, and the moons track
+    (T4, #606) may replace it. The legacy dated each drawn moon by its
+    capture, and scattered the age;
   - **how much**: `TIDAL_EPISODE_SHARE` = 65 % (Ganymede's light
     terrain, its dark materials covering 35 %, Collins et al. 2013, USGS
     SIM 3237; a calibration, no law says why the episode stopped short)
@@ -1062,18 +1061,23 @@ more are flooded flat at a date of that window and darkened.
   lanes, stretches of great circles at random places and directions, until
   they cover the unit's share, and the field `surface.terrain` says how each
   cell's ground was last renewed. Each unit keeps the craters centred on its
-  own ground, at its full density. The edges are sharp, as mapped.
+  own ground, at its full density. The lanes cut the craters older than them,
+  rims and ejecta too. The edges are sharp, as mapped.
   - **the lanes' size**: 100 to 900 km wide and 1,000 to 8,000 km long on
     Ganymede, even in the logarithm, scaled with the moon's radius. A
     calibration: no law was found that says where the lanes go. The source
     gives widths of "10s to 100s of kilometers"; lanes under 100 km are left
     out, for they leave no dark block the size of Galileo Regio, 8.9 % of the
-    globe. Over sixteen draws the largest dark block covers 4 to 14 %;
-  - **the share**: counted on 20,000 points, the same on every grid. The last
-    lane stays if it brings the lanes nearer to the share, so they end within
-    half a lane of it, at most 4 %;
+    globe (derived, as a round cap 3,200 km across, NASA's figure; another,
+    4,439 km, was seen without its source and would give 17 %). Over sixteen
+    draws the largest dark block covers 4 to 14 %;
+  - **the share**: counted on 20,000 points, the same on every grid. A lane
+    stays if it brings the lanes nearer to the share, so they end within half
+    a lane of it, at most 4 % of the globe, and under twice a small share;
   - **the height**: the bright terrain lies 250 m under the dark one. A
-    calibration, the middle of the 0 to 500 m Schenk et al. (2021) measure;
+    calibration, the middle of the 0 to 500 m between them (Schenk et al.
+    2021); the grooved terrain "generally lies lower" (Pappalardo et al.
+    2004);
   - **left out**: the grooves of the bright terrain and the dark terrain's cover
     of non-ice material (#1607), its furrows, and the places of every other
     body's units (#552), whose craters stay mixed over the sphere.
@@ -1483,6 +1487,9 @@ more are flooded flat at a date of that window and darkened.
     chapter 16, [LASP copy](https://lasp.colorado.edu/mop/files/2015/08/jupiter_ch16-1.pdf).
 70. Schenk, P. et al. 2021, "The topography of Ganymede (and Callisto)",
     [LPSC 52, 2228](https://www.hou.usra.edu/meetings/lpsc2021/pdf/2228.pdf).
+71. NASA NSSDC, [caption of Voyager 2 image
+    20608.11](https://nssdc.gsfc.nasa.gov/imgcat/html/object_page/vg2_2060811.html):
+    Galileo Regio, about 3,200 km in diameter.
 
 ## See also
 

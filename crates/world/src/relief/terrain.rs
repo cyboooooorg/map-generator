@@ -42,14 +42,18 @@ const GANYMEDE_RADIUS_KM: f64 = 2631.2;
 /// `docs/science/impact-craters.md`).
 const LANE_WIDTH_KM: (f64, f64) = (100.0, 900.0);
 /// Calibration: the length of a lane, km, as [`LANE_WIDTH_KM`]: the largest
-/// dark block is 4 to 14 % of the globe, Galileo Regio 8.9 %.
+/// dark block is 4 to 14 % of the globe; Galileo Regio, 3,200 km across
+/// (NASA), is 8.9 %.
 const LANE_LENGTH_KM: (f64, f64) = (1000.0, 8000.0);
 /// Calibration: how far the bright terrain lies under the dark one, m: the
-/// middle of the 0 to 500 m published for Ganymede (study 122).
+/// middle of the 0 to 500 m of Schenk et al. 2021 on Ganymede, lower as in
+/// Pappalardo et al. 2004 (study 122).
 const BRIGHT_DEPTH: Metre = Metre(250.0);
 /// Definition: the points over the sphere the lanes' share is counted on,
 /// the same on every grid.
 const SHARE_POINTS: u32 = 20_000;
+/// Definition: the most lanes tried, against a share no lane comes nearer to.
+const LANE_TRIES: u64 = 1000;
 
 /// A stretch of a great circle, with its width.
 #[derive(Clone, Copy, Debug)]
@@ -104,8 +108,8 @@ pub struct Lanes {
 impl Lanes {
     /// The lanes of `state`, `None` without a tidal episode's unit. They are
     /// drawn one after the other, at random places and directions, until
-    /// they cover the unit's share; the last stays if it brings them nearer
-    /// to it. Their sizes scale with the body's radius.
+    /// they cover the unit's share ([`draw`]). Their sizes scale with the
+    /// body's radius.
     pub(super) fn of(state: &PlanetState, seed: Seed) -> Option<Lanes> {
         let units = &state.surface.as_ref()?.terrain.units;
         let unit = units
@@ -130,6 +134,16 @@ impl Lanes {
     /// Whether the unit vector `p` lies on a lane.
     pub(super) fn covers(&self, p: [f64; 3]) -> bool {
         self.lanes.iter().any(|lane| lane.covers(p))
+    }
+
+    /// Gives the lanes of `height` back their heights of `fresh`.
+    pub(super) fn restore(&self, grid: &Grid, height: &mut [f32], fresh: &[f32]) {
+        height
+            .par_iter_mut()
+            .zip(fresh)
+            .enumerate()
+            .filter(|(k, _)| self.covers(grid.point(*k)))
+            .for_each(|(_, (h, fresh))| *h = *fresh);
     }
 
     /// Lowers the lanes of `height` (metres) by [`BRIGHT_DEPTH`] and gives
@@ -164,22 +178,26 @@ impl Lanes {
     }
 }
 
-/// Lanes covering about `share` of the sphere.
+/// Lanes covering about `share` of the sphere: a lane stays if it brings them
+/// nearer to it, until it is reached or after [`LANE_TRIES`].
 fn draw(share: f64, seed: Seed) -> Vec<Lane> {
     let n = f64::from(SHARE_POINTS);
     let mut dark: Vec<[f64; 3]> = (0..SHARE_POINTS)
         .map(|i| on_sphere(f64::from(i) / GOLDEN_RATIO, (f64::from(i) + 0.5) / n))
         .collect();
-    let left = (1.0 - share) * n;
+    let goal = (1.0 - share) * n;
     let mut lanes = Vec::new();
-    while dark.len() as f64 > left {
-        let lane = Lane::draw(&mut Rng::cell(seed, [lanes.len() as u64, 0, 0, 0, 0]));
-        let before = dark.len() as f64;
-        dark.retain(|&p| !lane.covers(p));
-        if left - dark.len() as f64 > before - left {
+    for i in 0..LANE_TRIES {
+        let missing = dark.len() as f64 - goal;
+        if missing <= 0.0 {
             break;
         }
-        lanes.push(lane);
+        let lane = Lane::draw(&mut Rng::cell(seed, [i, 0, 0, 0, 0]));
+        let covered = dark.iter().filter(|&&p| lane.covers(p)).count();
+        if (covered as f64 - missing).abs() < missing {
+            dark.retain(|&p| !lane.covers(p));
+            lanes.push(lane);
+        }
     }
     lanes
 }

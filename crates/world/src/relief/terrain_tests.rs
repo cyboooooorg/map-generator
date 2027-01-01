@@ -1,8 +1,9 @@
-// Expected values: Ganymede's terrains, from Pappalardo et al. 2004 and
-// Collins et al. 2013 (Wiki study 122).
+// Expected values: Ganymede's terrains. The bright share and the lower bright
+// terrain are Pappalardo et al. 2004's, the 0 to 500 m Schenk et al. 2021's,
+// Galileo Regio's size NASA's (Wiki study 122).
 
 use super::*;
-use crate::relief::generate;
+use crate::relief::{craters, generate};
 use crate::stats::connected_sets;
 use timeline::fixtures::{earth_like_fixture, frac, leaf};
 use timeline::{TectonicRegime, TerrainUnit, Trace};
@@ -81,8 +82,44 @@ fn the_bright_terrain_lies_lower() {
     assert!(relief.terrain.is_some_and(|t| t.categorical));
 }
 
+/// A small moon's episode renews as little as 1 %: it has its lanes too.
 #[test]
-fn every_renewal_has_its_code() {
-    let codes = TERRAINS.map(terrain_code);
-    assert_eq!(codes, [1, 2, 3, 4, 5, 6, 7, 8]);
+fn a_small_share_has_its_lanes() {
+    let grid = Grid::new(96);
+    for seed in 1..=8 {
+        let lanes = Lanes::with(0.01, Seed::new(seed));
+        let lit = (0..grid.cell_count()).filter(|&k| lanes.covers(grid.point(k)));
+        let bright = lit.map(|k| grid.area(k)).sum::<f64>()
+            / (0..grid.cell_count()).map(|k| grid.area(k)).sum::<f64>();
+        // The last lane brings them nearer: under twice the share.
+        assert!(bright > 0.0 && bright < 0.02, "seed {seed}: {bright}");
+    }
+}
+
+/// The lanes cut the craters older than them: with no crater of their own,
+/// their ground is as [`Lanes::lay`] leaves it, and the dark one is not. The
+/// episode comes second here, as where it covers less than the lid.
+#[test]
+fn old_craters_leave_the_lanes_alone() {
+    let mut state = two_terrains(4.2, 0.0);
+    state.surface.as_mut().unwrap().terrain.units.reverse();
+    let grid = Grid::new(96);
+    let seed = Seed::new(3);
+    let lanes = Lanes::of(&state, seed).unwrap();
+    let mut height = vec![0.0; grid.cell_count()];
+    lanes.lay(&grid, &state, &mut height);
+    let fresh = height.clone();
+    let drawn = craters::craters(&grid, seed, &state, &mut height, None, None, Some(&lanes));
+    assert!(drawn > 0);
+    let dug = |k: usize| height[k] != fresh[k];
+    let (lit, dark): (Vec<usize>, Vec<usize>) =
+        (0..grid.cell_count()).partition(|&k| lanes.covers(grid.point(k)));
+    assert!(!lit.into_iter().any(dug) && dark.into_iter().any(dug));
+}
+
+/// The codes the documentation publishes.
+#[test]
+fn a_renewal_has_its_code() {
+    assert_eq!(terrain_code(Renewal::IceLid), 5);
+    assert_eq!(terrain_code(Renewal::TidalEpisode), 8);
 }

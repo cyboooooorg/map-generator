@@ -25,8 +25,8 @@ never reads the kind of the central object.
   deterministic; colours and PNG encoding live in `adapters`.
 - `relief::generate(state, seed, grid)`: a `Relief` with the height field
   `relief.height` of one body, in metres **above sea level**, and its sea
-  mask `relief.sea` (see below), and the metres of its volcanoes pass per
-  cell (`cones`, in memory only, never stored in the world).
+  mask `relief.sea` (see below), its `surface.terrain` if its units are placed,
+  and the metres of its volcanoes pass per cell (`cones`, in memory only).
 - `build(state, present, seed, grid, body, engine)`: the whole flow of one
   planet state to its `World` (the relief, drifted from `present`'s, a first
   climate, the erosion, the climate again, the surface layers) and its notes,
@@ -81,7 +81,7 @@ the body seed (no shared stream):
 5. `geysers` and `stripes` (`relief.geysers`): where the ice shell has a
    `vent_cap`, troughs between ridges are cut round one pole (500 m by 2 km,
    Porco et al. 2006), and no crater is centred in the young cap round them.
-   `terrain` lays a tidal episode's unit as lanes 250 m lower (#1607).
+   `relief.terrain` lays a tidal episode's unit as lanes 250 m lower (#1607).
 6. `craters` (`relief.craters`): the impact craters of each terrain unit, from
    its age and the surface's flux and crater size against the Moon's
    (`science::craters`: the lunar chronology, Hartmann's sizes capped at

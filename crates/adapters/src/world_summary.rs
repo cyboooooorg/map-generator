@@ -43,8 +43,8 @@ pub struct WorldSummary {
     /// of `wind.band` leave out the giant's storms, which the PNG shows.
     ramp: Vec<(f32, [u8; 3])>,
     /// The name of each class code (`[1.0, "Af"]`), for `climate.koppen`,
-    /// `surface.liquid`, `surface.material`, `surface.biome`, `wind.band`,
-    /// `cloud.top` and `storm.kind`.
+    /// `surface.liquid`, `surface.material`, `surface.terrain`,
+    /// `surface.biome`, `wind.band`, `cloud.top` and `storm.kind`.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     labels: Vec<(f32, &'static str)>,
     /// Codes of non-fatal outcomes (a world without climate fields);

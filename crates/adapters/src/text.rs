@@ -355,6 +355,9 @@ mod tests {
         assert_eq!(material.len(), 7);
         assert_eq!(material[0].1, "water");
         assert!(material.iter().enumerate().all(|(i, l)| l.0 == i as f32));
+        let terrain = field_labels(&FieldId(Code::of(world::relief::TERRAIN)));
+        assert_eq!(terrain[4], (5.0, "ice-lid"));
+        assert_eq!(terrain[7], (8.0, "tidal-episode"));
         let liquid = field_labels(&FieldId(Code::of(LIQUID)));
         assert_eq!(liquid.len(), 5);
         assert_eq!(liquid[0].1, "land");

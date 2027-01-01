@@ -638,7 +638,16 @@ pub(super) fn craters(
     // when there is a crater to place.
     let wet = ocean_share.is_some_and(|s| s.get() > 0.0);
     let sea = wet.then(|| super::sea_level(grid, height, ocean_share));
-    draw(grid, &impacts, &field, height, sea)
+    let Some(lanes) = lanes else {
+        return draw(grid, &impacts, &field, height, sea);
+    };
+    // The lanes cut the craters older than them, wherever those are centred.
+    let bright = impacts.units[lanes.unit].0;
+    let (old, young) = field.split_at(field.partition_point(|c| c.age.0 > bright.0));
+    let fresh = height.to_vec();
+    let drawn = draw(grid, &impacts, old, height, sea);
+    lanes.restore(grid, height, &fresh);
+    drawn + draw(grid, &impacts, young, height, sea)
 }
 
 /// Width of the smallest crater drawn on `grid`, km.
