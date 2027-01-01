@@ -373,9 +373,10 @@ and equilibrium temperature. The disc's draws use the planet's
      declared rule. It grew in its giant's disc, not in the nebula, and the
      envelope law of the planets (Lammer et al. 2014) is for planets.
    - Its planet's tides heat it and brake its spin, the planet's Roche
-     lobe bounds its escape. Its light, its year, its seasons and the
-     impactors that crater it are those of its planet's orbit round the
-     star.
+     lobe bounds its escape. Its light, its year and its seasons are those
+     of its planet's orbit round the star; so are the impactors that crater
+     it, which its planet's gravity focuses and speeds up
+     ([impact craters](impact-craters.md#how-it-computes-them)).
    - The planet's tides lock it within the system's age (Barnes 2017's
      integration, as the star locks a planet), in practice every moon but
      the far ones of young systems. A synchronous moon's obliquity to its
@@ -804,9 +805,6 @@ files, each with its source in
   giant's equilibrium temperature today, a proxy for the nebula it formed
   in, with a steep power fitted to Jupiter and Saturn; the disc's own
   accretion heating, which sets the line in the models, is not computed.
-- **Impacts without focusing.** A moon's impact rates are its planet's
-  heliocentric ones: the giant's gravity, which focuses impactors on its
-  moons, is left out.
 - **One obliquity for a synchronous moon.** A Cassini state's small
   obliquity (Titan's 0.3°) is set to 0; a moon the tides left unlocked
   keeps its drawn obliquity for its seasons, its node against its orbit
