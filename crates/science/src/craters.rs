@@ -114,12 +114,32 @@ pub const ICE_DENSITY: f64 = 917.0;
 /// Dt" only in a figure).
 pub const ICE_STRENGTH: f64 = 0.37e6;
 
-/// Calibration: the depth of an icy crust's complex craters against
-/// rock's: Ganymede's are about 1.1 km deep at 26 km (Schenk 2002,
-/// *Nature* 417, 419, doi:10.1038/417419a), where Pike's lunar law gives
-/// 2.8 km at nearly the same gravity. Its simple craters keep rock's
-/// bowl: Schenk gives their depth only in a figure.
-pub const ICE_COMPLEX_DEPTH: f64 = 0.4;
+/// Source: Ganymede's surface gravity, 1.43 m/s² (NASA Jovian satellite
+/// fact sheet): the body [`ICE_COMPLEX_DEPTHS`] were measured on.
+pub const GANYMEDE_GRAVITY: MetrePerSecondSquared = MetrePerSecondSquared(1.43);
+
+/// Source: the depth of Ganymede's complex craters, rim crest to floor,
+/// `d = k D^e` km as `(k, e)`, the shallowest of three trends:
+///
+/// - craters of 2.2 to 40 km: 1.365 km at 40 km and 2.006 km at 100 km on
+///   their trend carried on (Schurmeier et al. 2024, *Planet. Sci. J.* 5,
+///   211, doi:10.3847/PSJ/ad7018, Table 1), the power law through both;
+/// - fresh craters of 40 to 100 km: `1.63 D^-0.102` (the same, eq. 3, after
+///   Schenk 2002, *Nature* 417, 419);
+/// - the largest: 1.07 km at 177 km and 0.55 km at 395 km (Schenk et al.
+///   2004, *Jupiter*, ch. 18, Fig. 18.2, read off the figure), the power
+///   law through both.
+///
+/// Wiki study 124, #507.
+pub const ICE_COMPLEX_DEPTHS: [(f64, f64); 3] = [(0.29, 0.42), (1.63, -0.102), (78.6, -0.83)];
+
+/// Calibration: the rim height of an icy crust's complex craters, as a
+/// share of their depth: the 30 % of Schurmeier et al. 2024 (see
+/// [`ICE_COMPLEX_DEPTHS`]), a choice of their model. It gives 0.34 km at
+/// 40 km on Ganymede, where Bray et al. 2012 (*Icarus* 217, 115, as
+/// quoted there) measure 0.46, and 0.31 km at 100 km, the low end of their
+/// 0.31 to 1.19 km past 51 km. Their rim law itself could not be read.
+pub const ICE_RIM_SHARE: f64 = 0.3;
 
 /// Source: Williams & Zuber 1998 (*Icarus* 131, 107,
 /// doi:10.1006/icar.1997.5856, abstract read; the full text was not
@@ -261,21 +281,60 @@ pub fn transition_km(crust: Crust, gravity: MetrePerSecondSquared) -> Kilometre 
 }
 
 /// Depth from rim crest to floor of a fresh crater `d` km wide, km, over
-/// a transition of `transition` km: Pike's simple `0.2 D` below it, his
-/// complex law written in transitions above, `1.044 × 15^0.301 / 15 × D_t
-/// × (D / D_t)^0.301` (so that other gravities scale it with the
-/// transition), times `complex_share` (less on ice). The two fits do not
-/// meet at the transition (3.0 and 2.4 km at 15 km on the Moon): the
-/// depth passes from one to the other between 1 and 1.5 transitions.
-pub fn depth_km(d: Kilometre, transition: Kilometre, complex_share: f64) -> Kilometre {
-    let (k, e) = PIKE_COMPLEX_DEPTH;
-    let moon = MOON_TRANSITION_KM.0;
-    let per_transition = k * moon.powf(e) / moon;
+/// a transition of `transition` km: Pike's simple `0.2 D` below it, the
+/// crust's complex law above. On rock, his own written in transitions,
+/// `1.044 × 15^0.301 / 15 × D_t × (D / D_t)^0.301` (so that other
+/// gravities scale it with the transition); on ice, [`ice_depth_km`]. The
+/// fits do not meet at the transition (3.0 and 2.4 km at 15 km on the
+/// Moon): the depth passes from one to the other between 1 and 1.5
+/// transitions.
+pub fn depth_km(d: Kilometre, transition: Kilometre, crust: Crust) -> Kilometre {
     let complexity = complexity(d, transition);
-    let (d, transition) = (d.0, transition.0);
-    let simple = SIMPLE_DEPTH * d;
-    let complex = complex_share * per_transition * transition * (d / transition).powf(e);
+    let simple = SIMPLE_DEPTH * d.0;
+    let complex = if crust == Crust::Ice {
+        ice_depth_km(d, transition).0
+    } else {
+        let (k, e) = PIKE_COMPLEX_DEPTH;
+        let moon = MOON_TRANSITION_KM.0;
+        let per_transition = k * moon.powf(e) / moon;
+        per_transition * transition.0 * (d.0 / transition.0).powf(e)
+    };
     Kilometre(simple + complexity * (complex - simple))
+}
+
+/// The size of a crater in ice over a transition of `transition` km against
+/// Ganymede's.
+fn ice_scale(transition: Kilometre) -> f64 {
+    transition.0 / transition_km(Crust::Ice, GANYMEDE_GRAVITY).0
+}
+
+/// The depth of the deepest crater up to `d` km wide, km: the widest on
+/// rock; on ice, where the depth falls past the crossing of the first two
+/// [`ICE_COMPLEX_DEPTHS`] (27 km on Ganymede), the one at the crossing.
+pub fn deepest_km(d: Kilometre, transition: Kilometre, crust: Crust) -> Kilometre {
+    if crust != Crust::Ice {
+        return depth_km(d, transition, crust);
+    }
+    let [(k0, e0), (k1, e1), _] = ICE_COMPLEX_DEPTHS;
+    let peak = ice_scale(transition) * (k1 / k0).powf(1.0 / (e0 - e1));
+    depth_km(Kilometre(d.0.min(peak)), transition, crust)
+}
+
+/// Depth of a complex crater `d` km wide in ice, km, over a transition of
+/// `transition` km: Ganymede's curve ([`ICE_COMPLEX_DEPTHS`]), its
+/// diameters and depths scaled with the transition. The scaling is a
+/// modelling choice: the craters of Pluto and Charon are 20 and 27 %
+/// shallower than it in the median, and Europa's turn shallow at a third of
+/// the diameter it gives (Wiki study 124). No crater was compared under
+/// Rhea's gravity, 0.26 m/s².
+fn ice_depth_km(d: Kilometre, transition: Kilometre) -> Kilometre {
+    let scale = ice_scale(transition);
+    let ganymede = d.0 / scale;
+    let depth = ICE_COMPLEX_DEPTHS
+        .iter()
+        .map(|(k, e)| k * ganymede.powf(*e))
+        .fold(f64::INFINITY, f64::min);
+    Kilometre(scale * depth)
 }
 
 /// Calibration: the span, in transition diameters, over which a fresh
@@ -303,9 +362,16 @@ pub fn rim_onset() -> f64 {
 }
 
 /// Rim height of a fresh crater `d` km wide, km, over a transition of
-/// `transition` km: `0.036 D` up to [`rim_onset`] transitions, Pike's
-/// complex `D^0.399` beyond, joined there: Pike's own fits on the Moon.
-pub fn rim_km(d: Kilometre, transition: Kilometre) -> Kilometre {
+/// `transition` km. On rock, `0.036 D` up to [`rim_onset`] transitions,
+/// Pike's complex `D^0.399` beyond, joined there: Pike's own fits on the
+/// Moon. On ice, `0.036 D` on simple craters, [`ICE_RIM_SHARE`] of the
+/// depth on complex ones, joined as [`depth_km`] is.
+pub fn rim_km(d: Kilometre, transition: Kilometre, crust: Crust) -> Kilometre {
+    if crust == Crust::Ice {
+        let simple = SIMPLE_RIM * d.0;
+        let complex = ICE_RIM_SHARE * ice_depth_km(d, transition).0;
+        return Kilometre(simple + complexity(d, transition) * (complex - simple));
+    }
     let (d, transition) = (d.0, transition.0);
     let onset = rim_onset() * transition;
     Kilometre(if d < onset {
@@ -370,8 +436,9 @@ pub fn basin_share(d: Kilometre, transition: Kilometre) -> f64 {
 /// Moon's gravity), then [`basin_relief`] of them above it. Baker et
 /// al.'s ratio compares Mercury's and the Moon's basins at one diameter,
 /// so gravity counts once. The anchoring is a modelling choice no source
-/// checks. An icy crust, or a body with air, plates or a heat pipe,
-/// scales its basins with its own transition.
+/// checks. A body with air, plates or a heat pipe scales its basins with
+/// its own transition. An icy crust takes `pike` as it is: its depths are
+/// measured into the basins ([`ICE_COMPLEX_DEPTHS`]).
 pub fn with_basins(
     d: Kilometre,
     transition: Kilometre,
@@ -382,10 +449,10 @@ pub fn with_basins(
 ) -> Kilometre {
     let complex = pike(transition);
     let ring = ring_share(d, transition);
-    if ring == 0.0 {
+    if ring == 0.0 || crust == Crust::Ice {
         return complex;
     }
-    let (t, share) = if impact_shaped && crust != Crust::Ice {
+    let (t, share) = if impact_shaped {
         let moon = MOON_TRANSITION_KM.0 * (MOON_SURFACE_GRAVITY.0 / gravity.0).max(1.0);
         (Kilometre(moon), basin_relief(d, gravity))
     } else {

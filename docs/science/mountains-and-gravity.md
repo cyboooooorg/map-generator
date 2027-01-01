@@ -400,8 +400,8 @@ flowchart LR
    rock basins are the Moon's at their own diameter, times the ratio
    of Baker et al.'s Mercury and Moon basin depth fits at that
    diameter, interpolated in $\ln g$ between the two bodies, and
-   grow as $1.62/g$ below the Moon's gravity; an icy crust keeps its
-   own transition (#1051, see [How do
+   grow as $1.62/g$ below the Moon's gravity; an icy crust takes
+   Ganymede's depths (#1051, #507, see [How do
    impact craters form and fade?](impact-craters.md)). In legacy, `mercury-like` on a surface
    4 Ga old or more spans 9.6–11.3 km at 256 × 128 (19.7–22.7 km with the
    Moon's relief), and a heavier airless dry world keeps Mercury's share
@@ -539,9 +539,9 @@ More choices and departures of the rewrite:
 - **`PLATE_WEIGHT` is not fitted yet** (see the plates page).
 - **Impact-shaped bodies** (airless, under a stagnant or episodic lid;
   not a heat pipe) keep, before their craters, at most the relief of the
-  largest crater the grid does not draw: Pike's depth and rim at the
-  smallest drawn size, about 5 km on the Moon at 60 km
-  (`world::relief::craters::noise_cap_km`, #984). Their noise and
+  deepest crater the grid does not draw, rim crest to floor: 3.6 km on the
+  Moon at 60 km and 1.2 km on Ganymede (`world::relief::craters::noise_cap_km`, #984; the rim's height
+  was added to it until #507). Their noise and
   highland ranges stand for those small craters; neither plates nor
   volcanism build ranges there. Legacy capped them at 9 km, calibrated
   on a Moon span of 13 km with no traceable source. The cap is a
@@ -549,11 +549,11 @@ More choices and departures of the rewrite:
   all, the drawn craters alone give within about 1 km of it (measured
   with a cap of 9 km against none).
   With Williams & Zuber's basin depths and Baker et al.'s share,
-  `mercury-like` spans 13.0 km (median of seeds 1–32 at 15 km, with
+  `mercury-like` spans 13.3 km (median of seeds 1–32 at 15 km, with
   Mercury's core, #695), between Mercury's 9.45 km and the whole Moon's
   17.96 km on the same 15 km cells (Wiki studies 70 and 71; 9.85 km and
   19.9 km on MLA's and LOLA's own grids), and a Moon analogue
-  13.9 km, 9 % under the Moon on the same 15 km cells outside South
+  14.0 km, 8 % under the Moon on the same 15 km cells outside South
   Pole–Aitken, which it cannot draw (tier-3 oracle `craters_census.rs`,
   #1051, #1117, #1147; Wiki studies 66 and 70).
 
@@ -751,7 +751,8 @@ these worlds lose their depth with the other hollows.
   with a fixed `gravity` of 4 (a constant of the droplet method, not the
   planet's); a heavier world is not worn faster or slower. There is no
   glacial erosion capping ranges at a snowline.
-- **Small bodies rest on weak numbers.** The 8 % comes from one figure,
+- **Small bodies rest on weak numbers** (legacy's; the rewrite caps them
+  another way, see The rewrite). The 8 % comes from one figure,
   Vesta's mound, in an EGU abstract that is not peer-reviewed. The 9 km cap
   of airless bodies without plates is a calibration on the Moon's 13 km
   span, the NASA fact sheet's (LOLA measures 19.9 km, Smith et al. 2010):
