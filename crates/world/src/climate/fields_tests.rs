@@ -27,6 +27,8 @@ fn forcing(sea: impl Fn(usize) -> f64, edge: IceEdge, lapse: f64) -> Forcing {
         air: Weights::default(),
         pressure: Bar(0.0),
         gravity: MetrePerSecondSquared(9.81),
+        // No turn, no wet and dry side of the land (`land_wave`).
+        rotation: science::units::Day(f64::INFINITY),
         other_sea: false,
     }
 }
