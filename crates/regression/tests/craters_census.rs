@@ -38,7 +38,7 @@ const SIGMAS: f64 = 3.0;
 const DEPTH_TOLERANCE: f64 = 0.2;
 
 /// Definition: the same in km, for shallow craters (an ice crust's,
-/// 0.4 of rock's depth): the rim stands on the ground it is dug in, so
+/// about 1 km deep): the rim stands on the ground it is dug in, so
 /// it keeps the few hundred metres of relief the ground had there.
 const DEPTH_TOLERANCE_KM: f64 = 0.25;
 
@@ -249,7 +249,7 @@ fn young_craters_are_as_deep_as_pikes() {
             let i = &w.impacts;
             let d = Kilometre(crater.diameter_km);
             let pike = with_basins(d, t, i.gravity, i.crust, i.impact_shaped, |t| {
-                depth_km(d, t, w.impacts.complex_depth)
+                depth_km(d, t, i.crust)
             })
             .0;
             eprintln!(
