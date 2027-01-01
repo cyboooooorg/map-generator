@@ -591,7 +591,7 @@ far each source was read, and which were searched and not reached.
 - [Why is one side of a mountain range dry?](rain-shadows.md): the
   free air's lapse rates, dry and moist.
 - [Where does the rain fall, and how much?](precipitation.md): the
-  rain the map lays out with the same coast distance.
+  rain the map lays out over the same land and sea.
 - [Why are mountains lower on heavier planets?](mountains-and-gravity.md):
   the relief the map cools.
 - [How much heat does a gas hold?](gas-heat-capacity.md): the air's

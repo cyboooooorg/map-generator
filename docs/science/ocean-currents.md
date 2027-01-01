@@ -210,6 +210,11 @@ rain and the same air.
   both rules, on Earth's relief, the Atacama gets 0.04 of the rain of its
   latitude, the Namib 0.16 and the Western Sahara 0.13, against 0.04, 0.14
   and 0.09 measured within 150 km of the sea.
+- Since the seas recharge the air (world engine 66), on 60 km cells of one seed,
+  these three coasts get 0.05, 0.14 and 0.13, against 0.06, 0.15 and 0.09
+  measured on the same cells: 0.70 is kept. Baja California gets further from
+  the measure, 0.73 against 0.39 (0.63 before), and Western Australia stays too
+  dry, 0.20 against 0.50.
 - The law makes the sea off Western Australia 2.5 °C too cold, where it is
   measured 0.8 °C too warm: a coast placed like this one comes out too dry
   (0.18 of the rain of its latitude, against 0.45).

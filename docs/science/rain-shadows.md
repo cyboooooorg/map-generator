@@ -403,7 +403,7 @@ called from the moisture pass of
   the global rain is the engine's evaporation, fitted on Earth's
   80 W m⁻² ($A_E$ = 122.1 W m⁻²), and its zonal pattern is the moist
   partition of the engine's own energy flux; the inland fall of rain is
-  a weight that falls over 1500 km, fitted on Earth's measured rain. The legacy: the rate is scaled in mm to
+  the moisture the seas give the air over 2000 km, fitted on Earth's measured rain. The legacy: the rate is scaled in mm to
   match the mean of Earth's land, 821 mm a year, and its zonal means, in
   GPCP v2.3 (Adler et al. 2018, Table 1). The scale, the cold damping
   (power 0.8), the circulation's octaves (0.4 and 0.6) and the humidity under

@@ -18,7 +18,8 @@ use crate::units::{Metre, Radian};
 /// Fitted with the dry side of the continents
 /// ([`land_wave`](crate::energy_balance::land_wave)) on the measured sea it
 /// falls to 0.2–0.4; 0.70 is kept because the map's sea is less cold than
-/// the measured one: it puts the coasts' rain right (study 123, § 8).
+/// the measured one: it puts the coasts' rain right (study 123, § 8;
+/// checked again in study 130).
 pub const RAIN_LOSS: f64 = 0.70;
 
 /// Calibration: the length over which the cold of the sea fades inland

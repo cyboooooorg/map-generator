@@ -145,14 +145,11 @@ fn lee_factor_against_the_other_ranges() {
     assert!(alps < bound, "{alps} vs {bound}");
 }
 
-/// Definition: the inland decay is `exp(−d / L)` and the relief weight
+/// Definition: the relief weight is
 /// `(1 + g h_w) exp(−h_r / reach)`, a lee factor of 1 where the reach is
 /// not a positive length.
 #[test]
-fn decay_and_weight() {
-    assert!((inland_decay(Metre(0.0)) - 1.0).abs() < ROUND_OFF);
-    assert!((inland_decay(DECAY_LENGTH) - (-1.0_f64).exp()).abs() < ROUND_OFF);
-    assert!(inland_decay(Metre(f64::INFINITY)).abs() < ROUND_OFF);
+fn the_relief_weight() {
     assert!((relief_weight(Metre(0.0), Metre(0.0), ONE_KM) - 1.0).abs() < ROUND_OFF);
     let windward = relief_weight(Metre(SOUTHERN_ALPS.1), Metre(0.0), ONE_KM);
     assert!(

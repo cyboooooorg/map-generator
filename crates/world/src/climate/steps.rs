@@ -64,8 +64,7 @@ impl Steps {
 
 /// The great-circle distance of every cell of `grid` to the nearest sea
 /// cell (mask 1) of `sea`, on a body of radius `radius`: infinite on a
-/// world without sea. Computed once per world, then passed to [`steps`]
-/// and [`precipitation`](super::precipitation).
+/// world without sea. Computed once per world, then passed to [`steps`].
 ///
 /// # Panics
 ///
