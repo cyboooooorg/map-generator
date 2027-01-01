@@ -2193,6 +2193,8 @@ fn every_surface_has_its_orbits_impacts() {
             *state.orbit.semi_major_axis.value(),
             gravity,
             (*state.bulk.radius.value()).into(),
+            // The shared references are planets, which no host focuses.
+            science::units::MetrePerSecond(0.0),
         );
         let (flux, scale) = (
             surface.impacts.flux.value(),

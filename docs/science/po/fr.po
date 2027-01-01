@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: The science behind map-generator\n"
-"POT-Creation-Date: 2027-01-01T12:30:42+01:00\n"
+"POT-Creation-Date: 2027-01-01T12:40:26+01:00\n"
 "PO-Revision-Date: 2026-12-08T01:32:59+01:00\n"
 "Last-Translator: Automatically generated\n"
 "Language-Team: none\n"
@@ -2730,7 +2730,7 @@ msgstr "Étoile B, 27 000 K"
 msgid "19.0"
 msgstr "19,0"
 
-#: stellar-spectra.md
+#: stellar-spectra.md impact-craters.md
 msgid "20.0"
 msgstr "20,0"
 
@@ -9231,7 +9231,7 @@ msgstr "Terre–Mars"
 msgid "40"
 msgstr "40"
 
-#: planet-spacing.md radiative-transfer.md
+#: planet-spacing.md impact-craters.md radiative-transfer.md
 msgid "1.88"
 msgstr "1,88"
 
@@ -20137,13 +20137,16 @@ msgstr ""
 #: how-many-moons.md
 msgid ""
 "Its planet's tides heat it and brake its spin, the planet's Roche lobe "
-"bounds its escape. Its light, its year, its seasons and the impactors that "
-"crater it are those of its planet's orbit round the star."
+"bounds its escape. Its light, its year and its seasons are those of its "
+"planet's orbit round the star; so are the impactors that crater it, which "
+"its planet's gravity focuses and speeds up ([impact craters](impact-"
+"craters.md#how-it-computes-them))."
 msgstr ""
 "Les marées de sa planète la chauffent et freinent sa rotation, le lobe de "
-"Roche de la planète borne son échappement. Sa lumière, son année, ses "
-"saisons et les impacteurs qui la cratérisent sont ceux de l’orbite de sa "
-"planète autour de l’étoile."
+"Roche de la planète borne son échappement. Sa lumière, son année et ses "
+"saisons sont celles de l’orbite de sa planète autour de l’étoile ; de même "
+"les impacteurs qui la cratérisent, que la gravité de sa planète concentre et "
+"accélère ([cratères d’impact](impact-craters.md#how-it-computes-them))."
 
 #: how-many-moons.md
 msgid ""
@@ -21264,16 +21267,6 @@ msgstr ""
 
 #: how-many-moons.md
 msgid ""
-"**Impacts without focusing.** A moon's impact rates are its planet's "
-"heliocentric ones: the giant's gravity, which focuses impactors on its "
-"moons, is left out."
-msgstr ""
-"**Des impacts sans focalisation.** Les taux d’impact d’une lune sont ceux, "
-"héliocentriques, de sa planète : la gravité de la géante, qui focalise les "
-"impacteurs sur ses lunes, est laissée de côté."
-
-#: how-many-moons.md
-msgid ""
 "**One obliquity for a synchronous moon.** A Cassini state's small obliquity "
 "(Titan's 0.3°) is set to 0; a moon the tides left unlocked keeps its drawn "
 "obliquity for its seasons, its node against its orbit undrawn."
@@ -22042,8 +22035,8 @@ msgstr "1,87"
 msgid "0.06 MPa"
 msgstr "0,06 MPa"
 
-#: moon-shapes.md images/moon-shapes-sizes.svg images/ring-extent-giants.svg
-#: images/ring-moons-saturn.svg
+#: moon-shapes.md impact-craters.md images/moon-shapes-sizes.svg
+#: images/ring-extent-giants.svg images/ring-moons-saturn.svg
 msgid "Mimas"
 msgstr "Mimas"
 
@@ -22059,8 +22052,8 @@ msgstr "1,15"
 msgid "7 MPa"
 msgstr "7 MPa"
 
-#: moon-shapes.md planet-atmospheres.md images/moon-shapes-sizes.svg
-#: images/ring-extent-giants.svg
+#: moon-shapes.md planet-atmospheres.md impact-craters.md
+#: images/moon-shapes-sizes.svg images/ring-extent-giants.svg
 msgid "Enceladus"
 msgstr "Encelade"
 
@@ -24205,7 +24198,7 @@ msgstr ""
 msgid "Law"
 msgstr "Loi"
 
-#: gas-giant-bands.md planet-interiors.md
+#: gas-giant-bands.md planet-interiors.md impact-craters.md
 msgid "Published"
 msgstr "Publié"
 
@@ -26565,8 +26558,8 @@ msgstr "$4.4 \\times 10^{-8}$"
 msgid "$1.0 \\times 10^{-4}$"
 msgstr "$1.0 \\times 10^{-4}$"
 
-#: planet-interiors.md planet-atmospheres.md nitrogen-phases.md
-#: images/mountains-and-gravity-heights.svg
+#: planet-interiors.md planet-atmospheres.md impact-craters.md
+#: nitrogen-phases.md images/mountains-and-gravity-heights.svg
 msgid "0.5"
 msgstr "0,5"
 
@@ -36193,8 +36186,8 @@ msgstr "Température de l’exobase"
 msgid "$\\lambda$ for hydrogen"
 msgstr "$\\lambda$ pour l’hydrogène"
 
-#: atmospheres.md planet-atmospheres.md images/how-many-moons-zones.svg
-#: images/impact-craters-transition.svg
+#: atmospheres.md planet-atmospheres.md impact-craters.md
+#: images/how-many-moons-zones.svg images/impact-craters-transition.svg
 msgid "Moon"
 msgstr "Lune"
 
@@ -36219,7 +36212,7 @@ msgstr "500 K"
 msgid "2.2"
 msgstr "2,2"
 
-#: atmospheres.md planet-atmospheres.md
+#: atmospheres.md planet-atmospheres.md impact-craters.md
 msgid "Titan"
 msgstr "Titan"
 
@@ -41165,8 +41158,8 @@ msgstr "`σ`, 1e26 u/cm²"
 msgid "`ΔP` in 4 Gyr, bar"
 msgstr "`ΔP` en 4 milliards d’années, bar"
 
-#: planet-atmospheres.md plate-tectonics.md images/how-many-moons-zones.svg
-#: images/mountains-and-gravity-heights.svg
+#: planet-atmospheres.md impact-craters.md plate-tectonics.md
+#: images/how-many-moons-zones.svg images/mountains-and-gravity-heights.svg
 msgid "Io"
 msgstr "Io"
 
@@ -41182,7 +41175,7 @@ msgstr "2000"
 msgid "60"
 msgstr "60"
 
-#: planet-atmospheres.md images/how-many-moons-zones.svg
+#: planet-atmospheres.md impact-craters.md images/how-many-moons-zones.svg
 msgid "Europa"
 msgstr "Europe"
 
@@ -41194,7 +41187,7 @@ msgstr "9,4"
 msgid "5.3"
 msgstr "5,3"
 
-#: planet-atmospheres.md images/how-many-moons-zones.svg
+#: planet-atmospheres.md impact-craters.md images/how-many-moons-zones.svg
 msgid "Ganymede"
 msgstr "Ganymède"
 
@@ -41206,7 +41199,7 @@ msgstr "15,0"
 msgid "0.42"
 msgstr "0,42"
 
-#: planet-atmospheres.md images/how-many-moons-zones.svg
+#: planet-atmospheres.md impact-craters.md images/how-many-moons-zones.svg
 msgid "Callisto"
 msgstr "Callisto"
 
@@ -41332,7 +41325,7 @@ msgstr "0,0008 à 0,030"
 msgid "under 1e-14"
 msgstr "moins de 1e-14"
 
-#: planet-atmospheres.md
+#: planet-atmospheres.md impact-craters.md
 msgid "1.5"
 msgstr "1,5"
 
@@ -42058,7 +42051,8 @@ msgstr "Méthane condensé, médiane (bar)"
 msgid "Warmest (K)"
 msgstr "Le plus chaud (K)"
 
-#: planet-atmospheres.md radiative-transfer.md nitrogen-phases.md
+#: planet-atmospheres.md impact-craters.md radiative-transfer.md
+#: nitrogen-phases.md
 msgid "1.0"
 msgstr "1,0"
 
@@ -42086,7 +42080,7 @@ msgstr "0,0112"
 msgid "97.10"
 msgstr "97,10"
 
-#: planet-atmospheres.md nitrogen-phases.md
+#: planet-atmospheres.md impact-craters.md nitrogen-phases.md
 msgid "1.2"
 msgstr "1,2"
 
@@ -49819,11 +49813,11 @@ msgstr "51"
 msgid "668"
 msgstr "668"
 
-#: planet-atmospheres.md
+#: planet-atmospheres.md impact-craters.md
 msgid "4.2"
 msgstr "4,2"
 
-#: planet-atmospheres.md life-gases.md
+#: planet-atmospheres.md impact-craters.md life-gases.md
 msgid "3.0"
 msgstr "3,0"
 
@@ -58389,7 +58383,7 @@ msgstr "373"
 msgid "306"
 msgstr "306"
 
-#: axial-tilt-climate.md life-gases.md
+#: axial-tilt-climate.md impact-craters.md life-gases.md
 msgid "0.82"
 msgstr "0,82"
 
@@ -58413,7 +58407,7 @@ msgstr "90°"
 msgid "276"
 msgstr "276"
 
-#: axial-tilt-climate.md ozone.md
+#: axial-tilt-climate.md impact-craters.md ozone.md
 msgid "1.57"
 msgstr "1,57"
 
@@ -63287,7 +63281,7 @@ msgstr "22"
 msgid "348"
 msgstr "348"
 
-#: precipitation.md
+#: precipitation.md impact-craters.md
 msgid "1.8"
 msgstr "1,8"
 
@@ -65672,7 +65666,7 @@ msgstr "Avec $F_O$"
 msgid "1.25"
 msgstr "1,25"
 
-#: precipitation.md plant-colours.md life-gases.md
+#: precipitation.md impact-craters.md plant-colours.md life-gases.md
 msgid "0.98"
 msgstr "0,98"
 
@@ -65716,7 +65710,7 @@ msgstr "24,6°"
 msgid "1.06"
 msgstr "1,06"
 
-#: precipitation.md
+#: precipitation.md impact-craters.md
 msgid "1.19"
 msgstr "1,19"
 
@@ -70458,11 +70452,11 @@ msgstr "14,4"
 msgid "Earth, without land south of 60° S"
 msgstr "Terre, sans les terres au sud de 60° S"
 
-#: climate-classes.md
+#: climate-classes.md impact-craters.md
 msgid "22.5"
 msgstr "22,5"
 
-#: climate-classes.md
+#: climate-classes.md impact-craters.md
 msgid "31.1"
 msgstr "31,1"
 
@@ -78645,16 +78639,15 @@ msgid ""
 "`world::relief::craters`; \"On the rewrite's world grid (#634)\" below holds "
 "where they differ (#1210 rewrites this section for the rewrite). Legacy "
 "only: the wear of step 9 (#962), the future craters of step 4 (#960), the "
-"impact factor $I$ of the belts and giants (the rewrite takes $I$ = 1), a "
-"giant's moons, and the rays and maria._"
+"impact factor $I$ of the belts and giants (the rewrite takes $I$ = 1), and "
+"the rays and maria._"
 msgstr ""
 "_Les étapes 1 à 8 ci-dessous sont portées, vers `science::craters` et "
 "`world::relief::craters` ; « Sur la grille du monde de la réécriture "
 "(#634) » ci-dessous dit où elles diffèrent (#1210 réécrit cette section pour "
 "la réécriture). Ancien code seulement : l’usure de l’étape 9 (#962), les "
 "cratères futurs de l’étape 4 (#960), le facteur d’impact $I$ des ceintures "
-"et des géantes (la réécriture prend $I$ = 1), les lunes d’une géante, et les "
-"rayons et les mers._"
+"et des géantes (la réécriture prend $I$ = 1), et les rayons et les mers._"
 
 #: impact-craters.md
 msgid ""
@@ -78671,17 +78664,15 @@ msgid ""
 "**How many.** `crater_density` is the lunar chronology above. The density is "
 "multiplied by the body's flux against the Moon's, and its craters are the "
 "Moon's at `D / crater_scale` (`impacts::rates`, see \"The flux from the "
-"orbit\" below). A moon takes the Moon's crater size, and its planet's impact "
-"factor (or its giants', 0.7 to 1.8); a giant's moon takes the comets its "
-"giant focuses on it instead (\"A giant's moons\" below)."
+"orbit\" below). A moon is struck on its planet's orbit, focused by its "
+"planet (\"A moon\" below)."
 msgstr ""
 "**Combien.** `crater_density` est la chronologie lunaire ci-dessus. La "
 "densité est multipliée par le flux du corps rapporté à celui de la Lune, et "
 "ses cratères sont ceux de la Lune à `D / crater_scale` (`impacts::rates`, "
-"voir « Le flux depuis l’orbite » plus bas). Une lune prend la taille de "
-"cratères de la Lune et le facteur d’impact de sa planète (ou de ses géantes, "
-"0,7 à 1,8) ; la lune d’une géante prend à la place les comètes que sa géante "
-"concentre sur elle (« Les lunes d’une géante » plus bas)."
+"voir « Le flux depuis l’orbite » plus bas). Une lune est frappée sur "
+"l’orbite de sa planète, dont la gravité concentre les impacteurs (« Une "
+"lune » plus bas)."
 
 #: impact-craters.md
 msgid ""
@@ -79253,18 +79244,15 @@ msgid ""
 "map-generator/blob/legacy-final/crates/mapgen/src/impacts.rs) gives a world "
 "with a model its flux per unit area and its crater size against the Moon's, "
 "the reference of the chronology (a body at 1 AU from a Sun-like star, $g$ = "
-"1.62 m/s², $v_{esc}$ = 2.37 km/s). A moon, a round one with its model "
-"included, keeps the Moon's craters at its planet's rate ($I$ alone), and a "
-"giant's moon at the rate of the comets its giant focuses on it (below)."
+"1.62 m/s², $v_{esc}$ = 2.37 km/s). A moon adds its planet's gravity to it "
+"(below)."
 msgstr ""
 "**Le flux depuis l’orbite.** [`impacts.rs`](https://github.com/cyboooooorg/"
 "map-generator/blob/legacy-final/crates/mapgen/src/impacts.rs) donne à un "
 "monde pourvu d’un modèle son flux par unité d’aire et la taille de ses "
 "cratères rapportés à ceux de la Lune, la référence de la chronologie (un "
 "corps à 1 UA d’une étoile de type solaire, $g$ = 1,62 m/s², $v_{esc}$ = 2,37 "
-"km/s). Une lune, une lune ronde avec son modèle compris, garde les cratères "
-"de la Lune au taux de sa planète ($I$ seul), et la lune d’une géante au taux "
-"des comètes que sa géante concentre sur elle (ci-dessous)."
+"km/s). Une lune y ajoute la gravité de sa planète (ci-dessous)."
 
 #: impact-craters.md
 msgid ""
@@ -79417,71 +79405,211 @@ msgstr ""
 
 #: impact-craters.md
 msgid ""
-"**A giant's moons.** _Legacy only: the rewrite's moons (#1296) take their "
-"giant's heliocentric flux by the rule above, without its focusing ([How many "
-"moons?](how-many-moons.md#where-it-departs-from-the-science))._ The "
-"impactors of the outer giants' moons are mostly ecliptic comets, focused by "
-"the giant's gravity, at a rate per unit area that falls outward through its "
-"moons (Zahnle et al. 2003). A moon of a gas or ice giant takes "
-"(`impacts::giant_moon_flux`) the heliocentric flux at its giant's orbit by "
-"the rule above, with the Solar System's impactors ($I$ = 1, whatever belts "
-"the seed drew) and no focusing of its own, times the giant's focusing at the "
-"moon's distance $a$:"
+"**A moon.** The impactors of the outer giants' moons are mostly ecliptic "
+"comets, focused by the giant's gravity, at a rate per unit area that falls "
+"outward through its moons (Zahnle et al. 2003). Since system engine 133 "
+"(#977) every moon takes the rule above at its planet's orbit round the star, "
+"with the escape speed from its planet at its own distance $a$, $v_h^2 = 2 G "
+"M_p / a$, in two places. The planet's focusing adds to the moon's own, under "
+"the same ceiling of 20 (a calibration: legacy left a giant's focusing "
+"outside it):"
 msgstr ""
-"**Les lunes d’une géante.** _Ancien code seulement : les lunes de la "
-"réécriture (#1296) prennent le flux héliocentrique de leur géante selon la "
-"règle ci-dessus, sans sa focalisation ([Combien de lunes une planète peut-"
-"elle garder, et de quelle taille ?](how-many-moons.md#where-it-departs-from-"
-"the-science))._ Les impacteurs des lunes des géantes externes sont surtout "
-"des comètes écliptiques, concentrées par la gravité de la géante, à un taux "
-"par unité d’aire qui décroît vers l’extérieur parmi ses lunes (Zahnle et al. "
-"2003). Une lune d’une géante gazeuse ou de glaces prend "
-"(`impacts::giant_moon_flux`) le flux héliocentrique à l’orbite de sa géante "
-"selon la règle ci-dessus, avec les impacteurs du Système solaire ($I$ = 1, "
-"quelles que soient les ceintures tirées par la graine) et sans focalisation "
-"propre, multiplié par la focalisation de la géante à la distance $a$ de la "
-"lune :"
+"**Une lune.** Les impacteurs des lunes des géantes externes sont surtout des "
+"comètes écliptiques, concentrées par la gravité de la géante, à un taux par "
+"unité d’aire qui décroît vers l’extérieur parmi ses lunes (Zahnle et al. "
+"2003). Depuis le moteur de système 133 (#977), toute lune suit la règle ci-"
+"dessus à l’orbite de sa planète autour de l’étoile, avec la vitesse de "
+"libération de sa planète à sa propre distance $a$, $v_h^2 = 2 G M_p / a$, en "
+"deux endroits. La focalisation de la planète s’ajoute à celle de la lune, "
+"sous le même plafond de 20 (une calibration : l’ancien code laissait la "
+"focalisation d’une géante hors de ce plafond) :"
 
 #: impact-craters.md
 msgid ""
 "$$\\frac{\\phi}{\\phi_m} = B_{20}\\!\\left(B_6\\!\\left(\\frac{n(a_p)}{n(1\\,"
 "\\mathrm{AU})}\\right)\n"
-"\\frac{v_\\infty}{v_{\\infty,m}} \\cdot \\frac{1}{1 + v_{esc,m}^2/"
-"v_{\\infty,m}^2}\\right)\n"
-"\\left(1 + \\frac{2 G M_p / a}{v_\\infty^2}\\right)$$"
+"\\frac{v_\\infty}{v_{\\infty,m}} \\cdot\n"
+"\\frac{1 + (v_h^2 + v_{esc}^2)/v_\\infty^2}{1 + v_{esc,m}^2/v_{\\infty,m}"
+"^2}\\right)$$"
 msgstr ""
 "$$\\frac{\\phi}{\\phi_m} = B_{20}\\!\\left(B_6\\!\\left(\\frac{n(a_p)}{n(1\\,"
-"\\mathrm{UA})}\\right)\n"
-"\\frac{v_\\infty}{v_{\\infty,m}} \\cdot \\frac{1}{1 + v_{esc,m}^2/"
-"v_{\\infty,m}^2}\\right)\n"
-"\\left(1 + \\frac{2 G M_p / a}{v_\\infty^2}\\right)$$"
+"\\mathrm{AU})}\\right)\n"
+"\\frac{v_\\infty}{v_{\\infty,m}} \\cdot\n"
+"\\frac{1 + (v_h^2 + v_{esc}^2)/v_\\infty^2}{1 + v_{esc,m}^2/v_{\\infty,m}"
+"^2}\\right)$$"
 
 #: impact-craters.md
 msgid ""
-"with $a_p$ and $M_p$ the giant's orbit and mass, and $v_\\infty$ the "
-"encounter speed at $a_p$. Around Jupiter it gives Callisto 1.5 times the "
-"Moon's flux, Ganymede 2.3, Europa 3.3 and Io 5.1: 1.5, 2.3 and 3.4 times "
-"Callisto's where Zahnle et al.'s rates per unit area give 1.6, 2.6 and 4.0 "
-"(their impact probabilities, as tabulated by Nesvorný et al. 2023, over each "
-"moon's area). From seed to seed a Callisto's flux moves only with its "
-"giant's orbit and mass and its own distance (1.4 to 1.6 over seeds 1 to 5), "
-"where the system's drawn impact factor spanned 0.04 to 5.6. Its crater "
-"density still follows its surface age through the lunar chronology: a "
-"Callisto of 3.4 Ga keeps about a thirtieth of the craters of 20 km of one of "
-"4.2 Ga, saturated."
+"with $a_p$ and $M_p$ the planet's orbit and mass, and $v_\\infty$ the "
+"encounter speed at $a_p$. And the impactors strike faster, at $v = "
+"\\sqrt{v_\\infty^2 + \\tfrac{3}{2} v_h^2 + v_{esc}^2}$: their fall to the "
+"moon's orbit gives them $v_h^2 = 2 v_K^2$, and the moon's own motion, at "
+"$v_K$, adds $v_K^2$ on average (Zahnle et al. 2003, as quoted by Brasser et "
+"al. 2025). The crater size is the π-scaling of that speed and of the moon's "
+"own gravity."
 msgstr ""
-"avec $a_p$ et $M_p$ l’orbite et la masse de la géante, et $v_\\infty$ la "
-"vitesse de rencontre à $a_p$. Autour de Jupiter, elle donne à Callisto 1,5 "
-"fois le flux de la Lune, à Ganymède 2,3, à Europe 3,3 et à Io 5,1 : 1,5, 2,3 "
-"et 3,4 fois celui de Callisto là où les taux par unité d’aire de Zahnle et "
-"al. donnent 1,6, 2,6 et 4,0 (leurs probabilités d’impact, telles que les "
-"tabulent Nesvorný et al. 2023, rapportées à l’aire de chaque lune). D’une "
-"graine à l’autre, le flux d’une Callisto ne varie qu’avec l’orbite et la "
-"masse de sa géante et sa propre distance (1,4 à 1,6 sur les graines 1 à 5), "
-"là où le facteur d’impact tiré du système couvrait 0,04 à 5,6. Sa densité de "
-"cratères suit toujours l’âge de sa surface à travers la chronologie "
-"lunaire : une Callisto de 3,4 Ga garde environ un trentième des cratères de "
-"20 km d’une Callisto de 4,2 Ga, saturée."
+"avec $a_p$ et $M_p$ l’orbite et la masse de la planète, et $v_\\infty$ la "
+"vitesse de rencontre à $a_p$. Et les impacteurs frappent plus vite, à $v = "
+"\\sqrt{v_\\infty^2 + \\tfrac{3}{2} v_h^2 + v_{esc}^2}$ : leur chute jusqu’à "
+"l’orbite de la lune leur donne $v_h^2 = 2 v_K^2$, et le mouvement propre de "
+"la lune, à $v_K$, ajoute $v_K^2$ en moyenne (Zahnle et al. 2003, cités par "
+"Brasser et al. 2025). La taille des cratères suit la mise à l’échelle en π "
+"de cette vitesse et de la gravité propre de la lune."
+
+#: impact-craters.md
+msgid ""
+"Against the times between impacts of bodies over 1 km of Nesvorný et al. "
+"(2023, Tables 1 to 3, with comet disruption), over each moon's area and the "
+"Moon's own rate (a 1 km body strikes the Earth every 650 kyr, and the Moon "
+"20 times less often: sources 67 and 68):"
+msgstr ""
+"Face aux temps entre deux impacts de corps de plus de 1 km de Nesvorný et "
+"al. (2023, tableaux 1 à 3, avec la désagrégation des comètes), rapportés à "
+"l’aire de chaque lune et au taux de la Lune (un corps de 1 km frappe la "
+"Terre tous les 650 000 ans, et la Lune 20 fois moins souvent : sources 67 et "
+"68) :"
+
+#: impact-craters.md
+msgid "Flux (rule)"
+msgstr "Flux (règle)"
+
+#: impact-craters.md
+msgid "Speed (rule), km/s"
+msgstr "Vitesse (règle), km/s"
+
+#: impact-craters.md
+msgid "Crater size (rule)"
+msgstr "Taille des cratères (règle)"
+
+#: impact-craters.md
+msgid "4.4"
+msgstr "4,4"
+
+#: impact-craters.md
+msgid "31.5"
+msgstr "31,5"
+
+#: impact-craters.md
+msgid "3.2"
+msgstr "3,2"
+
+#: impact-craters.md
+msgid "25.0"
+msgstr "25,0"
+
+#: impact-craters.md
+msgid "25.2"
+msgstr "25,2"
+
+#: impact-craters.md
+msgid "1.16"
+msgstr "1,16"
+
+#: impact-craters.md
+msgid "2.1"
+msgstr "2,1"
+
+#: impact-craters.md
+msgid "20.5"
+msgstr "20,5"
+
+#: impact-craters.md
+msgid "1.04"
+msgstr "1,04"
+
+#: impact-craters.md
+msgid "16.3"
+msgstr "16,3"
+
+#: impact-craters.md
+msgid "15.5"
+msgstr "15,5"
+
+#: impact-craters.md
+msgid "3.8"
+msgstr "3,8"
+
+#: impact-craters.md
+msgid "4.3"
+msgstr "4,3"
+
+#: impact-craters.md
+msgid "25.4"
+msgstr "25,4"
+
+#: impact-craters.md
+msgid "26.6"
+msgstr "26,6"
+
+#: impact-craters.md
+msgid "2.24"
+msgstr "2,24"
+
+#: impact-craters.md
+msgid "3.9"
+msgstr "3,9"
+
+#: impact-craters.md
+msgid "23.3"
+msgstr "23,3"
+
+#: impact-craters.md
+msgid "11.4"
+msgstr "11,4"
+
+#: impact-craters.md
+msgid "11.2"
+msgstr "11,2"
+
+#: impact-craters.md images/moon-shapes-sizes.svg
+msgid "Miranda"
+msgstr "Miranda"
+
+#: impact-craters.md
+msgid "10.9"
+msgstr "10,9"
+
+#: impact-craters.md
+msgid "12.2"
+msgstr "12,2"
+
+#: impact-craters.md
+msgid "12.7"
+msgstr "12,7"
+
+#: impact-craters.md
+msgid "Oberon"
+msgstr "Obéron"
+
+#: impact-craters.md
+msgid "2.9"
+msgstr "2,9"
+
+#: impact-craters.md
+msgid "6.8"
+msgstr "6,8"
+
+#: impact-craters.md
+msgid "6.5"
+msgstr "6,5"
+
+#: impact-craters.md
+msgid "0.88"
+msgstr "0,88"
+
+#: impact-craters.md
+msgid ""
+"The tests hold the flux of the eleven moons of Jupiter and Saturn within 25 "
+"% of the published one, and the speeds of the sixteen moons, Uranus's too, "
+"within 6 %. The Moon itself gets 1.007 times its own flux from the Earth's "
+"focusing. A Callisto's crater density still follows its surface age through "
+"the lunar chronology."
+msgstr ""
+"Les tests tiennent le flux des onze lunes de Jupiter et de Saturne à 25 % "
+"près du flux publié, et les vitesses des seize lunes, celles d’Uranus "
+"comprises, à 6 % près. La Lune elle-même reçoit 1,007 fois son propre flux "
+"par la focalisation de la Terre. La densité de cratères d’une Callisto suit "
+"toujours l’âge de sa surface à travers la chronologie lunaire."
 
 #: impact-craters.md
 msgid ""
@@ -79492,14 +79620,6 @@ msgstr ""
 "Parmi les impacteurs du Système solaire ($I$ = 1), les planètes elles-mêmes "
 "(orbite, gravité et rayon tirés des fiches NASA) reçoivent, par "
 "`science::impacts` de la réécriture :"
-
-#: impact-craters.md
-msgid "Flux (rule)"
-msgstr "Flux (règle)"
-
-#: impact-craters.md
-msgid "Crater size (rule)"
-msgstr "Taille des cratères (règle)"
 
 #: impact-craters.md
 msgid "1.55"
@@ -79861,8 +79981,7 @@ msgid ""
 "where they find 43: the rule's crater sizes stay within 20 % of the targets "
 "above, but its speeds are not theirs. Mercury, Venus and Earth come out 13 "
 "to 19 % below Le Feuvre & Wieczorek's fluxes (Venus at the edge of the "
-"tests' 20 %). Moons keep the Moon's craters at their planet's rate, a "
-"giant's moons at its comets'."
+"tests' 20 %)."
 msgstr ""
 "**Le flux depuis l’orbite est une esquisse.** La chronologie est celle de la "
 "Lune, mise à l’échelle par un flux et une taille de cratères tirés de "
@@ -79879,32 +79998,48 @@ msgstr ""
 "trouvent 43 : les tailles de cratères de la règle restent à 20 % des cibles "
 "ci-dessus, mais ses vitesses ne sont pas les leurs. Mercure, Vénus et la "
 "Terre sortent 13 à 19 % sous les flux de Le Feuvre & Wieczorek (Vénus à la "
-"limite des 20 % des tests). Les lunes gardent les cratères de la Lune au "
-"taux de leur planète, les lunes d’une géante à celui de ses comètes."
+"limite des 20 % des tests)."
 
 #: impact-craters.md
 msgid ""
 "**A giant's comets are the asteroids' rule moved out.** Its moons' "
 "heliocentric flux is the asteroid rule's at the giant's orbit (its crossers "
 "there are the near-Earth population's, its speed the orbital speed's "
-"scaling), not a comet population: no source ties the two, and the absolute "
-"rate is only as good as that guess (Zahnle et al. give Jupiter's comets to a "
-"factor of two each way). The focusing $1 + v_{esc}^2/v_\\infty^2$ leaves out "
-"the moon's own orbital speed and its leading side, and puts Io at 3.4 times "
-"Callisto against Zahnle's 4. A small moon and a ring of a giant would take "
-"the same rule; only the round moons are measured."
+"scaling), not a comet population: no source ties the two, nor gives a rate "
+"for a giant of any mass and orbit. It lands on Jupiter's and Saturn's moons, "
+"but gives Uranus's 5 to 8 times fewer impacts than Nesvorný et al. (2023). "
+"The published rates themselves differ: Brasser et al. (2025) find 1.9 to 3.7 "
+"times fewer than theirs on the fifteen moons both give, so that the rule is "
+"1.7 to 3.1 times over them round Jupiter and Saturn, and 0.4 to 0.65 times "
+"theirs round Uranus."
 msgstr ""
 "**Les comètes d’une géante sont la règle des astéroïdes déplacée vers "
 "l’extérieur.** Le flux héliocentrique de ses lunes est celui de la règle des "
 "astéroïdes à l’orbite de la géante (ses croiseurs y sont ceux des "
 "géocroiseurs, sa vitesse la mise à l’échelle de la vitesse orbitale), non "
-"une population de comètes : aucune source ne relie les deux, et le taux "
-"absolu ne vaut que ce que vaut cette hypothèse (Zahnle et al. donnent les "
-"comètes de Jupiter à un facteur deux près dans chaque sens). La focalisation "
-"$1 + v_{esc}^2/v_\\infty^2$ néglige la vitesse orbitale propre de la lune et "
-"son côté avant, et met Io à 3,4 fois Callisto contre 4 pour Zahnle. Une "
-"petite lune et un anneau de géante prendraient la même règle ; seules les "
-"lunes rondes sont mesurées."
+"une population de comètes : aucune source ne relie les deux, ni ne donne de "
+"taux pour une géante de masse et d’orbite quelconques. Elle tombe juste sur "
+"les lunes de Jupiter et de Saturne, mais donne à celles d’Uranus 5 à 8 fois "
+"moins d’impacts que Nesvorný et al. (2023). Les taux publiés diffèrent eux-"
+"mêmes : Brasser et al. (2025) en trouvent 1,9 à 3,7 fois moins sur les "
+"quinze lunes communes, si bien que la règle est 1,7 à 3,1 fois au-dessus des "
+"leurs autour de Jupiter et de Saturne, et à 0,4 à 0,65 fois les leurs autour "
+"d’Uranus."
+
+#: impact-craters.md
+msgid ""
+"**A moon's craters are rock's, all around it.** The crater size takes the "
+"impactor's density as the Moon's: a comet's, lower, would dig smaller "
+"craters. The leading side, struck more often than the trailing one, is not "
+"told apart (#961), and the flux through time is the lunar chronology's, not "
+"a comet population's."
+msgstr ""
+"**Les cratères d’une lune sont ceux de la roche, et les mêmes tout autour.** "
+"La taille des cratères prend pour l’impacteur la même densité que sur la "
+"Lune : une comète, moins dense, creuserait des cratères plus petits. Le côté "
+"avant, frappé plus souvent que le côté arrière, n’est pas distingué (#961), "
+"et le flux au cours du temps est celui de la chronologie lunaire, non d’une "
+"population de comètes."
 
 #: impact-craters.md
 msgid ""
@@ -80157,12 +80292,13 @@ msgid ""
 "line, $2.7 M_\\star$ au (Ida & Lin 2005, `science::orbit::ice_line`), the "
 "system's only ice line, not at the legacy's $2.7\\sqrt{L}$ au: the two agree "
 "for the Sun, so the Solar System's look-alikes keep their values, but around "
-"a 0.2 M☉ dwarf of 0.005 L☉ the belt moves from 0.19 to 0.54 au. Moons, a "
-"giant's among them (`giant_moon_flux`), wait for T2. The values are those of "
-"the keyframe's date; how they add up over a surface's age is the world's "
-"(#634, then #960 across keyframes). The Moon itself gets exactly its own "
-"flux, but a crater 0.95 times its own: its impact speed rebuilt from Earth's "
-"encounter speed (17.3 km/s) is not its cited 19.7 km/s, the gap noted above."
+"a 0.2 M☉ dwarf of 0.005 L☉ the belt moves from 0.19 to 0.54 au. A moon adds "
+"its planet's gravity since engine 133 (#977). The values are those of the "
+"keyframe's date; how they add up over a surface's age is the world's (#634, "
+"then #960 across keyframes). Without the Earth's focusing, the Moon gets "
+"exactly its own flux, but a crater 0.95 times its own: its impact speed "
+"rebuilt from Earth's encounter speed (17.3 km/s) is not its cited 19.7 km/s, "
+"the gap noted above."
 msgstr ""
 "**Les impacts de la réécriture : les impacteurs du Système solaire, une "
 "ceinture à la ligne des glaces (#958).** Le moteur du système publie le flux "
@@ -80178,13 +80314,13 @@ msgstr ""
 "et non aux $2.7\\sqrt{L}$ UA de l’héritage : les deux coïncident pour le "
 "Soleil, donc les sosies du Système solaire gardent leurs valeurs, mais "
 "autour d’une naine de 0,2 M☉ et 0,005 L☉ la ceinture passe de 0,19 à 0,54 "
-"UA. Les lunes, dont celles d’une géante (`giant_moon_flux`), attendent T2. "
+"UA. Une lune y ajoute la gravité de sa planète depuis le moteur 133 (#977). "
 "Les valeurs sont celles de la date de l’image-clé ; leur cumul sur l’âge "
 "d’une surface relève du monde (#634, puis #960 à travers les images-clés). "
-"La Lune elle-même reçoit exactement son propre flux, mais un cratère 0,95 "
-"fois le sien : sa vitesse d’impact reconstruite à partir de la vitesse de "
-"rencontre de la Terre (17,3 km/s) n’est pas ses 19,7 km/s cités, l’écart "
-"noté plus haut."
+"Sans la focalisation de la Terre, la Lune reçoit exactement son propre flux, "
+"mais un cratère 0,95 fois le sien : sa vitesse d’impact reconstruite à "
+"partir de la vitesse de rencontre de la Terre (17,3 km/s) n’est pas ses 19,7 "
+"km/s cités, l’écart noté plus haut."
 
 #: impact-craters.md
 msgid ""
@@ -80878,7 +81014,9 @@ msgid ""
 "impact probabilities of the moons of Jupiter, Saturn and Uranus beside their "
 "own (Io 1.4 × 10⁻⁴, Europa 6.6 × 10⁻⁵, Ganymede 1.2 × 10⁻⁴, Callisto 6.1 × "
 "10⁻⁵; Mimas 1.7 × 10⁻⁶, Titan 5.4 × 10⁻⁵), and the rate per unit area of a "
-"moon far inside its planet's sphere of influence as $1/(a\\,v_\\infty^2)$."
+"moon far inside its planet's sphere of influence as $1/(a\\,v_\\infty^2)$; "
+"the mean impact speeds and the times between impacts of bodies over 1 km are "
+"those of the table of the moons above."
 msgstr ""
 "Nesvorný, D., Dones, L., De Prá, M., Womack, M. & Zahnle, K. J. 2023, "
 "\"Impact rates in the outer Solar System\", [arXiv:2307.15670](https://"
@@ -80887,7 +81025,9 @@ msgstr ""
 "Uranus à côté des leurs (Io 1,4 × 10⁻⁴, Europa 6,6 × 10⁻⁵, Ganymede 1,2 × "
 "10⁻⁴, Callisto 6,1 × 10⁻⁵ ; Mimas 1,7 × 10⁻⁶, Titan 5,4 × 10⁻⁵), et le taux "
 "par unité d’aire d’une lune très à l’intérieur de la sphère d’influence de "
-"sa planète, soit $1/(a\\,v_\\infty^2)$."
+"sa planète, soit $1/(a\\,v_\\infty^2)$ ; les vitesses moyennes d’impact et "
+"les temps entre deux impacts de corps de plus de 1 km sont ceux du tableau "
+"des lunes ci-dessus."
 
 #: impact-craters.md
 msgid ""
@@ -81364,6 +81504,42 @@ msgstr ""
 "Enceladus\", _J. Geophys. Res. Planets_ 129, e2023JE008054, "
 "[doi:10.1029/2023JE008054](https://doi.org/10.1029/2023JE008054), heights "
 "from −3.6 to 3.4 km about the best-fit ellipsoid."
+
+#: impact-craters.md
+msgid ""
+"Brasser, R., Wong, E. W. & Werner, S. C. 2025, \"The current cratering rate "
+"on the regular satellites of Jupiter, Saturn, and Uranus\", "
+"[arXiv:2501.17509](https://arxiv.org/abs/2501.17509) (read): the focusing "
+"and the mean encounter speed $\\sqrt{3}\\,v_K$ of Zahnle et al. (2003), and "
+"lower impact rates than Nesvorný et al. (2023)."
+msgstr ""
+"Brasser, R., Wong, E. W. & Werner, S. C. 2025, \"The current cratering rate "
+"on the regular satellites of Jupiter, Saturn, and Uranus\", "
+"[arXiv:2501.17509](https://arxiv.org/abs/2501.17509) (lu) : la focalisation "
+"et la vitesse moyenne de rencontre $\\sqrt{3}\\,v_K$ de Zahnle et al. "
+"(2003), et des taux d’impact plus bas que ceux de Nesvorný et al. (2023)."
+
+#: impact-craters.md
+msgid ""
+"Nesvorný, D. et al. 2024, \"NEOMOD 2: An updated model of near-Earth objects "
+"from a decade of Catalina Sky Survey observations\", [arXiv:2312.09406]"
+"(https://arxiv.org/abs/2312.09406) (read): a body over 1 km strikes the "
+"Earth every 650 kyr."
+msgstr ""
+"Nesvorný, D. et al. 2024, \"NEOMOD 2: An updated model of near-Earth objects "
+"from a decade of Catalina Sky Survey observations\", [arXiv:2312.09406]"
+"(https://arxiv.org/abs/2312.09406) (lu) : un corps de plus de 1 km frappe la "
+"Terre tous les 650 000 ans."
+
+#: impact-craters.md
+msgid ""
+"Nesvorný, D. et al. 2023, \"NEOMOD: A new orbital distribution model for "
+"near Earth objects\", [arXiv:2306.09521](https://arxiv.org/abs/2306.09521) "
+"(read): an Earth-to-Moon ratio of 20 in number of impacts."
+msgstr ""
+"Nesvorný, D. et al. 2023, \"NEOMOD: A new orbital distribution model for "
+"near Earth objects\", [arXiv:2306.09521](https://arxiv.org/abs/2306.09521) "
+"(lu) : un rapport Terre sur Lune de 20 en nombre d’impacts."
 
 #: impact-craters.md
 msgid ""
@@ -111490,10 +111666,6 @@ msgid "208 km, not round"
 msgstr "208 km, non rond"
 
 #: images/moon-shapes-sizes.svg
-msgid "Miranda"
-msgstr "Miranda"
-
-#: images/moon-shapes-sizes.svg
 msgid "236 km"
 msgstr "236 km"
 
@@ -112366,6 +112538,68 @@ msgstr ""
 "Excentricités : fiche NASA de la Lune (0,0549) ; éléments moyens JPL des "
 "satellites planétaires (Io 0,004)."
 
+#~ msgid ""
+#~ "**Impacts without focusing.** A moon's impact rates are its planet's "
+#~ "heliocentric ones: the giant's gravity, which focuses impactors on its "
+#~ "moons, is left out."
+#~ msgstr ""
+#~ "**Des impacts sans focalisation.** Les taux d’impact d’une lune sont "
+#~ "ceux, héliocentriques, de sa planète : la gravité de la géante, qui "
+#~ "focalise les impacteurs sur ses lunes, est laissée de côté."
+
+#~ msgid ""
+#~ "**A giant's moons.** _Legacy only: the rewrite's moons (#1296) take their "
+#~ "giant's heliocentric flux by the rule above, without its focusing ([How "
+#~ "many moons?](how-many-moons.md#where-it-departs-from-the-science))._ The "
+#~ "impactors of the outer giants' moons are mostly ecliptic comets, focused "
+#~ "by the giant's gravity, at a rate per unit area that falls outward "
+#~ "through its moons (Zahnle et al. 2003). A moon of a gas or ice giant "
+#~ "takes (`impacts::giant_moon_flux`) the heliocentric flux at its giant's "
+#~ "orbit by the rule above, with the Solar System's impactors ($I$ = 1, "
+#~ "whatever belts the seed drew) and no focusing of its own, times the "
+#~ "giant's focusing at the moon's distance $a$:"
+#~ msgstr ""
+#~ "**Les lunes d’une géante.** _Ancien code seulement : les lunes de la "
+#~ "réécriture (#1296) prennent le flux héliocentrique de leur géante selon "
+#~ "la règle ci-dessus, sans sa focalisation ([Combien de lunes une planète "
+#~ "peut-elle garder, et de quelle taille ?](how-many-moons.md#where-it-"
+#~ "departs-from-the-science))._ Les impacteurs des lunes des géantes "
+#~ "externes sont surtout des comètes écliptiques, concentrées par la gravité "
+#~ "de la géante, à un taux par unité d’aire qui décroît vers l’extérieur "
+#~ "parmi ses lunes (Zahnle et al. 2003). Une lune d’une géante gazeuse ou de "
+#~ "glaces prend (`impacts::giant_moon_flux`) le flux héliocentrique à "
+#~ "l’orbite de sa géante selon la règle ci-dessus, avec les impacteurs du "
+#~ "Système solaire ($I$ = 1, quelles que soient les ceintures tirées par la "
+#~ "graine) et sans focalisation propre, multiplié par la focalisation de la "
+#~ "géante à la distance $a$ de la lune :"
+
+#~ msgid ""
+#~ "with $a_p$ and $M_p$ the giant's orbit and mass, and $v_\\infty$ the "
+#~ "encounter speed at $a_p$. Around Jupiter it gives Callisto 1.5 times the "
+#~ "Moon's flux, Ganymede 2.3, Europa 3.3 and Io 5.1: 1.5, 2.3 and 3.4 times "
+#~ "Callisto's where Zahnle et al.'s rates per unit area give 1.6, 2.6 and "
+#~ "4.0 (their impact probabilities, as tabulated by Nesvorný et al. 2023, "
+#~ "over each moon's area). From seed to seed a Callisto's flux moves only "
+#~ "with its giant's orbit and mass and its own distance (1.4 to 1.6 over "
+#~ "seeds 1 to 5), where the system's drawn impact factor spanned 0.04 to "
+#~ "5.6. Its crater density still follows its surface age through the lunar "
+#~ "chronology: a Callisto of 3.4 Ga keeps about a thirtieth of the craters "
+#~ "of 20 km of one of 4.2 Ga, saturated."
+#~ msgstr ""
+#~ "avec $a_p$ et $M_p$ l’orbite et la masse de la géante, et $v_\\infty$ la "
+#~ "vitesse de rencontre à $a_p$. Autour de Jupiter, elle donne à Callisto "
+#~ "1,5 fois le flux de la Lune, à Ganymède 2,3, à Europe 3,3 et à Io 5,1 : "
+#~ "1,5, 2,3 et 3,4 fois celui de Callisto là où les taux par unité d’aire de "
+#~ "Zahnle et al. donnent 1,6, 2,6 et 4,0 (leurs probabilités d’impact, "
+#~ "telles que les tabulent Nesvorný et al. 2023, rapportées à l’aire de "
+#~ "chaque lune). D’une graine à l’autre, le flux d’une Callisto ne varie "
+#~ "qu’avec l’orbite et la masse de sa géante et sa propre distance (1,4 à "
+#~ "1,6 sur les graines 1 à 5), là où le facteur d’impact tiré du système "
+#~ "couvrait 0,04 à 5,6. Sa densité de cratères suit toujours l’âge de sa "
+#~ "surface à travers la chronologie lunaire : une Callisto de 3,4 Ga garde "
+#~ "environ un trentième des cratères de 20 km d’une Callisto de 4,2 Ga, "
+#~ "saturée."
+
 #~ msgid "3.4 %"
 #~ msgstr "3,4 %"
 
@@ -113140,9 +113374,6 @@ msgstr ""
 #~ "nssdc.gsfc.nasa.gov/planetary/factsheet/earthfact.html) and [Mars fact "
 #~ "sheet](https://nssdc.gsfc.nasa.gov/planetary/factsheet/marsfact.html) : "
 #~ "périodes de rotation sidérales, 23,9345 h et 24,6229 h."
-
-#~ msgid "20.5 %"
-#~ msgstr "20,5 %"
 
 #~ msgid "41.2 %"
 #~ msgstr "41,2 %"

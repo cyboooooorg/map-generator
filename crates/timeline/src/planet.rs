@@ -272,8 +272,7 @@ traced_fields!(Terrain { units });
 /// A surface's impacts against the Moon's, the reference of the lunar
 /// crater chronology (`science::impacts`), at the keyframe's date. The
 /// impactors are the Solar System's until the system draws its belts
-/// (T8); a moon's, a giant's moon's among them, wait for the moons (T2,
-/// #604).
+/// (T8); a moon's are focused by its planet (#977).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 pub struct Impacts {
     /// Impactors striking the surface per unit area and time.
