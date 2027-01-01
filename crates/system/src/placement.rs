@@ -72,6 +72,10 @@ pub struct Trial {
     /// of (the resonance module); `None` for a planet and a moon in no
     /// pair.
     pub resonance: Option<Traced<Watt>>,
+    /// Whether this drawn moon is locked 2:1 with a neighbour, inner or
+    /// outer member of its pair: the resonance that dries its rock (#1407).
+    /// `false` for a planet, a captured moon and an asked moon.
+    pub locked: bool,
 }
 
 impl Trial {

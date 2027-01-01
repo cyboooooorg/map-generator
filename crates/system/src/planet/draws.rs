@@ -30,12 +30,14 @@
 
 use super::codes;
 use super::envelope::envelope_fraction;
-use super::interior::InteriorError;
+use super::ice_shell::UNCONSOLIDATED_CORE_PA;
+use super::interior::{InteriorError, hydrated_central_pressure};
 use crate::Trial;
 use crate::archetype::{self, ArchetypeComposition};
 use crate::random::{normal, uniform};
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
+use science::constants::TITAN_CORE_DENSITY;
 use science::giant_storms::{
     GREAT_SPOT_CYCLE, JUPITER_SPOT_AGE, SATURN_SPOT_AGE, WHITE_SPOT_CYCLE,
 };
@@ -123,8 +125,9 @@ pub(crate) struct Drawn {
     /// envelope, `w M`.
     pub water_fraction: Traced<Fraction>,
     /// Density of the iron-free hydrated rock that takes the mantle's
-    /// place, an input leaf when the asked archetype sets it; `None`
-    /// keeps the drawn mantle.
+    /// place, an input leaf when the asked archetype sets it, imposed on a
+    /// drawn icy moon by [`keeps_hydrated_core`]; `None` keeps the drawn
+    /// mantle.
     pub rock_density: Option<Traced<KilogramPerCubicMetre>>,
     /// Radiogenic abundance, dex of Earth's.
     pub radiogenic_abundance: Traced<Dex>,
@@ -306,13 +309,23 @@ pub(crate) fn draw_labelled(
         None if moon => ((0.0, Provenance::Imposed), None),
         None => ((envelope.fraction, Provenance::Drawn), envelope.heavy_mass),
     };
+    let rock_density = asked.and_then(|a| a.rock_density);
+    let (cmf, rock_density) = if asked.is_none() && keeps_hydrated_core(trial, beyond, fraction.0)?
+    {
+        (
+            (0.0, Provenance::Imposed),
+            Some((TITAN_CORE_DENSITY.0, Provenance::Imposed)),
+        )
+    } else {
+        (cmf, rock_density.map(|d| (d, Provenance::Input)))
+    };
     record(
         trial,
         trace,
         beyond,
         cmf,
         fraction,
-        asked.and_then(|a| a.rock_density),
+        rock_density,
         migrated,
         radiogenic,
         envelope,
@@ -338,6 +351,23 @@ fn asked_scatter(
     })
 }
 
+/// Whether a drawn moon of `trial`, `water` of its mass in ice, keeps an
+/// iron-free hydrated core, of Titan's density (Wiki study 126, #1407): an
+/// icy moon of a giant (`beyond` its ice line) in no mean-motion resonance,
+/// whose tides would dry its rock and part its iron; a moon
+/// whose centre stays under [`UNCONSOLIDATED_CORE_PA`] keeps one even
+/// there, as Enceladus does.
+fn keeps_hydrated_core(trial: &Trial, beyond: bool, water: f64) -> Result<bool, InteriorError> {
+    if trial.chondritic.is_none() || !beyond {
+        return Ok(false);
+    }
+    if !trial.locked {
+        return Ok(true);
+    }
+    let centre = hydrated_central_pressure(*trial.mass.value(), water, TITAN_CORE_DENSITY)?;
+    Ok(centre < UNCONSOLIDATED_CORE_PA)
+}
+
 /// Whether `trial` sits at or beyond its ice line.
 fn formed_beyond_ice_line(trial: &Trial) -> bool {
     trial.orbit.semi_major_axis.value().0 >= trial.ice_line.value().0
@@ -354,7 +384,7 @@ fn record(
     beyond: bool,
     (cmf, cmf_provenance): Leaf<f64>,
     (water_fraction, water_provenance): Leaf<f64>,
-    rock_density: Option<f64>,
+    rock_density: Option<Leaf<f64>>,
     migrated: Option<Leaf<bool>>,
     (radiogenic, radiogenic_provenance): Leaf<f64>,
     ((envelope, envelope_provenance), heavy_mass): (Leaf<f64>, Option<EarthMass>),
@@ -375,11 +405,11 @@ fn record(
         .transpose()?;
     let water_fraction = trace.leaf(Code::of(codes::WATER_FRACTION), fraction, water_provenance)?;
     let rock_density = rock_density
-        .map(|d| {
+        .map(|(d, provenance)| {
             trace.leaf(
                 Code::of(codes::ROCK_DENSITY),
                 KilogramPerCubicMetre(d),
-                Provenance::Input,
+                provenance,
             )
         })
         .transpose()?;

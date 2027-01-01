@@ -402,7 +402,7 @@ pub enum PhaseName {
     IceVi,
     /// Ice VII (and its VIII/X extension).
     IceVii,
-    /// Iron-free hydrated silicate (Titan's core).
+    /// Iron-free hydrated silicate (an icy moon's core).
     HydratedSilicate,
 }
 

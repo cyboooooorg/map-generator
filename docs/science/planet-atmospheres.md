@@ -3999,7 +3999,7 @@ Four constants are set on four bodies, so agreeing with them proves nothing:
 | --- | --- | --- |
 | Clean ice, `CLEAN_ICE_ALBEDO` | 0.85, legacy's | brighter than Enceladus, 0.76 ± 0.03 (Li et al. 2023) or 0.81 ± 0.04 (Howett et al. 2010) |
 | Dust, `DUST_PER_ROCK_TO_ICE` | 0.006, legacy's | Europa, 0.64 ± 0.06 (Lange et al. 2026) |
-| Rock share for a whole dark cover, `LAG_ROCK_SHARE` | 0.5, legacy's | Callisto's rock |
+| Rock share for a whole dark cover, `LAG_ROCK_SHARE` | 0.5, legacy's | a Callisto of 45 to 55 % of water; the asked one has 29.6 % since #1407, and is covered whole all the same |
 | Crater scale, `LAG_CRATERS_PER_KM2` | 0.0025 per km² (the user's choice of 2026-12-31; 0.004 in legacy) | Ganymede, 0.35 (Squyres & Veverka 1982) |
 
 The cover reaches the whole of an old surface, where legacy stopped at 0.88

@@ -10,7 +10,7 @@ fn callisto_keeps_an_old_surface_and_europa_a_young_one() {
     // Europa 40 to 90 Ma. The fluxes are the model's, not measured.
     /// Calibration: Callisto's radiogenic flux in the model, upper end,
     /// W/m2, as the page gives it (`ICE_LID_HALF_FLUX`).
-    const CALLISTO: WattPerSquareMetre = WattPerSquareMetre(0.005);
+    const CALLISTO: WattPerSquareMetre = WattPerSquareMetre(0.006);
     /// Calibration: Europa's whole flux in the model, W/m2, its tide by
     /// `ICY_K2_OVER_Q` and its rock (pinned in `heat.rs`,
     /// `europa_loses_the_heat_juno_reads_in_its_shell`).

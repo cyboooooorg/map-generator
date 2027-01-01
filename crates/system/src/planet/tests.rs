@@ -9,7 +9,9 @@ use super::interior::{Interior, Water, interior};
 use crate::Trial;
 use crate::archetype::ArchetypeId;
 use science::constants::EARTH_MEAN_RADIUS;
-use science::constants::{TITAN_CORE_DENSITY, TITAN_WATER_FRACTION};
+use science::constants::{
+    CALLISTO_CORE_DENSITY, CALLISTO_WATER_FRACTION, TITAN_CORE_DENSITY, TITAN_WATER_FRACTION,
+};
 use science::giant_storms::great_spot;
 use science::heat::TidalKind;
 use science::units::{
@@ -130,6 +132,7 @@ pub(super) fn trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, ecc: f64) 
         laplace: None,
         chondritic: None,
         resonance: None,
+        locked: false,
     }
 }
 
@@ -1566,20 +1569,15 @@ pub(crate) const TITAN: ReferenceBody = ReferenceBody {
 /// Source: Callisto, 0.0180 M_E (JPL satellite physical parameters, GM
 /// 7179.2834 km^3/s^2, over the IAU nominal Earth GM: 0.018011) at
 /// Jupiter's 5.20 au, eccentricity 0.049 (NASA planetary fact sheet:
-/// 778.5e6 km over 149.6e6); 50 % water by mass (Kuskov & Kronrod, COSPAR
-/// 2006 abstract: "total amount of H2O in Callisto is found to be 48-55
-/// wt%"). Its core, 0.20 of the rock, is not sourced: see the field.
-/// Study 23 of the Wiki.
+/// 778.5e6 km over 149.6e6); the `callisto-like` archetype's composition
+/// (Wiki study 126, #1407): an iron-free hydrated core of
+/// `CALLISTO_CORE_DENSITY` under `CALLISTO_WATER_FRACTION` of water and ice.
 pub(super) const CALLISTO: ReferenceBody = ReferenceBody {
     mass: 0.0180,
-    // Definition: legacy's core fraction, kept by analogy as a test
-    // input, not derived from a source. The rock is chondritic (Kuskov &
-    // Kronrod, COSPAR 2006 abstract: L/LL chondrite, Fe/Si 0.9 to 1.3),
-    // but the Si content that would turn that Fe/Si into an iron share
-    // was not read (study 23, part 6).
-    core_mass_fraction: 0.20,
-    water_fraction: 0.50,
-    rock_density: None,
+    // Source: no iron core, the hydrated core holds none (study 126).
+    core_mass_fraction: 0.0,
+    water_fraction: CALLISTO_WATER_FRACTION,
+    rock_density: Some(CALLISTO_CORE_DENSITY),
     orbit: 5.20,
     eccentricity: 0.049,
     chondritic: true,

@@ -562,7 +562,8 @@ fn brent<E>(
 mod tests {
     use super::*;
     use crate::constants::{
-        EARTH_MASS, EARTH_MEAN_RADIUS, TITAN_CORE_DENSITY, TITAN_WATER_FRACTION,
+        CALLISTO_CORE_DENSITY, CALLISTO_WATER_FRACTION, EARTH_MASS, EARTH_MEAN_RADIUS,
+        ENCELADUS_CORE_DENSITY, ENCELADUS_WATER_FRACTION, TITAN_CORE_DENSITY, TITAN_WATER_FRACTION,
     };
     use crate::eos::{
         DensityLaw, Eos, MaterialEos, Phase, core_alloy, hydrated_silicate, mantle, water,
@@ -677,6 +678,24 @@ mod tests {
     /// Source: Ganymede C/MR^2 0.3115 +/- 0.003 (Rodriguez-Mozos and Moya
     /// 2022, Table 5, citing Schubert et al. 2004; study section 4).
     const GANYMEDE_MOMENT: f64 = 0.3115;
+
+    /// Source: Callisto's mass, 1.0759e23 kg (Anderson et al. 2001).
+    const CALLISTO_MASS: Kilogram = Kilogram(1.0759e23);
+    /// Source: Callisto's mean radius, 2410.3 km (Nimmo et al. 2026, Space
+    /// Sci. Rev. 222, 50, Table 1).
+    const CALLISTO_RADIUS: Metre = Metre(2410.3e3);
+    /// Source: Callisto C/MR^2 0.345 ± 0.005 (Cascioli et al. 2026,
+    /// doi:10.1029/2025GL120812, second-hand; Wiki study 126).
+    const CALLISTO_MOMENT: f64 = 0.345;
+
+    /// Source: Enceladus's mass, 1.08e20 kg (NASA Saturnian satellite fact
+    /// sheet).
+    const ENCELADUS_MASS: Kilogram = Kilogram(1.08e20);
+    /// Source: Enceladus's mean radius, 252.1 km (same sheet).
+    const ENCELADUS_RADIUS: Metre = Metre(252.1e3);
+    /// Source: Enceladus C/MR^2 0.335 (Iess et al. 2014, Science 344, 78,
+    /// doi:10.1126/science.1250551).
+    const ENCELADUS_MOMENT: f64 = 0.335;
 
     /// Source: Titan mass 1345.5e20 kg (NASA NSSDC Saturnian satellite fact
     /// sheet, as read in `prototype-report.md`).
@@ -901,6 +920,39 @@ mod tests {
         )
         .unwrap();
         check_body("Titan", &titan, TITAN_RADIUS, Some(TITAN_MOMENT));
+        // Callisto and Enceladus: the same build (Wiki study 126, #1407).
+        for (name, mass, density, water_share, radius, moment) in [
+            (
+                "Callisto",
+                CALLISTO_MASS,
+                CALLISTO_CORE_DENSITY,
+                CALLISTO_WATER_FRACTION,
+                CALLISTO_RADIUS,
+                CALLISTO_MOMENT,
+            ),
+            (
+                "Enceladus",
+                ENCELADUS_MASS,
+                ENCELADUS_CORE_DENSITY,
+                ENCELADUS_WATER_FRACTION,
+                ENCELADUS_RADIUS,
+                ENCELADUS_MOMENT,
+            ),
+        ] {
+            let core = hydrated_silicate(density);
+            let layers = [
+                LayerSpec {
+                    mass: mass * (1.0 - water_share),
+                    material: &core,
+                },
+                LayerSpec {
+                    mass: mass * water_share,
+                    material: &ice,
+                },
+            ];
+            let body = integrate_with_steps(&layers, SURFACE, STEPS_PER_LAYER).unwrap();
+            check_body(name, &body, radius, Some(moment));
+        }
     }
 
     #[test]

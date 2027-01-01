@@ -463,4 +463,8 @@ use timeline::EngineVersion;
 /// 133: #977: a moon's impacts are focused by its planet and strike it
 /// faster (`planet.impacts.*`): the asked Io gets 4.2 times the Moon's flux,
 /// from 0.5. No other value moves.
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(133);
+/// 134: #1407 (Wiki study 126): the asked Callisto and Enceladus take an
+/// iron-free hydrated core (2500 and 2300 kg/m³), and so does a giant's
+/// drawn icy moon no resonance heats, or whose centre stays under 300 MPa
+/// (Titan's 2591 kg/m³).
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(134);

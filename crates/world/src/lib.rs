@@ -142,12 +142,14 @@ use timeline::WorldEngine;
 /// (#1586, study 118): the present's worlds are unchanged; 62 digs icy
 /// craters as deep as Ganymede's, with a rim of 30 % of their depth, and
 /// caps the noise of an airless body at the depth of the deepest crater not
-/// drawn, no longer its depth and rim (#507, study 124); 63 waters the east
-/// of the subtropical continents and dries their west, by the wave the
-/// heated land sends westward (#1645, study 123); 66 lets the seas recharge
-/// the air that rains inland over the length it dries on, so that a narrow
-/// sea waters its shores less than an ocean does, and refits the
-/// erodibility table on it (#1649, study 130).
+/// drawn, no longer its depth and rim (#507, study 124); 63 waters the
+/// east of the subtropical continents and dries their west, by the wave
+/// the heated land sends westward (#1645, study 123); 64 caps this noise
+/// at the depth of a 60 km crater on any grid, and under 3.5 km on an ice
+/// crust (#1653, study 125); 66 lets the seas recharge the air that rains
+/// inland over the length it dries on, so that a narrow sea waters its
+/// shores less than an ocean does, and refits the erodibility table on it
+/// (#1649, study 130).
 pub const ENGINE_VERSION: WorldEngine = WorldEngine(66);
 
 /// Every field code [`build()`] can store: a world holds a subset of
