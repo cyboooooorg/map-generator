@@ -333,7 +333,7 @@ pub fn generate_drifted(
     for ((h, m), c) in height.iter_mut().zip(&ranges).zip(&cones) {
         *h += m + c;
     }
-    craters::cap_noise(grid, state, &mut height);
+    craters::cap_noise(state, &mut height);
     let geysers = geysers::geysers(state, seed.derive("relief.geysers"));
     let radius_km = Kilometre::from(forcing.radius).0;
     if let Some(geysers) = &geysers {

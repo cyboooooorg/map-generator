@@ -348,26 +348,32 @@ fn airless_worlds_without_plates_are_impact_shaped() {
 }
 
 #[test]
-fn the_noise_stands_for_the_craters_not_drawn() {
-    // On the Moon, the largest crater not drawn at 60 km: Pike's depth
+fn the_noise_keeps_the_depth_of_a_60_km_crater() {
+    // On the Moon, a crater of 60 km: Pike's depth
     // 1.044 D^0.301 from the rim's crest to the floor, 3.6 km.
-    let cap = noise_cap_km(&moon(4.0), 60.0);
+    let cap = noise_cap_km(&moon(4.0));
     let pike = 1.044 * f64::powf(60.0, 0.301);
     assert!((cap - pike).abs() < 1e-9, "{cap} vs {pike}");
     // Ganymede's deepest crater is 1.1 ± 0.3 km deep at 26 km (Schenk
-    // 2002), whatever the grid: wider ones are shallower.
+    // 2002): wider ones are shallower.
     let ice = Impacts {
         crust: Crust::Ice,
         transition_km: transition_km(Crust::Ice, GANYMEDE_GRAVITY),
         gravity: GANYMEDE_GRAVITY,
         ..moon(4.0)
     };
-    let cap = noise_cap_km(&ice, 60.0);
+    let cap = noise_cap_km(&ice);
     assert!((cap - 1.1).abs() < 0.3, "{cap}");
-    assert_eq!(noise_cap_km(&ice, 400.0), cap);
-    assert!(noise_cap_km(&ice, 15.0) < cap);
-    // Less with a finer grid, which draws smaller craters.
-    assert!(noise_cap_km(&moon(4.0), 30.0) < pike);
+    // Enceladus, 0.113 m/s² (NASA fact sheet): under the 4.4 km from its
+    // lowest to its highest point on 2.2 km cells (Wiki study 125).
+    let gravity = MetrePerSecondSquared(0.113);
+    let enceladus = Impacts {
+        transition_km: transition_km(Crust::Ice, gravity),
+        gravity,
+        ..ice
+    };
+    let cap = noise_cap_km(&enceladus);
+    assert!((1.1..4.4).contains(&cap), "{cap}");
 }
 
 #[test]

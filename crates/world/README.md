@@ -9,9 +9,9 @@ never reads the kind of the central object.
 
 - `Grid`: the equi-angular cube sphere, cell `k = (face * n + y) * n + x`,
   eight neighbours across edges and corners, and the area of each cell.
-  `Grid::for_radius(radius, DEFAULT_CELL)` sizes a face from the body's
-  radius (15 km cells, capped at `MAX_CELLS`, 8 M cells); the tier-2 grid
-  is coarser. Areas sum to `4 pi`: weight every statistic by them.
+  `Grid::for_radius(radius, default_cell(radius))` sizes a face: 15 km
+  cells, finer under the Moon's radius (the Moon's count, 2 km at least),
+  8 M at most (`MAX_CELLS`). Areas sum to `4 pi`: weight statistics by them.
 - `World`: a grid, the body's designation, its state's date, the system
   engine version, the world engine version (`ENGINE_VERSION`, see
   below) and named fields. `World::insert` refuses a field of the wrong
@@ -89,10 +89,10 @@ the body seed (no shared stream):
    Williams & Zuber's basin depths, the basins' share of relief, Ganymede's
    depths on ice, the air's screen), 4 cells across or more, dug oldest first.
    On an impact-shaped body (airless, a stagnant or episodic lid) the relief
-   before them is first scaled down to the depth of the deepest crater not
-   drawn (`noise_cap_km`, #984). On a world with liquid water, those under the
-   sea's height before them leave nothing. `craters::field` gives the crater
-   list for tests (`crates/regression/tests/craters_census.rs`).
+   before them is first scaled down to the depth of a 60 km crater, 3.5 km at
+   most on ice (`noise_cap_km`, #1653). On a world with liquid water, those
+   under the sea's height before them leave nothing. `craters::field` gives the
+   crater list for tests (`crates/regression/tests/craters_census.rs`).
 7. Sea level: the height at which the connected sea alone covers
    `ocean_share` (`connected_quantile`, #773; the area mean without liquid) is
    subtracted; `move_sea` puts it back, eroded. Other liquids lie by volume. Then

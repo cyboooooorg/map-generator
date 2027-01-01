@@ -51,7 +51,8 @@ pub fn oracle_seeds(archetype: &str) -> std::ops::RangeInclusive<u32> {
     }
 }
 
-/// Definition: the cell size of its worlds, as `map-generator world`.
+/// Definition: the cell size of the erosion census's worlds, all larger
+/// than the Moon: the default one of `map-generator world`.
 pub const CELL: Metre = Metre(15e3);
 
 #[cfg(test)]

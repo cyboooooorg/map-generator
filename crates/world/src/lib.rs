@@ -142,11 +142,13 @@ use timeline::WorldEngine;
 /// (#1586, study 118): the present's worlds are unchanged; 62 digs icy
 /// craters as deep as Ganymede's, with a rim of 30 % of their depth, and
 /// caps the noise of an airless body at the depth of the deepest crater not
-/// drawn, no longer its depth and rim (#507, study 124); 63 waters the east
-/// of the subtropical continents and dries their west, by the wave the
-/// heated land sends westward (#1645, study 123); 65 lays the bright terrain
-/// of a tidal episode as lanes, with its own craters, 250 m under the dark
-/// terrain (#1607, study 122).
+/// drawn, no longer its depth and rim (#507, study 124); 63 waters the
+/// east of the subtropical continents and dries their west, by the wave
+/// the heated land sends westward (#1645, study 123); 64 caps this noise
+/// at the depth of a 60 km crater on any grid, and under 3.5 km on an ice
+/// crust (#1653, study 125); 65 lays the bright terrain of a tidal episode
+/// as lanes, with its own craters, 250 m under the dark terrain (#1607,
+/// study 122).
 pub const ENGINE_VERSION: WorldEngine = WorldEngine(65);
 
 /// Every field code [`build()`] can store: a world holds a subset of
@@ -190,5 +192,5 @@ pub const FIELDS: &[&str] = &[
 pub use build::{BuildError, Note, build, erode_relief, eroded_relief, erodibility_fit};
 pub use error::WorldError;
 pub use fields::{Field, FieldId, Storage, Values, World};
-pub use grid::{DEFAULT_CELL, Grid, MAX_CELLS, MAX_N};
+pub use grid::{DEFAULT_CELL, Grid, MAX_CELLS, MAX_N, default_cell};
 pub use project::{Raster, project};

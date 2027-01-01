@@ -187,7 +187,8 @@ per-seed sample builder, and the cases (`ARCHETYPES`, `SEEDS`, `CELL`)
 the erosion census shares, and the oracle's own `MOON_ARCHETYPES` and
 `oracle_seeds`; its unit tests, on hand-built arrays and a hand-built
 six-cell world (#1477), run in tier 2 with the crate.
-`the_world_census` builds the 15 km world of
+`the_world_census` builds the world, on the default grid
+(`world::default_cell`: 15 km, finer under the Moon's radius, #1654), of
 seven rocky archetypes, then of the asked moon of `titan-like`,
 `triton-like` (#1486: the first has a sea of hydrocarbons),
 `europa-like`, `ganymede-like` and `enceladus-like` (#1604: ice crusts;

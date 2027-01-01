@@ -38,8 +38,9 @@ pub const SIZE_SLOPES: (f64, f64, f64) = (3.82, 1.80, 2.2);
 /// Source: the empirical equilibrium of the lunar highlands, Hartmann
 /// 1984 (*Icarus* 60, 56), `n = 0.0064 r^-1.83` per m², as quoted by
 /// Minton et al. 2019 (*Icarus* 326, 63, arXiv:1902.07746, § 1.1):
-/// 0.148 as `c` of `N(>D) = c D⁻²` at 60 km, the smallest crater the
-/// world grid draws (0.16 at 100 km). About a tenth of Gault's
+/// 0.148 as `c` of `N(>D) = c D⁻²` at 60 km, the smallest crater
+/// drawn on 15 km cells (0.16 at 100 km; 0.106 at the 9 km of an
+/// Enceladus-like moon's, where it is not followed, #1655). About a tenth of Gault's
 /// geometric saturation, 1.54 D⁻² (Gault 1970, via Minton et al.), within
 /// his 1 to 10 %. Hartmann 1984 itself was not read. Legacy's 0.115,
 /// "a tenth of 1.15", took a single-size packing count for Gault's.
