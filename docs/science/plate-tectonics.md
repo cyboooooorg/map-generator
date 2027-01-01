@@ -658,9 +658,9 @@ section 9):
   by the end of the Hadean", its volume kept since by recycling (Rosas &
   Korenaga 2018). Nothing is published for the future, and nothing
   scales the share with a planet's mass or age. A billion years ago the
-  first reading would give 36–38 % of the sphere against 41 %, less on
-  the median than the seventh of the continents the rigid overlap
-  already hides (study 109, section 10; [study 127](https://github.com/cyboooooorg/map-generator/wiki/127-continental-crust-that-grows-with-the-date), decided 2027-01-01).
+  first reading would give 36–38 % of the sphere against 41 %, no more
+  than the rigid overlap already hides: it leaves a median of 34 to 37 %
+  at a date (measured above; [study 127](https://github.com/cyboooooorg/map-generator/wiki/127-continental-crust-that-grows-with-the-date), decided 2027-01-01).
 - **Plates are eternal.** Their number and their outlines on the crust
   are the present's at every date; on Earth plates are born and
   consumed.
@@ -1031,7 +1031,8 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
 53. Rosas, J. C. & Korenaga, J. 2018, "Rapid crustal growth and efficient
     crustal recycling in the early Earth: Implications for Hadean and
     Archean geodynamics", *Earth and Planetary Science
-    Letters* 494, 42–49.
+    Letters* 494, 42–49,
+    [doi:10.1016/j.epsl.2018.04.051](https://doi.org/10.1016/j.epsl.2018.04.051).
 54. [Study 127 (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/127-continental-crust-that-grows-with-the-date):
     continental crust that grows with the date: the two published
     histories, the present's balance, and what was searched.
