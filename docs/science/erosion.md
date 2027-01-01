@@ -226,9 +226,9 @@ continents are dry in the west (#1645,
 
 | Cell | $K$ |
 | --- | --- |
-| 15 km | $1.066 \times 10^{-3}$ |
-| 60 km | $8.376 \times 10^{-4}$ |
-| 240 km | $5.373 \times 10^{-4}$ |
+| 15 km | $1.149 \times 10^{-3}$ |
+| 60 km | $8.488 \times 10^{-4}$ |
+| 240 km | $5.393 \times 10^{-4}$ |
 
 Between the sizes $\ln K$ is linear in the logarithm of the cell size;
 outside them the nearest end holds. This form is a calibration too: no

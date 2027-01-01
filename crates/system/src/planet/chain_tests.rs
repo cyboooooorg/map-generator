@@ -252,6 +252,7 @@ fn sun_trial(trace: &mut Trace, seed: u64, mass: f64, au: f64, e: f64) -> Trial 
         laplace: None,
         chondritic: None,
         resonance: None,
+        locked: false,
     }
 }
 
@@ -434,6 +435,7 @@ fn an_asked_moon_draws_its_water_in_its_range() {
         laplace: None,
         chondritic: None,
         resonance: None,
+        locked: false,
         ..t
     };
     let drawn = draw(moon.seed, &moon, &mut trace).unwrap();
@@ -1159,6 +1161,7 @@ fn a_moon_draws_no_impact_moon() {
         laplace: None,
         chondritic: None,
         resonance: None,
+        locked: false,
         ..t
     };
     let chained = super::chain::chain(&moon, Spun::Trial, &mut trace).unwrap();
@@ -1691,19 +1694,18 @@ fn an_asked_ganymede_has_an_ocean_under_80_to_250_km() {
     assert!(s.ocean.0 > 0.0, "{s:?}");
 }
 
-/// Callisto: an ocean of 120 to 180 km under a thick shell (Kuskov &
-/// Kronrod 2006, COSPAR2006-A-00761, abstract: heated by its rock's
-/// radioactivity alone, under 135 to 150 km of ice). Calibration: a shell
-/// over 100 km (the user's choice, 2026-12-30, #1565), under the published
-/// one: seeds 1 to 8 give 103 to 116 km, over 156 to 182 km of ocean, since
-/// its ice is dark (#560, `docs/science/planet-interiors.md`).
-/// Legacy's bounds, a shell over 120 km and an ocean under 120 km, had no
-/// source (#1354).
+/// Callisto: 10 to 120 km of ice over an ocean (Cascioli et al. 2026,
+/// doi:10.1029/2025GL120812, second-hand; Wiki study 126, #1407), whose
+/// ocean is about 300 km deep: seeds 1 to 8 give 84 to 92 km over 189 to
+/// 201 km, so only its presence is asked. Before its hydrated core, the
+/// bounds were a shell over 100 km and an ocean of 120 to 180 km, Kuskov &
+/// Kronrod 2006's for a Callisto of 48 to 55 % of water. The user chose the
+/// new bounds (2027-01-01).
 #[test]
-fn an_asked_callisto_has_an_ocean_under_a_thick_shell() {
+fn an_asked_callisto_has_an_ocean_under_its_shell() {
     let s = asked_shell(&CALLISTO_LIKE);
-    assert!((120e3..=180e3).contains(&s.ocean.0), "{s:?}");
-    assert!(s.thickness.0 > 100e3, "{s:?}");
+    assert!(s.ocean.0 > 0.0, "{s:?}");
+    assert!((10e3..=120e3).contains(&s.thickness.0), "{s:?}");
 }
 
 /// #559: Jupiter's plasma leaves its asked moons the vapour of their ice
@@ -1836,4 +1838,47 @@ fn the_seasons_take_the_light_of_the_hazy_disc() {
     let insolation = science::constants::SOLAR_IRRADIANCE.0 / 4.0 * flux;
     assert!((of(1.0) / insolation - 1.0).abs() < 1e-12);
     assert!((of(1.13) / of(1.0) - 1.13).abs() < 1e-12);
+}
+
+/// #1407, Wiki study 126: a giant's drawn icy moon keeps an iron-free
+/// hydrated core of Titan's density, unless a resonance heats it; a moon
+/// too small to close its rock's pores keeps one even there. A moon inside
+/// the ice line, a planet and an asked moon are not concerned.
+#[test]
+fn a_drawn_icy_moon_keeps_a_hydrated_core_unless_a_resonance_heats_it() {
+    let mut trace = Trace::new();
+    // Each case: the mass, the distance to the star, whether it is a
+    // giant's moon, whether a resonance heats it, its archetype; then
+    // whether its core is hydrated.
+    let (titan, enceladus) = (TITAN_LIKE.mass, ENCELADUS_LIKE.mass);
+    for (mass, au, moon, resonant, asked, hydrated) in [
+        (titan, COLD_AU, true, false, None, true),
+        (titan, COLD_AU, true, true, None, false),
+        (enceladus, COLD_AU, true, true, None, true),
+        (titan, HOT_ORBIT_AU, true, false, None, false),
+        (titan, COLD_AU, false, false, None, false),
+        (titan, COLD_AU, true, false, Some("ganymede-like"), false),
+    ] {
+        let t = sun_trial(&mut trace, COLD_SEED, mass, au, 0.0);
+        let mut mark = |set: bool, code| {
+            set.then(|| trace.leaf(Code::of(code), true, Provenance::Input).unwrap())
+        };
+        let trial = Trial {
+            chondritic: mark(moon, "test.chondritic"),
+            locked: resonant,
+            heliocentric: moon.then(|| t.orbit.clone()),
+            archetype: asked.map(|name| ArchetypeId(Code::of(name))),
+            ..t
+        };
+        let drawn = draw(trial.seed, &trial, &mut trace).unwrap();
+        let density = drawn.rock_density.map(|d| *d.value());
+        let case = format!("{mass} {au} {moon} {resonant} {asked:?}");
+        let expected = hydrated.then_some(science::constants::TITAN_CORE_DENSITY);
+        assert_eq!(density, expected, "{case}");
+        assert_eq!(
+            drawn.core_mass_fraction.value().get() == 0.0,
+            hydrated,
+            "{case}"
+        );
+    }
 }

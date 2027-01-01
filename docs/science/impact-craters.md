@@ -535,12 +535,12 @@ departs from legacy:
   the law gives 0.96 km at 177 km. Another
   icy body scales diameters and depths alike with its transition. The rim
   stands at 30 % of the depth (`ICE_RIM_SHARE`, a calibration).
-- **The relief before the craters** of those airless bodies is capped
-  at the depth of the deepest crater not drawn (#984, see [Why
-  are mountains lower on heavier planets?](mountains-and-gravity.md)):
-  the noise stands for the craters under the grid. The depth runs from the
-  rim's crest to the floor; the rim's height was added to it, so counted
-  twice, until #507.
+- **The relief before the craters** of those airless bodies is capped at the
+  depth of the deepest crater up to 60 km wide (#984, see [Why are mountains
+  lower on heavier planets?](mountains-and-gravity.md)): the noise stands for
+  the craters under a 15 km grid. A finer grid keeps that cap (#1653). The
+  depth runs from the rim's crest to the floor; the rim's height was added to
+  it, so counted twice, until #507.
 - **The sea.** On a world with liquid water, a crater whose site lies under the
   sea's height before the craters (found by the same rule as the sea level)
   leaves nothing. A sea of methane or nitrogen is laid after the craters
@@ -653,7 +653,7 @@ and of the moon's own gravity.
 Against the times between impacts of bodies over 1 km of Nesvorný et al. (2023, Tables 1
 to 3, with comet disruption), over each moon's area and the Moon's own
 rate (a 1 km body strikes the Earth every 650 kyr, and the Moon 20 times
-less often: sources 67 and 68):
+less often: sources 66 and 67):
 
 | Moon | Flux (rule) | Published | Speed (rule), km/s | Published | Crater size (rule) |
 |---|---|---|---|---|---|
@@ -783,24 +783,21 @@ more are flooded flat at a date of that window and darkened.
   (#422). None of these laws serves an icy crust, whose depths are
   measured on Ganymede.
 - **Icy craters rest on one moon.** The rim's 30 % of the depth is a
-  calibration, the share Schurmeier et al. (2024) gave their models: it
-  makes a 40 km crater's rim 0.34 km high where Bray et al. (2012, as
-  quoted there) measure 0.46 km on Ganymede, and a 100 km one's 0.31 km,
-  the low end of their 0.31 to 1.19 km past 51 km. Their own rim law was
-  searched and could not be read. No source checks the scaling of
-  Ganymede's curve with gravity: against the 47 craters of Pluto and the 23
-  of Charon that Bray et al. (2025) measure are 20 and 27 % shallower than
-  it in the median. Nothing was compared under Rhea's gravity, 0.26 m/s²: on
-  Enceladus the law is an extrapolation. There the relief is
-  the noise's, and depends on the cells: the `enceladus-like` moon of seed 1
-  spans 6.8 km from lowest to highest point on 15 km cells and 1.8 km on
-  2 km cells, where Park et al. (2024) measure 7.0 km on Enceladus, at
-  0.5 km (#1653). Europa's craters
-  turn shallow from 8 km, for its thin warm shell; the law waits for 30 km
-  (#1608). Titan's are 250 to 800 m shallower than Ganymede's (Schurmeier et
-  al. 2024), which the law ignores (#1646). Every icy crater is dug at
-  today's depth: craters that sink with age, and Ganymede's older ones,
-  which Schenk et al. (2004) draw shallower, are left out.
+  calibration, the share Schurmeier et al. (2024) gave their models: it makes
+  a 40 km crater's rim 0.34 km high where Bray et al. (2012, as quoted there)
+  measure 0.46 km on Ganymede, and a 100 km one's 0.31 km, the low end of
+  their 0.31 to 1.19 km past 51 km. Their own rim law was searched and could
+  not be read. No source checks the scaling of Ganymede's curve with gravity:
+  against the 47 craters of Pluto and the 23 of Charon that Bray et al. (2025)
+  measure are 20 and 27 % shallower than it in the median. Nothing was
+  compared under Rhea's gravity, 0.26 m/s²: on Enceladus the law is an
+  extrapolation. There the noise carries the relief (see [Why are mountains
+  lower on heavier planets?](mountains-and-gravity.md)). Europa's craters turn
+  shallow from 8 km, for its thin warm shell; the law waits for 30 km (#1608).
+  Titan's are 250 to 800 m shallower than Ganymede's (Schurmeier et al. 2024),
+  which the law ignores (#1646). Every icy crater is dug at today's depth:
+  craters that sink with age, and Ganymede's older ones, which Schenk et al.
+  (2004) draw shallower, are left out.
 - **Basin relief rests on two fits of one abstract.** Baker et al.'s
   (2012) lunar fit is loose ($R^2$ = 0.37, an exponent of 0.44 ± 0.48),
   and they do not say which cause sets Mercury's shallower basins:
@@ -982,7 +979,7 @@ more are flooded flat at a date of that window and darkened.
   `STAGNANT_AGE_SHARE`, as the legacy's map did), `F` its internal heat
   flux, radiogenic,
   tidal and secular (`science::surface_age::ICE_LID_HALF_FLUX`). The law
-  is a calibration that puts Callisto (2 to 5 mW/m² in the model) and
+  is a calibration that puts Callisto (5 to 6 mW/m² in the model) and
   Ganymede's dark terrain near 4 Ga and Europa (about 29 mW/m² of tides
   and rock, 35 of tides alone when it was fitted, before system engine 113)
   at 64 Ma before the share drawn, within its 40 to 90 Ma (Zahnle et al.
@@ -1441,20 +1438,16 @@ more are flooded flat at a date of that window and darkened.
 64. Bland, M. T. & Bray, V. J. 2023, "Large shallow craters on Callisto and
     Ganymede as an inevitable result of viscous relaxation",
     [LPSC 54, abstract 2104](https://www.hou.usra.edu/meetings/lpsc2023/pdf/2104.pdf).
-65. Park, R. S. et al. 2024, "The global shape, gravity field, and libration
-    of Enceladus", *J. Geophys. Res. Planets* 129, e2023JE008054,
-    [doi:10.1029/2023JE008054](https://doi.org/10.1029/2023JE008054),
-    heights from −3.6 to 3.4 km about the best-fit ellipsoid.
-66. Brasser, R., Wong, E. W. & Werner, S. C. 2025, "The current cratering
+65. Brasser, R., Wong, E. W. & Werner, S. C. 2025, "The current cratering
     rate on the regular satellites of Jupiter, Saturn, and Uranus",
     [arXiv:2501.17509](https://arxiv.org/abs/2501.17509) (read): the
     focusing and the mean encounter speed $\sqrt{3}\,v_K$ of Zahnle et al.
     (2003), and lower impact rates than Nesvorný et al. (2023).
-67. Nesvorný, D. et al. 2024, "NEOMOD 2: An updated model of near-Earth
+66. Nesvorný, D. et al. 2024, "NEOMOD 2: An updated model of near-Earth
     objects from a decade of Catalina Sky Survey observations",
     [arXiv:2312.09406](https://arxiv.org/abs/2312.09406) (read): a body
     over 1 km strikes the Earth every 650 kyr.
-68. Nesvorný, D. et al. 2023, "NEOMOD: A new orbital distribution model
+67. Nesvorný, D. et al. 2023, "NEOMOD: A new orbital distribution model
     for near Earth objects",
     [arXiv:2306.09521](https://arxiv.org/abs/2306.09521) (read): an
     Earth-to-Moon ratio of 20 in number of impacts.

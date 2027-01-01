@@ -731,6 +731,7 @@ impl<C: Classify> Placer<'_, '_, C> {
             laplace: None,
             chondritic: None,
             resonance: None,
+            locked: false,
         })
     }
 

@@ -89,10 +89,10 @@ the body seed (no shared stream):
    Williams & Zuber's basin depths, the basins' share of relief, Ganymede's
    depths on ice, the air's screen), 4 cells across or more, dug oldest first.
    On an impact-shaped body (airless, a stagnant or episodic lid) the relief
-   before them is first scaled down to the depth of the deepest crater not
-   drawn (`noise_cap_km`, #984). On a world with liquid water, those under the
-   sea's height before them leave nothing. `craters::field` gives the crater
-   list for tests (`crates/regression/tests/craters_census.rs`).
+   before them is first scaled down to the depth of a 60 km crater, 3.5 km at
+   most on ice (`noise_cap_km`, #1653). On a world with liquid water, those
+   under the sea's height before them leave nothing. `craters::field` gives the
+   crater list for tests (`crates/regression/tests/craters_census.rs`).
 7. Sea level: the height at which the connected sea alone covers
    `ocean_share` (`connected_quantile`, #773; the area mean without liquid) is
    subtracted; `move_sea` puts it back, eroded. Other liquids lie by volume. Then

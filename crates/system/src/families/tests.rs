@@ -178,6 +178,7 @@ pub(crate) fn placed(trace: &mut Trace, mass: f64, au: f64, e: f64, asked: bool)
         laplace: None,
         chondritic: None,
         resonance: None,
+        locked: false,
     };
     Placed {
         trial,
