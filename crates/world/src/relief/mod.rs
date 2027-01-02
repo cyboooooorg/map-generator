@@ -14,6 +14,7 @@ mod noise;
 mod passes;
 pub(crate) mod plates;
 mod stripes;
+mod terrain;
 
 use crate::fields::{Field, Storage, Values};
 use crate::grid::Grid;
@@ -32,6 +33,7 @@ pub(crate) use passes::{
 };
 pub use plates::DRIFT_REACH_MYR;
 pub(crate) use plates::PlateMap;
+pub use terrain::{TERRAIN, TERRAINS, terrain_code};
 
 /// Why a body's relief cannot be built.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -68,6 +70,8 @@ pub struct Relief {
     pub height: Field,
     /// [`SEA`]: `u8`, categorical, stored exactly.
     pub sea: Field,
+    /// [`TERRAIN`], on a body whose terrain units are placed.
+    pub terrain: Option<Field>,
     /// Metres the volcanoes pass added to each cell's height, before the
     /// sea-level shift. Kept in memory for the surface layers: never
     /// stored in the world.
@@ -335,6 +339,8 @@ pub fn generate_drifted(
     if let Some(geysers) = &geysers {
         stripes::cut_stripes(grid, geysers, radius_km, &mut height);
     }
+    let lanes = terrain::Lanes::of(state, seed.derive("relief.terrain"));
+    let terrain = lanes.as_ref().map(|l| l.lay(grid, state, &mut height));
     let young = geysers
         .as_ref()
         .map(|g| geysers::YoungTerrain::of(g, radius_km));
@@ -345,6 +351,7 @@ pub fn generate_drifted(
         &mut height,
         forcing.ocean_share,
         young.as_ref(),
+        lanes.as_ref(),
     );
     let level = match forcing.liquid_depth {
         Some(depth) => connected_fill(grid, &height, depth.0),
@@ -375,7 +382,12 @@ pub fn generate_drifted(
             max: range,
         },
     };
-    Ok(Relief { height, sea, cones })
+    Ok(Relief {
+        height,
+        sea,
+        terrain,
+        cones,
+    })
 }
 
 /// The mountains' weight of a world without plates: its [`highlands`].

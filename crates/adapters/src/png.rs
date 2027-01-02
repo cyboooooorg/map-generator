@@ -9,7 +9,7 @@ use world::climate::{
     WARMEST,
 };
 use world::cloud::{BLUE, GREEN, RED, TOP};
-use world::relief::{HEIGHT, SEA};
+use world::relief::{HEIGHT, SEA, TERRAIN, TERRAINS, terrain_code};
 use world::storm::KIND;
 use world::surface::{
     BIOME, BIOMES, LIQUID, LIQUIDS, MATERIAL, SNOW_SEASON, VEGETATION, biome_code, liquid_code,
@@ -336,6 +336,23 @@ impl Ramp {
         self.own_colours
     }
 
+    /// The terrain units, one colour per code of `surface.terrain`: a
+    /// display choice, for contrast.
+    pub fn terrain() -> Ramp {
+        let colours: [_; TERRAINS.len()] = [
+            [110, 110, 110],
+            [180, 120, 60],
+            [190, 80, 60],
+            [230, 180, 50],
+            [88, 74, 62],
+            [70, 140, 90],
+            [150, 170, 220],
+            [214, 222, 228],
+        ];
+        let codes = TERRAINS.map(|r| f32::from(terrain_code(r)));
+        Ramp::new(codes.into_iter().zip(colours).collect())
+    }
+
     /// The storm of a giant, one colour per code of `storm.kind`: a display
     /// choice, for contrast.
     pub fn storm() -> Ramp {
@@ -522,7 +539,7 @@ impl Ramp {
 ///   `surface.snow-season`: [`Ramp::snow_season`] up to its largest value;
 /// - `wind.zonal`: [`Ramp::zonal_wind`] up to its strongest wind; `wind.band`:
 ///   [`Ramp::true_band`], or [`Ramp::band`] in the schematic style;
-/// - `storm.kind`: [`Ramp::storm`];
+/// - `storm.kind`: [`Ramp::storm`]; `surface.terrain`: [`Ramp::terrain`];
 /// - `cloud.top`: [`Ramp::cloud`]; `cloud.reflectance.*`: grey from 0 to 1;
 /// - another field: grey over the min and max of its finite values (0
 ///   to 1 when it has none); an absent field gets [`Ramp::relief`], and
@@ -573,6 +590,7 @@ pub fn ramp_for(world: &World, field: &FieldId, biome: BiomeStyle) -> Ramp {
             return Ramp::zonal_wind(low.abs().max(high.abs()).max(1.0));
         }
         KIND => return Ramp::storm(),
+        TERRAIN => return Ramp::terrain(),
         TOP => return Ramp::cloud(),
         RED | GREEN | BLUE => return Ramp::grey(0.0, 1.0),
         SNOW_SEASON => {

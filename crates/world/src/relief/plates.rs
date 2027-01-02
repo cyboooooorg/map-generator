@@ -85,7 +85,7 @@ pub(crate) const BOUNDARY_WINDOW: u32 = 3;
 /// heavy test `the_plateau_threshold_keeps_earths_share_of_the_andean_margins`).
 /// Fitted before the plates grew over the crust and kept since: on
 /// them the share is 0.122 on 120 km cells, within the test's 0.01 of
-/// the target's 0.117 (world engine 67, #1600).
+/// the target's 0.117 (world engine 69, #1600).
 /// The speeds are those of the frame the plates' rotations are drawn
 /// in, so the value holds for this generator only. Searched and not
 /// found: a published threshold that tells which margins raise a
@@ -722,18 +722,18 @@ pub(crate) fn unit(h: u64) -> f64 {
 }
 
 /// A uniformly random unit vector from two uniform draws.
-fn random_direction(u: f64, v: f64) -> [f64; 3] {
+pub(super) fn random_direction(u: f64, v: f64) -> [f64; 3] {
     let z = 2.0 * u - 1.0;
     let r = (1.0 - z * z).max(0.0).sqrt();
     let phi = std::f64::consts::TAU * v;
     [r * phi.cos(), r * phi.sin(), z]
 }
 
-fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
+pub(super) fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
-fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
+pub(super) fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
     [
         a[1] * b[2] - a[2] * b[1],
         a[2] * b[0] - a[0] * b[2],
@@ -753,7 +753,7 @@ fn scale(a: [f64; 3], s: f64) -> [f64; 3] {
     a.map(|c| c * s)
 }
 
-fn normalise(a: [f64; 3]) -> [f64; 3] {
+pub(super) fn normalise(a: [f64; 3]) -> [f64; 3] {
     let n = dot(a, a).sqrt();
     if n > 0.0 { scale(a, 1.0 / n) } else { a }
 }

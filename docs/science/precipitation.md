@@ -38,9 +38,10 @@ planet's rotation, air pressure, tilt and year length.
 **Relief and coast.** Wind forced up a range rains on the way up and
 arrives dry on the way down. A cell rains more the higher it stands above
 the lowest ground within 40 km, and less the higher the crest it lies
-behind since the sea, which recharges the air. Far from
-the sea there is less rain, by a fall that reaches 1/e over 1500 km,
-fitted on the rain measured on Earth's land. In the subtropics the east
+behind since the sea, which recharges the air. The air dries
+over the land and recharges over the sea, along the same 2000 km, fitted on
+the rain measured on Earth: there is less rain far from the sea, and a narrow
+sea waters its shores less than an ocean does. In the subtropics the east
 of a continent is wet and its west is dry, because the heated land makes
 the air rise in the east and sink in the west.
 
@@ -480,8 +481,8 @@ length of about 600 km" from Makarieva et al. (2009, not reached), and
 choose 500 km for their own model. The 500 to 7000 km of van der Ent &
 Savenije (2011) are recycling scales, not a decay of rain.
 
-Measured over all of Earth's land, the fall is much slower ([Wiki study
-116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share),
+Measured over all of Earth's land, the fall from the nearest sea is much
+slower ([Wiki study 116](https://github.com/cyboooooorg/map-generator/wiki/116-closed-basins-share),
 § 6, #1582). On CRU CL 2.0's rain (New et al. 2002), averaged on 60 km
 cells north of 60° S, the land between 1000 and 1500 km from the sea gets
 0.67 of the rain of its own latitude's coast; a fall over 600 km gives
@@ -503,6 +504,37 @@ side the wind comes from place Earth's deserts, and no law of distance
 gives them. What slows the fall is the water the land itself evaporates,
 which rains again: 40 % of the land's rain comes from the land (van der
 Ent et al. 2010).
+
+The nearest sea is a poor measure, because it may be a small one. Counted so,
+Arabia, between the Red Sea and the Gulf, gets more rain than the Sahara (#1649,
+[Wiki study 130](https://github.com/cyboooooorg/map-generator/wiki/130-seas-recharge-the-air)).
+The vapour budget of the air does better. Let $m$ be the moisture of
+the air, 1 over a sea without shores. The air is mixed in all directions, the
+rain empties it everywhere, and only the sea ($S$ = 1, and 0 on land) fills it:
+
+$$
+L^2\,\nabla^2 m = m - S
+$$
+
+This is the steady budget, without wind and in two dimensions, of Chéry et al.
+(2025, Eqs. 12 to 14,
+a preprint), with $L = \sqrt{D\,t}$, $D$ the horizontal dispersion and $t$ the
+time the rain takes to empty the air.
+
+**In words.** Over the land the air dries over the length $L$; over the sea it
+recharges over the same length. On a straight coast between a wide land and a
+wide sea, $m$ is 1/2, and it falls by $e$ every $L$ inland. A narrow sea hardly
+recharges the air. The bottom of a bay gets less than a cape.
+
+**Against the measured rain**, on the same cells, with a free factor per band of
+5° and the wave of [the next section](#the-dry-west-of-the-continents):
+
+| Explained by | 0–15° | 15–35° | 35–60° | 0–60° |
+| --- | --- | --- | --- | --- |
+| $e^{-d/L}$ from the nearest sea, $L$ = 1500 km | −0.22 | 0.31 | 0.29 | 0.08 |
+| The recharge, $L$ = 1500 km | 0.18 | 0.35 | 0.35 | 0.28 |
+| The recharge, $L$ = 2000 km | 0.27 | 0.35 | 0.30 | 0.31 |
+| The recharge, $L$ = 2500 km | 0.28 | 0.35 | 0.24 | 0.30 |
 
 ### How a shadow fades downwind
 
@@ -529,7 +561,8 @@ A rain shadow has two parts with different physics (Wiki study 44,
   dispersion "causes an infinite precipitation shadow" (p. 2070,
   Fig. 3). Over the sea it is recharged at once: their model takes
   "ocean areas" as "boundaries, where a uniform influx was assumed"
-  (p. 2074), as the map's inland decay does from the nearest sea.
+  (p. 2074), as the map does for the shadow; the
+  moisture itself recharges over $L$.
 
 The map keeps one lee factor, $\exp(-h_r / (k H_m))$, and takes the
 second fact only: the sea resets the shadow. $h_r$ is the height of the
@@ -808,10 +841,12 @@ Mars-like at 461 Pa with ice (study 50 § 3.7, #1018).
 2. *The wind.* Easterlies equatorward of $\Phi_w$, westerlies poleward,
    mixed over one band round $\Phi_w$ (above).
    "Upwind" is east or west along the band.
-3. *Inland decay.* A weight $\exp(-d / 1500\ \text{km})$, with $d$ the
-   distance to the nearest sea cell (`stats::distance_to`, the one study
-   43 uses), the sea at weight 1. It is multiplied by the loss of rain on
-   and beside a sea colder than its latitude, which fades around the
+3. *Inland decay.* The weight is the moisture $m$ of
+   [How rain fades inland](#how-rain-fades-inland), with $L$ = 2000 km, on the
+   land and on the sea (`climate::recharge`). It is solved by finite volumes on
+   a grid of its own, of 16 cells per $L$ (or the map's, when coarser), from the
+   share of sea of each cell, and read linearly. It is multiplied by the loss
+   of rain on and beside a sea colder than its latitude, which fades around the
    Hadley cell's edge
    ([ocean currents](ocean-currents.md#the-rain-and-the-air-of-the-coast)),
    and on the continents by the wave's $e^{s w}$, which fades in the same
@@ -988,26 +1023,23 @@ tropics, where the census does not ask for it.
 With the windward rise from the local base and the shadow reset at the
 sea ("How a shadow fades downwind") the census gives, for the first
 Earth-like planet (MGS 20230 b, the only reference with a water cycle),
-at system engine 132 and world engine 63:
+at system engine 133 and world engine 66:
 
 | Ratio | Planet | Reference |
 | --- | --- | --- |
-| Equal latitude, global | 0.795 | Earth 0.783 |
-| Equal latitude, 40° S–40° N | 0.807 | Earth 0.916 |
-| Raw, global | 0.878 | Adler 0.779 |
-| Raw, 40° S–40° N | 0.850 | Adler 0.937 |
+| Equal latitude, global | 0.771 | Earth 0.783 |
+| Equal latitude, 40° S–40° N | 0.788 | Earth 0.916 |
+| Raw, global | 0.847 | Adler 0.779 |
+| Raw, 40° S–40° N | 0.826 | Adler 0.937 |
 
-At equal latitude the land gets about Earth's share of its sea's rain, a
-little less between 40° S and 40° N. With the inland decay of 600 km it was too
-dry: 0.589, 0.584, 0.665 and 0.626 at world engine 36. This ratio was not
-used to fit the 1500 km.
+At equal latitude the land gets about Earth's share of its sea's rain, less
+between 40° S and 40° N. This ratio was not used to fit the 2000 km.
 
-Both asserted ratios are under 1; the raw ones are too. For scale, a strip of land
-with one coast keeps a mean decay weight of 0.85 at 500 km, 0.55 at
-2000 km and 0.29 at 5000 km, and a 780 km strip would match Adler's
-global 0.78. Wider continents get less from the decay alone; the relief
-wets the windward slopes again and dries the lee further. Nothing was
-tuned to pass.
+Both asserted ratios are under 1; the raw ones are too. For scale, the
+first 2000 km of a wide land keep 0.63 of the coast's weight on average.
+Wider continents get less from the decay alone; the relief wets the
+windward slopes again and dries the lee further. Nothing was tuned to
+pass.
 
 ### The Earth check
 
@@ -1341,21 +1373,29 @@ numbers of the page are sourced, derived or definitions.
   depend on the resolution, a threshold at which a range counts as a
   barrier (PRISM's 75 m and 250 m are empirical by its own statement),
   and the distance from coast to crest in Sauter's domain.
-- **The inland decay, 1500 km** (#1582). Fitted on CRU CL 2.0's rain
-  ("How rain fades inland"): the best of the lengths tried in both belts
-  from 15 to 70° of latitude. Over all latitudes the rain alone gives
-  3000 km, by a small margin (no fall fits best under 15°); the share of
-  the land that drains to closed basins decided between the two. With
-  Earth's relief under the engine's climate it is 22.2 % at 60 km and
-  24.3 % at 15 km with 1500 km, and 10.8 and 13.0 % with 3000 km, against
-  22.4 and 25.1 % with the measured rain, all with the Black Sea closed
-  (Wiki study 116, § 7). With the dry west of the continents, and the Black
-  Sea open, it is 24.2 and 26.1 %, against 21.5 and 23.7 % (study 123,
-  § 8). It was 600 km before, the mean of Makarieva & Gorshkov's transects,
-  which gave 36.5 and 41.2 %. *Searched and not found:* a published fall of the
-  rain with the distance to the sea over the world's land (Hergarten & Robl
-  choose 500 km, "a formal fit would not be very useful"; van der Ent &
-  Savenije measure recycling, not a decay).
+- **The length of the recharge, 2000 km** (#1649). Fitted on CRU CL 2.0's
+  yearly rain from 0 to 60° of latitude, on 60 km cells, with a free factor
+  per band of 5° ("How rain fades inland"): 2000 and 2250 km explain it best
+  (0.31), 1500 and 3000 km a little less (0.28 and 0.29). The arid land
+  of Earth's relief decided between the two: 18.6 % with 2000 km and 16.7
+  with 2250, against 30.8 % with the measured climate. The land that drains to
+  closed basins does not tell them apart (23.3 and 19.6 %, against 21.5), and
+  the land's mean rain over the sea's would ask for more (0.58 and 0.61,
+  against 0.75 in GPCP v2.3). With one continent left out of
+  the fit, the prediction is much better than that of the nearest sea on South
+  America and on Africa with Arabia, the same on Australia, a little worse on
+  North America and Eurasia. Chéry et al.'s own dispersions, $10^3$ to
+  $10^5$ m² s⁻¹, give 16 to 161 km: the length stands here for the winds that
+  carry the vapour and for the water the land gives back. Before, the weight
+  was $e^{-d/L}$ from the nearest sea, over 1500 km (#1582, Wiki study 116), and
+  over 600 km, the mean of Makarieva & Gorshkov's transects, before that. At
+  15 km the closed basins take 25.3 % (median of three climates; 26.1 %
+  before), against 23.7 % with the
+  measured rain. *Searched and not found:* a measured length of the
+  recharge of the air over the sea, and a published fall of the rain with the
+  distance to the sea over the world's land (Hergarten & Robl choose 500 km, "a
+  formal fit would not be very useful"; van der Ent & Savenije measure
+  recycling, not a decay).
 - **The wave's damping, 3.5 days, and its gain, $s$ = 3** (#1645). Fitted
   on CRU CL 2.0's yearly rain from 15 to 35° of latitude, on 60 km cells,
   with a free factor per band of 5°: the rule, with its fades, takes the
@@ -1367,7 +1407,13 @@ numbers of the page are sourced, derived or definitions.
   With $s$ fitted on the other continents, the prediction is better on South
   America, Australia and Eurasia, the same on Africa with Arabia, and worse
   on North America. *Searched and not found:* a
-  published law or value of $s$, a measured damping time.
+  published law or value of $s$, a measured damping time. These figures, and
+  those of the next two items, date from the rain that faded from the nearest
+  sea (Wiki study 123, § 8). Checked again with the recharge (Wiki study 130),
+  the wave takes the share explained from 15 to 35° from 0.12 to 0.35, and
+  changes nothing under 15° (0.27); $s$ = 4 explains hardly more than 3
+  (0.309 against 0.307 from 0 to 60°), so 3 is kept. The damping, the width and
+  the stops were not fitted again.
 - **The wave stops round the Hadley edge and round half of it**, 30 and 15°
   on Earth, by the fade of the cold seas' rule. From 35 to 60° the fit is no
   better with it. Under 15° it is worse: −0.32 of the variance explained
@@ -1466,21 +1512,34 @@ and $k \le 0.337$.
   latitude and planet, fitted on Earth's land with its forests, the same
   in every direction (no wind). The land's own evaporation, which slows
   the fall on Earth, is not followed (#824), so a world whose land is
-  bare or frozen gets Earth's fall too. On Earth's relief the land still
-  gets 0.61 of the sea's rain (60 km cells), against 0.78 measured (Adler
-  et al. 2018).
+  bare or frozen gets Earth's fall too.
+- **The rain over the sea grows away from the coasts.** The moisture is about
+  1/2 on a straight coast and 1 far offshore, so the sea's rain follows it: on
+  Earth's relief (one seed, up to 60° of latitude) the sea within 200 km of the
+  land gets 0.86 of the mean rain of its latitude's sea, and the sea beyond
+  2000 km 1.13. GPCP v2.3 measures 1.12 and 0.92. An even weight over the sea
+  gives 1.03 and 1.02 and leaves the pattern of the land's rain as it is, but
+  the land's mean rain then follows that weight, one more number to calibrate.
+- **The heart of the wet continents is too dry, and Europe too.** On Earth's
+  relief (60 km cells, one seed), the Congo gets 763 mm a year against 1670
+  measured, the Amazon 1190 against 2364 and Western Europe 600 against 816.
+  The land's mean rain over the sea's is 0.57, against 0.75 measured (GPCP
+  v2.3, same cells); with the nearest sea it was 0.61.
 - **The deserts are too small.** On Earth's relief (60 km cells, median of
-  16 seeds' climates) 18.2 % of the land is arid and 4.8 % desert, against
-  30.8 and 18.7 % with the measured climate; it was 11.9 and 2.8 % before
-  the wave. On one of the seeds, 3 % of Arabia and 35 % of inland Australia
-  are arid, where all is. The land from 15 to 35° gets too much rain as a
-  whole (776 mm a year, against 610), which the wave, moving rain along a
-  parallel, cannot mend.
+  16 seeds' climates) 18.3 % of the land is arid and 5.6 % desert, against
+  30.8 and 18.7 % with the measured climate; it was 18.2 and 4.8 % with the
+  nearest sea, 11.9 and 2.8 % before the wave. They lie in better places: on one
+  of the seeds, 58 % of Arabia is arid instead of 3 %, but 23 % of inland
+  Australia instead of 35 %, where all is. The land from 15 to 35° gets too
+  much rain as a whole (701 mm a year, against 610).
 - **The wave is Earth's on every planet.** Its speed holds for the layers of
   Earth's air and its damping is fitted on Earth: only the spin and the size
   of the planet change its reach. No law was sought for another air.
 - **The heating is the same over all land, all year.** High plateaux add
-  their own (Wu et al. 2009), and the effect is a summer one.
+  their own (Wu et al. 2009), and the effect is a summer one. Both were tried
+  on the measured rain from 15 to 35° (Wiki study 130, § 3): a heating that
+  follows the season explains no more (0.30), one that grows with the height
+  explains less (0.04 to 0.17).
 - **No law for the global rain off Earth.** The Penman share carries the
   pressure by definition only, and nothing checks it off Earth. $A$ keeps
   Earth's ratio of available energy to sunlight; the downward longwave
@@ -2010,6 +2069,11 @@ Read levels are in the study's own list (study 44, Sources).
     1385–1404,
     [doi:10.1002/qj.49712253408](https://doi.org/10.1002/qj.49712253408).
     Search extracts read.
+84. Chéry, J., Peyret, M., Champollion, C. & Mohammadi, B. 2025, "More
+    trees, more rain? The unexpected role of forest and aquifers on the
+    global water cycle", *EGUsphere* preprint, not peer-reviewed when read,
+    [doi:10.5194/egusphere-2025-3421](https://doi.org/10.5194/egusphere-2025-3421).
+    Abstract, Eq. 1 and § 5.2 read: the budget of the vapour and its length.
 
 The values marked "derived" were computed for study 44 from these
 sources (`precip_check.py`, not committed). The values of
@@ -2027,6 +2091,9 @@ not reached (among them Held & Hou 1980, Smith 1979 and Smith & Barstad
   closed basins.
 - [123-dry-west-of-the-continents (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/123-dry-west-of-the-continents):
   the wave of the heated land, its fit and what it does to the deserts.
+- [130-seas-recharge-the-air (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/130-seas-recharge-the-air):
+  the recharge of the air over the sea, its fit, and the heating by height and
+  season that the rain refuses.
 - [51-evaporation-limit-low-pressure (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/51-evaporation-limit-low-pressure):
   the limit at low pressure, its three research passes, the ICOADS
   computation and the refit.
@@ -2036,8 +2103,8 @@ not reached (among them Held & Hou 1980, Smith 1979 and Smith & Barstad
   swing?](energy-balance-climate.md): the energy flux and the
   temperature the water cycle partitions.
 - [How cold is a mountaintop, and how far inland do the seasons
-  grow?](surface-temperature.md): the map's temperature, the coast
-  distance the inland decay reuses.
+  grow?](surface-temperature.md): the map's temperature, which reads the
+  distance to the coast.
 - [Why is one side of a mountain range dry?](rain-shadows.md): the
   physics of the rain shadow, and the legacy rain this page replaces.
 - [How does axial tilt make climate zones and

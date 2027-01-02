@@ -25,8 +25,8 @@ never reads the kind of the central object.
   deterministic; colours and PNG encoding live in `adapters`.
 - `relief::generate(state, seed, grid)`: a `Relief` with the height field
   `relief.height` of one body, in metres **above sea level**, and its sea
-  mask `relief.sea` (see below), and the metres of its volcanoes pass per
-  cell (`cones`, in memory only, never stored in the world).
+  mask `relief.sea` (see below), its `surface.terrain` if its units are placed,
+  and the metres of its volcanoes pass per cell (`cones`, in memory only).
 - `build(state, present, seed, grid, body, engine)`: the whole flow of one
   planet state to its `World` (the relief, drifted from `present`'s, a first
   climate, the erosion, the climate again, the surface layers) and its notes,
@@ -70,9 +70,8 @@ the body seed (no shared stream):
    share), Airy's step between the crusts, the continental slope.
 2. Plates (`relief.plates`, plate worlds only): `PlateMap::draw` (grown
    over the crust, speeds on a 128-cell grid; `plates::Drift` at a date:
-   lost floor stays gone, boundaries smoothed over 375 km),
-   `PlateMap::relief` (at a date
-   the ocean floor stands by its age, not by a ridge's distance; an Andean
+   lost floor stays gone, boundaries smoothed over 375 km), `PlateMap::relief`
+   (at a date the ocean floor stands by its age, not a ridge's distance; an Andean
    plateau only where the continent advances), `raise_orogens` lifts
    continental columns. Without plates, `highlands` takes their place.
 3. `mountains` (`relief.mountains`): ridged noise (read where the crust
@@ -82,6 +81,7 @@ the body seed (no shared stream):
 5. `geysers` and `stripes` (`relief.geysers`): where the ice shell has a
    `vent_cap`, troughs between ridges are cut round one pole (500 m by 2 km,
    Porco et al. 2006), and no crater is centred in the young cap round them.
+   `relief.terrain` lays a tidal episode's unit as lanes 250 m lower (#1607).
 6. `craters` (`relief.craters`): the impact craters of each terrain unit, from
    its age and the surface's flux and crater size against the Moon's
    (`science::craters`: the lunar chronology, Hartmann's sizes capped at
@@ -149,19 +149,19 @@ its slopes. It scans a square of cells on the cell's own face that holds every
 cell within reach, and walks the neighbours only near a face's edge.
 
 `climate::precipitation` spreads the engine's band rain over the cells at each
-step: the band rain read linearly in `x = sin(lat)`, times the inland decay of
-the distance to the sea, the loss on and beside a cold sea, on land the side of
-the continent (`coast` and `land_wave` of `science::energy_balance`) and the
-relief weight (the `local_rise` and the upwind `shadow`, the sea at 0, the reach
-from a table of the moist adiabat's saturation scale height by band, step and
-crest height). The weights are then scaled so each band's area-weighted mean
-is the engine's value, by a scale linear in `x` between the band centres over
-each run of consecutive bands with rain (constant beyond its outermost centres),
-so the rain does not step at the edges inside a run. It returns `None` without a
-water cycle; the weights fall back (decay and loss, band rain, relief) where
-they vanish, so a world without sea keeps its rain too. Such a band, a dry band,
-and a band whose node would go negative (peeled off its run, the rest solved
-again) keep one factor of their own.
+step: the band rain read linearly in `x = sin(lat)`, times the moisture the seas
+give the air (`climate::recharge`, solved on coarse cells), the loss on and
+beside a cold sea, on land the side of the continent (`coast` and `land_wave` of
+`science::energy_balance`) and the relief weight (the `local_rise` and the
+upwind `shadow`, the sea at 0, the reach from a table of the moist adiabat's
+saturation scale height by band, step and crest height). The weights are then
+scaled so each band's area-weighted mean is the engine's value, by a scale
+linear in `x` between the band centres over each run of consecutive bands with
+rain (constant beyond its outermost centres), so the rain does not step at the
+edges inside a run. It returns `None` without a water cycle; the weights fall
+back (moisture and loss, band rain, relief) where they vanish, so a world
+without sea keeps its rain too. Such a band, a dry band, and a band whose node
+would go negative (peeled off its run, the rest re-solved) keep a factor each.
 
 A body with no zonal profile (no surface, locked, out of the EBM's domain) is
 `ClimateError::NoZonalProfile`, and the world holds its relief only.

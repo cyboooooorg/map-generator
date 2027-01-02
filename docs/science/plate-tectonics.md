@@ -645,7 +645,7 @@ section 9):
   30 000 km, where the present then had 7 000 km and Earth has about
   15 000 km.
 - **A date's high ground spreads wider than the present's.** On 15 km
-  cells (same fixture, eight seeds, before erosion, world engine 67)
+  cells (same fixture, eight seeds, before erosion, world engine 69)
   12.9 to 15.0 % of the present's land lies above 2 km (the quartiles
   across seeds), against 11.9 to 19.0 % at 75 Myr ahead, 9.5 to 14.2 %
   at 150 Myr back and 11.8 to 31.1 % at 300 Myr ahead; the medians are

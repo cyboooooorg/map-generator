@@ -211,24 +211,25 @@ The fit, on reference request 7's `earth-like` at its present keyframe
 `crates/regression/tests/erosion_census.rs` refits it and fails beyond
 1 %), in m$^{1-3m}$ s$^{m}$ per year with $Q$ in m³ s⁻¹, for liquid
 water at Earth's gravity (the reference world's own factor
-$\rho_{\ell}\,g$ divided out), refitted at world engine 67, whose
+$\rho_{\ell}\,g$ divided out), refitted at world engine 69, whose
 plates are grown over the crust (#1600,
 [plate tectonics](plate-tectonics.md#the-rewrite-worldrelief-plates)):
 shorter collisions leave the land less high ground, and gentler slopes
-need more erodibility for the same erosion. At world engine 63, whose
-continents are dry in the west (#1645,
-[the dry west](precipitation.md#the-dry-west-of-the-continents)), it was
-10.27, 6.694 and $4.799 \times 10^{-4}$; at world engine 59, 10.19,
-6.621 and $4.733 \times 10^{-4}$; and before the rain faded inland over
-1500 km (world engine 48,
-[how rain fades inland](precipitation.md#how-rain-fades-inland))
+need more erodibility for the same erosion. At world engine 66 and
+system engine 133, whose seas recharge the air little by little (#1649,
+[how rain fades inland](precipitation.md#how-rain-fades-inland)), it
+was 10.42, 6.662 and $4.555 \times 10^{-4}$. At world engine 63 it was
+10.27, 6.694 and $4.799 \times 10^{-4}$, at 59, before the
+[dry west](precipitation.md#the-dry-west-of-the-continents), 10.19, 6.621 and
+$4.733 \times 10^{-4}$, and before the rain faded inland over 1500 km
+(world engine 48)
 11.41, 7.948 and $6.464 \times 10^{-4}$:
 
 | Cell | $K$ |
 | --- | --- |
-| 15 km | $1.149 \times 10^{-3}$ |
-| 60 km | $8.488 \times 10^{-4}$ |
-| 240 km | $5.393 \times 10^{-4}$ |
+| 15 km | $1.167 \times 10^{-3}$ |
+| 60 km | $8.522 \times 10^{-4}$ |
+| 240 km | $5.103 \times 10^{-4}$ |
 
 Between the sizes $\ln K$ is linear in the logarithm of the cell size;
 outside them the nearest end holds. This form is a calibration too: no

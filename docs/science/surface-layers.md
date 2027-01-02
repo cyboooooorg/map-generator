@@ -644,6 +644,7 @@ engine 13):
 | Surface liquid | `surface.liquid` | 0 land, 1 water, 2 hydrocarbons, 3 nitrogen, 4 lava, on the sea and the lakes | exact |
 | Seasonal snow | `surface.snow-season` | days a year | exact |
 | Surface material | `surface.material` | 0 liquid (the sea, a lake without salt), 1 ice, 2 regolith, 3 rock, 4 soil, 5 salt, 6 sand | exact |
+| Terrain | `surface.terrain` | how the ground was last renewed: 1 formation, 2 plates, 3 episodic, 4 heat-pipe, 5 ice-lid, 6 liquid-cycle, 7 volatile-ice, 8 tidal-episode; only with a past tidal episode, so 5 and 8 (see [impact-craters.md](impact-craters.md)) | exact |
 | Vegetation | `surface.vegetation` | cover, 0 to 1 | 16 bits over 0 to 1 |
 
 The notes (`world.surface.no-plants`, `world.surface.no-outlet`) are in
@@ -804,8 +805,9 @@ nothing changes.
   Ganymede's dark third, whose ice hides under a dark cover, come out too
   bright. Spencer (1987) models how fast the cover forms, and the climate has a
   calibrated law of its share ([Icy albedo from surface
-  age](planet-atmospheres.md), #560). Neither is in the map, which does not
-  place Ganymede's two terrains yet (#1607).
+  age](planet-atmospheres.md), #560). Neither is in the map, which
+  places Ganymede's two terrains (`surface.terrain`) but lays both as ice
+  (#1607).
 - **Plants arrive early.** Modern starts at 4.0 Gyr, about 570 million
   years ago on Earth's clock, while land plants came 515 to 470 million
   years ago. A world just past 4.0 Gyr is green before Earth was.

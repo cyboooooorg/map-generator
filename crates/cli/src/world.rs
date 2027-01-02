@@ -72,8 +72,10 @@ pub struct WorldCommand {
     /// season needs a water cycle and the vegetation also a modern
     /// biosphere. `hydrology.discharge` (the mean river discharge through
     /// each land cell, m3 s-1, 0 on the sea) needs a water cycle, a sea
-    /// and liquid water at the surface. A giant or a mini-Neptune has no
-    /// ground and holds other fields only: `wind.zonal` (the wind along the
+    /// and liquid water at the surface. `surface.terrain` (how the ground
+    /// was last renewed: 5 ice-lid, the old dark terrain, 8 tidal-episode,
+    /// the bright lanes) needs a past tidal episode, as on Ganymede. A
+    /// giant or a mini-Neptune has no ground and holds other fields only: `wind.zonal` (the wind along the
     /// parallels, m s-1, eastward above 0), `wind.band` (0 none, 1 belt,
     /// 2 zone, drawn in the planet's true colours, its storms too),
     /// `cloud.top` (0 clear air, 1 methane, 2 ammonia, 3 water, 4 haze, 5

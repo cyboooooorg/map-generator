@@ -234,6 +234,7 @@ fn flat_relief(grid: &Grid) -> Relief {
             categorical: true,
             storage: Storage::Exact,
         },
+        terrain: None,
         cones: vec![0.0; cells],
     }
 }

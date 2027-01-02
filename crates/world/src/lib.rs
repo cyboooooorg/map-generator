@@ -146,12 +146,17 @@ use timeline::WorldEngine;
 /// east of the subtropical continents and dries their west, by the wave
 /// the heated land sends westward (#1645, study 123); 64 caps this noise
 /// at the depth of a 60 km crater on any grid, and under 3.5 km on an ice
-/// crust (#1653, study 125); 65 and 66 were held by other changes; 67
-/// grows the plates over the crust, a step over the ocean costing twice
-/// one over a continent and a step across a coast 0.1 rad more, so that
-/// the present has Earth's lengths of collision and of Andean margin,
-/// and refits the erodibility table on them (#1600, study 129).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(67);
+/// crust (#1653, study 125); 66 lets the seas recharge the air that rains
+/// inland over the length it dries on, so that a narrow sea waters its
+/// shores less than an ocean does, and refits the erodibility table on it
+/// (#1649, study 130); 68 lays the bright terrain of a tidal episode as
+/// lanes, with its own craters, 250 m under the dark terrain (#1607, study
+/// 122); 69 grows the plates over the crust, a step over the ocean
+/// costing twice one over a continent and a step across a coast 0.1 rad
+/// more, so that the present has Earth's lengths of collision and of
+/// Andean margin, and refits the erodibility table on them (#1600, study
+/// 129).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(69);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it
@@ -160,6 +165,7 @@ pub const ENGINE_VERSION: WorldEngine = WorldEngine(67);
 pub const FIELDS: &[&str] = &[
     relief::HEIGHT,
     relief::SEA,
+    relief::TERRAIN,
     climate::MEAN,
     climate::WARMEST,
     climate::COLDEST,
