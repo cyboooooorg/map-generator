@@ -726,18 +726,18 @@ pub(crate) fn unit(h: u64) -> f64 {
 }
 
 /// A uniformly random unit vector from two uniform draws.
-fn random_direction(u: f64, v: f64) -> [f64; 3] {
+pub(super) fn random_direction(u: f64, v: f64) -> [f64; 3] {
     let z = 2.0 * u - 1.0;
     let r = (1.0 - z * z).max(0.0).sqrt();
     let phi = std::f64::consts::TAU * v;
     [r * phi.cos(), r * phi.sin(), z]
 }
 
-fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
+pub(super) fn dot(a: [f64; 3], b: [f64; 3]) -> f64 {
     a[0] * b[0] + a[1] * b[1] + a[2] * b[2]
 }
 
-fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
+pub(super) fn cross(a: [f64; 3], b: [f64; 3]) -> [f64; 3] {
     [
         a[1] * b[2] - a[2] * b[1],
         a[2] * b[0] - a[0] * b[2],
@@ -757,7 +757,7 @@ fn scale(a: [f64; 3], s: f64) -> [f64; 3] {
     a.map(|c| c * s)
 }
 
-fn normalise(a: [f64; 3]) -> [f64; 3] {
+pub(super) fn normalise(a: [f64; 3]) -> [f64; 3] {
     let n = dot(a, a).sqrt();
     if n > 0.0 { scale(a, 1.0 / n) } else { a }
 }

@@ -3,12 +3,12 @@
 //! terrain (Ganymede; Wiki study 122). The units of other bodies are not
 //! placed (#552).
 use super::craters::Rng;
-use super::geysers::{cross, dot, normalize};
+use super::plates::{cross, dot, normalise, random_direction};
 use crate::fields::{Field, Storage, Values};
 use crate::grid::Grid;
 use rayon::prelude::*;
 use science::units::Metre;
-use std::f64::consts::{GOLDEN_RATIO, TAU};
+use std::f64::consts::GOLDEN_RATIO;
 use timeline::{PlanetState, Renewal, Seed};
 
 /// The code of the terrain field: how the unit under each cell was last
@@ -69,14 +69,17 @@ struct Lane {
 
 impl Lane {
     fn draw(rng: &mut Rng) -> Lane {
-        let centre = on_sphere(rng.unit(), rng.unit());
-        let other = on_sphere(rng.unit(), rng.unit());
+        let mut point = || {
+            let turn = rng.unit();
+            random_direction(rng.unit(), turn)
+        };
+        let (centre, other) = (point(), point());
         let mut half = |(low, high): (f64, f64)| {
             low * (high / low).powf(rng.unit()) / GANYMEDE_RADIUS_KM / 2.0
         };
         Lane {
             centre,
-            normal: normalize(cross(centre, other)),
+            normal: normalise(cross(centre, other)),
             across: half(LANE_WIDTH_KM).sin(),
             along: half(LANE_LENGTH_KM).cos(),
         }
@@ -86,15 +89,6 @@ impl Lane {
         let off = dot(p, self.normal);
         off.abs() <= self.across && dot(p, self.centre) >= self.along * (1.0 - off * off).sqrt()
     }
-}
-
-/// The point of the unit sphere at the fraction `turn` of a turn and the
-/// fraction `height` of the axis: even in area.
-fn on_sphere(turn: f64, height: f64) -> [f64; 3] {
-    let z = 2.0 * height - 1.0;
-    let r = (1.0 - z * z).sqrt();
-    let (s, c) = (TAU * turn).sin_cos();
-    [r * c, r * s, z]
 }
 
 /// The lanes of the terrain a tidal episode renewed.
@@ -183,7 +177,7 @@ impl Lanes {
 fn draw(share: f64, seed: Seed) -> Vec<Lane> {
     let n = f64::from(SHARE_POINTS);
     let mut dark: Vec<[f64; 3]> = (0..SHARE_POINTS)
-        .map(|i| on_sphere(f64::from(i) / GOLDEN_RATIO, (f64::from(i) + 0.5) / n))
+        .map(|i| random_direction((f64::from(i) + 0.5) / n, f64::from(i) / GOLDEN_RATIO))
         .collect();
     let goal = (1.0 - share) * n;
     let mut lanes = Vec::new();

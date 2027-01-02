@@ -97,11 +97,18 @@ fn a_small_share_has_its_lanes() {
 }
 
 /// The lanes cut the craters older than them: with no crater of their own,
-/// their ground is as [`Lanes::lay`] leaves it, and the dark one is not. The
-/// episode comes second here, as where it covers less than the lid.
+/// their ground is as [`Lanes::lay`] leaves it, and the dark one is not.
+/// Those younger than the lanes mark them. The episode comes second here, as
+/// where it covers less than the lid.
 #[test]
-fn old_craters_leave_the_lanes_alone() {
-    let mut state = two_terrains(4.2, 0.0);
+fn only_young_craters_mark_the_lanes() {
+    assert_eq!(marked(0.0), (false, true));
+    assert_eq!(marked(4.1), (true, true));
+}
+
+/// Whether craters mark the lanes, `bright` Gyr old, and the dark terrain.
+fn marked(bright: f64) -> (bool, bool) {
+    let mut state = two_terrains(4.2, bright);
     state.surface.as_mut().unwrap().terrain.units.reverse();
     let grid = Grid::new(96);
     let seed = Seed::new(3);
@@ -114,7 +121,7 @@ fn old_craters_leave_the_lanes_alone() {
     let dug = |k: usize| height[k] != fresh[k];
     let (lit, dark): (Vec<usize>, Vec<usize>) =
         (0..grid.cell_count()).partition(|&k| lanes.covers(grid.point(k)));
-    assert!(!lit.into_iter().any(dug) && dark.into_iter().any(dug));
+    (lit.into_iter().any(dug), dark.into_iter().any(dug))
 }
 
 /// The codes the documentation publishes.

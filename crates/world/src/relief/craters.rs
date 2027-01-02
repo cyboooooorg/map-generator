@@ -643,11 +643,11 @@ pub(super) fn craters(
     };
     // The lanes cut the craters older than them, wherever those are centred.
     let bright = impacts.units[lanes.unit].0;
-    let (old, young) = field.split_at(field.partition_point(|c| c.age.0 > bright.0));
+    let (before, after) = field.split_at(field.partition_point(|c| c.age.0 > bright.0));
     let fresh = height.to_vec();
-    let drawn = draw(grid, &impacts, old, height, sea);
+    let drawn = draw(grid, &impacts, before, height, sea);
     lanes.restore(grid, height, &fresh);
-    drawn + draw(grid, &impacts, young, height, sea)
+    drawn + draw(grid, &impacts, after, height, sea)
 }
 
 /// Width of the smallest crater drawn on `grid`, km.

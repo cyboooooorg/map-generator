@@ -66,8 +66,8 @@ pub const TIDAL_EPISODE_SHARE: f64 = 0.65;
 /// grooved-terrain age legacy took from Zahnle et al. 2003 model A
 /// (doi:10.1016/S0019-1035(03)00048-4): the paper could not be read, but
 /// Pappalardo et al. 2004 cite it for a nominal age of about 2 Ga, in a
-/// range from 0.4 to over 4 Ga. Every moon takes it: the rewrite has no capture model (T4,
-/// #606, may replace it).
+/// range from 0.4 to over 4 Ga. Every moon takes it: the rewrite has no
+/// capture model (T4, #606, may replace it).
 pub const TIDAL_EPISODE_AGE_SHARE: f64 = 0.44;
 
 /// Calibration: no source: a smaller patch is not a unit.
