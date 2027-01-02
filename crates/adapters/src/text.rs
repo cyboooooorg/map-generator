@@ -130,8 +130,8 @@ pub fn layer_label(layer: &Layer) -> String {
 }
 
 /// The legend's class names: the 30 of `climate.koppen`, the materials
-/// of `surface.material`, the liquids of `surface.liquid`, the bands of
-/// `wind.band`, the clouds of `cloud.top`, the storms of `storm.kind` and
+/// of `surface.material`, the renewals of `surface.terrain`, the liquids
+/// of `surface.liquid`, the bands of `wind.band`, the clouds of `cloud.top`, the storms of `storm.kind` and
 /// the English names of the biomes of `surface.biome`, none for another
 /// field.
 pub fn field_labels(field: &FieldId) -> Vec<(f32, &'static str)> {
@@ -146,6 +146,10 @@ pub fn field_labels(field: &FieldId) -> Vec<(f32, &'static str)> {
                     .iter()
                     .map(|m| (f32::from(surface::material_code(*m)), m.name())),
             )
+            .collect(),
+        world::relief::TERRAIN => world::relief::TERRAINS
+            .iter()
+            .map(|&r| (f32::from(world::relief::terrain_code(r)), r.code()))
             .collect(),
         LIQUID => std::iter::once((0.0, "land"))
             .chain(
@@ -351,6 +355,9 @@ mod tests {
         assert_eq!(material.len(), 7);
         assert_eq!(material[0].1, "water");
         assert!(material.iter().enumerate().all(|(i, l)| l.0 == i as f32));
+        let terrain = field_labels(&FieldId(Code::of(world::relief::TERRAIN)));
+        assert_eq!(terrain[4], (5.0, "ice-lid"));
+        assert_eq!(terrain[7], (8.0, "tidal-episode"));
         let liquid = field_labels(&FieldId(Code::of(LIQUID)));
         assert_eq!(liquid.len(), 5);
         assert_eq!(liquid[0].1, "land");

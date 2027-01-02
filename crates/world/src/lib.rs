@@ -149,8 +149,10 @@ use timeline::WorldEngine;
 /// crust (#1653, study 125); 66 lets the seas recharge the air that rains
 /// inland over the length it dries on, so that a narrow sea waters its
 /// shores less than an ocean does, and refits the erodibility table on it
-/// (#1649, study 130).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(66);
+/// (#1649, study 130); 68 lays the bright terrain of a tidal episode as
+/// lanes, with its own craters, 250 m under the dark terrain (#1607, study
+/// 122).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(68);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it
@@ -159,6 +161,7 @@ pub const ENGINE_VERSION: WorldEngine = WorldEngine(66);
 pub const FIELDS: &[&str] = &[
     relief::HEIGHT,
     relief::SEA,
+    relief::TERRAIN,
     climate::MEAN,
     climate::WARMEST,
     climate::COLDEST,
