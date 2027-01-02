@@ -563,7 +563,8 @@ mod tests {
     use super::*;
     use crate::constants::{
         CALLISTO_CORE_DENSITY, CALLISTO_WATER_FRACTION, EARTH_MASS, EARTH_MEAN_RADIUS,
-        ENCELADUS_CORE_DENSITY, ENCELADUS_WATER_FRACTION, TITAN_CORE_DENSITY, TITAN_WATER_FRACTION,
+        ENCELADUS_CORE_DENSITY, ENCELADUS_WATER_FRACTION, GANYMEDE_CORE_MASS_FRACTION,
+        TITAN_CORE_DENSITY, TITAN_WATER_FRACTION,
     };
     use crate::eos::{
         DensityLaw, Eos, MaterialEos, Phase, core_alloy, hydrated_silicate, mantle, water,
@@ -663,6 +664,14 @@ mod tests {
     /// Source: Moon C/MR^2 0.392728 +/- 0.000012 (Williams et al. 2014, JGR
     /// Planets 119, 1546, abstract; study section 4).
     const MOON_MOMENT: f64 = 0.392_728;
+
+    /// Definition: Io's mass, its bulk density of 3527.5 kg/m3 over its
+    /// radius (Nimmo et al. 2026, Space Science Reviews 222, 50, Table 1).
+    const IO_MASS: Kilogram = Kilogram(8.9314e22);
+    /// Source: Io's mean radius, 1821.6 ± 0.5 km (same table).
+    const IO_RADIUS: Metre = Metre(1821.6e3);
+    /// Source: Io's C/MR^2, 0.3782 ± 0.0002 (same table).
+    const IO_MOMENT: f64 = 0.3782;
 
     /// Source: Ganymede mass 1481.9e20 kg (NASA NSSDC Jovian satellite fact
     /// sheet, as read in `prototype-report.md`).
@@ -886,6 +895,13 @@ mod tests {
         ] {
             check_body(name, &rocky(mass, cmf), radius, Some(moment));
         }
+    }
+
+    /// #1657: the iron share of the giants' moons, Ganymede's, lands Io too.
+    #[test]
+    fn io_has_ganymedes_iron_share() {
+        let io = rocky(IO_MASS, GANYMEDE_CORE_MASS_FRACTION);
+        check_body("Io", &io, IO_RADIUS, Some(IO_MOMENT));
     }
 
     #[test]

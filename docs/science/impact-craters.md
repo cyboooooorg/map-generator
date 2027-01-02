@@ -984,7 +984,7 @@ more are flooded flat at a date of that window and darkened.
   and rock, 35 of tides alone when it was fitted, before system engine 113)
   at 64 Ma before the share drawn, within its 40 to 90 Ma (Zahnle et al.
   2003; Bierhaus et al. 2009). The Europas asked by name, seeds 1 to 8, come
-  out 3 to 81 Ma old, 32 at the median (0.5 to 18 before). No study read for these pages gives a surface age as
+  out 3 to 64 Ma old, 30 at the median. No study read for these pages gives a surface age as
   a function of an ice shell's heat flux: the crater counts of the Galilean moons
   (Zahnle et al. 2003) give ages, not the law, so the law was fitted to
   them. Past the 35 mW/m² of the fit the law is an extrapolation, kept on purpose

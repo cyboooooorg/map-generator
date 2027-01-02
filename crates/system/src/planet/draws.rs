@@ -26,7 +26,8 @@
 //! are still derived and drawn, so the other draws do not move; `Chain`
 //! and `model` read the same trial, so the same composition. An
 //! archetype's envelope floor only raises the low end of the envelope
-//! draw, which stays drawn.
+//! draw, which stays drawn. A giant's moon draws no iron: its core mass
+//! fraction is imposed (#1657), 0 under a hydrated core (#1407).
 
 use super::codes;
 use super::envelope::envelope_fraction;
@@ -37,7 +38,7 @@ use crate::archetype::{self, ArchetypeComposition};
 use crate::random::{normal, uniform};
 use rand_chacha::ChaCha8Rng;
 use rand_core::SeedableRng;
-use science::constants::TITAN_CORE_DENSITY;
+use science::constants::{GANYMEDE_CORE_MASS_FRACTION, TITAN_CORE_DENSITY};
 use science::giant_storms::{
     GREAT_SPOT_CYCLE, JUPITER_SPOT_AGE, SATURN_SPOT_AGE, WHITE_SPOT_CYCLE,
 };
@@ -107,7 +108,8 @@ const RADIOGENIC_HALF_RANGE_DEX: f64 = 0.5;
 /// leaves when the trial's archetype imposes them.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct Drawn {
-    /// Core mass fraction of the planet without its water: the core is
+    /// Core mass fraction of the planet without its water, imposed on a
+    /// giant's moon (#1657): the core is
     /// `cmf (1 - w) M`, the share of the refractory mass.
     pub core_mass_fraction: Traced<Fraction>,
     /// Whether the planet formed at or beyond the ice line, derived from
@@ -262,7 +264,12 @@ pub(crate) fn draw_labelled(
     let pick = |asked: Option<f64>, drawn: f64| {
         asked.map_or((drawn, Provenance::Drawn), |v| (v, Provenance::Input))
     };
-    let cmf = pick(asked.and_then(|a| a.core_mass_fraction), cmf);
+    let cmf = match asked.and_then(|a| a.core_mass_fraction) {
+        // Every giant's moon, and no other body, is chondritic: one that
+        // keeps an iron core has Ganymede's (#1657).
+        None if trial.chondritic.is_some() => (GANYMEDE_CORE_MASS_FRACTION, Provenance::Imposed),
+        asked => pick(asked, cmf),
+    };
     let radiogenic = pick(asked.and_then(|a| a.radiogenic_abundance), radiogenic);
     let (fraction, migrated) = match asked.and_then(|a: &ArchetypeComposition| a.water_fraction) {
         // An asked planet's water is held in the mantle: it did not

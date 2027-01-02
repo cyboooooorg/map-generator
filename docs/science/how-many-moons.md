@@ -671,8 +671,8 @@ files, each with its source in
    false for `io-like`, which has none. For a moon the flag means that
    its ice comes from beyond the line. While its water was counted in the
    mantle, as a dry planet's is, an asked Europa had a mean density of
-   3.83 g/cm³ on average and no ocean; it now has 3.10 g/cm³ on average
-   (asked alone, seeds 1 to 8), and the ice shell and ocean the
+   3.83 g/cm³ on average and no ocean; it now has 2.89 g/cm³ on average
+   (asked alone, seeds 1 to 8; 3.01 measured, Nimmo et al. 2026), and the ice shell and ocean the
    planet-interiors chapter measures. Its uranium and thorium are the
    chondritic rock's own values, not Earth's (0 dex of the abundance
    draw), and its potassium is that rock's too: every moon of a giant,

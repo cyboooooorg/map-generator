@@ -11,8 +11,8 @@
 //! pressure, which each law reads from the whole air at the moment it
 //! reads it (issue #749).
 
-/// Core mass fraction of the planet without its water, drawn, or an
-/// imposed 0 under a hydrated core (#1407).
+/// Core mass fraction of the planet without its water, drawn, or imposed
+/// on a giant's moon: Ganymede's (#1657), or 0 under a hydrated core (#1407).
 pub(crate) const CORE_MASS_FRACTION: &str = "planet.core-mass-fraction";
 /// Whether the planet formed at or beyond the ice line, from the
 /// semi-major axis and the ice line.

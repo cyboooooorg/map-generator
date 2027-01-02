@@ -100,14 +100,14 @@ the science are in [the science page](../../docs/science/system-architectures.md
 ## Planet interior
 
 A trial's composition is drawn from the trial seed, each value from its own
-sub-seed, uniform in published bounds: core mass fraction 0 to 0.8, water
-log-uniform 1e-5 to 1e-2 in the ice line, uniform 0.1 to 0.67 past it or when
-migrated (chance 0.1, calibrated), radiogenic abundance ±0.5 dex; at even odds,
-Uranus's or Neptune's winds (`planet/winds`), Jupiter's or Saturn's storms.
-`planet::envelope` draws the hydrogen-helium share by mass (none under 0.1 M⊕,
-Lammer et al. 2014 bounds up to 5 M⊕, capped at 0.20 under 30 M⊕, then a giant's
-heavy-element mass around the Thorngren et al. 2016 fit, inside the cores of the
-Fortney et al. 2007 tables).
+sub-seed, uniform in published bounds: core mass fraction 0 to 0.8 (0.156 or 0
+for a giant's moon), water log-uniform 1e-5 to 1e-2 in the ice line, uniform 0.1
+to 0.67 past it or when migrated (chance 0.1, calibrated), radiogenic abundance
+±0.5 dex; at even odds, Uranus's or Neptune's winds (`planet/winds`), Jupiter's
+or Saturn's storms. `planet::envelope` draws the hydrogen-helium share by mass
+(none under 0.1 M⊕, Lammer et al. 2014 bounds up to 5 M⊕, capped at 0.20 under
+30 M⊕, then a giant's heavy-element mass around the Thorngren et al. 2016 fit,
+inside the cores of the Fortney et al. 2007 tables).
 
 `planet::interior` dispatches on the envelope. Without one, the layers
 are core alloy and mantle (holding a dry planet's water, 0.085 of which

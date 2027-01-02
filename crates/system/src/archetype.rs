@@ -155,7 +155,8 @@ impl AskedRotation {
 /// `Provenance::Drawn` leaf.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct ArchetypeComposition {
-    /// Core mass fraction of the planet without its water.
+    /// Core mass fraction of the planet without its water. `None` leaves a
+    /// giant's moon Ganymede's (#1657).
     pub core_mass_fraction: Option<f64>,
     /// Water mass fraction of the planet without its envelope, held in
     /// its mantle: a planet that sets it formed dry, inside the ice line,
