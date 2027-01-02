@@ -467,4 +467,7 @@ use timeline::EngineVersion;
 /// iron-free hydrated core (2500 and 2300 kg/m³), and so does a giant's
 /// drawn icy moon no resonance heats, or whose centre stays under 300 MPa
 /// (Titan's 2591 kg/m³).
-pub const ENGINE_VERSION: EngineVersion = EngineVersion(134);
+/// 135: #1657 (Wiki study 126): a giant's moon that keeps an iron core has
+/// Ganymede's iron share, 0.156 of its dry mass, no longer drawn from 0 to
+/// 0.8.
+pub const ENGINE_VERSION: EngineVersion = EngineVersion(135);

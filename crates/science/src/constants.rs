@@ -130,6 +130,14 @@ pub const ENCELADUS_WATER_FRACTION: f64 = 0.285;
 /// Saturnian satellite fact sheet; JPL Solar System Dynamics).
 pub const TITAN_MASS: EarthMass = EarthMass(0.0225);
 
+/// Source: Ganymede's iron core over its iron and rock, 0.085 / (0.085 +
+/// 0.46) = 0.156 (Rodriguez-Mozos & Moya 2022, arXiv:2203.01065, Table 5,
+/// model column), the split the interior's validation uses. The share of
+/// every giant's moon that keeps an iron core (#1657, the user's choice): it
+/// also lands Io on 0.371 for the 0.3782 ± 0.0002 measured (Nimmo et al.
+/// 2026, Table 1).
+pub const GANYMEDE_CORE_MASS_FRACTION: f64 = 0.085 / (0.085 + 0.46);
+
 /// Source: Titan's core radius, 2026 km (Petricca et al. 2025, Nature
 /// 648, 556, doi:10.1038/s41586-025-09818-x, Results).
 pub const TITAN_CORE_RADIUS: Metre = Metre(2026e3);

@@ -41,12 +41,12 @@ between 0.001 % and 1 % of the mass, Earth's bulk (0.27 %, Marty 2012)
 inside that range. One planet in ten inside the line is drawn as if it
 had formed beyond it and migrated in.
 
-**Iron.** The core's share of the iron and rock mass is drawn between 0 and
-0.8 (a moon with a hydrated core has none, see "Hydrated moons"), with no
-dependence on the star's `[Fe/H]`, though Adibekyan et al. (2021) find the
-iron fraction of rocky planets rising with their star's. The earlier model's
-slope of 0.15 per dex and its Mercury-like planets with a stripped mantle are
-not in the new draw.
+**Iron.** The core's share of the iron and rock mass is drawn between 0 and 0.8
+(a giant's moon draws none: it has 0.156, or 0 with a hydrated core, see "The
+iron of the giants' moons"), with no dependence on the star's `[Fe/H]`, though
+Adibekyan et al. (2021) find the iron fraction of rocky planets rising with
+their star's. The earlier model's slope of 0.15 per dex and its Mercury-like
+planets with a stripped mantle are not in the new draw.
 
 **Core accretion.** A solid core that grows in the gas disc captures
 hydrogen and helium. Below 0.1 Earth masses a body is taken to keep
@@ -70,7 +70,7 @@ sub-seed, so changing one draw moves no other.
 
 | Draw | Shape | Bounds | Where they come from |
 | --- | --- | --- | --- |
-| Core mass fraction | uniform | 0 to 0.8 | 0: a planet may form without a metallic core (Elkins-Tanton & Seager 2008); 0.8: "what seems to be the maximum iron enrichment" (Plotnykov & Valencia 2020, abstract and Fig. 8) |
+| Core mass fraction | uniform | 0 to 0.8 | 0: a planet may form without a metallic core (Elkins-Tanton & Seager 2008); 0.8: "what seems to be the maximum iron enrichment" (Plotnykov & Valencia 2020, abstract and Fig. 8). A giant's moon draws none ("The iron of the giants' moons") |
 | Water inside the ice line | log-uniform | $10^{-5}$ to $10^{-2}$ of the mass | Mercury's $10^{-5}$ is the driest of the Solar System's planets (Raymond et al. 2007, Table 1); less than 1 wt % expected inside the snow line (Izidoro & Piani 2022, p. 7) |
 | Water beyond the line, or migrated | uniform | 0.1 to 0.67 | 0.67: the ice fraction of icy planets is at most 2/3 (Zeng et al. 2019); 0.1: ices are 10 to 60 % of the planetesimals beyond the snow line (Marboeuf et al. 2014, p. 11-12) |
 | Migration chance | n/a | 0.1 | calibration, below |
@@ -625,6 +625,8 @@ was found for ices III, V and VI beyond Journaux et al.'s parameters.
 | Mercury, $C/MR^2$ | 0.346 ± 0.009 (Margot et al. 2018) | 0.3413 | −1.36 % |
 | Moon, radius | 1737.4 km (NASA NSSDC) | 1746.4 km | +0.52 % |
 | Moon, $C/MR^2$ | 0.392728 (Williams et al. 2014) | 0.3949 | +0.56 % |
+| Io, radius | 1821.6 km (Nimmo et al. 2026) | 1814.8 km | −0.37 % |
+| Io, $C/MR^2$ | 0.3782 ± 0.0002 (Nimmo et al. 2026) | 0.3712 | −1.86 % |
 | Ganymede, radius | 2634.1 km (NASA NSSDC; Gao & Stevenson 2013) | 2631.7 km | −0.09 % |
 | Ganymede, $C/MR^2$ | 0.3115 ± 0.003 (Schubert et al. 2004, via Rodriguez-Mozos & Moya 2022) | 0.3067 | −1.53 % |
 | Titan, radius | 2574.7 km | 2588.5 km | +0.54 % |
@@ -636,19 +638,18 @@ was found for ices III, V and VI beyond Journaux et al.'s parameters.
 | 5 $M_\oplus$ rocky, radius | 9860 km (Zeng et al. 2016 fit) | 9840.6 km | −0.20 % |
 | 5 $M_\oplus$, 50 % water, 300 K | 12 175 km (1.911 $R_\oplus$, Zeng et al. 2019) | 12 059.9 km | −0.95 % |
 
-The Earth, Venus, Mars, Mercury and Moon rows use the core mass
-fractions 0.325 (`EARTH_CORE_MASS_FRACTION`: Wang, Lineweaver &
-Ireland 2018, as Plotnykov & Valencia 2020 quote it; Zeng et al. 2016,
-Table 1), 0.30 (Skinner et al. 2026, citing Shah et al.
-2022), 0.21 (Khan et al. 2023), 0.7136 (Genova et al. 2019) and 0.0168
-(Viswanathan et al. 2019). Ganymede takes the split 0.085 core, 0.46
-rock and 0.455 ice of Rodriguez-Mozos & Moya (2022), along the melting
-curve. The two super-Earth rows are checked against fits of other
-models, not measurements; the second assumes the prototype's split of
-0.1625, 0.3375 and 0.5 (an assumption). The prototype came within 1.1 % of
-both super-Earth curves; the tests allow 2 % on every body, the
-super-Earths included. At 20 Earth masses the integration is only checked
-to converge: no published curve is compared there (issue #616).
+The Earth, Venus, Mars, Mercury and Moon rows use the core mass fractions 0.325
+(`EARTH_CORE_MASS_FRACTION`: Wang, Lineweaver & Ireland 2018, as Plotnykov &
+Valencia 2020 quote it; Zeng et al. 2016, Table 1), 0.30 (Skinner et al. 2026,
+citing Shah et al. 2022), 0.21 (Khan et al. 2023), 0.7136 (Genova et al. 2019)
+and 0.0168 (Viswanathan et al. 2019). Ganymede takes the split 0.085 core, 0.46
+rock and 0.455 ice of Rodriguez-Mozos & Moya (2022), along the melting curve,
+and Io the same iron over its iron and rock, 0.156. The two super-Earth rows
+are checked against fits of other models, not measurements; the second assumes
+the prototype's split of 0.1625, 0.3375 and 0.5 (an assumption). The prototype
+came within 1.1 % of both super-Earth curves; the tests allow 2 % on every
+body, the super-Earths included. At 20 Earth masses the integration is only
+checked to converge: no published curve is compared there (issue #616).
 
 **Titan.** Two layers, as in study 89: an iron-free hydrated silicate
 core of 2026 km and 2591 kg/m³ (Petricca et al. 2025, *Nature* 648,
@@ -1034,7 +1035,7 @@ moon's measured radius over its core.
 
 A drawn moon of a giant that formed with ice takes Titan's core, 2591 kg/m³,
 unless it is locked 2:1 with a neighbour, inner or outer: the tides of the
-resonance are then held to have dried its rock, and it keeps a drawn iron core
+resonance are then held to have dried its rock, and it keeps an iron core
 and dry rock, as Ganymede and Europa do. A moon whose
 centre stays under 300 MPa (the threshold of an unconsolidated core, see "The
 ice shell and the ocean beneath") keeps a hydrated core even in a resonance, as
@@ -1043,6 +1044,30 @@ to 19 % in radius (6 % for the middle one), and no other body moves.
 
 **In words.** Rock that stayed cool and wet is light, so the mass of the moon
 sits less at its centre.
+
+**The iron of the giants' moons.** Every other moon of a giant, asked or drawn,
+icy or dry, keeps an iron core of 0.156 of its dry mass (#1657, system engine
+135). It is Ganymede's split, 0.085 of core and 0.46 of rock (Rodriguez-Mozos &
+Moya 2022, Table 5). Drawn from 0 to 0.8 as a planet's, the iron gave moments of
+inertia far too low:
+
+| Moon | $C/MR^2$, iron drawn | $C/MR^2$, iron at 0.156 | Measured (Nimmo et al. 2026, Table 1) |
+| --- | --- | --- | --- |
+| Io | 0.346 (iron at 0.4) | 0.371 | 0.3782 ± 0.0002 |
+| Europa | 0.303 | 0.332 | 0.3547 ± 0.0024 |
+| Ganymede | 0.290 | 0.307 | 0.3161 ± 0.004 |
+
+Europa's and Ganymede's are the middle ones of 400 draws
+([study 126](https://github.com/cyboooooorg/map-generator/wiki/126-differentiation-of-icy-moons));
+Io's are at its measured mass. Io was not used to choose the share, so it is a
+check of it.
+
+Of 255 moons of 60 drawn systems, 165 take this share: their radius changes by
+−3 to +17 % (+4 % for the middle one), and 29 of them move by more than 1 K,
+from −28 to +90 K. Half of these are dry moons that had drawn much iron: wider,
+they hold a thinner air. The one that warms by 90 K, an icy moon of 0.18 Earth
+masses, holds more rock: it outgasses 22 bar of nitrogen in place of 18, and its
+giant's plasma, which took all of it, now leaves it 9. No planet moves.
 
 **A moon's core and water, earlier model.** In the earlier model (tag
 `legacy-final`) a moon's layers differed from a planet's in
@@ -1421,27 +1446,25 @@ $2^{2/3}$ times the moon's axis, and heats the moon without being placed
 in the system, as the Laplace flag of an asked moon is (#566).
 
 **Orders of magnitude.** At 4.57 Gyr, locking gives Jupiter (with Io)
-$8.5 \times 10^{-6}$, against the $1.1 \times 10^{-5}$ measured (Lainey
-et al. 2009), and Saturn (with Enceladus) $2.2 \times 10^{-4}$, against
-the $(2.3 \pm 0.7) \times 10^{-4}$ measured (Lainey et al. 2012):
-Saturn's about 20-fold (21-fold measured: 2.3e-4 over 1.1e-5) stronger
-dissipation comes out of its moon's closer orbit and smaller mass, with
-no value of its own. Under it Enceladus and Dione dissipate 27.6 GW, all
-of it in Enceladus, inside the 18 to 54 GW that Park et al. (2024, as
-quoted by Miles et al. 2025) and Miles et al. (2025) bound its loss
-with; Jupiter's constant would give them 1.4 GW. Measured on the asked
-moon in the chain tests, one seed: an asked Enceladus gets 27.56 GW
-(13.63 GW while the host also torqued the outer moon, before system
-engine 90). The Io–Europa pair gives Io $1.88 \times 10^{13}$ W
-($1.83 \times 10^{13}$ W before), under its own tide (22.4 TW on the
-asked moon in the chain tests, one seed), which stands. The
-Europa–Ganymede pair gives Europa 0.32 TW (0.27 TW before), under its
-own tide's 0.46 TW as measured there (0.77 TW before system engine 113).
-Asked alone in a drawn system, it keeps its own tide on seeds 1 to 8 too:
-seed 1's, its giant's innermost moon, gets 0.60 TW from its pair against
-0.80 TW of its own (1.33 TW before system engine 113), where before
-system engine 110 it locked its host at $2.4 \times 10^{-4}$ and took
-12.9 TW.
+$8.5 \times 10^{-6}$, against the $1.1 \times 10^{-5}$ measured (Lainey et al.
+2009), and Saturn (with Enceladus) $2.2 \times 10^{-4}$, against the
+$(2.3 \pm 0.7) \times 10^{-4}$ measured (Lainey et al. 2012): Saturn's about
+20-fold (21-fold measured: 2.3e-4 over 1.1e-5) stronger dissipation comes out of
+its moon's closer orbit and smaller mass, with no value of its own. Under it
+Enceladus and Dione dissipate 27.6 GW, all of it in Enceladus, inside the 18 to
+54 GW that Park et al. (2024, as quoted by Miles et al. 2025) and Miles et al.
+(2025) bound its loss with; Jupiter's constant would give them 1.4 GW. Measured
+on the asked moon in the chain tests, one seed: an asked Enceladus gets 27.56 GW
+(13.63 GW while the host also torqued the outer moon, before system engine 90).
+The Io–Europa pair gives Io $1.88 \times 10^{13}$ W ($1.83 \times 10^{13}$ W
+before), under its own tide (22.4 TW on the asked moon in the chain tests, one
+seed, before system engine 135), which stands. The Europa–Ganymede pair gives
+Europa 0.32 TW (0.27 TW before), under its own tide's 0.46 TW as measured there
+before system engine 135 (0.77 TW before system engine 113). Asked alone in a
+drawn system, it keeps its own tide on seeds 1 to 8 too: seed 1's, its giant's
+innermost moon, gets 0.60 TW from its pair against 0.90 TW of its own (0.80 TW
+before system engine 135, 1.33 TW before 113), where before system engine 110 it
+locked its host at $2.4 \times 10^{-4}$ and took 12.9 TW.
 
 ### The ice shell and the ocean beneath
 
@@ -1674,7 +1697,8 @@ ocean once the chondritic rock (#1354, system engine 104) had raised
 its radiogenic heat from 90 to 237 GW, and has 26.2 km over 133 km since
 system engine 113 (#1494). Its tide, 0.46 TW (0.77 TW before), is 28 % under
 the 0.64 TW that the law gives with Europa's own radius and orbit, as that
-seed draws a dense body, 1462 km in radius.
+seed then drew a dense body, 1462 km in radius (before system engine 135, which
+fixed its iron).
 Since system engine 94 (#534) the asked Titan's
 core is the iron-free hydrated one of study 89: drawn in its system over eight
 seeds, with its N₂, NH₃ and CH₄ factors pinned, its shell is 64.6 to 143.6 km
@@ -1747,6 +1771,12 @@ has 22 to 29 km of ice, 4.8 to 6.6 km at the poles, over 22 to 29 km of ocean (4
 to 64 before): Park et al. 2024 find 27 to 33 km over 21 to 26 km. Ganymede does
 not move.
 
+Since system engine 135 (#1657) the moons that keep an iron core all have
+Ganymede's share of iron. On the same eight seeds Europa has 11.9 to 24.7 km of
+ice over 93 to 162 km of ocean, and Ganymede 86 to 109 km over 144 to 160 km,
+nearer the about 150 km of ice of Saur et al. 2015. Triton has 261 to 309 km of
+ice over 44 to 82 km.
+
 **Europa against Juno.** Juno's microwave radiometer finds a conductive shell of
 29 ± 10 km, for pure ice and over the region it saw, and 15 to 35 mW/m² through
 it (Levin et al. 2025). The sources disagree. Equilibrium models find 23 to 47
@@ -1771,8 +1801,8 @@ Juno's 39 to 19 km take 0.6 to $2.0 \times 10^{-3}$. The age is a consistency
 check, not a second measurement: the ice lid's law was itself fitted on
 Europa ([impact craters](impact-craters.md)). The crater studies' 6 to 8 km of
 cold ice ask for more heat, and the calibration moves away from them. The
-asked Europas have 12.0 to 25.4 km of conductive ice under 19 to 52 mW/m² of
-tide and 7 to 9 mW/m² from the rock; the spread is mostly their orbits',
+asked Europas have 11.9 to 24.7 km of conductive ice under 21 to 53 mW/m² of
+tide and 7 to 8 mW/m² from the rock; the spread is mostly their orbits',
 drawn in radii of the host, and their eccentricities'.
 
 **In words.** The more heat comes up from inside, the thinner the ice and
@@ -1855,8 +1885,8 @@ three to six fractures, four or five on most seeds). When that was
 measured, Europa's polar shell, 6 to 16 km under 1.3 m/s², never
 cracked through, nor did Ganymede's, Titan's or Callisto's. Nor does an
 asked Europa's inside its host's ice line (#1462): asked alone, seeds 1
-to 8, it gets 0.5 to 1.6 TW and keeps 6.3 to 14.8 km of ice at its poles
-(system engine 113). Across 300
+to 8, it gets 0.7 to 1.6 TW and keeps 6.2 to 14.0 km of ice at its poles
+(system engine 135). Across 300
 drawn systems, measured before system engine 113 (which stills 2 of the 25
 venting moons among 162 drawn icy ones), 11 % of the icy moons and 3 % of
 the icy planets vent;
@@ -2242,16 +2272,22 @@ four are explained in "From layers to radius".
   (#1407) the asked Callisto loses 5.5 to 5.8 mW/m², 50 to 75 % over Kuskov &
   Kronrod's 3.3 to 3.7, and the asked Enceladus makes 0.38 to 0.46 GW, 27 to
   52 % over the bound of 0.3 GW (seeds 1 to 8). The rock also leaves
-  an asked Ganymede 76 to 111 km of ice, under the about 150 km of Saur
+  an asked Ganymede 86 to 109 km of ice, under the about 150 km of Saur
   et al. 2015 (entry 188). Water bound in hydrated rock (Titan's core,
   perhaps 10 % and more, and those of Callisto, Enceladus and the drawn
   hydrated moons) is counted as rock, which overstates its heat
   by that share; potassium leached into Titan's ocean (30 %, study 94)
   still heats the body, but not from its core.
-  The drawn core fraction of 0 to 0.8 is not L/LL's (20 to 22 % iron in
-  all, Lodders 2021): it still shapes the structure, no longer the
+  The iron core of 0.156 of the dry mass is not read from L/LL (20 to 22 %
+  iron in all, rock included, Lodders 2021), and it does not enter the
   radiogenic heat. Planets beyond the ice line keep Earth's silicate
   (#707).
+- **One iron share for the giants' moons (#1657).** Ganymede's 0.156 is given to
+  Io, Europa, Triton and every drawn moon that keeps an iron core; real moons
+  differ. Europa stays 6 % under its moment of inertia, and its eight asked
+  seeds are 1547 to 1646 km in radius for 1560.8 km measured: its own moment
+  would take about 0.09 of iron and 5 % of water, a calibration not made.
+  Triton's moment was never measured.
 - **Hydrated moons (#1407).** Nothing measured says which drawn moon kept its
   water in its rock: the resonance is a choice. Resonant heating can melt much
   of Ganymede's ice (Showman & Malhotra 1997), but Bland et al. 2008 find that it
@@ -2386,7 +2422,7 @@ pull request add these:
 | Radius | Zeng et al. 2016 fit, uniform layers | integrated structure | prototype report |
 | Earth $C/MR^2$ | 0.354 | 0.330 | Williams 1994: 0.3307 |
 | Potassium-40 half-life | 1.248 Gyr | 1.2522 Gyr (1.277 until #694) | DDEP 2025 (Mougeot 2025); Dye 2012, Table 2 |
-| Iron share | normal, 0.325 + 0.15 per dex of `[Fe/H]`, σ 0.05 | uniform 0 to 0.8, no slope | Elkins-Tanton & Seager 2008; Plotnykov & Valencia 2020 |
+| Iron share | normal, 0.325 + 0.15 per dex of `[Fe/H]`, σ 0.05 | uniform 0 to 0.8, no slope; 0.156 for a giant's moon | Elkins-Tanton & Seager 2008; Plotnykov & Valencia 2020 |
 | Water inside the ice line | log-normal around 0.27 % | log-uniform $10^{-5}$ to $10^{-2}$ | Raymond et al. 2007; Izidoro & Piani 2022 |
 | Water beyond the ice line | uniform 0.2 to 0.5 | uniform 0.1 to 0.67 | Marboeuf et al. 2014; Zeng et al. 2019 |
 | Radiogenic spread | 0.15 dex | uniform ±0.5 dex | Nimmo et al. 2020 |

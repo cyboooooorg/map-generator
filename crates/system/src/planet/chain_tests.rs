@@ -1843,9 +1843,11 @@ fn the_seasons_take_the_light_of_the_hazy_disc() {
 /// #1407, Wiki study 126: a giant's drawn icy moon keeps an iron-free
 /// hydrated core of Titan's density, unless a resonance heats it; a moon
 /// too small to close its rock's pores keeps one even there. A moon inside
-/// the ice line, a planet and an asked moon are not concerned.
+/// the ice line, a planet and an asked moon are not concerned. #1657: every
+/// other moon of a giant has Ganymede's iron share, asked or drawn; only the
+/// planet draws its own.
 #[test]
-fn a_drawn_icy_moon_keeps_a_hydrated_core_unless_a_resonance_heats_it() {
+fn a_giants_moon_has_a_hydrated_core_or_ganymedes_iron() {
     let mut trace = Trace::new();
     // Each case: the mass, the distance to the star, whether it is a
     // giant's moon, whether a resonance heats it, its archetype; then
@@ -1858,6 +1860,7 @@ fn a_drawn_icy_moon_keeps_a_hydrated_core_unless_a_resonance_heats_it() {
         (titan, HOT_ORBIT_AU, true, false, None, false),
         (titan, COLD_AU, false, false, None, false),
         (titan, COLD_AU, true, false, Some("ganymede-like"), false),
+        (titan, COLD_AU, true, false, Some("io-like"), false),
     ] {
         let t = sun_trial(&mut trace, COLD_SEED, mass, au, 0.0);
         let mut mark = |set: bool, code| {
@@ -1875,10 +1878,29 @@ fn a_drawn_icy_moon_keeps_a_hydrated_core_unless_a_resonance_heats_it() {
         let case = format!("{mass} {au} {moon} {resonant} {asked:?}");
         let expected = hydrated.then_some(science::constants::TITAN_CORE_DENSITY);
         assert_eq!(density, expected, "{case}");
-        assert_eq!(
-            drawn.core_mass_fraction.value().get() == 0.0,
-            hydrated,
-            "{case}"
-        );
+        let iron = drawn.core_mass_fraction;
+        let origin = &trace.node(iron.node()).unwrap().origin;
+        if moon {
+            let share = if hydrated {
+                0.0
+            } else {
+                science::constants::GANYMEDE_CORE_MASS_FRACTION
+            };
+            assert_eq!(iron.value().get(), share, "{case}");
+            assert_eq!(origin, &Origin::Leaf(Provenance::Imposed), "{case}");
+        } else {
+            assert_eq!(origin, &Origin::Leaf(Provenance::Drawn), "{case}");
+        }
     }
+    // A rocky planet's moon, without the chondritic mark, draws its iron.
+    let t = sun_trial(&mut trace, COLD_SEED, titan, HOT_ORBIT_AU, 0.0);
+    let trial = Trial {
+        heliocentric: Some(t.orbit.clone()),
+        ..t
+    };
+    let drawn = draw(trial.seed, &trial, &mut trace).unwrap();
+    assert_eq!(
+        trace.node(drawn.core_mass_fraction.node()).unwrap().origin,
+        Origin::Leaf(Provenance::Drawn)
+    );
 }
