@@ -29,7 +29,9 @@ pub const WAVE_DAMPING: Second = Second(3.5 * DAY.0);
 /// Calibration: `ln` of the rain's factor for a full rising of the air, 3,
 /// fitted by least squares on the yearly rain of CRU CL 2.0 from 15° to
 /// 35° of latitude, the rule faded as on the map: 0.29 of the variance
-/// inside bands of 5° explained, 0.06 without the wave; 3.5 fits as well
+/// inside bands of 5° explained, 0.06 without the wave; 3.5 fits as well.
+/// Kept with the recharge of the air over the sea: 0.35, 0.12 without the
+/// wave (study 130)
 /// (`docs/science/precipitation.md`, "Calibrations"; study 123, § 8).
 pub const RAIN_GAIN: f64 = 3.0;
 
@@ -55,7 +57,8 @@ pub fn wave_reach(latitude: Radian, rotation: Second, radius: Metre) -> Metre {
 /// the rule stops, half: 15° on Earth. The measured rain gains nothing from
 /// the wave from 0 to 15°, and without this stop it is further from the
 /// measures there (−0.32 of the variance explained, −0.25 with it, −0.22
-/// without the wave; study 123, § 8).
+/// without the wave; study 123, § 8). With the recharge of the air over the
+/// sea the wave changes nothing there (0.27, study 130).
 pub const EQUATORWARD_STOP: f64 = 0.5;
 
 /// The factor of a continent's rain where the air rises by `rise`, the

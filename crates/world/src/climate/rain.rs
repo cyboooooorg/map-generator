@@ -1,6 +1,6 @@
 //! The precipitation of every cell at every season step: the system
-//! engine's band rain spread over the cells by the distance to the sea
-//! and by the relief, then scaled (continuously across the bands) so
+//! engine's band rain spread over the cells by the moisture the seas give
+//! the air and by the relief, then scaled (continuously across the bands) so
 //! each band keeps the engine's value
 //! (`docs/science/precipitation.md`, "Mountains: a wet side and a dry
 //! side"; the water cycle owns the band totals, the map only shares them
@@ -8,9 +8,7 @@
 
 use rayon::prelude::*;
 use science::energy_balance::coast::{RAIN_LENGTH, cold_sea_rain};
-use science::energy_balance::orography::{
-    LEE_FACTOR, inland_decay, relief_weight, saturation_scale_height,
-};
+use science::energy_balance::orography::{LEE_FACTOR, relief_weight, saturation_scale_height};
 use science::radiation::column::moist_ascent;
 use science::units::{Metre, Pascal, Radian};
 use science::water::boiling_temperature;
@@ -18,6 +16,7 @@ use timeline::{SEASON_STEPS, ZONAL_BANDS};
 
 use super::currents::continents;
 use super::land_wave::land_wave;
+use super::recharge::moisture;
 use super::{Forcing, band_of, band_segment, band_value, local_rise, upwind};
 use crate::grid::Grid;
 use crate::stats::{cell_points, faded_from};
@@ -140,7 +139,7 @@ impl ReachTable {
 ///
 /// Per step, a cell takes the band rain `P̃` at its `x = sin φ`
 /// (`band_value` of the engine's `E + net`, at least 0), weighted by
-/// the inland decay of its distance to the sea, by the loss of rain on
+/// the moisture the seas give its air ([`moisture`]), by the loss of rain on
 /// and beside a sea colder than its latitude (`currents`, the anomaly of
 /// [`currents`](super::currents); `cold_sea_rain`), on a continent by
 /// the side ([`land_wave`]) and by the relief weight
@@ -156,7 +155,7 @@ impl ReachTable {
 /// and their full weight: linear between the band centres, constant
 /// beyond the run's outermost ones (`continuous_scale`), so the rain
 /// does not step at the edges inside a run. Where the weights of a band
-/// vanish (no sea, an infinite decay), the decay and the loss are dropped, then the
+/// vanish (no sea), the moisture and the loss are dropped, then the
 /// band rain, then the relief, so the band still keeps its rain. Such a
 /// band, a band without rain, and a band whose node would come out
 /// negative (peeled off its run, the rest re-solved) take one factor of
@@ -164,22 +163,19 @@ impl ReachTable {
 ///
 /// # Panics
 ///
-/// When `height`, `sea`, `distance` (the distance to the sea,
-/// `sea_distance`) or `currents` does not hold one value per cell.
+/// When `height`, `sea` or `currents` does not hold one value per cell.
 pub(crate) fn precipitation(
     forcing: &Forcing,
     grid: &Grid,
     radius: Metre,
     height: &[f32],
     sea: &[u8],
-    distance: &[f32],
     currents: &[f32],
 ) -> Option<Rain> {
     let water = forcing.water.as_ref()?;
     let cells = grid.cell_count();
     assert_eq!(height.len(), cells, "one height per cell");
     assert_eq!(sea.len(), cells, "one flag per cell");
-    assert_eq!(distance.len(), cells, "one distance per cell");
     let wet: Vec<bool> = sea.iter().map(|&s| s == 1).collect();
     assert_eq!(currents.len(), cells, "one anomaly per cell");
     let xs: Vec<f64> = (0..cells).map(|k| grid.point(k)[2]).collect();
@@ -191,11 +187,12 @@ pub(crate) fn precipitation(
         RAIN_LENGTH,
     );
     let edge = water.hadley_edge();
-    let mut decay: Vec<f64> = (0..cells)
-        .map(|k| {
+    let mut decay: Vec<f64> = moisture(grid, radius, sea)
+        .into_iter()
+        .enumerate()
+        .map(|(k, moisture)| {
             let latitude = Radian(xs[k].abs().min(1.0).asin());
-            inland_decay(Metre(f64::from(distance[k])))
-                * cold_sea_rain(f64::from(cold[k]), latitude, edge)
+            moisture * cold_sea_rain(f64::from(cold[k]), latitude, edge)
         })
         .collect();
     let continent = continents(grid, radius, sea);
