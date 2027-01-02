@@ -34,6 +34,10 @@ exist, not how many) [S]: the count stays independent of size.
 source: a calibration to fit the area law above. The 300 subplates and
 their warp are a discretisation of the plate outlines (Definition).
 
+Since world engine 69 (#1600) the subplates are gone: the plates grow
+over the crust, and `PLATE_WEIGHT` is the head start of that growth
+([Wiki study 129](https://github.com/cyboooooorg/map-generator/wiki/129-plates-drawn-with-regard-to-the-continents)).
+
 ## Plate speeds and slab pull
 
 Zahirovic et al. 2015, 3952 plate-time samples over 200 Myr: median RMS

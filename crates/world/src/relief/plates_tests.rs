@@ -460,3 +460,101 @@ fn the_plateau_threshold_keeps_earths_share_of_the_andean_margins() {
     // about 0.005.
     assert!((share - andean_plateau_share()).abs() < 0.01, "{share}");
 }
+
+/// The share of a sphere's area each of two plates holds.
+fn shares(grid: &Grid, plate: &[u16]) -> [f64; 2] {
+    let mut area = [0.0; 2];
+    for (k, &i) in plate.iter().enumerate() {
+        area[usize::from(i)] += grid.area(k);
+    }
+    let total = area[0] + area[1];
+    area.map(|a| a / total)
+}
+
+#[test]
+fn a_plate_takes_its_continent_before_the_ocean_round_it() {
+    // Two centres as far from the coast, one on each side, no weight:
+    // the case is symmetric but for the costs, so at equal costs they
+    // would meet on the coast. Ocean costs more, so the continent's
+    // plate holds its whole continent and spills over.
+    let grid = Grid::new(GRID);
+    let crust = hemisphere(&grid);
+    let centres = [
+        [0.5f64.cos(), 0.5f64.sin(), 0.0],
+        [-(0.5f64.cos()), 0.5f64.sin(), 0.0],
+    ];
+    let (plate, _) = grown(&grid, &crust, &centres, &[0.0, 0.0]);
+    assert!((0..grid.cell_count()).all(|k| !crust[k] || plate[k] == 0));
+    let [land, ocean] = shares(&grid, &plate);
+    assert!(land > 0.6 && ocean > 0.1, "{land} {ocean}");
+}
+
+#[test]
+fn the_cost_of_a_coast_holds_a_boundary_on_it_at_any_cell_size() {
+    // A centre at the pole of each hemisphere; the ocean's starts a
+    // quarter turn ahead, which makes up its slower growth: both reach
+    // the coast together, and neither pays to cross it. Read on a finer
+    // and a coarser grid, the boundary is that grid's own coast.
+    let coarse = speed_grid();
+    let crust = hemisphere(&coarse);
+    let centres = [[1.0, 0.0, 0.0], [-1.0, 0.0, 0.0]];
+    let quarter = std::f64::consts::FRAC_PI_2;
+    let mut drawn = Drawn::new(Seed::new(1), &crust);
+    (drawn.grown, drawn.reached) = grown(&coarse, &crust, &centres, &[0.0, quarter]);
+    assert!((0..coarse.cell_count()).all(|k| drawn.grown[k] == u16::from(!crust[k])));
+    for side in [48, 200] {
+        let grid = Grid::new(side);
+        let continental = hemisphere(&grid);
+        let plate = drawn.plates_of(&grid, &continental);
+        assert!(
+            (0..grid.cell_count()).all(|k| plate[k] == u16::from(!continental[k])),
+            "{side}"
+        );
+    }
+}
+
+/// The calibration of [`PLATE_OCEAN_COST`] and [`PLATE_COAST_COST`]:
+/// the present of the generator's own Earths has Earth's lengths of
+/// collision and of Andean margin, medians of seeds 1 to 8. A boundary
+/// cell counts for half its width, both sides being counted.
+#[test]
+#[ignore = "heavy: draws the continents and plates of 8 Earths on a 120 km grid"]
+fn the_plates_keep_earths_collisions_and_andean_margins() {
+    use crate::relief::passes::{Forcing, continental_crust, continents};
+    use science::relief::plates::{CONTINENTAL_CONVERGENT_LENGTH, andean_margin_length};
+    let mut trace = timeline::Trace::new();
+    let state = crate::fixtures::earth_relief_fixture(&mut trace);
+    let forcing = Forcing::read(&state).unwrap();
+    let cell = Metre(120e3);
+    let grid = Grid::for_radius(EARTH_MEAN_RADIUS, cell);
+    let (mut collisions, mut margins) = (Vec::new(), Vec::new());
+    for s in 1..=8 {
+        let seed = Seed::new(s);
+        let crust = continental_crust(&speed_grid(), seed, &forcing);
+        let (_, continental) = continents(&grid, seed, &forcing);
+        let map = PlateMap::draw(&grid, seed.derive("relief.plates"), &continental, &crust);
+        let kinds = classified(&grid, &map);
+        let length = |kind: Boundary| {
+            kinds.iter().filter(|(_, k, _)| *k == kind).count() as f64 * cell.0 / 2.0
+        };
+        collisions.push(length(Boundary::Collision));
+        margins.push(length(Boundary::Andean));
+    }
+    let median = |v: &mut Vec<f64>| {
+        v.sort_by(f64::total_cmp);
+        (v[3] + v[4]) / 2.0
+    };
+    let (collision, andean) = (median(&mut collisions), median(&mut margins));
+    println!("collisions {collisions:?}\nAndean margins {margins:?}");
+    println!("medians: {collision} m of collision, {andean} m of Andean margin");
+    // Measured: 3 % over and 4 % under (#1600). A step of either cost
+    // in the study's table (2 to 4, 0.1 to 0.3 rad) moves a median by a
+    // fifth or more (Wiki study 129, section 5): 15 % tells the fitted
+    // pair from its neighbours and leaves room for the 4 %.
+    let near = |found: f64, earth: Metre| (found / earth.0 - 1.0).abs() < 0.15;
+    assert!(
+        near(collision, CONTINENTAL_CONVERGENT_LENGTH),
+        "{collision}"
+    );
+    assert!(near(andean, andean_margin_length()), "{andean}");
+}

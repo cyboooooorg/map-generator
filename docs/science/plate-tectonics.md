@@ -306,16 +306,25 @@ id that names it (`terran-past250ma-42`).
 
 #### The rewrite: `world::relief` plates
 
-On a planet whose timeline regime is plates, the rewrite lays the
-legacy plate map (below) onto `world::Grid`, the same cube layout, as
-it is at the present, and drifts it at another date (see the drift
+On a planet whose timeline regime is plates, the rewrite grows its
+plates over the crust and lays the legacy's boundary relief (below)
+onto `world::Grid`, the same cube layout, as it is at the present, and drifts it at another date (see the drift
 below). Its numbers come from the [relief
 study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/studies/2026-11-22-relief/plates.md); the laws live
 in `science::relief`, the pass in `world::relief`.
 
 1. **Plates.** 8 to 14 plates, Morra et al.'s 8 large plates to Bird's
    14, their areas drawn to follow the power law of Sornette & Pisarenko
-   (2003), a complementary cumulative exponent of 0.25.
+   (2003), a complementary cumulative exponent of 0.25. Each plate grows
+   from its centre over the crust by the cheapest path, on the speed
+   grid (below): a step over oceanic crust costs twice a step over
+   continental crust, and a step across a coast 0.1 rad more
+   (`PLATE_OCEAN_COST`, `PLATE_COAST_COST`, calibrations below). A plate
+   so takes a continent whole before the ocean round it, and two plates
+   tend to meet at a coast or in an ocean. A world's cell carries the
+   growth on from the speed grid to its own place, so the plates are the
+   same at every cell size and a boundary grown along a coast follows the
+   world's own coast.
 2. **Speeds.** From 2.6 cm/yr for a plate with no sinking edge to 7.9
    cm/yr for one sinking along a quarter of its boundary or more, the
    median RMS speeds of Zahirovic et al. (2015) over 200 Myr of
@@ -604,8 +613,9 @@ section 9):
   back when the plates part. No continent splits. Sutures and rifts are
   studied ([study 114](https://github.com/cyboooooorg/map-generator/wiki/114-continents-that-collide-split-and-are-born), section 10) and not built: tried alone, a suture
   rule joins every plate that carries land into one block within 6 to
-  178 Myr, because the present's continents already touch along their
-  long collisions (study 114, section 12; #1581, #1600).
+  178 Myr, and still does before 300 Myr on plates grown over the
+  crust: rigid continents cross the boundaries within a stage or two
+  wherever they started (study 114, section 12; study 129, section 6; #1581).
 - **Which margin raises a plateau is a calibration.** A continental
   margin raises the Altiplano's plateau when its continent advances on
   the trench at 6.5 cm/yr or more, in the frame the rotations are drawn
@@ -619,7 +629,7 @@ section 9):
 - **A date's boundaries are smoothed.** Once the plates have turned,
   their pieces overlap along ragged edges, and the finer the cells the
   longer the boundaries: 315 000, 364 000 and 429 000 km on cells of
-  240, 120 and 60 km at 150 Myr, where the present has 241 000 to
+  240, 120 and 60 km at 150 Myr, where the present had 241 000 to
   255 000 km. Each boundary raised its relief, so the high ground of a
   date grew without end as the cells shrank. The boundaries are
   therefore read on a map where each cell takes the plate holding most
@@ -629,26 +639,32 @@ section 9):
   (medians of eight seeds at 75 Myr ahead, 150 Myr back and 300 Myr
   ahead, at world engine 48, before the ocean floor was consumed, and
   not measured again), the smoothing does not add collisions: 36 000 to 38 000 km,
-  against 42 000 to 47 000 km without it and 42 000 km at the present.
+  against 42 000 to 47 000 km without it and 42 000 km at the present
+  then.
   The Andean margins go from 57 000 to 66 000 km down to 24 000 to
-  30 000 km, where the present has 7 000 km and Earth about 15 000 km.
+  30 000 km, where the present then had 7 000 km and Earth has about
+  15 000 km.
 - **A date's high ground spreads wider than the present's.** On 15 km
-  cells (same fixture, eight seeds, before erosion) 18.1 to 20.9 % of
-  the present's land lies above 2 km (the quartiles across seeds),
-  against 16.2 to 24.0 % at 75 Myr ahead, 13.6 to 21.1 % at 150 Myr
-  back and 13.7 to 27.8 % at 300 Myr ahead; the medians, 18.4 to
-  19.4 %, are within a point of the present's (about 23 % before the floor stood by its
-  age, 25 to 28 % before it was consumed, #1586). Above 4 km, 6.3 to
-  7.0 % against medians of 4.2 to 6.2 %. The medians meet because
-  young floor lifts the sea, not because the land is lower: without
+  cells (same fixture, eight seeds, before erosion, world engine 69)
+  12.9 to 15.0 % of the present's land lies above 2 km (the quartiles
+  across seeds), against 11.9 to 19.0 % at 75 Myr ahead, 9.5 to 14.2 %
+  at 150 Myr back and 11.8 to 31.1 % at 300 Myr ahead; the medians are
+  14.0, 11.4 and 18.7 % against the present's 13.7 %. Above 4 km, 4.1
+  to 5.6 % against medians of 3.1 to 5.8 %. Before the plates were grown
+  over the crust the present stood higher, 18.1 to 20.9 % above 2 km,
+  and the dates' medians within a point of it: the fit brought the
+  present down and not the dates, whose continents have left the
+  boundaries grown round them (on 120 km cells a date has 13 000 to
+  27 000 km of collision and 6 000 to 21 000 km of Andean margin against
+  the present's 24 000 and 15 000 km, and island arcs half again as
+  long; [study 129](https://github.com/cyboooooorg/map-generator/wiki/129-plates-drawn-with-regard-to-the-continents), section 8; #1668). Without
   any boundary relief a date
   already stands higher: the continents that hide one another leave
   the sea less crust to cover, and it keeps its share of the sphere, so
   more of the continents stands above it (study 114, section 11; #1581,
-  which would let continents join instead of hiding, and waits on
-  #1600). After erosion a date
-  is not measured again (at world engine 48, on 60 km cells, it left
-  17.6 to 21.1 % at the present against medians of 25 to 26 %).
+  which would let continents join instead of hiding). After erosion a
+  date is not measured again (at world engine 48, on 60 km cells, it
+  left 17.6 to 21.1 % at the present against medians of 25 to 26 %).
 - **Continental crust does not grow.** A planet has the present's
   continental crust at every date, and this is kept on purpose. On Earth
   the published histories disagree: "at least 60–80% of the present
@@ -677,11 +693,12 @@ section 9):
   heights can shift a little between dates (#1586;
   [study 118](https://github.com/cyboooooorg/map-generator/wiki/118-what-the-drift-must-remember), sections 5 and 6). A range has no age either: the
   collisions' fronts cross the crust, so three quarters of the crust in
-  a range entered one less than 20 Myr before, where the Altiplano took
+  a range entered one less than 20 Myr before (66 to 100 % on plates
+  grown over the crust, study 129, section 6), where the Altiplano took
   at least 40 Myr to rise (Barnes & Ehlers 2009). A memory of past
   ranges that decays over 25 Myr (Pinet & Souriau 1988) was measured and
   not built: it adds 3 to 6 points of land above 2 km to a date (study
-  118, section 11; #1600).
+  118, section 11; #1668).
 - **New crust is the old floor's noise.** The floor the plates uncover
   takes the continents' noise of its own place, folded under the crust
   line: as rough as the old floor. It stands by its age, but only to
@@ -715,9 +732,26 @@ section 9):
 Calibrations, each with what was searched in the [relief
 study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/studies/2026-11-22-relief/README.md#final-calibration-list):
 
-- **Plate sizes.** `PLATE_WEIGHT` (0.35), the spread of the plate centres,
-  is not fitted yet: the legacy's value is kept, and the 0.25 exponent
-  of the area law is its check, still to be measured.
+- **Plate sizes.** `PLATE_WEIGHT` (0.35 rad), the largest head start of
+  a plate's growth, is not fitted yet: the legacy's value is kept, and
+  the 0.25 exponent of the area law is its check, still to be measured
+  on the plates grown over the crust.
+- **Plates grown over the crust.** The two costs of a plate's growth
+  (`PLATE_OCEAN_COST`, 2; `PLATE_COAST_COST`, 0.1 rad) are fitted on two
+  lengths of Earth's boundaries: 23 003 km of continental convergent
+  boundary (Bird 2003, summed from its data file) and about 15 400 km
+  of Andean margin (30 % of the subduction zones, Cao et al. 2017). On
+  the generator's own Earths at
+  the present (seeds 1 to 8, 120 km cells, medians) they give 23 800 km
+  and 14 700 km, where plates laid without regard to the crust gave
+  42 000 km and 7 000 km; the island arcs, the rifts and the ridges,
+  not fitted, fall within a fifth of Earth's. The cost of the ocean
+  alone shortens both lengths; only with the cost of a coast are both
+  met. Searched and not found: a published rule, or a statistic, of
+  where a plate boundary lies relative to a coast; the mechanism
+  (strong cratons, stress focused at continental margins) was reached
+  by abstracts only ([study 129](https://github.com/cyboooooorg/map-generator/wiki/129-plates-drawn-with-regard-to-the-continents), sections 2, 5 and 8). Fitted on Earth
+  alone: not checked on another continental share (#1666).
 - **The Andean plateau** starts at the arc and is 375 km wide, the
   middle of the Altiplano's 350–400 km (Allmendinger et al. 1997). Where
   a plateau starts relative to the arc is a modelling choice bounded by
@@ -803,10 +837,11 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
   not depend on the planet's size (no source scales it). The 30 % of the
   boundary that gives full speed is a calibration.
 - **Continents come before plates.** The continents are noise; the plates
-  are laid over them. A boundary can run through the middle of a continent,
-  and the crust on each side is read from the height of the noise, not from
-  a history of what formed where. Collisions are longer than
-  Earth's for it: 42 000 km against 23 000 km (Bird 2003; #1600).
+  are grown over them, by two fitted costs and no history of what formed
+  where. A boundary can still run through a continent, and the crust on
+  each side is read from the height of the noise. The fit is the
+  present's only: at a date the continents have left the boundaries
+  grown round them (#1668).
 - **The sea floor has an age only near ridges.** Young floor follows
   Parsons & Sclater's age–depth relation up to the generator's old floor
   (4 km, reached 18 Ma after forming). Older floor keeps the noise's depth,
@@ -1036,6 +1071,9 @@ study](https://github.com/cyboooooorg/map-generator/blob/main/docs/superpowers/s
 54. [Study 127 (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/127-continental-crust-that-grows-with-the-date):
     continental crust that grows with the date: the two published
     histories, the present's balance, and what was searched.
+55. [Study 129 (Wiki)](https://github.com/cyboooooorg/map-generator/wiki/129-plates-drawn-with-regard-to-the-continents):
+    plates drawn with regard to the continents: Earth's lengths by class
+    from Bird's data file, the two costs probed, and what was searched.
 
 ## See also
 

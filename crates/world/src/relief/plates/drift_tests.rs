@@ -84,19 +84,13 @@ fn every_cell_has_a_plate_and_the_plates_have_moved() {
 fn each_stage_keeps_its_pole_and_takes_its_speed_from_its_own_slabs() {
     // legacy-final:crates/mapgen/src/plates.rs:1300
     // (`other_stages_are_pulled_by_slabs_too`), on the stage's own map.
-    let drawn = Drawn::new(Seed::new(3));
     let crust = hemisphere(&speed_grid());
+    let drawn = Drawn::new(Seed::new(3), &crust);
     let turn = SECONDS_PER_MYR / EARTH_MEAN_RADIUS.0;
-    let found = stages(
-        &drawn,
-        &drawn.plates_of(&speed_grid()),
-        &crust,
-        turn,
-        STAGE_MYR,
-    );
+    let found = stages(&drawn, &drawn.grown, &crust, turn, STAGE_MYR);
     assert_eq!(found.len(), 2);
     let (poles, speeds) = drawn.stage(1);
-    let geometry = rms_factors(&speed_grid(), &drawn.plates_of(&speed_grid()), &poles);
+    let geometry = rms_factors(&speed_grid(), &drawn.grown, &poles);
     let mut pulled = 0;
     for (i, motion) in found[1].iter().enumerate() {
         let speed = dot(*motion, *motion).sqrt();
@@ -115,11 +109,11 @@ fn each_stage_keeps_its_pole_and_takes_its_speed_from_its_own_slabs() {
 fn a_step_of_one_myr_composes_the_rotations_within_a_kilometre() {
     // Against steps ten times finer, on Earth. Measured over 300 Myr:
     // 0.27 km, and 0.7 km over 4 Gyr, far under a cell; one stage here.
-    let drawn = Drawn::new(Seed::new(3));
     let crust = hemisphere(&speed_grid());
+    let drawn = Drawn::new(Seed::new(3), &crust);
     let turn = SECONDS_PER_MYR / EARTH_MEAN_RADIUS.0;
     let t = STAGE_MYR;
-    let found = stages(&drawn, &drawn.plates_of(&speed_grid()), &crust, turn, t);
+    let found = stages(&drawn, &drawn.grown, &crust, turn, t);
     let coarse = rotations(&found, turn, t);
     let steps = 750;
     let dt = t / f64::from(steps);
@@ -283,8 +277,8 @@ fn a_drawn_map_shows_no_floor_that_went_under_a_plate() {
     let coarse = speed_grid();
     let crust = hemisphere(&coarse);
     let offset = 60.0;
-    let drawn = Drawn::new(Seed::new(3));
-    let there = drawn.plates_of(&coarse);
+    let drawn = Drawn::new(Seed::new(3), &crust);
+    let there = drawn.grown.clone();
     let turn = SECONDS_PER_MYR / EARTH_MEAN_RADIUS.0;
     let stages = stages(&drawn, &there, &crust, turn, offset);
     let gone = consumed(&coarse, &there, &crust, &stages, turn, offset).gone();

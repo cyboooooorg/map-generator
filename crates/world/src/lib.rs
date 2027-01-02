@@ -151,8 +151,12 @@ use timeline::WorldEngine;
 /// shores less than an ocean does, and refits the erodibility table on it
 /// (#1649, study 130); 68 lays the bright terrain of a tidal episode as
 /// lanes, with its own craters, 250 m under the dark terrain (#1607, study
-/// 122).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(68);
+/// 122); 69 grows the plates over the crust, a step over the ocean
+/// costing twice one over a continent and a step across a coast 0.1 rad
+/// more, so that the present has Earth's lengths of collision and of
+/// Andean margin, and refits the erodibility table on them (#1600, study
+/// 129).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(69);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

@@ -130,12 +130,26 @@ pub const CONTINENTAL_ARC_SHARE: f64 = 0.30;
 /// doi:10.1029/2001GC000252).
 pub const SUBDUCTION_LENGTH: Metre = Metre(51.31e6);
 
+/// Source: length of Earth's continental convergent boundaries,
+/// 23 003 km: the sum of the steps of that class in `PB2002_steps.dat`,
+/// the data file of Bird (2003, doi:10.1029/2001GC000252), whose 5819
+/// steps sum to 260 483 km (Wiki study 129, section 2; the paper's
+/// table 3 was not read for it). A low count of collisions: the
+/// Alps-Persia-Tibet belt is set apart as an orogen.
+pub const CONTINENTAL_CONVERGENT_LENGTH: Metre = Metre(23.003e6);
+
+/// Length of Earth's Andean margins (continental arcs):
+/// [`CONTINENTAL_ARC_SHARE`] of [`SUBDUCTION_LENGTH`], 15 393 km.
+pub fn andean_margin_length() -> Metre {
+    Metre(CONTINENTAL_ARC_SHARE * SUBDUCTION_LENGTH.0)
+}
+
 /// Share of the length of Earth's Andean margins (continental arcs) that
 /// carries a plateau: [`ANDEAN_PLATEAU_LENGTH`] over
 /// [`CONTINENTAL_ARC_SHARE`] of [`SUBDUCTION_LENGTH`], 0.117. The target
 /// the world engine fits its plateau threshold to.
 pub fn andean_plateau_share() -> f64 {
-    ANDEAN_PLATEAU_LENGTH.0 / (CONTINENTAL_ARC_SHARE * SUBDUCTION_LENGTH.0)
+    ANDEAN_PLATEAU_LENGTH.0 / andean_margin_length().0
 }
 
 /// Source: elevation of a collision range above sea level, 5 km, the
