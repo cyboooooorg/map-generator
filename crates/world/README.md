@@ -149,19 +149,19 @@ its slopes. It scans a square of cells on the cell's own face that holds every
 cell within reach, and walks the neighbours only near a face's edge.
 
 `climate::precipitation` spreads the engine's band rain over the cells at each
-step: the band rain read linearly in `x = sin(lat)`, times the inland decay of
-the distance to the sea, the loss on and beside a cold sea, on land the side of
-the continent (`coast` and `land_wave` of `science::energy_balance`) and the
-relief weight (the `local_rise` and the upwind `shadow`, the sea at 0, the reach
-from a table of the moist adiabat's saturation scale height by band, step and
-crest height). The weights are then scaled so each band's area-weighted mean
-is the engine's value, by a scale linear in `x` between the band centres over
-each run of consecutive bands with rain (constant beyond its outermost centres),
-so the rain does not step at the edges inside a run. It returns `None` without a
-water cycle; the weights fall back (decay and loss, band rain, relief) where
-they vanish, so a world without sea keeps its rain too. Such a band, a dry band,
-and a band whose node would go negative (peeled off its run, the rest solved
-again) keep one factor of their own.
+step: the band rain read linearly in `x = sin(lat)`, times the moisture the seas
+give the air (`climate::recharge`, solved on coarse cells), the loss on and
+beside a cold sea, on land the side of the continent (`coast` and `land_wave` of
+`science::energy_balance`) and the relief weight (the `local_rise` and the
+upwind `shadow`, the sea at 0, the reach from a table of the moist adiabat's
+saturation scale height by band, step and crest height). The weights are then
+scaled so each band's area-weighted mean is the engine's value, by a scale
+linear in `x` between the band centres over each run of consecutive bands with
+rain (constant beyond its outermost centres), so the rain does not step at the
+edges inside a run. It returns `None` without a water cycle; the weights fall
+back (moisture and loss, band rain, relief) where they vanish, so a world
+without sea keeps its rain too. Such a band, a dry band, and a band whose node
+would go negative (peeled off its run, the rest re-solved) keep a factor each.
 
 A body with no zonal profile (no surface, locked, out of the EBM's domain) is
 `ClimateError::NoZonalProfile`, and the world holds its relief only.

@@ -1,6 +1,6 @@
 use super::*;
 use crate::climate::BAND_WIDTH;
-use crate::climate::{coastal_air, sea_distance};
+use crate::climate::coastal_air;
 use crate::stats::distance_to;
 use science::radiation::gases::Weights;
 use science::units::{
@@ -167,7 +167,6 @@ fn no_water_no_rain() {
             RADIUS,
             &vec![0.0; n],
             &vec![0; n],
-            &sea_distance(&grid, RADIUS, &vec![0; n]),
             &vec![0.0; grid.cell_count()]
         )
         .is_none()
@@ -190,7 +189,6 @@ fn each_band_keeps_the_engines_rain() {
         RADIUS,
         &height,
         &sea,
-        &sea_distance(&grid, RADIUS, &sea),
         &vec![0.0; grid.cell_count()],
     )
     .unwrap();
@@ -210,7 +208,6 @@ fn inland_cells_are_drier() {
         RADIUS,
         &vec![0.0; n],
         &sea,
-        &sea_distance(&grid, RADIUS, &sea),
         &vec![0.0; grid.cell_count()],
     )
     .unwrap();
@@ -230,7 +227,9 @@ fn inland_cells_are_drier() {
         .unwrap();
     assert!(distance[deep] > distance[coast]);
     // Each cell against a sea cell at its own `x`: the scale, continuous
-    // in `x`, and the band rain cancel, the decay remains.
+    // in `x`, and the band rain cancel, the moisture remains. It pins
+    // that the rain uses it; `recharge_tests` holds its values.
+    let m = moisture(&grid, RADIUS, &sea);
     let (coast_sea, deep_sea) = (sea_twin(&grid, &sea, coast), sea_twin(&grid, &sea, deep));
     for s in [0, 7] {
         let (c, d) = (
@@ -238,8 +237,7 @@ fn inland_cells_are_drier() {
             f64::from(rain.at(s, deep)) / f64::from(rain.at(s, deep_sea)),
         );
         assert!(c > d);
-        let ratio = inland_decay(Metre(f64::from(distance[coast])))
-            / inland_decay(Metre(f64::from(distance[deep])));
+        let ratio = (m[coast] / m[coast_sea]) / (m[deep] / m[deep_sea]);
         assert!((c / d - ratio).abs() <= 1e-6 * ratio, "step {s}");
     }
 }
@@ -258,7 +256,6 @@ fn the_lee_is_drier_than_the_windward_side() {
         RADIUS,
         &height,
         &sea,
-        &sea_distance(&grid, RADIUS, &sea),
         &vec![0.0; grid.cell_count()],
     )
     .unwrap();
@@ -297,7 +294,6 @@ fn a_world_without_sea_keeps_its_rain() {
         RADIUS,
         &height,
         &vec![0; n],
-        &sea_distance(&grid, RADIUS, &vec![0; n]),
         &vec![0.0; grid.cell_count()],
     )
     .unwrap();
@@ -316,7 +312,6 @@ fn a_boiling_band_casts_no_shadow() {
         RADIUS,
         &height,
         &sea,
-        &sea_distance(&grid, RADIUS, &sea),
         &vec![0.0; grid.cell_count()],
     )
     .unwrap();
@@ -357,14 +352,12 @@ fn a_trench_under_the_sea_casts_nothing() {
         .unwrap();
     let mut deep = height.clone();
     deep[trench] = -4000.0;
-    let distance = sea_distance(&grid, RADIUS, &sea);
     let flat = precipitation(
         &f,
         &grid,
         RADIUS,
         &height,
         &sea,
-        &distance,
         &vec![0.0; grid.cell_count()],
     )
     .unwrap();
@@ -374,7 +367,6 @@ fn a_trench_under_the_sea_casts_nothing() {
         RADIUS,
         &deep,
         &sea,
-        &distance,
         &vec![0.0; grid.cell_count()],
     )
     .unwrap();
@@ -421,14 +413,12 @@ fn the_sea_resets_the_shadow() {
         .collect();
     let height = ridge(&grid, &sea, 2000.0);
     let f = forcing(|_| 288.0, |_, _| 3e-5);
-    let distance = sea_distance(&grid, radius, &sea);
     let shadowed = precipitation(
         &f,
         &grid,
         radius,
         &height,
         &sea,
-        &distance,
         &vec![0.0; grid.cell_count()],
     )
     .unwrap();
@@ -438,7 +428,6 @@ fn the_sea_resets_the_shadow() {
         radius,
         &vec![0.0; n],
         &sea,
-        &distance,
         &vec![0.0; grid.cell_count()],
     )
     .unwrap();
@@ -508,12 +497,11 @@ fn the_reach_is_read_at_the_land_runs_top() {
         radius,
         &height,
         &sea,
-        &sea_distance(&grid, radius, &sea),
         &vec![0.0; grid.cell_count()],
     )
     .unwrap();
-    let distance = distance_to(&grid, radius, &wet, None);
-    let decay = inland_decay(Metre(f64::from(distance[lee])));
+    let m = moisture(&grid, radius, &sea);
+    let decay = m[lee] / m[open];
     let rise = local_rise(&grid, radius, &height, BASE_RADIUS)[lee];
     let air = f.air.partial_pressures();
     for step in [0, 5] {
@@ -662,7 +650,6 @@ fn the_sea_rain_does_not_step_at_band_edges() {
             RADIUS,
             &vec![0.0; n],
             &sea,
-            &sea_distance(&grid, RADIUS, &sea),
             &vec![0.0; grid.cell_count()],
         )
         .unwrap();
@@ -773,7 +760,6 @@ fn a_negative_node_peels_its_band_only() {
         RADIUS,
         &vec![0.0; n],
         &vec![1; n],
-        &sea_distance(&grid, RADIUS, &vec![1; n]),
         &vec![0.0; grid.cell_count()],
     )
     .unwrap();
@@ -828,7 +814,6 @@ fn the_rain_does_not_depend_on_the_thread_count() {
     let sea: Vec<u8> = height.iter().map(|&h| u8::from(h < 0.0)).collect();
     let wet: Vec<bool> = sea.iter().map(|&s| s == 1).collect();
     let surface: Vec<f32> = height.iter().map(|&h| h.max(0.0)).collect();
-    let distance = sea_distance(&grid, radius, &sea);
     let f = forcing(|_| 288.0, varied);
     // Seas from 4 K too cold to 4 K too warm.
     let currents: Vec<f32> = (0..n)
@@ -843,8 +828,7 @@ fn the_rain_does_not_depend_on_the_thread_count() {
             .install(|| {
                 let wind = upwind(&grid, radius, &surface, &wet, Radian(EDGE), UPWIND_WINDOW);
                 let rise = local_rise(&grid, radius, &surface, BASE_RADIUS);
-                let rain =
-                    precipitation(&f, &grid, radius, &height, &sea, &distance, &currents).unwrap();
+                let rain = precipitation(&f, &grid, radius, &height, &sea, &currents).unwrap();
                 (
                     bits(&wind.shadow),
                     bits(&wind.crest),
@@ -886,10 +870,8 @@ fn a_cold_sea_dries_itself_and_the_land_beside_it() {
             })
             .collect()
     };
-    let rain = |currents: &[f32]| {
-        let distance = sea_distance(&grid, RADIUS, &sea);
-        precipitation(&f, &grid, RADIUS, &vec![0.0; n], &sea, &distance, currents).unwrap()
-    };
+    let rain =
+        |currents: &[f32]| precipitation(&f, &grid, RADIUS, &vec![0.0; n], &sea, currents).unwrap();
     let (plain, cold, warm) = (rain(&vec![0.0; n]), rain(&on(-3.0)), rain(&on(3.0)));
     // A warm sea adds nothing.
     assert_eq!(plain, warm);
@@ -920,10 +902,9 @@ fn a_turning_planet_dries_the_west_of_its_continent() {
     let mut turning = still.clone();
     turning.rotation = science::units::Day(1.0);
     let (sea, n) = (continent(&grid), grid.cell_count());
-    let distance = sea_distance(&grid, RADIUS, &sea);
     let rain = |f: &Forcing| {
         let flat = vec![0.0; n];
-        precipitation(f, &grid, RADIUS, &flat, &sea, &distance, &flat).unwrap()
+        precipitation(f, &grid, RADIUS, &flat, &sea, &flat).unwrap()
     };
     let (even, sided) = (rain(&still), rain(&turning));
     assert_bands_kept(&turning, &sided, &grid);
@@ -959,9 +940,8 @@ fn an_island_has_no_dry_side() {
         })
         .collect();
     assert!(sea.contains(&0), "an island");
-    let distance = sea_distance(&grid, RADIUS, &sea);
     let flat = vec![0.0; sea.len()];
-    let rain = |f: &Forcing| precipitation(f, &grid, RADIUS, &flat, &sea, &distance, &flat);
+    let rain = |f: &Forcing| precipitation(f, &grid, RADIUS, &flat, &sea, &flat);
     let (even, sided) = (rain(&still).unwrap(), rain(&turning).unwrap());
     assert!((0..sea.len()).all(|k| even.at(0, k) == sided.at(0, k)));
 }

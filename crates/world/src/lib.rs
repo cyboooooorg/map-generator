@@ -146,10 +146,13 @@ use timeline::WorldEngine;
 /// east of the subtropical continents and dries their west, by the wave
 /// the heated land sends westward (#1645, study 123); 64 caps this noise
 /// at the depth of a 60 km crater on any grid, and under 3.5 km on an ice
-/// crust (#1653, study 125); 65 lays the bright terrain of a tidal episode
-/// as lanes, with its own craters, 250 m under the dark terrain (#1607,
-/// study 122).
-pub const ENGINE_VERSION: WorldEngine = WorldEngine(65);
+/// crust (#1653, study 125); 66 lets the seas recharge the air that rains
+/// inland over the length it dries on, so that a narrow sea waters its
+/// shores less than an ocean does, and refits the erodibility table on it
+/// (#1649, study 130); 68 lays the bright terrain of a tidal episode as
+/// lanes, with its own craters, 250 m under the dark terrain (#1607, study
+/// 122).
+pub const ENGINE_VERSION: WorldEngine = WorldEngine(68);
 
 /// Every field code [`build()`] can store: a world holds a subset of
 /// them, by its body. A caller can refuse any other code before it

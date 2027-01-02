@@ -15,6 +15,7 @@ mod currents;
 mod fields;
 mod land_wave;
 mod rain;
+mod recharge;
 mod seasons;
 mod steps;
 mod terrain;
@@ -189,7 +190,7 @@ pub fn steps_and_rain(
     let currents = currents(forcing, grid, radius, sea);
     let steps = steps(forcing, grid, height, sea, &distance)
         .with_currents(&coastal_air(grid, radius, sea, &currents));
-    let rain = precipitation(forcing, grid, radius, height, sea, &distance, &currents);
+    let rain = precipitation(forcing, grid, radius, height, sea, &currents);
     (steps, rain)
 }
 

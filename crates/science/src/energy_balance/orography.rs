@@ -1,5 +1,5 @@
-//! The map's orographic weights of the precipitation: the inland decay
-//! from the sea and the relief's weight, a windward gain that grows with
+//! The map's weights of the precipitation: the length of its inland decay
+//! from the sea, and the relief's weight, a windward gain that grows with
 //! the rise above the local base (the lowest height within the map's
 //! `BASE_RADIUS`, in the world crate's `climate/rain.rs`) and a lee
 //! factor that falls with the shadow of the relief upwind, over the
@@ -16,15 +16,18 @@ use crate::radiation::column::moist_lapse_rate;
 use crate::radiation::gases::{H2O_MOLAR_MASS, PartialPressures};
 use crate::units::{Bar, Kelvin, Metre, MetrePerSecondSquared};
 
-/// Calibration: the length over which rain fades inland, 1500 km, the
-/// best of the lengths tried (200 to 3000 km) on CRU CL 2.0's measured
-/// rain (New et al. 2002) over the world's land, in each belt from 15 to
-/// 70° of latitude, the latitude's own mean taken out. Over all latitudes
-/// the best is 3000 km by a small margin: Earth's share of closed land on
-/// Earth's relief, which only 1500 km gives, decided between the two (Wiki
-/// study 116, §§ 6 and 7; `docs/science/precipitation.md`, "How rain fades
-/// inland" and "Calibrations").
-pub const DECAY_LENGTH: Metre = Metre(1500e3);
+/// Calibration: the length `L` over which the air dries over the land and
+/// recharges over the sea, 2000 km. Its moisture `m` obeys
+/// `L² ∇²m = m − S`, `S` 1 at sea and 0 on land: Chéry et al. 2025's steady
+/// vapour budget without wind (Eqs. 12 to 14, a preprint), whose length is
+/// `√(D t)`, `D` the horizontal dispersion and `t` the time the rain takes
+/// to empty the air. Fitted on CRU CL 2.0's yearly rain (New et al. 2002)
+/// from 0 to 60° of latitude: 2000 and 2250 km explain it best, 0.31 of the
+/// variance inside bands of 5°. The arid land of Earth's relief prefers the
+/// shorter, the closed basins do not tell them apart (Wiki study 130, §§ 5
+/// to 7; `docs/science/precipitation.md`, "How rain fades inland" and
+/// "Calibrations"). Taken as it is on every planet.
+pub const DECAY_LENGTH: Metre = Metre(2000e3);
 
 /// Calibration: the windward gain of the precipitation per metre of rise,
 /// relative to the rain at the base, 0.056 % per metre (Sauter 2020, on
@@ -71,13 +74,6 @@ pub fn saturation_scale_height(
     } else {
         Metre(f64::INFINITY)
     }
-}
-
-/// The inland decay of the rain at `distance` from the nearest sea,
-/// `exp(−d / L)` with `L` the [`DECAY_LENGTH`]: 1 on the coast, 0 at an
-/// infinite distance (no sea).
-pub fn inland_decay(distance: Metre) -> f64 {
-    (-distance.0 / DECAY_LENGTH.0).exp()
 }
 
 /// The relief's weight of a cell, `(1 + g h_w) exp(−h_r / reach)`: `rise`
